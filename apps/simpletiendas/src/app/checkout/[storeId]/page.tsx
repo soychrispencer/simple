@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IconBuildingBank, IconBuildingStore, IconCreditCard, IconMapPin, IconTruck, type Icon } from '@tabler/icons-react';
+import { PanelField } from '@simple/ui/panel';
 import type { AddressBookEntry, TiendaDeliveryMethod, TiendaPaymentMethod, TiendaStoreSummaryView } from '@simple/types';
 import { PanelAuthGuard, useAuth } from '@simple/auth';
 import {
@@ -354,20 +355,20 @@ function CheckoutInner() {
                                 </div>
                             ) : null}
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <Field label="Quién recibe"><input type="text" required autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className="form-input w-full" /></Field>
-                                <Field label="Teléfono"><input type="tel" required autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} placeholder="+56 9" className="form-input w-full" /></Field>
-                                <Field label="Región">
+                                <PanelField label="Quién recibe"><input type="text" required autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className="form-input w-full" /></PanelField>
+                                <PanelField label="Teléfono"><input type="tel" required autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} placeholder="+56 9" className="form-input w-full" /></PanelField>
+                                <PanelField label="Región">
                                     <select value={regionId} onChange={(event) => setRegionId(event.target.value)} className="form-select w-full">
                                         {LOCATION_REGIONS.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
                                     </select>
-                                </Field>
-                                <Field label="Comuna">
+                                </PanelField>
+                                <PanelField label="Comuna">
                                     <select value={communeId} onChange={(event) => setCommuneId(event.target.value)} className="form-select w-full">
                                         {communes.map((commune) => <option key={commune.id} value={commune.id}>{commune.name}</option>)}
                                     </select>
-                                </Field>
-                                <Field label="Calle y número"><input type="text" required autoComplete="address-line1" value={addressLine1} onChange={(event) => setAddressLine1(event.target.value)} className="form-input w-full" /></Field>
-                                <Field label="Depto, casa o referencia"><input type="text" autoComplete="address-line2" value={addressLine2} onChange={(event) => setAddressLine2(event.target.value)} placeholder="Opcional" className="form-input w-full" /></Field>
+                                </PanelField>
+                                <PanelField label="Calle y número"><input type="text" required autoComplete="address-line1" value={addressLine1} onChange={(event) => setAddressLine1(event.target.value)} className="form-input w-full" /></PanelField>
+                                <PanelField label="Depto, casa o referencia"><input type="text" autoComplete="address-line2" value={addressLine2} onChange={(event) => setAddressLine2(event.target.value)} placeholder="Opcional" className="form-input w-full" /></PanelField>
                             </div>
                             <label className="flex min-h-11 items-center gap-3">
                                 <input type="checkbox" checked={saveToAddressBook} onChange={(event) => setSaveToAddressBook(event.target.checked)} className="size-5 accent-(--fg)" />
@@ -398,14 +399,14 @@ function CheckoutInner() {
                     </div>
                     {billingType === 'factura' ? (
                         <div className="simple-card grid gap-4 p-5 sm:grid-cols-3">
-                            <Field label="RUT de la empresa"><input type="text" required value={facturaTaxId} onChange={(event) => setFacturaTaxId(event.target.value)} placeholder="76.123.456-7" className="form-input w-full" /></Field>
-                            <Field label="Razón social"><input type="text" required value={facturaLegalName} onChange={(event) => setFacturaLegalName(event.target.value)} className="form-input w-full" /></Field>
-                            <Field label="Giro"><input type="text" value={facturaGiro} onChange={(event) => setFacturaGiro(event.target.value)} placeholder="Opcional" className="form-input w-full" /></Field>
+                            <PanelField label="RUT de la empresa"><input type="text" required value={facturaTaxId} onChange={(event) => setFacturaTaxId(event.target.value)} placeholder="76.123.456-7" className="form-input w-full" /></PanelField>
+                            <PanelField label="Razón social"><input type="text" required value={facturaLegalName} onChange={(event) => setFacturaLegalName(event.target.value)} className="form-input w-full" /></PanelField>
+                            <PanelField label="Giro"><input type="text" value={facturaGiro} onChange={(event) => setFacturaGiro(event.target.value)} placeholder="Opcional" className="form-input w-full" /></PanelField>
                         </div>
                     ) : null}
-                    <Field label="Mensaje para la tienda (opcional)">
+                    <PanelField label="Mensaje para la tienda (opcional)">
                         <textarea rows={2} value={buyerNotes} onChange={(event) => setBuyerNotes(event.target.value)} className="form-textarea w-full" />
-                    </Field>
+                    </PanelField>
                 </Step>
             </div>
 
@@ -481,10 +482,6 @@ function Choice({ icon: ChoiceIcon, title, detail, selected, onSelect }: { icon:
             </span>
         </button>
     );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-    return <label className="grid gap-1.5 text-sm text-(--fg-muted)">{label}{children}</label>;
 }
 
 function Line({ label, value }: { label: string; value: string }) {

@@ -30,7 +30,7 @@ export default function DenunciasPage() {
                     <li>Con cuenta: toca «Denunciar» en la publicación o el perfil y elige el motivo.</li>
                     <li>
                         Sin cuenta, o si eres la persona que aparece: escribe a{' '}
-                        <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${URGENT_SUBJECT}`} className="font-semibold underline text-(--accent-ink)">
+                        <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${URGENT_SUBJECT}`} className="font-semibold underline text-(--fg)">
                             {LEGAL_CONTACT_EMAIL}
                         </a>{' '}
                         con el enlace al perfil o la publicación. No adjuntes el contenido.
@@ -42,7 +42,7 @@ export default function DenunciasPage() {
             <LegalSection id="derechos-de-autor" title="2. Contenido que te pertenece">
                 <p>
                     Si alguien publicó fotos, videos u otro material tuyo sin permiso, escríbenos a{' '}
-                    <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${COPYRIGHT_SUBJECT}`} className="font-semibold underline text-(--accent-ink)">
+                    <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${COPYRIGHT_SUBJECT}`} className="font-semibold underline text-(--fg)">
                         {LEGAL_CONTACT_EMAIL}
                     </a>{' '}
                     con:

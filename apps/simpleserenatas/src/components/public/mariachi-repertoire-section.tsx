@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { IconSearch } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { serenatasApi, type RepertoireSong } from '@/lib/serenatas-api';
 
 const PREVIEW_COUNT = 8;
@@ -72,12 +73,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                 </label>
             ) : null}
             {tagCounts.length > 1 ? (
-                <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad) lg:mx-0 lg:px-0" role="group" aria-label="Tipo de canción">
-                    <button type="button" className="simple-chip" aria-pressed={selectedTag === null} onClick={() => setSelectedTag(null)}>Todas</button>
-                    {tagCounts.map(([tag]) => (
-                        <button key={tag} type="button" className="simple-chip" aria-pressed={selectedTag === tag} onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}>{tag}</button>
-                    ))}
-                </div>
+                <SimpleTabs filter label="Tipo de canción" className="lg:mx-0 lg:px-0" items={[{ id: '', label: 'Todas' }, ...tagCounts.map(([tag]) => ({ id: tag, label: tag }))]} value={selectedTag ?? ''} onChange={(tag) => setSelectedTag(tag || null)} />
             ) : null}
             {filteredSongs.length === 0 ? (
                 <p className="simple-notice">No está en su lista, pero puedes pedirla al enviar tu solicitud.</p>

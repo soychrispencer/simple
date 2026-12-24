@@ -1,30 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { IconBuildingStore, IconShieldCheck } from '@tabler/icons-react';
 import { fansFetch } from '@/lib/fans-api';
 
 type InviteAgency = { id: string; agencyId?: string; name: string; logoUrl?: string | null; isSelf?: boolean };
 
-function AgencyMark({ name, logoUrl, size = 32 }: { name: string; logoUrl?: string | null; size?: number }) {
-    if (logoUrl) {
-        return <img src={logoUrl} alt={`Logo de ${name}`} width={size} height={size} className="rounded-xl object-cover shrink-0" style={{ width: size, height: size }} />;
-    }
-    return (
-        <span className="rounded-xl inline-flex items-center justify-center text-2xs font-bold shrink-0 bg-(--bg) text-(--accent-ink)" style={{ width: size, height: size }} aria-hidden>
-            {(name || 'A').slice(0, 1).toUpperCase()}
-        </span>
-    );
+function AgencyMark({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+    if (logoUrl) return <img src={logoUrl} alt="" className="size-11 shrink-0 rounded-full object-cover" />;
+    return <span className="grid size-11 shrink-0 place-items-center rounded-full bg-(--bg-muted) font-semibold" aria-hidden>{(name || 'A').slice(0, 1).toUpperCase()}</span>;
 }
 
 type AuditLog = { id: string; actorName: string; actorRole: string; summary: string; createdAt?: string };
 
 const ROLE_ES: Record<string, string> = {
-    owner: 'Titular',
-    manager: 'Manager',
-    chatter: 'Mensajes',
-    editor: 'Editor',
-    accounting: 'Finanzas',
+    owner: 'dueño',
+    manager: 'encargado',
+    chatter: 'mensajes',
+    editor: 'publicaciones',
+    accounting: 'finanzas',
 };
 
 /**
@@ -49,7 +42,7 @@ export function StudioAgencyAccess({
 }) {
     const [emailDraft, setEmailDraft] = useState('');
     const [saving, setSaving] = useState(false);
-    const cardRef = useRef<HTMLDivElement>(null);
+    const cardRef = useRef<HTMLElement>(null);
     const [inviteAgency, setInviteAgency] = useState<InviteAgency | null>(null);
 
     useEffect(() => {
@@ -99,77 +92,26 @@ export function StudioAgencyAccess({
     if (!activeProfile?.isLegalOwner) return null;
 
     return (
-        <div ref={cardRef} className="scroll-mt-20 rounded-card border p-4 sm:p-5 space-y-4 bg-(--surface) border-(--border)">
-            <div className="flex items-start gap-3">
-                <span className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
-                    <IconBuildingStore size={18} />
-                </span>
-                <div className="space-y-0.5">
-                    <h3 className="text-sm font-bold">Agencia que gestiona tu perfil</h3>
-                    <p className="text-xs leading-relaxed text-(--fg-muted)">
-                        Si trabajas con una agencia, puedes darle acceso para que publique y responda por ti. Sigues siendo la dueña o el dueño:
-                        ves todo lo que se vende y puedes quitar el acceso cuando quieras.
-                    </p>
-                </div>
-            </div>
+        <section ref={cardRef} className="simple-card grid scroll-mt-20 gap-4 p-5 lg:p-6">
+            <div><h2 className="type-section-title">Tu agencia</h2><p className="mt-1 text-(--fg-muted)">{isManaged ? 'Publica y responde por ti. La página y la plata siguen siendo tuyas.' : 'Si trabajas con una, dale acceso para que publique y responda por ti. Puedes quitárselo cuando quieras.'}</p></div>
 
-            {inviteAgency?.isSelf ? (
-                <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg-subtle) text-(--fg-muted) border-(--border)">
-                    Este es tu propio link de agencia. Compártelo con los creadores que quieras gestionar.
-                </div>
-            ) : null}
+            {inviteAgency?.isSelf ? <p className="rounded-[1.25rem] bg-(--bg-subtle) p-4">Este enlace es tuyo. Mándaselo a los creadores que quieras llevar.</p> : null}
 
             {inviteAgency && !inviteAgency.isSelf && !isManaged ? (
-                <div className="rounded-2xl border p-3.5 space-y-2.5 bg-(--accent-subtle) border-(--accent)">
-                    <div className="flex items-center gap-2.5">
-                        <AgencyMark name={inviteAgency.name} logoUrl={inviteAgency.logoUrl} />
-                        <div className="text-xs font-bold">
-                            {inviteAgency.name} quiere gestionar @{activeProfile.handle}
-                        </div>
-                    </div>
-                    <p className="text-2xs leading-relaxed text-(--fg-muted)">
-                        Podrá publicar, responder mensajes y armar su equipo para este perfil. Tus ingresos siguen llegando a tus cuentas de cobro.
-                    </p>
+                <div className="grid gap-4 rounded-[1.25rem] bg-(--bg-subtle) p-5">
+                    <div className="flex items-center gap-3"><AgencyMark name={inviteAgency.name} logoUrl={inviteAgency.logoUrl} /><p className="font-semibold">{inviteAgency.name} quiere llevar tu página</p></div>
                     <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => void save({ operatorUserId: inviteAgency.id })}
-                            className="h-9 rounded-button px-4 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Dar acceso
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onInviteHandled}
-                            className="h-9 rounded-button border px-4 text-xs font-semibold bg-(--bg) border-(--border)"
-                        >
-                            Ahora no
-                        </button>
+                        <button type="button" disabled={saving} onClick={() => void save({ operatorUserId: inviteAgency.id })} className="simple-chip simple-chip--ink">Dar acceso</button>
+                        <button type="button" onClick={onInviteHandled} className="simple-chip">Ahora no</button>
                     </div>
                 </div>
             ) : null}
 
             {isManaged ? (
-                <div className="rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-(--bg-subtle)">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        {activeProfile?.operatorLogoUrl ? (
-                            <AgencyMark name={managerLabel} logoUrl={activeProfile.operatorLogoUrl} />
-                        ) : (
-                            <IconShieldCheck size={16} className="shrink-0 text-success" />
-                        )}
-                        <div className="text-xs min-w-0">
-                            Gestionado por <strong className="break-all">{managerLabel}</strong>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void save({ operatorEmail: '' })}
-                        className="h-8 rounded-button border px-3.5 text-2xs font-semibold text-error disabled:opacity-50 bg-(--bg) border-(--border)"
-                    >
-                        Quitar acceso
-                    </button>
+                <div className="flex items-center gap-3">
+                    <AgencyMark name={managerLabel} logoUrl={activeProfile?.operatorLogoUrl} />
+                    <p className="min-w-0 flex-1 font-semibold break-words">{managerLabel}</p>
+                    <button type="button" disabled={saving} onClick={() => void save({ operatorEmail: '' })} className="simple-chip simple-chip--soft">Quitar acceso</button>
                 </div>
             ) : (
                 <form
@@ -177,45 +119,19 @@ export function StudioAgencyAccess({
                         e.preventDefault();
                         if (emailDraft.trim()) void save({ operatorEmail: emailDraft.trim() });
                     }}
-                    className="space-y-1.5"
+                    className="flex flex-wrap gap-2"
                 >
-                    <label htmlFor="fans-studio-agency-access-correo-de-la-cuenta-de-la-agencia-en-sim" className="text-2xs font-bold block text-(--fg-muted)">
-                        Correo de la cuenta de la agencia en Simple
-                    </label>
-                    <div className="flex gap-2">
-                        <input id="fans-studio-agency-access-correo-de-la-cuenta-de-la-agencia-en-sim"
-                            type="email"
-                            value={emailDraft}
-                            onChange={(e) => setEmailDraft(e.target.value)}
-                            placeholder="agencia@correo.com"
-                            className="form-input form-input--sm flex-1 min-w-0"
-                        />
-                        <button
-                            type="submit"
-                            disabled={saving || !emailDraft.trim()}
-                            className="h-9 rounded-button px-3.5 text-xs font-semibold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Dar acceso
-                        </button>
-                    </div>
-                    <p className="text-2xs text-(--fg-muted)">
-                        ¿Tu agencia te mandó un link? Ábrelo y solo tendrás que confirmar.
-                    </p>
+                    <input type="email" value={emailDraft} onChange={(e) => setEmailDraft(e.target.value)} aria-label="Correo de tu agencia" placeholder="Correo de tu agencia" className="form-input min-w-56 flex-1" />
+                    <button type="submit" disabled={saving || !emailDraft.trim()} className="simple-chip simple-chip--ink">Dar acceso</button>
                 </form>
             )}
 
             {auditLogs.length > 0 ? (
-                <div className="pt-3 border-t space-y-1.5 border-(--border)">
-                    <h4 className="text-xs font-bold">Actividad reciente en tu perfil</h4>
-                    <div className="space-y-1 max-h-36 overflow-y-auto text-2xs text-(--fg-muted)">
-                        {auditLogs.slice(0, 8).map((log) => (
-                            <div key={log.id} className="truncate">
-                                <strong className="text-(--fg)">{log.actorName}</strong> ({ROLE_ES[log.actorRole] ?? log.actorRole}): {log.summary}
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                <details>
+                    <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Lo que ha hecho tu equipo</summary>
+                    <ul className="grid gap-2 pt-2 text-sm text-(--fg-muted)">{auditLogs.slice(0, 8).map((log) => <li key={log.id}><span className="text-(--fg)">{log.actorName}</span>, {ROLE_ES[log.actorRole] ?? log.actorRole}: {log.summary}</li>)}</ul>
+                </details>
             ) : null}
-        </div>
+        </section>
     );
 }

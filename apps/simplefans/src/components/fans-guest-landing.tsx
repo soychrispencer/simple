@@ -2,46 +2,21 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import {
-    IconArrowRight,
-    IconBellRinging,
-    IconBolt,
-    IconBuildingBank,
-    IconCheck,
-    IconChevronDown,
-    IconCoin,
-    IconCurrencyDollar,
-    IconGift,
-    IconLink,
-    IconLivePhoto,
-    IconLock,
-    IconMessageCircle,
-    IconMoon,
-    IconPercentage,
-    IconRobot,
-    IconShieldCheck,
-    IconSparkles,
-    IconSun,
-    IconUserPlus,
-    IconWallet,
-} from '@tabler/icons-react';
+import { IconMoon, IconPlus, IconShieldCheck, IconSun, IconUserPlus, IconWallet } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { BrandLogo } from '@simple/ui/brand';
 import { ThemeToggleButton } from '@simple/ui/theme';
-import { PanelButton } from '@simple/ui/panel';
+import { SimpleAction } from '@simple/ui/layout';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
     loadLiveFansFxRates,
-    type FansCreatorSummary,
     type FansCurrencyCode,
     type FansLiveRoom,
 } from '@/lib/fans-api';
-import { ExploreCreatorCard, type ExploreCreator } from './explore-creator-card';
+import { CreatorGrid, ExploreCreatorCard, type ExploreCreator } from './explore-creator-card';
 import { ExploreSkeleton, HeaderSelect } from './fans-ui';
-import { PaymentFeeBadge } from './payment-fee-badge';
 import { FansPublicFooter } from './fans-public-footer';
-import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
 
 type DevDemoAccount = {
     id: string;
@@ -52,42 +27,14 @@ type DevDemoAccount = {
     creatorKind: string;
 };
 
-export type GuestFeaturedCreator = FansCreatorSummary & {
-    minPriceAmount?: number | null;
-};
-
-/** Fotos de Unsplash (licencia libre). Ilustran tipos de creadores; no representan perfiles de la plataforma. */
-function stockPhoto(id: string, w: number, h: number) {
-    return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&h=${h}&q=70`;
-}
-
-const HERO_PHOTOS = [
-    { id: '1695408247109-3bf125ad0538', label: 'Creadora de contenido' },
-    { id: '1579758629938-03607ccdbaba', label: 'Fitness' },
-    { id: '1768369109924-6adf39593bd0', label: 'Música' },
-    { id: '1622842182823-28bfbfba47e3', label: 'Fotografía' },
-    { id: '1630084775816-7abb7383ded5', label: 'Belleza' },
-] as const;
-
-const CATEGORY_PHOTOS = [
-    { id: '1611784728558-6c7d9b409cdf', label: 'Video y vlogs' },
-    { id: '1604480133435-25b86862d276', label: 'Fitness' },
-    { id: '1621024994278-e409544f4085', label: 'Fotografía' },
-    { id: '1571310100246-e0676f359b42', label: 'Música' },
-    { id: '1600565193348-f74bd3c7ccdf', label: 'Cocina' },
-    { id: '1760320483882-9aaa762c0726', label: 'Moda' },
-    { id: '1594465919760-441fe5908ab0', label: 'Belleza' },
-    { id: '1649331593153-7575e5cd3c6e', label: 'Arte digital' },
-] as const;
-
 const FAQS = [
     {
-        q: '¿Cuánto cuesta vender en SimpleFans?',
+        q: '¿Cuánto cuesta?',
         a: 'Pagas un plan fijo desde US$9 al mes y no te cobramos comisión por venta. Puedes probarlo gratis durante 14 días.',
     },
     {
         q: '¿Cómo me pagan mis fans?',
-        a: 'Directo a ti: por transferencia, link de pago, Mercado Pago o USDC (un dólar digital). El dinero no pasa por nosotros, así que no esperas retiros.',
+        a: 'Directo a ti: por transferencia, link de pago, Mercado Pago o dólares digitales (USDC). El dinero no pasa por nosotros, así que no esperas retiros.',
     },
     {
         q: '¿Qué puedo vender?',
@@ -117,7 +64,6 @@ export function FansGuestLanding({
     const [switching, setSwitching] = useState(false);
     const [exploreCreators, setExploreCreators] = useState<ExploreCreator[]>([]);
     const [exploreLoading, setExploreLoading] = useState(true);
-    const [showStickyCta, setShowStickyCta] = useState(false);
 
     // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
     const [monthlySales, setMonthlySales] = useState(1000);
@@ -134,14 +80,13 @@ export function FansGuestLanding({
         });
         // Mismo catálogo que /explorar, solo contenido apto para todo público en la portada.
         void fansFetch<{ creators?: ExploreCreator[] }>('/api/fans/explore?kind=all&lane=sfw').then((res) => {
-            if (res.ok) setExploreCreators((res.creators ?? []).slice(0, 6));
+            if (res.ok) setExploreCreators((res.creators ?? []).slice(0, 8));
             setExploreLoading(false);
         });
     }, []);
 
     useEffect(() => {
         const onScroll = () => {
-            setShowStickyCta(window.scrollY > 560);
             setHeaderScrolled(window.scrollY > 8);
         };
         onScroll();
@@ -171,553 +116,153 @@ export function FansGuestLanding({
     const openCreatorSignup = () => {
         openAuth('register', {
             returnTo: '/studio',
-            contextLabel: 'Crea tu cuenta para abrir tu Estudio en SimpleFans',
+            contextLabel: 'Crea tu cuenta para abrir tu página',
         });
     };
 
-    return (
-        <div className="min-h-dvh flex flex-col bg-(--bg) text-(--fg)">
-            {/* Mismo encabezado que SimpleAgenda (clases de MarketplaceHeader); propio para conservar alta de creador, moneda y demo. */}
-            <header
-                className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
-            >
-                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
-                    <Link href="/" className="flex items-center gap-2 shrink-0">
-                        {/* En celular el logo compacto deja espacio a Entrar y Crear cuenta. */}
-                        <span className="sm:hidden"><BrandLogo appId="simplefans" size="sm" /></span>
-                        <span className="hidden sm:inline-flex"><BrandLogo appId="simplefans" /></span>
-                    </Link>
-                    <nav aria-label="Navegación pública" className="hidden xl:flex flex-1 items-center justify-center gap-2 px-4 whitespace-nowrap">
-                        {[
-                            { href: '#explorar', label: 'Explorar' },
-                            { href: '#como-funciona', label: 'Cómo funciona' },
-                            { href: '#creadores', label: 'Cuánto ganas' },
-                            { href: '#faq', label: 'Preguntas' },
-                        ].map((l) => (
-                            <a key={l.href} href={l.href} className="header-nav-link inline-flex items-center px-4 py-2.5 text-sm font-medium transition-colors duration-200" data-active="false">
-                                {l.label}
-                            </a>
-                        ))}
-                    </nav>
+    const nav = [
+        { href: '#creadores', label: 'Cuánto ganas' },
+        { href: '#explorar', label: 'Explorar' },
+        { href: '#faq', label: 'Preguntas' },
+    ];
 
-                    <div className="flex items-center gap-1.5 sm:gap-2">
+    return (
+        <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
+            <header className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}>
+                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2">
+                    <Link href="/"><BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" /></Link>
+                    <nav aria-label="Secciones" className="hidden items-center gap-2 lg:flex">
+                        {nav.map((item) => <a key={item.href} href={item.href} className="header-nav-link inline-flex items-center px-4 py-2.5">{item.label}</a>)}
+                    </nav>
+                    <div className="flex items-center gap-2">
                         {devAccounts.length > 0 ? (
-                            <HeaderSelect
-                                wrapperClassName="hidden lg:inline-flex"
-                                aria-label="Cambio rápido usuario demo (dev)"
-                                disabled={switching}
-                                value=""
-                                onChange={(e) => void handleDevSwitch(e.target.value)}
-                                className="max-w-[155px] text-2xs font-semibold"
-                                title="Selector local rápido para probar roles"
-                            >
-                                <option value="">⚡ Rol demo</option>
-                                {devAccounts.map((acc) => (
-                                    <option key={acc.id} value={acc.id}>
-                                        ⚡ {acc.handle ? `@${acc.handle}` : acc.name}
-                                    </option>
-                                ))}
+                            <HeaderSelect wrapperClassName="hidden xl:inline-flex" className="max-w-44" aria-label="Ver como una persona de ejemplo" disabled={switching} value="" onChange={(e) => void handleDevSwitch(e.target.value)}>
+                                <option value="">Ver como…</option>
+                                {devAccounts.map((account) => <option key={account.id} value={account.id}>{account.handle ? `@${account.handle}` : account.name}</option>)}
                             </HeaderSelect>
                         ) : null}
-
-                        <HeaderSelect
-                            wrapperClassName="hidden sm:inline-flex"
-                            aria-label="Moneda de visualización"
-                            title="Divisa de referencia visual (todos los precios base son en USD)"
-                            value={currency}
-                            onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}
-                        >
-                            {Object.values(FANS_CURRENCY_RATES).map((c) => (
-                                <option key={c.code} value={c.code}>
-                                    {c.label}
-                                </option>
-                            ))}
+                        <HeaderSelect wrapperClassName="hidden md:inline-flex" aria-label="Moneda en que ves los precios" value={currency} onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}>
+                            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
                         </HeaderSelect>
-
-                        <span className="hidden sm:inline-flex">
-                            <ThemeToggleButton
-                                variant="plain"
-                                SunIcon={IconSun}
-                                MoonIcon={IconMoon}
-                                className="h-9 w-9 rounded-button border border-(--border) bg-(--surface) transition hover:opacity-80"
-                            />
-                        </span>
-
-                        <PanelButton onClick={() => openAuth('login')} variant="secondary" size="sm" className="h-9 px-3 sm:px-4 text-sm header-login-button shrink-0">
-                            <span className="sm:hidden">Entrar</span>
-                            <span className="hidden sm:inline">Iniciar sesión</span>
-                        </PanelButton>
-                        {devAccounts.length > 0 ? (
-                            <button
-                                type="button"
-                                onClick={() => void handleDevSwitch(devAccounts[0].id)}
-                                className="hidden sm:block lg:hidden h-8 shrink-0 whitespace-nowrap rounded-full border border-(--border) bg-(--surface) px-2 text-2xs font-semibold"
-                                title="Entrar rápido en modo demo"
-                            >
-                                ⚡ Demo
-                            </button>
-                        ) : null}
-                        <PanelButton onClick={openCreatorSignup} variant="primary" size="sm" className="h-9 px-3 sm:px-4 text-sm shrink-0 whitespace-nowrap">
-                            Crear cuenta
-                        </PanelButton>
+                        <span className="hidden sm:inline-flex"><ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={20} className="header-icon-chip" /></span>
+                        <button type="button" className="simple-chip" onClick={() => openAuth('login')}>Entrar</button>
                     </div>
                 </div>
             </header>
 
-            <main className="flex-1">
-                {/* HERO: mensaje para creadores + mosaico de fotos reales */}
-                <section className="fans-hero relative overflow-hidden bg-media text-white">
-                    <div
-                        className="pointer-events-none absolute inset-0 bg-[image:radial-gradient(circle_at_12%_18%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_45%),radial-gradient(circle_at_88%_85%,rgba(124,58,237,0.30),transparent_50%)]"
-                    />
-                    <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 pb-12 sm:pt-14 sm:pb-20 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-12 items-center">
-                        <div className="space-y-5 sm:space-y-6">
-                            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-2xs font-bold text-white/85">
-                                <IconSparkles size={13} className="text-(--accent-ink)" />
-                                La plataforma de creadores hecha para Latinoamérica
-                            </div>
-                            <h1 className="type-hero-title">
-                                Tu contenido.
-                                <br />
-                                Tus fans.
-                                <br />
-                                <span className="text-(--accent-ink)">El 100% de tus ventas.</span>
-                            </h1>
-                            <p className="text-base sm:text-lg max-w-lg leading-relaxed text-white/70">
-                                Vende suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan directo y nosotros no nos quedamos con ninguna comisión.
-                            </p>
-                            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-                                <button
-                                    type="button"
-                                    onClick={openCreatorSignup}
-                                    className="h-13 rounded-button px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition hover:opacity-90 active:scale-[0.98] cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    Empieza a ganar gratis
-                                    <IconArrowRight size={18} />
-                                </button>
-                                <a
-                                    href="#explorar"
-                                    className="h-13 rounded-button px-7 py-3.5 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap border border-white/20 bg-white/5 transition hover:bg-white/10"
-                                >
-                                    Soy fan: descubrir creadores
-                                </a>
-                            </div>
-                            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-white/80">
-                                {['14 días gratis', 'Sin tarjeta para empezar', '0% de comisión por venta'].map((t) => (
-                                    <li key={t} className="inline-flex items-center gap-1.5">
-                                        <IconCheck size={15} strokeWidth={3} className="text-(--accent-ink)" />
-                                        {t}
-                                    </li>
-                                ))}
-                            </ul>
+            <main className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-20 pb-16 lg:gap-32 lg:pb-28">
+                <section className="container-app simple-enter grid items-center gap-8 pt-6 lg:grid-cols-2 lg:gap-16 lg:pt-12">
+                    <div className="grid gap-6">
+                        <h1 className="type-hero-title">Tus fans te pagan a ti</h1>
+                        <p className="max-w-md text-lg leading-relaxed text-(--fg-muted) lg:text-xl">Vende suscripciones, contenido exclusivo y sesiones 1 a 1. Nosotros no cobramos comisión.</p>
+                        <div className="grid max-w-md gap-4">
+                            <SimpleAction onClick={openCreatorSignup} detail="14 días gratis, sin tarjeta">Crear mi página</SimpleAction>
+                            <Link href="/explorar" className="simple-link justify-self-center">Vengo a ver creadores</Link>
                         </div>
-
-                        <HeroMosaic />
+                    </div>
+                    <div className="grid h-[24rem] grid-cols-[1.35fr_1fr] gap-3 lg:h-[36rem] lg:gap-4" aria-hidden="true">
+                        <StockPhoto id="1695408247109-3bf125ad0538" width={900} height={1200} eager />
+                        <div className="grid grid-rows-2 gap-3 lg:gap-4">
+                            <StockPhoto id="1768369109924-6adf39593bd0" width={600} height={700} eager />
+                            <StockPhoto id="1579758629938-03607ccdbaba" width={600} height={700} eager />
+                        </div>
                     </div>
                 </section>
 
-                {/* Franja de confianza: cómo cobran los creadores */}
-                <section className="border-b border-(--border) bg-(--surface)">
-                    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center gap-3 md:gap-8">
-                        <div className="text-xs font-bold uppercase tracking-wider shrink-0 text-(--fg-muted)">
-                            Cobra como quieras
+                <section id="creadores" className="container-app scroll-mt-24">
+                    <div className="simple-card simple-card--signal grid gap-8 p-6 lg:grid-cols-2 lg:items-end lg:gap-16 lg:p-12">
+                        <div className="grid content-between gap-6 lg:h-full">
+                            <h2 className="type-public-title text-balance">Lo que vendes es tuyo</h2>
+                            <p className="max-w-md text-lg">Pagas un plan desde US$9 al mes. Otras páginas se quedan con el 20% de cada venta.</p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-bold">
-                            {([
-                                { icon: IconBuildingBank, label: 'Transferencia bancaria', fee: 'bank_transfer' },
-                                { icon: IconWallet, label: 'Mercado Pago', fee: 'mercadopago' },
-                                { icon: IconLink, label: 'Link de pago', fee: 'payment_link' },
-                                { icon: IconCurrencyDollar, label: 'USDC', fee: 'usdc_direct' },
-                            ] as const).map(({ icon: Icon, label, fee }) => (
-                                <span key={label} className="inline-flex items-center gap-2">
-                                    <Icon size={18} className="text-(--accent-ink)" />
-                                    {label}
-                                    <PaymentFeeBadge fee={PAYMENT_METHOD_FEES[fee]} showDetail={false} />
-                                </span>
-                            ))}
+                        <div className="grid gap-6">
+                            <label className="grid gap-3">
+                                <span className="flex items-baseline justify-between gap-3">Si vendes al mes <span className="text-xl font-semibold tabular-nums">{usd(monthlySales)}</span></span>
+                                <input type="range" min={100} max={10000} step={100} value={monthlySales} onChange={(e) => setMonthlySales(Number(e.target.value))} className="h-11 w-full cursor-pointer accent-[#0B0B0C]" />
+                            </label>
+                            <div>
+                                <p>Te quedan</p>
+                                <p className="text-[2.75rem] leading-none font-semibold tracking-tight tabular-nums lg:text-[4.5rem]">{usd(keptHere)}</p>
+                                <p className="mt-3">Son {usd(keptHere - keptElsewhere)} más que pagando el 20%.</p>
+                            </div>
                         </div>
-                        <p className="text-xs md:ml-auto md:max-w-56 text-(--fg-muted)">
-                            SimpleFans cobra 0% en todos. Si un medio cobra comisión, es la suya.
-                        </p>
                     </div>
+                    <p className="mt-4 px-2 text-sm text-(--fg-muted)">Cálculo con el plan de US$9. El medio de pago que elijas puede cobrar su propia tarifa.</p>
                 </section>
 
-                {/* Categorías con fotos */}
-                <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-16">
-                    <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-                        <div>
-                            <h2 className="type-public-title">Para todo tipo de creadores</h2>
-                            <p className="text-sm mt-1 text-(--fg-muted)">
-                                Si tienes una comunidad que quiere más de ti, aquí puedes cobrarle.
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 sm:overflow-visible">
-                        {CATEGORY_PHOTOS.map((cat) => (
-                            <div
-                                key={cat.id}
-                                className="group relative shrink-0 w-[42vw] sm:w-auto snap-start overflow-hidden rounded-2xl bg-media aspect-[4/5]"
-                            >
-                                <img
-                                    src={stockPhoto(cat.id, 480, 600)}
-                                    alt={cat.label}
-                                    loading="lazy"
-                                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
-                                <div className="absolute bottom-3 left-3 text-sm sm:text-base font-bold text-white">{cat.label}</div>
-                            </div>
+                <section className="container-app grid gap-8">
+                    <h2 className="type-public-title max-w-2xl text-balance">Empezar toma un minuto</h2>
+                    <ol className="grid gap-4 lg:grid-cols-3">
+                        {[
+                            { icon: IconUserPlus, title: 'Crea tu página', text: 'Eliges tu nombre de usuario, tu foto y tus precios.' },
+                            { icon: IconShieldCheck, title: 'Verifica quién eres', text: 'Lo hacemos una sola vez, para cuidarte a ti y a tus fans.' },
+                            { icon: IconWallet, title: 'Publica y cobra', text: 'Te pagan por transferencia, Mercado Pago, link de pago o dólares digitales.' },
+                        ].map((step) => (
+                            <li key={step.title} className="simple-card grid content-between gap-10 p-6 lg:min-h-64">
+                                <step.icon size={32} stroke={1.5} aria-hidden />
+                                <div><h3 className="text-xl font-semibold tracking-tight">{step.title}</h3><p className="mt-2 text-(--fg-muted)">{step.text}</p></div>
+                            </li>
                         ))}
-                    </div>
+                    </ol>
                 </section>
 
-                {/* Explorar: el mismo catálogo y tarjetas que /explorar */}
-                <section id="explorar" className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 sm:pt-20 scroll-mt-16">
-                    <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-                        <div>
-                            <div className="text-xs font-bold uppercase tracking-wider text-(--accent-ink)">Para fans</div>
-                            <h2 className="type-public-title">Descubre creadores</h2>
-                            <p className="text-sm mt-1 text-(--fg-muted)">
-                                Perfiles verificados y creadores IA identificados. Mira sus vistas previas sin crear cuenta.
-                            </p>
-                        </div>
-                        <Link
-                            href="/explorar"
-                            className="inline-flex h-10 items-center gap-1.5 rounded-button border border-(--border) px-4 text-sm font-semibold transition hover:opacity-80 bg-(--surface)"
-                        >
-                            Ver todos <IconArrowRight size={15} />
-                        </Link>
+                <section id="explorar" className="container-app grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-8">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                        <h2 className="type-public-title">Descubre creadores</h2>
+                        <Link href="/explorar" className="simple-link">Ver todos</Link>
                     </div>
-
-                    {liveRooms.length > 0 ? (
-                        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3">
-                            {liveRooms.slice(0, 4).map((room) => (
-                                <Link
-                                    key={room.id}
-                                    href="/live"
-                                    className="shrink-0 inline-flex items-center gap-2 rounded-full border border-error-border bg-error-subtle px-3 py-1.5 text-xs transition hover:opacity-90"
-                                >
-                                    <span className="h-2 w-2 rounded-full bg-live animate-pulse" />
-                                    <IconLivePhoto size={14} className="text-live" />
-                                    <span className="font-bold">@{room.hostHandle}</span>
-                                    <span className="text-2xs text-(--fg-muted)">{room.viewersCount} viendo</span>
-                                </Link>
+                    {exploreLoading ? <ExploreSkeleton count={4} /> : exploreCreators.length > 0 ? (
+                        <CreatorGrid>
+                            {exploreCreators.map((creator) => (
+                                <ExploreCreatorCard key={creator.id} cr={creator} displayCurrency={currency} isLive={liveRooms.some((room) => room.hostHandle === creator.handle)} onFollowToggle={openFanSignup} />
                             ))}
-                        </div>
-                    ) : null}
-
-                    {exploreLoading ? (
-                        <ExploreSkeleton count={3} />
-                    ) : exploreCreators.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {exploreCreators.map((cr) => (
-                                <ExploreCreatorCard
-                                    key={cr.id}
-                                    cr={cr}
-                                    displayCurrency={currency}
-                                    onFollowToggle={openFanSignup}
-                                />
-                            ))}
-                        </div>
+                        </CreatorGrid>
                     ) : (
-                        <div
-                            className="rounded-3xl border p-8 sm:p-10 text-center space-y-3 bg-(--surface) border-(--border)"
-                        >
-                            <div className="text-lg font-bold">Los primeros creadores están llegando</div>
-                            <p className="text-sm max-w-md mx-auto text-(--fg-muted)">
-                                Abre tu página ahora y aparece primero cuando los fans exploren.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={openCreatorSignup}
-                                className="h-11 rounded-button px-6 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                Crear mi página <IconArrowRight size={16} />
-                            </button>
+                        <div className="simple-card grid justify-items-start gap-4 p-6">
+                            <p className="text-xl font-semibold tracking-tight">Los primeros creadores están llegando</p>
+                            <button type="button" onClick={openCreatorSignup} className="simple-chip simple-chip--ink">Ser de los primeros</button>
                         </div>
                     )}
-
-                    <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2 text-sm">
-                        <span className="text-(--fg-muted)">¿Quieres seguir a tus creadores favoritos?</span>
-                        <button type="button" onClick={openFanSignup} className="font-bold hover:underline cursor-pointer text-(--accent-ink)">
-                            Crea tu cuenta de fan gratis →
-                        </button>
-                    </div>
                 </section>
 
-                {/* Cómo funciona */}
-                <section id="como-funciona" className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
-                    <div className="text-center max-w-2xl mx-auto mb-8">
-                        <div className="text-xs font-bold uppercase tracking-wider text-(--accent-ink)">Para creadores</div>
-                        <h2 className="type-public-title mt-1">Empieza a vender en 3 pasos</h2>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {[
-                            { icon: IconUserPlus, title: 'Crea tu cuenta', text: 'Gratis y en un minuto. Eliges tu @usuario y tu página queda lista.' },
-                            { icon: IconShieldCheck, title: 'Verifica y publica', text: 'Revisamos tu identidad una sola vez y empiezas a subir fotos, videos y packs.' },
-                            { icon: IconCoin, title: 'Cobra directo', text: 'Tus fans te pagan a tu cuenta. Tú decides precios, planes y promociones.' },
-                        ].map((step, idx) => (
-                            <div
-                                key={step.title}
-                                className="relative rounded-3xl border p-6 space-y-3 bg-(--surface) border-(--border)"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span className="h-11 w-11 rounded-2xl inline-flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
-                                        <step.icon size={22} />
-                                    </span>
-                                    <span className="text-4xl font-bold opacity-10">0{idx + 1}</span>
-                                </div>
-                                <div className="text-lg font-bold">{step.title}</div>
-                                <p className="text-sm leading-relaxed text-(--fg-muted)">{step.text}</p>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        {[
-                            { icon: IconLock, label: 'Contenido bloqueado y packs' },
-                            { icon: IconGift, label: 'Propinas y pruebas gratis' },
-                            { icon: IconMessageCircle, label: 'Mensajes con tus fans' },
-                            { icon: IconLivePhoto, label: 'Transmisiones en vivo' },
-                            { icon: IconBolt, label: 'Suscripciones mensuales' },
-                            { icon: IconRobot, label: 'Perfiles IA transparentes' },
-                            { icon: IconPercentage, label: 'Promos y códigos' },
-                            { icon: IconShieldCheck, label: 'Identidad verificada' },
-                        ].map(({ icon: Icon, label }) => (
-                            <div key={label} className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-semibold border-(--border)">
-                                <Icon size={18} className="shrink-0 text-(--accent-ink)" />
-                                {label}
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Cuánto ganas: calculadora compacta */}
-                <section id="creadores" className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
-                    <div className="relative overflow-hidden rounded-3xl bg-media text-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-stretch">
-                        <div className="relative p-6 sm:p-10 space-y-5 flex flex-col justify-center">
-                            <div
-                                className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full opacity-30 blur-3xl bg-(--accent)"
-                            />
-                            <h2 className="type-public-title relative">
-                                Otras plataformas se quedan con el 20%.
-                                <br />
-                                <span className="text-(--accent-ink)">Aquí, 0%.</span>
-                            </h2>
-
-                            <div className="relative rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5 space-y-4">
-                                <label htmlFor="creator-earnings" className="flex items-baseline justify-between gap-2 text-sm text-white/70">
-                                    <span>Si vendes al mes</span>
-                                    <span className="text-2xl font-bold text-white tabular-nums">US${monthlySales.toLocaleString('es-CL')}</span>
-                                </label>
-                                <input
-                                    id="creator-earnings"
-                                    type="range"
-                                    min={100}
-                                    max={10000}
-                                    step={100}
-                                    value={monthlySales}
-                                    onChange={(e) => setMonthlySales(Number(e.target.value))}
-                                    className="w-full cursor-pointer accent-(--accent)"
-                                />
-                                <div className="grid grid-cols-2 gap-3 text-center">
-                                    <div className="rounded-xl bg-white/5 px-3 py-2.5">
-                                        <div className="text-2xs text-white/55">Con 20% de comisión</div>
-                                        <div className="text-lg font-bold text-white/60 line-through decoration-rose-400/70 tabular-nums">US${keptElsewhere.toLocaleString('es-CL')}</div>
-                                    </div>
-                                    <div className="rounded-xl px-3 py-2.5 bg-(--accent)/22">
-                                        <div className="text-2xs text-white/80">En SimpleFans</div>
-                                        <div className="text-lg font-bold tabular-nums">US${keptHere.toLocaleString('es-CL')}</div>
-                                    </div>
-                                </div>
-                                <div className="text-center text-sm text-white/80">
-                                    <strong className="text-white">+US${(keptHere - keptElsewhere).toLocaleString('es-CL')}</strong> para ti cada mes
-                                </div>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={openCreatorSignup}
-                                className="relative h-12 w-full sm:w-auto sm:self-start rounded-button px-7 text-sm font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                Probar gratis 14 días <IconArrowRight size={16} />
-                            </button>
-                            <p className="relative text-2xs text-white/45">
-                                Cálculo con el plan de US$9 al mes. Los servicios de pago que elijas pueden cobrar su propia tarifa.
-                            </p>
-                        </div>
-                        <div className="relative min-h-[260px] lg:min-h-full">
-                            <img
-                                src={stockPhoto('1695408247109-3bf125ad0538', 900, 1000)}
-                                alt="Creadora grabando contenido con su teléfono"
-                                loading="lazy"
-                                className="absolute inset-0 h-full w-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#0B0B0F] via-[#0B0B0F]/20 to-transparent" />
-                            <div className="absolute bottom-5 right-5 left-5 sm:left-auto">
-                                <NotificationCard icon={IconBellRinging} tone="emerald" title="Nueva suscripción" subtitle="+US$9 · directo a tu cuenta" />
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Preguntas frecuentes */}
-                <section id="faq" className="mx-auto max-w-3xl px-4 sm:px-6 pt-16 sm:pt-24 scroll-mt-16">
-                    <h2 className="type-public-title text-center mb-6">Preguntas frecuentes</h2>
-                    <div className="space-y-2.5">
+                <section id="faq" className="container-app grid scroll-mt-24 gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+                    <h2 className="type-public-title">Preguntas</h2>
+                    <div className="simple-card px-6 py-2">
                         {FAQS.map((item) => (
-                            <details
-                                key={item.q}
-                                className="group rounded-2xl border px-5 py-4 bg-(--surface) border-(--border)"
-                            >
-                                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm sm:text-base font-bold [&::-webkit-details-marker]:hidden">
+                            <details key={item.q} className="group border-t border-(--border) first:border-t-0">
+                                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
                                     {item.q}
-                                    <IconChevronDown size={18} className="shrink-0 transition group-open:rotate-180 text-(--fg-muted)" />
+                                    <IconPlus size={20} className="shrink-0 transition-transform group-open:rotate-45" aria-hidden />
                                 </summary>
-                                <p className="mt-2.5 text-sm leading-relaxed text-(--fg-muted)">{item.a}</p>
+                                <p className="max-w-[60ch] pb-6 leading-relaxed text-(--fg-muted)">{item.a}</p>
                             </details>
                         ))}
                     </div>
                 </section>
 
-                {/* CTA final */}
-                <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-                    <div className="relative overflow-hidden rounded-3xl text-white">
-                        <img
-                            src={stockPhoto('1571310100246-e0676f359b42', 1400, 700)}
-                            alt=""
-                            loading="lazy"
-                            className="absolute inset-0 h-full w-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/70" />
-                        <div className="relative px-6 py-12 sm:py-16 text-center space-y-5">
-                            <h2 className="type-public-title">
-                                Tu comunidad ya existe.
-                                <br />
-                                <span className="text-(--accent-ink)">Empieza a cobrarle hoy.</span>
-                            </h2>
-                            <p className="text-sm sm:text-base text-white/75 max-w-lg mx-auto">
-                                Abre tu página gratis, verifica tu identidad y publica tu primer contenido exclusivo.
-                            </p>
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={openCreatorSignup}
-                                    className="h-13 w-full sm:w-auto rounded-button px-8 py-3.5 text-base font-semibold inline-flex items-center justify-center gap-2 transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    Crear mi página gratis <IconArrowRight size={18} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={openFanSignup}
-                                    className="h-13 w-full sm:w-auto rounded-button px-8 py-3.5 text-base font-semibold border border-white/25 bg-white/10 transition hover:bg-white/15 cursor-pointer"
-                                >
-                                    Entrar como fan
-                                </button>
-                            </div>
-                        </div>
+                <section className="container-app">
+                    <div className="simple-card simple-card--ink grid gap-8 p-6 lg:grid-cols-[1fr_24rem] lg:items-end lg:p-12">
+                        <h2 className="type-hero-title">Abre tu página hoy</h2>
+                        <SimpleAction onClick={openCreatorSignup}>Crear mi página</SimpleAction>
                     </div>
                 </section>
             </main>
 
-            <div className="pb-20 sm:pb-0">
-                <FansPublicFooter />
-            </div>
-
-            {/* CTA fijo en móvil al hacer scroll */}
-            <div
-                className={`fixed inset-x-0 bottom-0 z-40 border-t p-3 backdrop-blur-md transition-transform duration-300 sm:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'} border-(--border) bg-(--surface)/92`}
-            >
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={openFanSignup}
-                        className="h-11 flex-1 rounded-button border border-(--border) text-sm font-semibold cursor-pointer"
-                    >
-                        Soy fan
-                    </button>
-                    <button
-                        type="button"
-                        onClick={openCreatorSignup}
-                        className="h-11 flex-[1.4] rounded-button text-sm font-semibold cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        Empieza a ganar gratis
-                    </button>
-                </div>
-            </div>
+            <FansPublicFooter />
         </div>
     );
 }
 
-/** Mosaico de fotos del hero con avisos flotantes de lo que vive un creador. */
-function HeroMosaic() {
-    const [a, b, c, d, e] = HERO_PHOTOS;
-    const tile = (photo: (typeof HERO_PHOTOS)[number], className: string, delay: number) => (
-        <div
-            className={`relative overflow-hidden rounded-3xl bg-media ring-1 ring-white/10 fans-pop-in ${className}`}
-            style={{ animationDelay: `${delay}ms` }}
-        >
-            <img src={stockPhoto(photo.id, 520, 700)} alt={photo.label} className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-            <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/45 px-2.5 py-1 text-2xs font-bold backdrop-blur-sm">{photo.label}</span>
-        </div>
-    );
+const usd = (amount: number) => `US$${amount.toLocaleString('es-CL')}`;
 
+/** Fotos de Unsplash (licencia libre). Ilustran tipos de creadores; no representan perfiles de la plataforma. */
+function StockPhoto({ id, width, height, eager = false }: { id: string; width: number; height: number; eager?: boolean }) {
     return (
-        <div className="relative" aria-hidden="true">
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 h-[280px] sm:h-[460px]">
-                <div className="flex flex-col gap-2.5 sm:gap-3 pt-8">
-                    {tile(a, 'flex-[3]', 0)}
-                    {tile(b, 'flex-[2]', 80)}
-                </div>
-                <div className="flex flex-col gap-2.5 sm:gap-3">
-                    {tile(c, 'flex-1', 140)}
-                </div>
-                <div className="flex flex-col gap-2.5 sm:gap-3 pt-14">
-                    {tile(d, 'flex-[2]', 200)}
-                    {tile(e, 'flex-[3]', 260)}
-                </div>
-            </div>
-
-            <div className="absolute -left-2 sm:-left-6 top-2 fans-float" style={{ animationDelay: '300ms, 600ms' }}>
-                <NotificationCard icon={IconBellRinging} tone="emerald" title="Nuevo suscriptor" subtitle="+US$9 · hace 2 min" />
-            </div>
-            <div className="absolute -right-2 sm:-right-5 top-1/2 fans-float" style={{ animationDelay: '450ms, 900ms' }}>
-                <NotificationCard icon={IconLock} tone="accent" title="Pack desbloqueado" subtitle="+US$15" />
-            </div>
-            <div className="hidden sm:block absolute right-6 -top-4 fans-float" style={{ animationDelay: '600ms, 1200ms' }}>
-                <NotificationCard icon={IconGift} tone="violet" title="Propina recibida" subtitle="+US$5 · “¡Gracias!”" />
-            </div>
-        </div>
-    );
-}
-
-function NotificationCard({
-    icon: Icon,
-    tone,
-    title,
-    subtitle,
-}: {
-    icon: typeof IconBellRinging;
-    tone: 'emerald' | 'accent' | 'violet';
-    title: string;
-    subtitle: string;
-}) {
-    const toneStyle =
-        tone === 'emerald'
-            ? { background: 'rgba(16,185,129,0.15)', color: '#059669' }
-            : tone === 'violet'
-              ? { background: 'rgba(124,58,237,0.15)', color: '#7C3AED' }
-              : { background: 'var(--accent-subtle)', color: 'var(--accent-ink)' };
-    return (
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white px-3 py-2.5 text-zinc-900 shadow-2xl ring-1 ring-black/5">
-            <span className="h-8 w-8 shrink-0 rounded-xl inline-flex items-center justify-center" style={toneStyle}>
-                <Icon size={16} />
-            </span>
-            <span className="pr-1">
-                <span className="block text-2xs sm:text-xs font-bold leading-tight">{title}</span>
-                <span className="block text-2xs text-zinc-500 leading-tight">{subtitle}</span>
-            </span>
-        </div>
+        <img
+            src={`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=75`}
+            alt=""
+            loading={eager ? 'eager' : 'lazy'}
+            className="size-full min-h-0 rounded-[2.25rem] bg-(--bg-muted) object-cover grayscale"
+        />
     );
 }

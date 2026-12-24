@@ -431,16 +431,17 @@ export type FansAgendaIntegration = {
     }>;
 };
 
-export const FANS_STORY_GRADIENTS = [
-    { id: 'ocean', label: 'Océano', css: 'linear-gradient(135deg, #0284C7 0%, #1E1B4B 100%)' },
-    { id: 'midnight', label: 'Noche IA', css: 'linear-gradient(135deg, #7C3AED 0%, #0F172A 100%)' },
-    { id: 'sunset', label: 'Atardecer', css: 'linear-gradient(135deg, #F43F5E 0%, #FB923C 100%)' },
-    { id: 'emerald', label: 'Esmeralda', css: 'linear-gradient(135deg, #059669 0%, #0F172A 100%)' },
-    { id: 'graphite', label: 'Carbón', css: 'linear-gradient(135deg, #334155 0%, #020617 100%)' },
+/** Fondos para las historias de solo texto. El id es el que guarda la historia. */
+export const FANS_STORY_BACKGROUNDS = [
+    { id: 'ocean', label: 'Azul', className: 'bg-[#1450A3]' },
+    { id: 'midnight', label: 'Violeta', className: 'bg-[#5B3BA8]' },
+    { id: 'sunset', label: 'Rojo', className: 'bg-[#B93A2B]' },
+    { id: 'emerald', label: 'Verde', className: 'bg-[#0E6B4A]' },
+    { id: 'graphite', label: 'Negro', className: 'bg-[#1A1A1D]' },
 ] as const;
 
-export function resolveStoryGradientCss(id?: string | null): string {
-    return FANS_STORY_GRADIENTS.find((g) => g.id === id)?.css ?? FANS_STORY_GRADIENTS[0].css;
+export function resolveStoryBackground(id?: string | null): string {
+    return (FANS_STORY_BACKGROUNDS.find((background) => background.id === id) ?? FANS_STORY_BACKGROUNDS[0]).className;
 }
 
 export type FansFeedPost = {

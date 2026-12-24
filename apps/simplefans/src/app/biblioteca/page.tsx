@@ -1,24 +1,7 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect } from 'react';
-
-function BibliotecaRedirectContent() {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-
-    useEffect(() => {
-        const qs = searchParams.toString();
-        router.replace(qs ? `/actividad?${qs}` : '/actividad');
-    }, [router, searchParams]);
-
-    return <div className="p-8 text-center text-xs">Redirigiendo a Mi actividad…</div>;
-}
-
-export default function BibliotecaRedirectPage() {
-    return (
-        <Suspense fallback={<div className="p-8 text-center text-xs">Redirigiendo a Mi actividad…</div>}>
-            <BibliotecaRedirectContent />
-        </Suspense>
-    );
+/** Dirección antigua de Mi actividad. */
+export default async function BibliotecaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+    const query = new URLSearchParams(Object.entries(await searchParams).flatMap(([key, value]) => [value ?? []].flat().map((item) => [key, item]))).toString();
+    redirect(query ? `/actividad?${query}` : '/actividad');
 }

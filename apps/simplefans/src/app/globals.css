@@ -1,57 +1,14 @@
 @import "tailwindcss";
 
-/* SimpleFans — tinta (#111111) y azul (#0284C7 / #38BDF8), sobre la base sobria común de Simple. */
-
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @import "../../../../packages/ui/src/theme-base.css";
 @import "../../../../packages/ui/src/theme-sober.css";
-
-/* Instrument Sans para títulos, igual que SimpleAgenda. */
-body.simplefans-root :is(h1, h2, h3) {
-    font-family: var(--font-display);
-}
+@import "../../../../packages/ui/src/theme-simple.css";
 
 :root {
-    --accent: #0284C7;
-    --accent-contrast: #ffffff;
-    /* Un tono más oscuro que la marca: el texto blanco se lee bien. */
-    --button-primary-bg: #0276B3;
-    --button-primary-border: #0276B3;
-    --accent-surface: #111111;
-    --accent-surface-fg: #ffffff;
-    --fans-ink: #111111;
-    --fans-ink-contrast: #ffffff;
-    --fans-ai: #7C3AED;
-    --fans-ai-subtle: rgba(124, 58, 237, 0.12);
-    --fans-adult: #E11D48;
-    --fans-adult-subtle: rgba(225, 29, 72, 0.12);
-}
-
-.dark,
-[data-theme="dark"] {
-    --accent: #38BDF8;
-    --accent-contrast: #06131E;
-    --button-primary-bg: var(--accent);
-    --button-primary-border: var(--accent);
-    --accent-surface: #F4F4F5;
-    --accent-surface-fg: #111111;
-    --fans-ink: #F4F4F5;
-    --fans-ink-contrast: #111111;
-    --fans-ai: #A78BFA;
-    --fans-ai-subtle: rgba(167, 139, 250, 0.16);
-    --fans-adult: #FB7185;
-    --fans-adult-subtle: rgba(251, 113, 133, 0.16);
-}
-
-/* Bandas oscuras en ambos temas: el azul claro de la marca se lee sobre negro. */
-.fans-hero {
-    --accent-ink: #38BDF8;
-}
-
-@keyframes fans-pop-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    /* El color de la app: ícono, acción principal o un bloque por pantalla. Encima va texto negro. */
+    --app-color: #FFA8E6;
 }
 
 @keyframes fans-celebrate {
@@ -68,26 +25,18 @@ body.simplefans-root :is(h1, h2, h3) {
     100% { transform: scale(1); }
 }
 
-@keyframes fans-float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-}
-
 @keyframes fans-fade-in {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 @layer utilities {
-    .fans-pop-in { animation: fans-pop-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
     .fans-celebrate { animation: fans-celebrate 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
     .fans-heart-pop { animation: fans-heart-pop 380ms ease-out; }
     .fans-fade-in { animation: fans-fade-in 220ms ease-out both; }
-    /* Entrada + flotación suave (avisos del hero). */
-    .fans-float { animation: fans-pop-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both, fans-float 5s ease-in-out infinite; }
 
     @media (prefers-reduced-motion: reduce) {
-        .fans-pop-in, .fans-celebrate, .fans-heart-pop, .fans-fade-in, .fans-float { animation: none; }
+        .fans-celebrate, .fans-heart-pop, .fans-fade-in { animation: none; }
     }
 }
 

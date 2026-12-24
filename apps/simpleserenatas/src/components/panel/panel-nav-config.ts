@@ -69,7 +69,7 @@ export function getPrimaryActionConfig(
     if (mode === 'client') {
         if (pathname && isClientMarketplaceHref(pathname)) {
             return {
-                label: 'Mis serenatas',
+                label: 'Serenatas',
                 href: panelSectionHref('serenatas'),
                 icon: IconMusic,
                 show: true,
@@ -97,7 +97,7 @@ export function getPanelNavItems(
 
     if (mode === 'client' || role === 'client') {
         items.push({ id: 'mariachis', href: CLIENT_MARKETPLACE_HREF, label: 'Explorar', icon: IconUsersGroup });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
+        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Serenatas', icon: IconMusic });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
         items.push({ id: 'guardados', href: panelSectionHref('guardados'), label: 'Guardados', icon: IconBookmark });
         items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
@@ -120,7 +120,7 @@ export function getPanelNavItems(
     } else if (profiles.musician) {
         items.push({ id: 'invitations', href: panelSectionHref('invitations'), label: 'Invitaciones', icon: IconUsersGroup });
         items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
+        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Serenatas', icon: IconMusic });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
     }
 

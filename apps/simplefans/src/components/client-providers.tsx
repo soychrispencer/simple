@@ -1,15 +1,16 @@
 'use client';
 
 import { AuthModal, AuthProvider } from '@simple/auth';
+import { PanelConfirmProvider } from '@simple/ui/panel';
 import { NavigationProvider } from '@simple/ui/navigation';
 
 export function ClientProviders({ children }: { children: React.ReactNode }) {
     return (
         <AuthProvider appId="simplefans">
             <NavigationProvider>
-                <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
-                    {children}
-                </div>
+                <PanelConfirmProvider>
+                    <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">{children}</div>
+                </PanelConfirmProvider>
                 <AuthModal
                     allowRegister
                     registerSubtitle="Gratis y en un minuto. Con la misma cuenta sigues a tus creadores o abres tu propio Estudio."

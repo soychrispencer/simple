@@ -81,9 +81,7 @@ export function NotificationBell() {
             >
                 <IconBell size={16} />
                 {unread > 0 ? (
-                    <span
-                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-2xs font-bold leading-none px-0.5 bg-(--color-error-solid) text-white"
-                    >
+                    <span className="simple-count">
                         {unread > 9 ? '9+' : unread}
                     </span>
                 ) : null}

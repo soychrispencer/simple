@@ -2,15 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconBuildingBank,
-    IconCheck,
-    IconClockHour4,
-    IconLink,
-    IconPhoto,
-    IconReceipt,
-    IconX,
-} from '@tabler/icons-react';
-import {
     FANS_PREPAID_OPTIONS,
     fansFetch,
     formatFansMoney,
@@ -19,8 +10,7 @@ import {
     type FansCurrencyCode,
     type FansManualPaymentReviewItem,
 } from '@/lib/fans-api';
-import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
-import { PaymentFeeBadge } from '@/components/payment-fee-badge';
+import { PanelField, PanelSwitch } from '@simple/ui/panel';
 
 const EMPTY_BANK: FansBankTransferData = {
     bank: '',
@@ -41,26 +31,7 @@ const BANK_CURRENCIES: Array<{ code: FansCurrencyCode; label: string }> = [
     { code: 'BRL', label: 'Reales (BRL)' },
 ];
 
-const ACCOUNT_TYPES =['Cuenta Corriente', 'Cuenta Vista', 'Cuenta RUT', 'Cuenta de Ahorro'];
-
-const inputClass = 'form-input form-input--sm';
-
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-label={label}
-            onClick={() => onChange(!checked)}
-            className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-(--accent)' : 'bg-(--border)'}`}
-        >
-            <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-5.5' : 'left-0.5'}`}
-            />
-        </button>
-    );
-}
+const ACCOUNT_TYPES = ['Cuenta Corriente', 'Cuenta Vista', 'Cuenta RUT', 'Cuenta de Ahorro'];
 
 /** Configuración de transferencia, link de pago y prepago (solo titular / contabilidad). */
 export function ManualPaymentMethodsCard({
@@ -110,119 +81,62 @@ export function ManualPaymentMethodsCard({
         });
         setSaving(false);
         if (res.ok) {
-            onNotice((res as any).message || 'Medios de cobro guardados.');
+            onNotice('Guardado.');
             onRefresh();
         } else {
             onNotice(res.error || 'No pudimos guardar los medios de cobro.');
         }
     }
 
+    const field = (label: string, key: keyof FansBankTransferData, props: { type?: string; inputMode?: 'numeric' } = {}) => (
+        <PanelField label={label}><input {...props} value={bank[key] ?? ''} onChange={(e) => setBankField(key, e.target.value)} className="form-input" /></PanelField>
+    );
+    const line = (title: string, detail: string, checked: boolean, onChange: (next: boolean) => void) => (
+        <div className="flex items-start justify-between gap-4">
+            <div><h3 className="font-semibold">{title}</h3><p className="text-sm text-(--fg-muted)">{detail}</p></div>
+            <PanelSwitch checked={checked} onChange={onChange} ariaLabel={title} />
+        </div>
+    );
+    const saved = profile?.bankTransferData ?? defaultBank();
+    const changed = acceptsTransfer !== Boolean(profile?.acceptsTransfer)
+        || acceptsLink !== Boolean(profile?.acceptsPaymentLink)
+        || linkUrl !== (profile?.paymentLinkUrl ?? '')
+        || prepaidEnabled !== (profile?.prepaidPlansEnabled !== false)
+        || instantAccess !== Boolean(profile?.manualInstantAccess)
+        || JSON.stringify(bank) !== JSON.stringify(saved);
+
     return (
-        <div className="lg:col-span-2 rounded-card border p-5 space-y-5 bg-(--surface) border-(--border)">
-            <div>
-                <h3 className="text-sm font-bold">Transferencia y link de pago</h3>
-                <p className="text-xs mt-1 leading-relaxed text-(--fg-muted)">
-                    El fan paga directo a ti y sube su comprobante. Tú lo confirmas con un toque y su acceso se activa.
-                    Sirven también para perfiles +18. Cada medio cobra lo suyo: SimpleFans no cobra comisión.
-                </p>
-            </div>
-
-            {/* Transferencia */}
-            <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                        <IconBuildingBank size={18} className="shrink-0 mt-0.5 text-(--accent-ink)" />
-                        <div>
-                            <div className="text-xs font-bold">Transferencia bancaria</div>
-                            <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.bank_transfer} /></div>
-                            <div className="mt-0.5 text-2xs text-(--fg-muted)">Confirmas tú con el comprobante</div>
-                        </div>
-                    </div>
-                    <Toggle checked={acceptsTransfer} onChange={setAcceptsTransfer} label="Recibir transferencias" />
-                </div>
+        <div className="grid gap-6 py-5">
+            <div className="grid gap-4">
+                {line('Transferencia', 'Llega directo a tu banco. Tú confirmas con el comprobante.', acceptsTransfer, setAcceptsTransfer)}
                 {acceptsTransfer ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input className={inputClass} placeholder="Banco" value={bank.bank} onChange={(e) => setBankField('bank', e.target.value)} />
-                        <select aria-label="Tipo de cuenta" className={inputClass} value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
-                            <option value="">Tipo de cuenta</option>
-                            {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                        </select>
-                        <input className={inputClass} placeholder="Número de cuenta" inputMode="numeric" value={bank.accountNumber} onChange={(e) => setBankField('accountNumber', e.target.value)} />
-                        <input className={inputClass} placeholder="Titular" value={bank.holderName} onChange={(e) => setBankField('holderName', e.target.value)} />
-                        <input className={inputClass} placeholder="RUT del titular" value={bank.holderRut} onChange={(e) => setBankField('holderRut', e.target.value)} />
-                        <input className={inputClass} placeholder="Correo del titular" type="email" value={bank.holderEmail} onChange={(e) => setBankField('holderEmail', e.target.value)} />
-                        <label className="sm:col-span-2 flex flex-col gap-1">
-                            <span className="text-2xs font-semibold text-(--fg-muted)">Moneda de la cuenta</span>
-                            <select
-                                className={inputClass}
-                                value={bank.currency ?? 'USD'}
-                                onChange={(e) => setBankField('currency', e.target.value)}
-                            >
-                                {BANK_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                    <div className="animate-slide-down grid gap-4 sm:grid-cols-2">
+                        {field('Banco', 'bank')}
+                        <PanelField label="Tipo de cuenta">
+                            <select className="form-select" value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
+                                <option value="">Elegir</option>
+                                {ACCOUNT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
                             </select>
-                        </label>
-                        <p className="sm:col-span-2 text-2xs text-(--fg-muted)">
-                            Tus precios siguen en USD. Si tu cuenta es en otra moneda, al fan le mostramos cuánto transferir
-                            en esa moneda según el tipo de cambio del día. Estos datos solo se muestran al fan cuando elige pagar por transferencia.
-                        </p>
+                        </PanelField>
+                        {field('Número de cuenta', 'accountNumber', { inputMode: 'numeric' })}
+                        {field('Titular', 'holderName')}
+                        {field('RUT', 'holderRut')}
+                        {field('Correo', 'holderEmail', { type: 'email' })}
+                        <PanelField label="Moneda de la cuenta" hint="Le decimos a tu fan cuánto transferir al cambio del día." className="sm:col-span-2">
+                            <select className="form-select" value={bank.currency ?? 'USD'} onChange={(e) => setBankField('currency', e.target.value)}>
+                                {BANK_CURRENCIES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+                            </select>
+                        </PanelField>
                     </div>
                 ) : null}
             </div>
-
-            {/* Link de pago */}
-            <div className="space-y-3 border-t pt-4 border-(--border)">
-                <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                        <IconLink size={18} className="shrink-0 mt-0.5 text-(--accent-ink)" />
-                        <div>
-                            <div className="text-xs font-bold">Link de pago</div>
-                            <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.payment_link} /></div>
-                            <div className="mt-0.5 text-2xs text-(--fg-muted)">Confirmas tú con el comprobante</div>
-                        </div>
-                    </div>
-                    <Toggle checked={acceptsLink} onChange={setAcceptsLink} label="Recibir pagos con link" />
-                </div>
-                {acceptsLink ? (
-                    <div className="space-y-1.5">
-                        <input className={inputClass} placeholder="https://… tu link de pago" type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
-                        <p className="text-2xs text-(--fg-muted)">
-                            Usa un proveedor que acepte tu tipo de contenido: tú respondes por las reglas de tu medio de pago.
-                        </p>
-                    </div>
-                ) : null}
+            <div className="grid gap-4 border-t border-(--border) pt-5">
+                {line('Enlace de pago', 'El de cualquier servicio que uses. Tú confirmas con el comprobante.', acceptsLink, setAcceptsLink)}
+                {acceptsLink ? <PanelField label="Tu enlace" hint="Revisa que el servicio acepte tu tipo de contenido."><input type="url" placeholder="https://" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} className="form-input" /></PanelField> : null}
             </div>
-
-            {/* Prepago */}
-            <div className="flex items-center justify-between gap-3 border-t pt-4 border-(--border)">
-                <div>
-                    <div className="text-xs font-bold">Planes prepagados</div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        Tus fans pueden pagar {FANS_PREPAID_OPTIONS.filter((o) => o.months > 1).map((o) => `${o.months} meses (−${o.discountPct}%)`).join(', ')} y renovar menos veces.
-                    </div>
-                </div>
-                <Toggle checked={prepaidEnabled} onChange={setPrepaidEnabled} label="Ofrecer planes prepagados" />
-            </div>
-
-            {/* Acceso provisional */}
-            <div className="flex items-center justify-between gap-3 border-t pt-4 border-(--border)">
-                <div>
-                    <div className="text-xs font-bold">Acceso inmediato al subir comprobante</div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        El fan entra a tu contenido apenas sube su comprobante de suscripción. Si después rechazas el pago,
-                        el acceso se le retira solo. Sin confirmar, el acceso provisional dura 7 días.
-                    </div>
-                </div>
-                <Toggle checked={instantAccess} onChange={setInstantAccess} label="Dar acceso inmediato al subir comprobante" />
-            </div>
-
-            <button
-                type="button"
-                disabled={saving}
-                onClick={handleSave}
-                className="h-9 rounded-button px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-            >
-                {saving ? 'Guardando…' : 'Guardar medios de cobro'}
-            </button>
+            <div className="border-t border-(--border) pt-5">{line('Vender varios meses juntos', FANS_PREPAID_OPTIONS.filter((option) => option.months > 1).map((option) => `${option.months} meses con ${option.discountPct}% menos`).join(', '), prepaidEnabled, setPrepaidEnabled)}</div>
+            <div className="border-t border-(--border) pt-5">{line('Dar acceso al recibir el comprobante', 'Entra enseguida por 7 días mientras confirmas. Si lo rechazas, pierde el acceso.', instantAccess, setInstantAccess)}</div>
+            {changed ? <button type="button" disabled={saving} onClick={() => void handleSave()} className="simple-chip simple-chip--ink simple-enter justify-self-start">{saving ? 'Guardando…' : 'Guardar cambios'}</button> : null}
         </div>
     );
 }
@@ -265,8 +179,8 @@ export function PendingManualPaymentsCard({
         if (res.ok) {
             const failedCount = res.failed?.length ?? 0;
             onNotice(failedCount > 0
-                ? `Confirmamos ${res.approved} pago(s). ${failedCount} no se pudieron confirmar.`
-                : `Confirmamos ${res.approved} pago(s). Tus fans ya tienen acceso.`);
+                ? `Confirmamos ${res.approved}. No pudimos con ${failedCount}.`
+                : `Confirmamos ${res.approved}. Tus fans ya tienen acceso.`);
             setSelected(new Set());
             await load();
             onRefresh();
@@ -309,173 +223,54 @@ export function PendingManualPaymentsCard({
     const money = (o: FansManualPaymentReviewItem) => formatFansMoney(o.amount, o.currency ?? displayCurrency ?? 'CLP');
 
     return (
-        <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
-            <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                    <IconReceipt size={18} className="text-(--accent-ink)" />
-                    Pagos por confirmar
-                </h3>
-                {pending.length > 0 ? (
-                    <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
-                        {pending.length} pendiente{pending.length === 1 ? '' : 's'}
-                    </span>
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="type-section-title">{pending.length > 0 ? 'Pagos por confirmar' : 'Pagos revisados'}</h2>
+                {pending.length > 1 ? (
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setSelected(selected.size === pending.length ? new Set() : new Set(pending.map((order) => order.id)))} className="simple-chip">{selected.size === pending.length ? 'Quitar selección' : 'Elegir todos'}</button>
+                        {selected.size > 0 ? <button type="button" disabled={bulkBusy} onClick={() => void approveSelected()} className="simple-chip simple-chip--ink">{bulkBusy ? 'Confirmando…' : `Confirmar ${selected.size}`}</button> : null}
+                    </div>
                 ) : null}
             </div>
 
-            {pending.length > 1 ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 bg-(--bg)">
-                    <label className="inline-flex items-center gap-2 text-2xs font-semibold cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={selected.size === pending.length}
-                            onChange={(e) => setSelected(e.target.checked ? new Set(pending.map((o) => o.id)) : new Set())}
-                        />
-                        Seleccionar todos
-                    </label>
-                    <button
-                        type="button"
-                        disabled={selected.size === 0 || bulkBusy}
-                        onClick={approveSelected}
-                        className="h-8 rounded-button px-3 text-2xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        <IconCheck size={14} />
-                        {bulkBusy ? 'Confirmando…' : `Confirmar seleccionados (${selected.size})`}
-                    </button>
-                </div>
-            ) : null}
-
-            {pending.length === 0 ? (
-                <p className="text-xs text-(--fg-muted)">No tienes pagos pendientes.</p>
-            ) : (
-                <ul className="space-y-3">
-                    {pending.map((o) => (
-                        <li key={o.id} className="rounded-2xl border p-3.5 space-y-3 bg-(--bg) border-(--border)">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div className="min-w-0 flex items-start gap-2.5">
-                                    {pending.length > 1 ? (
-                                        <input
-                                            type="checkbox"
-                                            className="mt-0.5"
-                                            aria-label={`Seleccionar pago de ${o.payerName}`}
-                                            checked={selected.has(o.id)}
-                                            onChange={() => toggleSelected(o.id)}
-                                        />
-                                    ) : null}
-                                    <div className="min-w-0">
-                                    <div className="text-xs font-bold truncate">{o.payerName}</div>
-                                    <div className="text-2xs text-(--fg-muted)">
-                                        {o.title}{o.prepaidMonths > 1 ? ` · ${o.prepaidMonths} meses` : ''} · {o.providerLabel}
-                                    </div>
-                                    <div className="text-2xs font-mono mt-0.5 text-(--fg-muted)">Ref. {o.reference}</div>
-                                    {o.provisionalUntil ? (
-                                        <div className="mt-1 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-2xs font-bold text-sky-600 dark:text-sky-400">
-                                            Acceso provisional hasta {new Date(o.provisionalUntil).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
-                                        </div>
-                                    ) : null}
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <div className="text-sm font-bold">{money(o)}</div>
-                                    {o.local ? (
-                                        <div className="text-2xs text-(--fg-muted)">
-                                            ≈ {formatFansMoney(o.local.localAmount, o.local.localCurrency)} {o.local.localCurrency}
-                                        </div>
-                                    ) : null}
-                                </div>
+            {pending.map((order) => (
+                <article key={order.id} className="simple-card grid gap-4 p-5">
+                    <div className="flex items-start gap-3">
+                        {pending.length > 1 ? <input type="checkbox" className="mt-1 size-5 shrink-0 accent-(--fg)" aria-label={`Elegir el pago de ${order.payerName}`} checked={selected.has(order.id)} onChange={() => toggleSelected(order.id)} /> : null}
+                        <div className="min-w-0 flex-1">
+                            <h3 className="font-semibold">{order.payerName}</h3>
+                            <p className="text-sm text-(--fg-muted)">{order.title}{order.prepaidMonths > 1 ? `, ${order.prepaidMonths} meses` : ''}. {order.providerLabel}, referencia {order.reference}</p>
+                            {order.provisionalUntil ? <p className="text-sm text-(--fg-muted)">Ya tiene acceso hasta el {new Date(order.provisionalUntil).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}, mientras confirmas.</p> : null}
+                        </div>
+                        <div className="shrink-0 text-right"><p className="text-lg font-semibold">{money(order)}</p>{order.local ? <p className="text-sm text-(--fg-muted)">{formatFansMoney(order.local.localAmount, order.local.localCurrency)}</p> : null}</div>
+                    </div>
+                    {order.hasProof ? (
+                        proofOpenId === order.id ? <img src={`/api/fans/studio/profiles/${profileId}/payments/manual-orders/${order.id}/proof`} alt={`Comprobante de ${order.payerName}`} className="max-h-[32rem] w-auto rounded-[1.25rem] bg-(--bg-subtle)" /> : null
+                    ) : <p className="text-(--fg-muted)">Todavía no sube el comprobante. Si ya ves el pago en tu cuenta, puedes confirmarlo.</p>}
+                    {rejectingId === order.id ? (
+                        <div className="animate-slide-down grid gap-3">
+                            <PanelField label="Por qué lo rechazas, opcional"><input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} maxLength={300} placeholder="No veo el pago en mi cuenta" className="form-input" /></PanelField>
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" disabled={busyId === order.id} onClick={() => void review(order.id, 'reject')} className="simple-chip simple-chip--ink">Rechazar pago</button>
+                                <button type="button" onClick={() => { setRejectingId(null); setRejectReason(''); }} className="simple-chip simple-chip--soft">Cancelar</button>
                             </div>
-
-                            {o.hasProof ? (
-                                <div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setProofOpenId(proofOpenId === o.id ? null : o.id)}
-                                        className="inline-flex items-center gap-1.5 text-2xs font-bold text-(--accent-ink)"
-                                    >
-                                        <IconPhoto size={14} />
-                                        {proofOpenId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}
-                                    </button>
-                                    {proofOpenId === o.id ? (
-                                        <img
-                                            src={`/api/fans/studio/profiles/${profileId}/payments/manual-orders/${o.id}/proof`}
-                                            alt={`Comprobante de ${o.payerName}`}
-                                            className="mt-2 max-h-96 w-auto rounded-xl border border-(--border)"
-                                        />
-                                    ) : null}
-                                </div>
-                            ) : (
-                                <div className="inline-flex items-center gap-1.5 text-2xs text-(--fg-muted)">
-                                    <IconClockHour4 size={14} />
-                                    El fan aún no sube su comprobante. Puedes confirmar si ya ves el pago en tu cuenta.
-                                </div>
-                            )}
-
-                            {rejectingId === o.id ? (
-                                <div className="space-y-2">
-                                    <input
-                                        className={inputClass}
-                                        placeholder="Motivo (opcional): no veo el pago, monto incorrecto…"
-                                        value={rejectReason}
-                                        onChange={(e) => setRejectReason(e.target.value)}
-                                        maxLength={300}
-                                    />
-                                    <div className="flex gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={busyId === o.id}
-                                            onClick={() => review(o.id, 'reject')}
-                                            className="h-9 flex-1 rounded-button px-3 text-xs font-semibold bg-error-solid text-white disabled:opacity-50"
-                                        >
-                                            Rechazar pago
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setRejectingId(null); setRejectReason(''); }}
-                                            className="h-9 rounded-button border px-3 text-xs font-semibold text-(--fg-muted) border-(--border)"
-                                        >
-                                            Cancelar
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={busyId === o.id}
-                                        onClick={() => review(o.id, 'approve')}
-                                        className="h-10 flex-1 rounded-button px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        <IconCheck size={15} />
-                                        {busyId === o.id ? 'Confirmando…' : 'Confirmar pago'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={busyId === o.id}
-                                        onClick={() => setRejectingId(o.id)}
-                                        className="h-10 rounded-button border px-3 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 text-(--fg) border-(--border)"
-                                    >
-                                        <IconX size={15} />
-                                        Rechazar
-                                    </button>
-                                </div>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                        </div>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" disabled={busyId === order.id} onClick={() => void review(order.id, 'approve')} className="simple-chip simple-chip--ink">{busyId === order.id ? 'Confirmando…' : 'Confirmar'}</button>
+                            {order.hasProof ? <button type="button" aria-expanded={proofOpenId === order.id} onClick={() => setProofOpenId(proofOpenId === order.id ? null : order.id)} className="simple-chip simple-chip--soft">{proofOpenId === order.id ? 'Ocultar comprobante' : 'Ver comprobante'}</button> : null}
+                            <button type="button" disabled={busyId === order.id} onClick={() => setRejectingId(order.id)} className="simple-chip simple-chip--soft">Rechazar</button>
+                        </div>
+                    )}
+                </article>
+            ))}
 
             {reviewed.length > 0 ? (
-                <div className="border-t pt-3 space-y-1.5 border-(--border)">
-                    <div className="text-2xs font-bold text-(--fg-muted)">Revisados recientemente</div>
-                    {reviewed.map((o) => (
-                        <div key={o.id} className="flex items-center justify-between gap-2 text-2xs">
-                            <span className="truncate">{o.payerName} · {money(o)}</span>
-                            <span className={o.status === 'approved' ? 'text-success font-bold' : 'text-error font-bold'}>
-                                {o.status === 'approved' ? 'Confirmado' : 'Rechazado'}
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                <ul className="simple-card px-5 py-2">
+                    {reviewed.map((order) => <li key={order.id} className="simple-row justify-between"><span className="min-w-0"><span className="simple-row__title">{order.payerName}</span><span className="block text-sm text-(--fg-muted)">{order.status === 'approved' ? 'Confirmado' : 'Rechazado'}</span></span><span className="simple-row__end font-semibold">{money(order)}</span></li>)}
+                </ul>
             ) : null}
-        </div>
+        </section>
     );
 }

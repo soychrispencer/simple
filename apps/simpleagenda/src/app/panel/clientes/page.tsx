@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconDots, IconCalendarPlus, IconId } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconCalendarPlus, IconId } from '@tabler/icons-react';
 import Link from 'next/link';
-import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { SimpleMenu, SimpleAction, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { dateKey, formatClp, isPlatformLaunchActive } from '@simple/utils';
 import {
     AGENDA_ACQUISITION_SOURCE_LABELS,
@@ -226,8 +226,7 @@ export default function ClientesPage() {
         setSearchOpen(!searchOpen);
     };
 
-    const openEdit = (c: AgendaClient, e: React.MouseEvent) => {
-        e.preventDefault();
+    const openEdit = (c: AgendaClient) => {
         setEditForm(clientToFormValues(c));
         setEditError('');
         setEditClient(c);
@@ -376,13 +375,15 @@ export default function ClientesPage() {
 
             {/* Filtros rápidos y etiquetas */}
             {clients.length > 0 && (
-                <div className="simple-scroll-row -mx-4 mb-4 px-4 lg:mx-0 lg:mb-0 lg:flex-wrap lg:px-0" role="group" aria-label={`Filtrar ${vocab.clients}`}>
-                    {quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => (
-                        <button key={key} type="button" aria-pressed={quickFilter === key} onClick={() => chooseQuickFilter(key)} className="simple-chip">
-                            {label}
-                            {key === 'all' ? null : <span className="simple-chip__count">{filterCounts[key]}</span>}
-                        </button>
-                    ))}
+                <SimpleTabs
+                    filter
+                    bleed={false}
+                    className="-mx-4 mb-4 px-4 lg:mx-0 lg:mb-0 lg:flex-wrap lg:px-0"
+                    label={`Filtrar ${vocab.clients}`}
+                    items={quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => ({ id: key, label, count: key === 'all' ? null : filterCounts[key] }))}
+                    value={quickFilter}
+                    onChange={chooseQuickFilter}
+                >
                     {tags.map((tag) => (
                         <button key={tag.id} type="button" aria-pressed={selectedTagId === tag.id} onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)} className="simple-chip">
                             <IconTag size={16} aria-hidden />
@@ -390,7 +391,7 @@ export default function ClientesPage() {
                             <span className="simple-chip__count">{clients.filter((client) => client.tagIds?.includes(tag.id)).length}</span>
                         </button>
                     ))}
-                </div>
+                </SimpleTabs>
             )}
 
             </div>
@@ -518,7 +519,7 @@ export default function ClientesPage() {
                                     <ClientRowMenu
                                         client={client}
                                         clientLabel={vocab.client}
-                                        onEdit={(e) => openEdit(client, e)}
+                                        onEdit={() => openEdit(client)}
                                         onDelete={() => setDeleteClient(client)}
                                     />
                                 </div>
@@ -604,82 +605,20 @@ function ClientCells({ client, showPaid, timezone }: { client: AgendaClient; sho
 function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
     client: AgendaClient;
     clientLabel: string;
-    onEdit: (e: React.MouseEvent) => void;
+    onEdit: () => void;
     onDelete: () => void;
 }) {
-    const [open, setOpen] = useState(false);
-    const [upwards, setUpwards] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) return;
-        const onPointer = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-        };
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-        document.addEventListener('mousedown', onPointer);
-        document.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('mousedown', onPointer);
-            document.removeEventListener('keydown', onKey);
-        };
-    }, [open]);
-
-    const itemClass = 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-(--bg-subtle)';
-
     return (
-        <div ref={ref} className="relative">
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.preventDefault();
-                    // Cerca del borde inferior abre hacia arriba: abajo lo taparía la barra de navegación.
-                    setUpwards(window.innerHeight - e.currentTarget.getBoundingClientRect().bottom < 260);
-                    setOpen((v) => !v);
-                }}
-                aria-label={`Más opciones de ${client.firstName}`}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                className="simple-round simple-round--muted"
-                >
-                <IconDots size={20} aria-hidden />
-            </button>
-            {open && (
-                <div
-                    role="menu"
-                    className={`absolute right-0 z-50 min-w-56 rounded-card bg-(--surface) py-2 shadow-(--shadow-md) ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
-                >
-                    <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconId size={18} className="text-(--fg-muted)" />
-                        Ver ficha
-                    </Link>
-                    <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconCalendarPlus size={18} className="text-(--fg-muted)" />
-                        Agendar cita
-                    </Link>
-                    {client.phone ? (
-                        <a role="menuitem" href={`tel:${client.phone}`} onClick={() => setOpen(false)} className={`${itemClass} text-(--fg-secondary)`}>
-                            <IconPhone size={18} className="text-(--fg-muted)" />
-                            Llamar
-                        </a>
-                    ) : null}
-                    {client.email ? (
-                        <a role="menuitem" href={`mailto:${client.email}`} onClick={() => setOpen(false)} className={`${itemClass} text-(--fg-secondary)`}>
-                            <IconMail size={18} className="text-(--fg-muted)" />
-                            Enviar correo
-                        </a>
-                    ) : null}
-                    <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconEdit size={18} className="text-(--fg-muted)" />
-                        Editar datos
-                    </button>
-                    <div className="my-1 border-t border-(--border)" />
-                    <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={`${itemClass} text-(--color-error)`}>
-                        <IconTrash size={18} />
-                        Eliminar {clientLabel}
-                    </button>
-                </div>
-            )}
-        </div>
+        <SimpleMenu
+            label={`Más opciones de ${client.firstName}`}
+            items={[
+                { label: 'Ver ficha', icon: <IconId size={18} aria-hidden />, href: `/panel/clientes/${client.id}` },
+                { label: 'Agendar cita', icon: <IconCalendarPlus size={18} aria-hidden />, href: `/panel/agenda?nueva=1&cliente=${client.id}` },
+                Boolean(client.phone) && { label: 'Llamar', icon: <IconPhone size={18} aria-hidden />, href: `tel:${client.phone}` },
+                Boolean(client.email) && { label: 'Enviar correo', icon: <IconMail size={18} aria-hidden />, href: `mailto:${client.email}` },
+                { label: 'Editar datos', icon: <IconEdit size={18} aria-hidden />, onSelect: onEdit },
+                { label: `Eliminar ${clientLabel}`, icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: onDelete },
+            ]}
+        />
     );
 }

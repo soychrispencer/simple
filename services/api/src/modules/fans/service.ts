@@ -856,7 +856,7 @@ export async function fulfillFansCheckoutOrder(
                     })
                     .where(eq(fansCreatorProfiles.id, creator.id));
 
-                // Account-level Estudio / Agencia coverage: sync all verified profiles under this owner/operator
+                // Account-level Estudio coverage: sync all verified profiles under this owner/operator
                 if (plan.id === 'studio') {
                     await tx
                         .update(fansCreatorProfiles)
@@ -1479,8 +1479,7 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
         .select()
         .from(fansLedgerEntries)
         .where(eq(fansLedgerEntries.creatorProfileId, profileId))
-        .orderBy(desc(fansLedgerEntries.createdAt))
-        .limit(100);
+        .orderBy(desc(fansLedgerEntries.createdAt));
 
     let grossTotal = 0;
     let simpleFeesTotal = 0;
@@ -1494,7 +1493,7 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
         directEntriesCount += 1;
         grossTotal += e.grossAmount;
         simpleFeesTotal += e.simpleFeeAmount;
-        if (e.paymentMethod === 'mercado_pago') mercadoPagoTotal += e.grossAmount;
+        if (e.paymentMethod === 'mercadopago') mercadoPagoTotal += e.grossAmount;
         else if (e.paymentMethod === 'usdc_direct') usdcTotal += e.grossAmount;
     }
 
@@ -1505,7 +1504,8 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
         mercadoPagoTotal,
         usdcTotal,
         directEntriesCount,
-        entries,
+        // Los totales cuentan todo; la lista muestra los últimos 100.
+        entries: entries.slice(0, 100),
     };
 }
 

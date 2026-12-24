@@ -5,34 +5,22 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
     IconBan,
-    IconCalendar,
-    IconCalendarEvent,
     IconCheck,
-    IconCoin,
     IconDots,
     IconExternalLink,
-    IconEye,
     IconFlag,
-    IconGift,
     IconLayoutGrid,
     IconLayoutList,
     IconLock,
     IconMessageCircle,
-    IconPackage,
     IconPlayerPlayFilled,
-    IconSparkles,
-    IconStack2,
-    IconTrendingUp,
-    IconUsers,
-    IconWorld,
-    IconX,
+    IconPlus,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
     convertFansAmount,
-    formatApproximateCurrency,
     formatFansMoney,
     useFansDisplayCurrency,
     type FansAgendaIntegration,
@@ -40,6 +28,7 @@ import {
     type FansCreatorSummary,
     type FansCurrencyCode,
     type FansFeedPost,
+    type FansLiveRoom,
     type FansPaymentOption,
     type FansTier,
     type FansTipMenuItem,
@@ -50,14 +39,39 @@ import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-
 import { AiDisclosureBanner, CreatorTrustMarks } from '@/components/creator-badge';
 import { operatorSiteAccentContrastCssValue } from '@simple/utils';
 import { PanelButton, PanelScrollModal, PanelScrollShell } from '@simple/ui/panel';
+import { BrandIcon } from '@simple/ui/brand';
+import { MediaImage } from '@simple/ui/content';
+import { SimpleAction, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, CreatorProfileSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
 import { SocialPlatformIcon, detectLinkPlatform } from '@/components/social-platform-icon';
 
-/** 3190 → "3,2 mil": cifras cortas que caben en una línea en el celular. */
+/** 3190 "3,2 mil": cifras cortas que caben en una línea en el celular. */
 function formatCompactCount(value: number): string {
-    return new Intl.NumberFormat('es-CL', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+}
+
+const priceIn = (amount: number, from: FansCurrencyCode, to: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, to), to);
+
+/** Publicación en la cuadrícula: borrosa si aún no la puede ver, con su precio. */
+function PostTile({ post, currency, onOpen }: { post: FansFeedPost; currency: FansCurrencyCode; onOpen: () => void }) {
+    const media = post.media[0];
+    const visible = Boolean(post.isUnlocked || media?.isFreePreview);
+    const src = visible ? media?.url || media?.previewUrl : media?.previewUrl;
+    const isVideo = post.postType === 'video' || media?.mediaType === 'video';
+    return (
+        <button type="button" onClick={onOpen} aria-label={post.caption || 'Ver publicación'} className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-(--bg-muted) text-left">
+            {src
+                ? <img src={src} alt="" loading="lazy" className={`size-full object-cover ${visible ? '' : 'scale-110 blur-md'}`} />
+                : <span className="line-clamp-6 block p-4 font-semibold">{post.caption}</span>}
+            <span className="simple-listing__chips top-3! left-3! max-w-none!">
+                {!visible ? <span className="inline-flex items-center gap-1.5"><IconLock size={14} aria-hidden /> {post.visibility === 'ppv' ? priceIn(post.ppvPriceAmount, post.currency, currency) : 'Suscriptores'}</span>
+                    : isVideo ? <span><IconPlayerPlayFilled size={16} aria-label="Video" /></span>
+                    : post.media.length > 1 ? <span>{post.media.length} fotos</span> : null}
+            </span>
+        </button>
+    );
 }
 
 function CreatorProfileContent() {
@@ -92,6 +106,8 @@ function CreatorProfileContent() {
     const [activeSection, setActiveSection] = useState<'posts' | 'collections' | 'tiers' | 'tips' | 'custom'>('posts');
     const [postsView, setPostsView] = useState<'list' | 'grid'>('list');
     const [redeemingPass, setRedeemingPass] = useState(false);
+    const [liveRoom, setLiveRoom] = useState<FansLiveRoom | null>(null);
+    const sectionsRef = useRef<HTMLDivElement | null>(null);
     const [previewPost, setPreviewPost] = useState<FansFeedPost | null>(null);
     const [ageGateOpen, setAgeGateOpen] = useState(false);
     const [customPrompt, setCustomPrompt] = useState('');
@@ -99,7 +115,6 @@ function CreatorProfileContent() {
     const [toast, setToast] = useState<string | null>(null);
     const [upsellOffer, setUpsellOffer] = useState<FansUpsellTier | null>(null);
     const [reportModalOpen, setReportModalOpen] = useState(false);
-    const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
     const [reportReason, setReportReason] = useState('minor_safety');
     const [reportDetails, setReportDetails] = useState('');
 
@@ -107,10 +122,13 @@ function CreatorProfileContent() {
     useEffect(() => {
         if (verParam !== 'planes' || loading) return;
         setActiveSection('tiers');
-        requestAnimationFrame(() => {
-            document.querySelector('[role="tablist"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        requestAnimationFrame(() => sectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }, [verParam, loading]);
+    useEffect(() => {
+        void fansFetch<{ rooms?: FansLiveRoom[] }>('/api/fans/live').then((res) => {
+            if (res.ok) setLiveRoom((res.rooms ?? []).find((room) => room.hostHandle === handle || room.coHostHandle === handle) ?? null);
+        });
+    }, [handle]);
     const initialViewSetRef = useRef(false);
     const loadProfile = useCallback(async () => {
         setLoading(true);
@@ -197,20 +215,6 @@ function CreatorProfileContent() {
     }, [user, searchParams, handle, loadProfile]);
 
     // Enlace de recordatorio de renovación (?renovar=1): abre el pago directamente.
-    // Barra fija de suscripción en móvil: aparece cuando el botón principal sale de pantalla.
-    const heroCtaRef = useRef<HTMLButtonElement | null>(null);
-    const [heroCtaHidden, setHeroCtaHidden] = useState(false);
-    useEffect(() => {
-        const node = heroCtaRef.current;
-        if (!node || typeof IntersectionObserver === 'undefined') return;
-        const observer = new IntersectionObserver(
-            ([entry]) => setHeroCtaHidden(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-            { threshold: 0 },
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, [creator?.id, loading, tiers.length]);
-
     const renewHandledRef = useRef(false);
     useEffect(() => {
         if (renewHandledRef.current || searchParams.get('renovar') !== '1' || !creator || loading) return;
@@ -292,7 +296,7 @@ function CreatorProfileContent() {
         if (res.ok) {
             setReportModalOpen(false);
             setReportDetails('');
-            setToast('Reporte registrado para revisión de moderación.');
+            setToast('Gracias. Vamos a revisar este perfil.');
         }
     }
 
@@ -304,7 +308,7 @@ function CreatorProfileContent() {
             body: JSON.stringify({}),
         });
         if (res.ok) {
-            setToast(`Bloqueaste a @${creator.handle}. Puedes desbloquearlo en Mi cuenta → Seguridad.`);
+            setToast(`Bloqueaste a @${creator.handle}. Puedes desbloquearlo en Mi cuenta.`);
             setTimeout(() => router.push('/explorar'), 1200);
         } else {
             setToast(res.error || 'No se pudo bloquear este perfil.');
@@ -312,21 +316,17 @@ function CreatorProfileContent() {
     }
 
     const themeAccent = creator?.linkInBioTheme?.accentColor?.trim() || undefined;
-    const themeLayout = creator?.linkInBioTheme?.layoutStyle ?? 'editorial';
     const customCtaLabel = creator?.linkInBioTheme?.ctaLabel?.trim() || 'Suscribirme';
     // Precio "desde" en el botón principal: el fan sabe cuánto cuesta antes de tocar.
-    const cheapestTier = tiers.length > 0
-        ? tiers.reduce((min, t) => (
-            convertFansAmount(t.priceAmount, t.currency, 'USD') < convertFansAmount(min.priceAmount, min.currency, 'USD') ? t : min
-        ), tiers[0])
-        : null;
-    const ctaPriceLabel = cheapestTier
-        ? `${tiers.length > 1 ? 'desde ' : ''}${formatFansMoney(convertFansAmount(cheapestTier.priceAmount, cheapestTier.currency, currency), currency)}/mes`
+    const sortedTiers = [...tiers].sort((a, b) => convertFansAmount(a.priceAmount, a.currency, 'USD') - convertFansAmount(b.priceAmount, b.currency, 'USD'));
+    const ctaPriceLabel = sortedTiers.length > 0
+        ? `${tiers.length > 1 ? 'Desde ' : ''}${priceIn(sortedTiers[0].priceAmount, sortedTiers[0].currency, currency)} al mes`
         : null;
     const handleSubscribeCta = () => {
         if (!creator) return;
         if (tiers.length !== 1) {
             setActiveSection('tiers');
+            requestAnimationFrame(() => sectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
             return;
         }
         if (!user) {
@@ -344,48 +344,52 @@ function CreatorProfileContent() {
             promoCode: promoOffer?.code ?? promoCode,
         });
     };
+    // El color que eligió el creador reemplaza al de la app en los destacados de su página.
     const themedStyle = themeAccent
-        ? ({
-            '--accent': themeAccent,
-            '--button-primary-bg': themeAccent,
-            '--button-primary-border': themeAccent,
-            '--accent-contrast': operatorSiteAccentContrastCssValue(themeAccent),
-        } as React.CSSProperties)
+        ? ({ '--app-color': themeAccent, '--app-color-contrast': operatorSiteAccentContrastCssValue(themeAccent) } as React.CSSProperties)
         : undefined;
+    const canSubscribe = Boolean(creator && tiers.length > 0 && !creator.subscribedByMe && !creator.isOwner);
+    const trialDays = Math.max(0, ...tiers.map((tier) => tier.trialDays ?? 0));
+    const activePromo = promoOffer?.code ?? promoCode;
+    const openCheckout = (target: CheckoutTarget) => {
+        setPreviewPost(null);
+        setCheckoutTarget(activePromo && (target.kind === 'subscription' || target.kind === 'ppv_post') ? { ...target, promoCode: activePromo } : target);
+    };
+    const subscribeAction = canSubscribe ? (
+        <SimpleAction onClick={handleSubscribeCta} detail={ctaPriceLabel ?? undefined}>{customCtaLabel}</SimpleAction>
+    ) : null;
+    const heroPhotos = [creator?.avatarUrl, creator?.coverUrl].filter((src): src is string => Boolean(src));
+    const links = creator?.linkInBioTheme?.externalLinks ?? [];
+    const videosCount = posts.filter((post) => post.postType === 'video' || post.postType === 'reel' || post.media.some((item) => item.mediaType === 'video')).length;
+    const facts = [
+        { label: posts.length === 1 ? 'publicación' : 'publicaciones', value: posts.length },
+        { label: videosCount === 1 ? 'video' : 'videos', value: videosCount },
+        creator && creator.subscribersCount > 0
+            ? { label: creator.subscribersCount === 1 ? 'suscriptor' : 'suscriptores', value: creator.subscribersCount }
+            : { label: creator?.followersCount === 1 ? 'seguidor' : 'seguidores', value: creator?.followersCount ?? 0 },
+    ];
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`mx-auto max-w-2xl space-y-4 px-3 py-4 sm:px-0 ${themedStyle ? 'accent-scope' : ''}`} style={themedStyle}>
-                {asFanPreview ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
-                        <IconEye size={15} /> Vista previa: así ve tu página un visitante sin suscripción.
-                    </div>
-                ) : null}
+            <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-4 py-4 pb-28 lg:py-8" style={themedStyle}>
+                {asFanPreview ? <p className="simple-notice">Así ve tu página alguien que no está suscrito.</p> : null}
                 {toast ? (
-                    <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
-                    >
-                        <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
-                        <button type="button" onClick={() => setToast(null)}>Cerrar</button>
+                    <div className="simple-notice" role="status">
+                        <span>{toast}</span>
+                        <button type="button" className="simple-link" onClick={() => setToast(null)}>Cerrar</button>
                     </div>
                 ) : null}
-
                 {upsellOffer && creator ? (
-                    <div
-                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)]"
-                    >
+                    <div className="simple-card simple-card--signal grid gap-4 p-5">
                         <div>
-                            <div className="font-bold text-success">
-                                Descuento por desbloqueo: {formatFansMoney(upsellOffer.creditApplied, upsellOffer.currency)} a favor
-                            </div>
-                            <div className="text-(--fg-muted)">
-                                Suscríbete a <strong>{upsellOffer.tierName}</strong> pagando solo{' '}
-                                <strong>{formatFansMoney(upsellOffer.discountedPrice, upsellOffer.currency)}</strong> (antes{' '}
-                                {formatFansMoney(upsellOffer.originalPrice, upsellOffer.currency)}).
-                            </div>
+                            <p className="text-xl font-semibold tracking-tight">Tienes {formatFansMoney(upsellOffer.creditApplied, upsellOffer.currency)} a favor</p>
+                            <p className="mt-1">
+                                Suscríbete a {upsellOffer.tierName} por {formatFansMoney(upsellOffer.discountedPrice, upsellOffer.currency)} en vez de {formatFansMoney(upsellOffer.originalPrice, upsellOffer.currency)}.
+                            </p>
                         </div>
                         <button
                             type="button"
+                            className="simple-card__button"
                             onClick={() => {
                                 setCheckoutTarget({
                                     kind: 'subscription',
@@ -399,831 +403,344 @@ function CreatorProfileContent() {
                                 });
                                 setUpsellOffer(null);
                             }}
-                            className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-success-solid"
                         >
-                            Aprovechar descuento
+                            Usar mi descuento
                         </button>
                     </div>
                 ) : null}
 
-                {loading ? (
-                    <CreatorProfileSkeleton />
-                ) : !creator ? (
-                    <div className="rounded-3xl border p-8 text-center bg-(--surface) border-(--border)">
-                        <h1 className="type-page-title mb-1">Perfil @{handle} no encontrado</h1>
-                        <p className="text-xs text-(--fg-muted)">Verifica el usuario o vuelve al directorio.</p>
+                {loading ? <CreatorProfileSkeleton /> : !creator ? (
+                    <div className="grid justify-items-start gap-3 py-6">
+                        <h1 className="type-page-title">No encontramos a @{handle}</h1>
+                        <p className="text-(--fg-muted)">Revisa el nombre de usuario o busca en Explorar.</p>
+                        <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>
                     </div>
                 ) : (
-                    <>
-                        {/* Hero Card / Link-in-Bio Header */}
-                        <section
-                            className={`overflow-hidden ${
-                                themeLayout === 'minimal'
-                                    ? 'rounded-3xl border shadow-none'
-                                    : themeLayout === 'cards'
-                                        ? 'rounded-3xl border-2 shadow-lg'
-                                        : 'rounded-3xl border shadow-sm'
-                            } bg-(--surface) ${themeLayout === 'cards' ? 'border-(--accent-soft)' : 'border-(--border)'}`}
-                        >
-                            <div
-                                className={`${
-                                    themeLayout === 'minimal'
-                                        ? 'h-20 sm:h-24'
-                                        : themeLayout === 'cards'
-                                            ? 'h-36 sm:h-48'
-                                            : 'h-32 sm:h-44'
-                                } relative overflow-hidden`}
-                                style={{
-                                    background: themeAccent
-                                        ? `linear-gradient(135deg, ${themeAccent}, #0F172A)`
-                                        : creator.contentLane === 'adult_verified'
-                                            ? 'linear-gradient(135deg, #BE123C, #3B0764)'
-                                            : creator.isAiProfile
-                                                ? 'linear-gradient(135deg, #6D28D9, #18181B)'
-                                                : 'linear-gradient(135deg, #27272A, #09090B)',
-                                }}
-                            >
-                                {creator.coverUrl ? (
-                                    <>
-                                        <img src={creator.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-                                    </>
-                                ) : null}
-                                {creator.customDomain ? (
-                                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-2xs font-medium text-white backdrop-blur-sm">
-                                        <IconWorld size={12} /> {creator.customDomain}
-                                    </span>
-                                ) : null}
+                    <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+                        {creator.linkInBioTheme?.layoutStyle === 'minimal' ? (
+                            <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} size="xl" className="size-32! grayscale" />
+                        ) : (
+                            <div className="simple-photo">
+                                {heroPhotos.length > 0
+                                    ? <div className="simple-photo__track">{heroPhotos.map((src, index) => <div key={src} className="simple-photo__slide"><MediaImage src={src} alt={index === 0 ? `Foto de ${creator.displayName}` : ''} className="size-full object-cover object-top grayscale" /></div>)}</div>
+                                    : <div className="simple-photo__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /><p>Aún no sube su foto</p></div>}
                             </div>
+                        )}
 
-                            <div className={`px-4 pb-5 -mt-11 relative ${themeLayout === 'minimal' ? 'text-center' : ''}`}>
-                                <div
-                                    className={`flex gap-3 mb-3 ${
-                                        themeLayout === 'minimal'
-                                            ? 'flex-col items-center'
-                                            : themeLayout === 'cards'
-                                                ? 'flex-col sm:flex-row sm:items-end justify-between'
-                                                : 'items-end justify-between'
-                                    }`}
-                                >
-                                    <div
-                                        className={`rounded-full border-4 border-(--surface) shrink-0 ${themeLayout === 'cards' ? 'shadow-[0_0_0_3px_var(--accent-soft)]' : 'shadow-lg'}`}
-                                    >
-                                        <CreatorAvatar
-                                            src={creator.avatarUrl}
-                                            name={creator.displayName}
-                                            size="xl"
-                                            isAi={creator.isAiProfile}
-                                        />
-                                    </div>
-                                    <div
-                                        className={`flex items-center gap-1.5 flex-wrap ${
-                                            themeLayout === 'minimal' ? 'justify-center' : 'justify-end'
-                                        }`}
-                                    >
-                                        {creator.isOwner ? (
-                                            // Quien ve su propio perfil no puede seguirse ni suscribirse a sí mismo.
-                                            <Link
-                                                href="/studio?tab=page"
-                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                Editar mi página
-                                            </Link>
-                                        ) : null}
-                                        {tiers.length > 0 && !creator.subscribedByMe && !creator.isOwner ? (
-                                            <button
-                                                type="button"
-                                                onClick={handleSubscribeCta}
-                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                {customCtaLabel}
-                                                {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
-                                            </button>
-                                        ) : null}
-                                        {creator.isOwner ? null : (<>
-                                        <button
-                                            type="button"
-                                            onClick={handleFollow}
-                                            className={`h-10 rounded-button px-3.5 text-xs font-semibold border transition bg-transparent border-(--border) ${creator.followingByMe ? 'text-(--fg-muted)' : 'text-(--fg)'}`}
-                                        >
-                                            {creator.followingByMe ? 'Siguiendo' : 'Seguir'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleOpenDm}
-                                            className="h-10 w-10 rounded-full border inline-flex items-center justify-center border-(--border)"
-                                            aria-label="Enviar mensaje"
-                                            title="Mensaje"
-                                        >
-                                            <IconMessageCircle size={17} />
-                                        </button>
-                                        </>)}
-                                        <div className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setOverflowMenuOpen((o) => !o)}
-                                                className="h-10 w-10 rounded-full border flex items-center justify-center transition hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                                                aria-label="Más opciones"
-                                                aria-expanded={overflowMenuOpen}
-                                            >
-                                                <IconDots size={16} />
-                                            </button>
-                                            {overflowMenuOpen ? (
-                                                <div
-                                                    className="absolute right-0 mt-1.5 w-44 rounded-2xl border border-(--border) bg-(--surface) p-1.5 shadow-xl z-40 space-y-0.5 text-xs"
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setOverflowMenuOpen(false);
-                                                            setReportModalOpen(true);
-                                                        }}
-                                                        className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium text-error hover:bg-error-subtle"
-                                                    >
-                                                        <IconFlag size={14} /> Reportar perfil
-                                                    </button>
-                                                    {!creator.isOwner ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setOverflowMenuOpen(false);
-                                                                void handleBlockCreator();
-                                                            }}
-                                                            className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium hover:bg-(--bg-subtle) text-(--fg-muted)"
-                                                        >
-                                                            <IconBan size={14} /> Bloquear perfil
-                                                        </button>
-                                                    ) : null}
-                                                </div>
-                                            ) : null}
+                        <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:sticky lg:top-8">
+                                <header className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <h1 className="text-[1.75rem] leading-[1.12] font-semibold tracking-tight text-pretty">{creator.displayName}</h1>
+                                            <CreatorTrustMarks creatorKind={creator.creatorKind} verificationStatus={creator.verificationStatus} lane={creator.contentLane} />
                                         </div>
+                                        <p className="mt-1 truncate text-(--fg-muted)">@{creator.handle}</p>
                                     </div>
-                                </div>
+                                    <SimpleMenu
+                                        label="Más opciones"
+                                        soft={false}
+                                        items={[
+                                            { label: 'Denunciar', icon: <IconFlag size={18} aria-hidden />, onSelect: () => setReportModalOpen(true) },
+                                            !creator.isOwner && { label: 'Bloquear', icon: <IconBan size={18} aria-hidden />, onSelect: () => void handleBlockCreator() },
+                                        ]}
+                                    />
+                                </header>
 
-                                <div className={`space-y-1.5 ${themeLayout === 'minimal' ? 'flex flex-col items-center' : ''}`}>
-                                    <div className={`flex items-center gap-2 flex-wrap ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                        <h1 className="type-page-title">{creator.displayName}</h1>
-                                        <CreatorTrustMarks
-                                            creatorKind={creator.creatorKind}
-                                            verificationStatus={creator.verificationStatus}
-                                            lane={creator.contentLane}
-                                        />
-                                    </div>
-                                    <div className={`text-(--fg-muted) text-xs font-medium flex flex-wrap items-center gap-1.5 ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                        <span>@{creator.handle}</span>
-                                        <span aria-hidden>·</span>
-                                        <span><strong className="text-(--fg)">{formatCompactCount(creator.followersCount)}</strong> seguidores</span>
-                                        {creator.subscribersCount > 0 ? (
-                                            <>
-                                                <span aria-hidden>·</span>
-                                                <span><strong className="text-(--fg)">{formatCompactCount(creator.subscribersCount)}</strong> suscriptores</span>
-                                            </>
-                                        ) : null}
-                                        {creator.customDomain ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-bold text-(--accent-ink)">
-                                                <IconWorld size={11} /> {creator.customDomain} {creator.customDomainVerified ? '✓' : ''}
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 || (creator.activity?.postsLast30d ?? 0) >= 3 ? (
-                                        <div className={`flex flex-wrap items-center gap-1.5 text-2xs font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                            {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 bg-(--accent-subtle) text-(--accent-ink)">
-                                                    <IconTrendingUp size={12} /> {creator.activity!.newSubscribersLast7d} se unieron esta semana
-                                                </span>
-                                            ) : null}
-                                            {(creator.activity?.postsLast30d ?? 0) >= 3 ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2.5 py-0.5 text-(--fg-muted)">
-                                                    <IconCalendarEvent size={12} /> {creator.activity!.postsLast30d} publicaciones este mes
-                                                </span>
-                                            ) : null}
+                                {creator.headline ? <p className="text-lg leading-snug text-pretty">{creator.headline}</p> : null}
+
+                                <dl className="simple-facts">
+                                    {facts.map((fact) => (
+                                        <div key={fact.label} className="simple-stat flex-col-reverse">
+                                            <dt className="simple-stat__label truncate">{fact.label}</dt>
+                                            <dd className="simple-stat__value truncate">{formatCompactCount(fact.value)}</dd>
                                         </div>
-                                    ) : null}
-                                    {creator.headline ? <p className="text-sm font-semibold pt-1">{creator.headline}</p> : null}
-                                    {creator.bio ? (
-                                        <p className={`text-(--fg-muted) text-xs leading-relaxed ${themeLayout === 'minimal' ? 'max-w-lg mx-auto' : ''}`}>
-                                            {creator.bio}
-                                        </p>
-                                    ) : null}
-
-                                    {(creator.linkInBioTheme?.externalLinks ?? []).length > 0 ? (() => {
-                                        const allLinks = creator.linkInBioTheme!.externalLinks!;
-                                        const socialLinks = allLinks.filter((lnk) => detectLinkPlatform(`${lnk.url} ${lnk.label}`) !== 'web');
-                                        const webLinks = allLinks.filter((lnk) => detectLinkPlatform(`${lnk.url} ${lnk.label}`) === 'web');
-                                        return (
-                                            <div className={`space-y-2 pt-2 ${themeLayout === 'minimal' ? 'flex flex-col items-center' : ''}`}>
-                                                {socialLinks.length > 0 ? (
-                                                    <div className={`flex flex-wrap gap-1.5 ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                                        {socialLinks.map((lnk, idx) => (
-                                                            <a
-                                                                key={`${lnk.url}-${idx}`}
-                                                                href={lnk.url}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-2xs font-semibold hover:opacity-80 transition"
-                                                            >
-                                                                <SocialPlatformIcon
-                                                                    platform={lnk.label}
-                                                                    url={lnk.url}
-                                                                    size={13}
-                                                                    className="text-(--accent-ink)"
-                                                                />
-                                                                <span>{lnk.label}</span>
-                                                            </a>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
-                                                {webLinks.length > 0 ? (
-                                                    <div className={`flex flex-wrap gap-1.5 ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                                        {webLinks.map((lnk, idx) => (
-                                                            <a
-                                                                key={`${lnk.url}-${idx}`}
-                                                                href={lnk.url}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-2xs font-semibold hover:opacity-80 transition"
-                                                            >
-                                                                <IconExternalLink size={12} className="text-(--accent-ink)" />
-                                                                <span>{lnk.label}</span>
-                                                            </a>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        );
-                                    })() : null}
-
-                                    {tiers.length > 0 && !creator.subscribedByMe ? (
-                                        <button
-                                            ref={heroCtaRef}
-                                            type="button"
-                                            onClick={handleSubscribeCta}
-                                            className="sm:hidden mt-1 h-11 w-full rounded-button px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        >
-                                            {customCtaLabel}
-                                            {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
-                                        </button>
-                                    ) : null}
-
-                                    {tiers.some((t) => (t.trialDays ?? 0) > 0) && !creator.subscribedByMe ? (
-                                        <div className="pt-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => setActiveSection('tiers')}
-                                                className="inline-flex items-center gap-1.5 rounded-full bg-success-subtle text-success px-3 py-1 text-2xs font-bold"
-                                            >
-                                                <IconSparkles size={13} /> Incluye prueba gratis de {Math.max(...tiers.map((t) => t.trialDays ?? 0))} días · Ver planes →
-                                            </button>
-                                        </div>
-                                    ) : null}
-
-                                    {creator.isAiProfile ? (
-                                        <div className="pt-2">
-                                            <AiDisclosureBanner text={creator.aiDisclosureText} />
-                                        </div>
-                                    ) : null}
-                                </div>
-                            </div>
-                        </section>
-
-                        {creator.billingState?.effectiveStatus === 'paused' || creator.billingState?.effectiveStatus === 'suspended' ? (
-                            <div
-                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 text-(--fg) border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.1)]"
-                            >
-                                <span>
-                                    Las nuevas suscripciones y compras de este perfil están pausadas temporalmente. Si ya compraste contenido o tienes una suscripción vigente, conservas tu acceso completo en Mi actividad.
-                                </span>
-                            </div>
-                        ) : null}
-
-                        {passCode && !creator.subscribedByMe ? (
-                            <div
-                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle) border-(--accent)"
-                            >
-                                <div className="flex items-center gap-2">
-                                    <IconGift size={18} className="text-(--accent-ink)" />
-                                    <div>
-                                        <div className="font-bold">Tienes un acceso exclusivo de regalo ({passCode})</div>
-                                        <div className="text-(--fg-muted)">
-                                            Actívalo sin tarjeta para disfrutar sus publicaciones exclusivas.
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    disabled={redeemingPass}
-                                    onClick={() => void handleRedeemVipPass(passCode)}
-                                    className="h-8 rounded-button px-4 text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    {redeemingPass ? 'Activando…' : 'Activar acceso exclusivo'}
-                                </button>
-                            </div>
-                        ) : null}
-
-                        {promoOffer ? (
-                            <div
-                                className="rounded-2xl border px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)] text-[#10B981]"
-                            >
-                                <span>
-                                    Cupón activo <strong>?promo={promoOffer.code}</strong> · {promoOffer.discountPct}% de descuento ({promoOffer.sourceLabel})
-                                    {promoOffer.remainingUses !== null && promoOffer.remainingUses !== undefined ? ` · Quedan ${promoOffer.remainingUses} cupos` : ''}
-                                </span>
-                                <span className="rounded-full bg-success-subtle px-2 py-0.5 text-2xs font-bold">-{promoOffer.discountPct}%</span>
-                            </div>
-                        ) : null}
-
-                        {agendaIntegration && agendaIntegration.services.length > 0 ? (
-                            <section
-                                className="rounded-3xl border p-4 space-y-2.5 bg-(--surface) border-(--border)"
-                            >
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <div>
-                                        <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconCalendar size={16} className="text-(--accent-ink)" /> Reserva una sesión 1 a 1
-                                        </h2>
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Videollamada o asesoría directa con {agendaIntegration.displayName} con horarios reales.
-                                        </p>
-                                    </div>
-                                    <a
-                                        href={agendaIntegration.bookingUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="h-8 rounded-button px-3.5 text-2xs font-bold inline-flex items-center gap-1 shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        Ver disponibilidad <IconExternalLink size={12} />
-                                    </a>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    {agendaIntegration.services.slice(0, 4).map((svc) => (
-                                        <a
-                                            key={svc.id}
-                                            href={agendaIntegration.bookingUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="rounded-2xl bg-(--bg-subtle) p-3 flex items-center justify-between gap-2 hover:opacity-90 transition"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-bold leading-snug line-clamp-2">{svc.name}</div>
-                                                <div className="text-2xs text-(--fg-muted)">
-                                                    {svc.durationMinutes} min · {svc.isOnline ? 'Online' : 'Presencial'}
-                                                </div>
-                                            </div>
-                                            <span className="text-xs font-bold shrink-0 text-(--accent-ink)">
-                                                {formatFansMoney(svc.price, (svc.currency as FansCurrencyCode) || currency)}
-                                            </span>
-                                        </a>
                                     ))}
-                                </div>
-                            </section>
-                        ) : null}
+                                </dl>
 
-                        {/* Profile Navigation Tabs */}
-                        <div
-                            className="scroll-mt-20 flex gap-1 overflow-x-auto rounded-2xl border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-(--surface) border-(--border)"
-                            role="tablist"
-                        >
-                            {([
-                                { id: 'posts', label: 'Posts', count: posts.length, alwaysShow: true },
-                                { id: 'collections', label: 'Packs', count: collections.length, alwaysShow: false },
-                                { id: 'tiers', label: 'Planes', count: tiers.length, alwaysShow: true },
-                                { id: 'tips', label: 'Aportes', count: tipMenu.length, alwaysShow: false },
-                                { id: 'custom', label: 'Pedidos', count: 0, alwaysShow: true },
-                            ] as const)
-                                // Las secciones vacías no se muestran, salvo la que está abierta.
-                                .filter((t) => t.alwaysShow || t.count > 0 || activeSection === t.id)
-                                .map((t) => (
-                                    <button
-                                        key={t.id}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={activeSection === t.id}
-                                        onClick={() => setActiveSection(t.id)}
-                                        className={`h-9 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition inline-flex items-center justify-center gap-1.5 ${activeSection === t.id ? 'bg-(--fans-ink) text-(--fans-ink-contrast)' : 'bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        {t.label}
-                                        {t.count > 0 ? (
-                                            <span className="text-2xs font-semibold opacity-70 tabular-nums">{t.count}</span>
-                                        ) : null}
-                                    </button>
-                                ))}
-                        </div>
+                                {creator.isOwner ? (
+                                    <SimpleAction href="/studio?tab=page" LinkComponent={Link}>Editar mi página</SimpleAction>
+                                ) : (
+                                    <div className="flex gap-2">
+                                        <button type="button" className="simple-chip flex-1" aria-pressed={Boolean(creator.followingByMe)} onClick={() => void handleFollow()}>
+                                            {creator.followingByMe ? <IconCheck size={18} aria-hidden /> : <IconPlus size={18} aria-hidden />} {creator.followingByMe ? 'Siguiendo' : 'Seguir'}
+                                        </button>
+                                        <button type="button" className="simple-chip flex-1" onClick={() => void handleOpenDm()}><IconMessageCircle size={18} aria-hidden /> Mensaje</button>
+                                    </div>
+                                )}
 
-                        {/* Section Content */}
-                        <div key={activeSection} className="fans-fade-in space-y-4">
-                        {activeSection === 'posts' ? (
-                            <div className="space-y-4">
-                                {posts.length > 0 ? (
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-semibold text-(--fg-muted)">
-                                            {posts.length} {posts.length === 1 ? 'publicación' : 'publicaciones'}
-                                        </span>
-                                        <div className="inline-flex rounded-xl border p-0.5 bg-(--surface) border-(--border)">
-                                            <button
-                                                type="button"
-                                                onClick={() => setPostsView('list')}
-                                                className={`h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1 ${postsView === 'list' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
-                                            >
-                                                <IconLayoutList size={13} /> Lista
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setPostsView('grid')}
-                                                className={`h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1 ${postsView === 'grid' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
-                                            >
-                                                <IconLayoutGrid size={13} /> Cuadrícula
-                                            </button>
+                                {liveRoom ? (
+                                    <div className="simple-card simple-card--signal grid gap-4 p-5">
+                                        <div>
+                                            <p className="text-sm">En vivo ahora, {liveRoom.viewersCount} viendo</p>
+                                            <p className="mt-1 text-xl leading-tight font-semibold tracking-tight">{liveRoom.title}</p>
                                         </div>
+                                        <Link href="/live" className="simple-card__button">Entrar</Link>
                                     </div>
                                 ) : null}
-                                {posts.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface) border-(--border)">
-                                        <div className="mx-auto h-12 w-12 rounded-full flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
-                                            <IconSparkles size={22} />
-                                        </div>
-                                        <p className="text-sm font-bold">{creator.displayName} está preparando su primer contenido</p>
-                                        <p className="text-xs max-w-xs mx-auto text-(--fg-muted)">
-                                            {creator.followingByMe
-                                                ? 'Te avisaremos apenas publique.'
-                                                : 'Síguelo para recibir un aviso cuando publique lo próximo.'}
-                                        </p>
-                                        {!creator.followingByMe && !creator.isOwner ? (
-                                            <button
-                                                type="button"
-                                                onClick={handleFollow}
-                                                className="mt-1 h-9 rounded-button px-4 text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                Seguir gratis
-                                            </button>
-                                        ) : null}
+
+                                <div className="hidden lg:block">{subscribeAction}</div>
+                                {canSubscribe && trialDays > 0 ? <p className="-mt-2 text-sm text-(--fg-muted)">Prueba gratis de {trialDays} días.</p> : null}
+
+                                {creator.billingState?.effectiveStatus === 'paused' || creator.billingState?.effectiveStatus === 'suspended' ? (
+                                    <p className="simple-notice">Este perfil no recibe suscripciones ni compras por ahora. Si ya pagaste, conservas tu acceso en Mi actividad.</p>
+                                ) : null}
+                                {passCode && !creator.subscribedByMe ? (
+                                    <div className="simple-card simple-card--signal grid gap-4 p-5">
+                                        <p className="text-xl leading-tight font-semibold tracking-tight">Te regalaron un acceso gratis</p>
+                                        <button type="button" className="simple-card__button" disabled={redeemingPass} onClick={() => void handleRedeemVipPass(passCode)}>{redeemingPass ? 'Activando…' : 'Activar'}</button>
                                     </div>
-                                ) : postsView === 'grid' ? (
-                                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                                        {posts.map((post) => {
-                                            const media = post.media[0];
-                                            const canSeeThumb = Boolean(post.isUnlocked || media?.isFreePreview);
-                                            const thumb = canSeeThumb ? (media?.url || media?.previewUrl) : media?.previewUrl;
-                                            const isVideo = post.postType === 'video' || media?.mediaType === 'video';
-                                            return (
-                                                <button
-                                                    key={post.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (!post.isUnlocked && !media?.isFreePreview && post.visibility === 'ppv' && post.ppvPriceAmount > 0) {
-                                                            if (!user) return openAuth('login');
-                                                            setCheckoutTarget({
-                                                                kind: 'ppv_post',
-                                                                creator: post.creator,
-                                                                postId: post.id,
-                                                                amount: post.ppvPriceAmount,
-                                                                currency: post.currency,
-                                                                promoCode: promoOffer?.code ?? promoCode,
-                                                                title: post.caption,
-                                                            });
-                                                            return;
-                                                        }
-                                                        setPreviewPost(post);
-                                                    }}
-                                                    className="relative aspect-square rounded-xl overflow-hidden border bg-media group text-left border-(--border)"
-                                                >
-                                                    {thumb ? (
-                                                        <img
-                                                            src={thumb}
-                                                            alt={post.caption || 'Media'}
-                                                            className={`h-full w-full object-cover transition group-hover:scale-105 ${!canSeeThumb ? 'blur-md scale-105 opacity-75' : ''}`}
-                                                        />
-                                                    ) : (
-                                                        <div className="h-full w-full flex items-center justify-center p-2 text-2xs text-white/75 line-clamp-3">
-                                                            {post.caption}
-                                                        </div>
-                                                    )}
-                                                    {isVideo ? (
-                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-2xs font-bold text-white">
-                                                            <IconPlayerPlayFilled size={9} />
-                                                            {media?.durationSeconds
-                                                                ? `${Math.floor(media.durationSeconds / 60)}:${String(Math.round(media.durationSeconds % 60)).padStart(2, '0')}`
-                                                                : null}
-                                                        </span>
-                                                    ) : post.media.length > 1 ? (
-                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-2xs font-bold text-white">
-                                                            <IconStack2 size={10} /> {post.media.length}
-                                                        </span>
-                                                    ) : null}
-                                                    {media?.isFreePreview && !post.isUnlocked ? (
-                                                        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-success-solid/90 px-2 py-0.5 text-2xs font-bold text-white">
-                                                            Adelanto 1/{post.media.length}
-                                                        </span>
-                                                    ) : !post.isUnlocked ? (
-                                                        <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center text-white p-1 text-center">
-                                                            <span className="h-8 w-8 rounded-full bg-white/15 border border-white/25 flex items-center justify-center backdrop-blur-sm">
-                                                                <IconLock size={15} />
-                                                            </span>
-                                                            <span className="mt-1 rounded-full bg-black/55 px-2 py-0.5 text-2xs font-bold">
-                                                                {post.visibility === 'ppv' ? formatApproximateCurrency(post.ppvPriceAmount, post.currency, currency) : 'Suscriptores'}
-                                                            </span>
-                                                        </div>
-                                                    ) : null}
-                                                </button>
-                                            );
-                                        })}
+                                ) : null}
+                                {promoOffer ? (
+                                    <p className="simple-notice">
+                                        <span><strong className="font-semibold">{promoOffer.discountPct}% de descuento</strong> con el código {promoOffer.code}</span>
+                                        {promoOffer.remainingUses !== null && promoOffer.remainingUses !== undefined ? <span className="text-(--fg-muted)">Quedan {promoOffer.remainingUses}</span> : null}
+                                    </p>
+                                ) : null}
+
+                                {creator.bio ? <p className="leading-relaxed whitespace-pre-line text-(--fg-secondary)">{creator.bio}</p> : null}
+                                {creator.isAiProfile ? <AiDisclosureBanner text={creator.aiDisclosureText} /> : null}
+                                {links.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {links.map((link, index) => (
+                                            <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noreferrer" className="simple-chip max-w-full">
+                                                {detectLinkPlatform(`${link.url} ${link.label}`) === 'web'
+                                                    ? <IconExternalLink size={18} className="shrink-0" aria-hidden />
+                                                    : <SocialPlatformIcon platform={link.label} url={link.url} size={18} className="shrink-0" />}
+                                                <span className="truncate">{link.label}</span>
+                                            </a>
+                                        ))}
+                                    </div>
+                                ) : null}
+                            </div>
+                        </aside>
+
+                        <div ref={sectionsRef} className="grid scroll-mt-20 grid-cols-[minmax(0,1fr)] content-start gap-4 lg:scroll-mt-8">
+                            <SimpleTabs
+                                label="Contenido de la página"
+                                value={activeSection}
+                                onChange={setActiveSection}
+                                items={([
+                                    { id: 'posts', label: 'Publicaciones', show: true },
+                                    { id: 'tiers', label: 'Planes', show: tiers.length > 0 },
+                                    { id: 'collections', label: 'Packs', show: collections.length > 0 },
+                                    { id: 'tips', label: 'Propinas', show: tipMenu.length > 0 },
+                                    { id: 'custom', label: 'Pedidos', show: !creator.isOwner },
+                                ] as const).filter((tab) => tab.show || activeSection === tab.id)}
+                            />
+
+                            <div key={activeSection} className="fans-fade-in grid grid-cols-[minmax(0,1fr)] gap-4">
+                                {activeSection === 'posts' ? (posts.length === 0 ? (
+                                    <div className="py-2">
+                                        <h2 className="type-section-title">Aún no publica nada</h2>
+                                        <p className="mt-1 text-(--fg-muted)">{creator.followingByMe ? 'Te avisaremos cuando publique.' : 'Síguelo y te avisaremos cuando publique.'}</p>
                                     </div>
                                 ) : (
-                                    posts.map((post) => (
-                                        <FeedPostCard
-                                            key={post.id}
-                                            post={post}
-                                            displayCurrency={currency}
-                                            onOpenCheckout={(target) => {
-                                                const activePromo = promoOffer?.code ?? promoCode;
-                                                if (activePromo && (target.kind === 'subscription' || target.kind === 'ppv_post')) {
-                                                    setCheckoutTarget({ ...target, promoCode: activePromo });
-                                                } else {
-                                                    setCheckoutTarget(target);
-                                                }
-                                            }}
-                                            onMutated={() => void loadProfile()}
-                                        />
-                                    ))
-                                )}
-                            </div>
-                        ) : null}
-
-                        {activeSection === 'collections' ? (
-                            <div className="space-y-3">
-                                {collections.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface) border-(--border)">
-                                        <IconPackage size={22} className="mx-auto text-(--accent-ink)" />
-                                        <p className="text-sm font-bold">Todavía no hay packs</p>
-                                        <p className="text-xs text-(--fg-muted)">Los packs son colecciones que se compran una vez y quedan para siempre.</p>
-                                    </div>
-                                ) : collections.map((col) => (
-                                    <div
-                                        key={col.id}
-                                        className="rounded-3xl border p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center bg-(--surface) border-(--border)"
-                                    >
-                                        <div className="h-24 w-full sm:w-28 shrink-0 rounded-2xl overflow-hidden bg-media relative">
-                                            {col.coverUrl ? (
-                                                <img
-                                                    src={col.coverUrl}
-                                                    alt={col.title}
-                                                    className={`h-full w-full object-cover ${!col.alreadyOwned ? 'blur-sm opacity-80' : ''}`}
-                                                />
-                                            ) : (
-                                                <div className="h-full w-full flex items-center justify-center text-white/60">
-                                                    <IconPackage size={24} />
-                                                </div>
-                                            )}
-                                            <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-2xs font-bold text-white">
-                                                {col.itemsCount} archivos
-                                            </span>
-                                        </div>
-                                        <div className="flex-1 min-w-0 space-y-1">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="text-base font-bold">{col.title}</h3>
-                                                {col.salesCount > 0 ? (
-                                                    <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
-                                                        {col.salesCount} vendido{col.salesCount === 1 ? '' : 's'}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            {col.description ? (
-                                                <p className="text-xs text-(--fg-muted)">{col.description}</p>
-                                            ) : null}
-                                            <div className="text-2xs text-(--fg-muted)">
-                                                Acceso permanente en Mi actividad tras confirmar el pago directo.
-                                            </div>
-                                        </div>
-                                        {col.alreadyOwned ? (
-                                            <a
-                                                href="/actividad"
-                                                className="h-10 shrink-0 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1 bg-success-solid text-white"
-                                            >
-                                                <IconCheck size={14} /> En Mi actividad
-                                            </a>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (!user) return openAuth('login');
-                                                    setCheckoutTarget({
-                                                        kind: 'collection',
-                                                        creator,
-                                                        collectionId: col.id,
-                                                        title: col.title,
-                                                        itemsCount: col.itemsCount,
-                                                        amount: col.priceAmount,
-                                                        currency: col.currency,
-                                                        promoCode: promoOffer?.code ?? promoCode,
-                                                        returnPath: `/creador/${creator.handle}`,
-                                                    });
-                                                }}
-                                                className="h-10 shrink-0 rounded-button px-4 text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                Desbloquear pack · {formatApproximateCurrency(col.priceAmount, col.currency, currency)}
+                                    <>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <h2 className="type-section-title">Publicaciones</h2>
+                                            <button type="button" className="simple-round" onClick={() => setPostsView(postsView === 'grid' ? 'list' : 'grid')} aria-label={postsView === 'grid' ? 'Ver una por una' : 'Ver en cuadrícula'}>
+                                                {postsView === 'grid' ? <IconLayoutList size={20} /> : <IconLayoutGrid size={20} />}
                                             </button>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        ) : null}
-
-                        {activeSection === 'tiers' ? (() => {
-                            // Plan destacado: el del medio por precio (o el más caro si hay dos).
-                            const sortedTiers = [...tiers].sort((a, b) => convertFansAmount(a.priceAmount, a.currency, 'USD') - convertFansAmount(b.priceAmount, b.currency, 'USD'));
-                            const recommendedId = sortedTiers.length >= 2 ? sortedTiers[Math.floor(sortedTiers.length / 2)].id : null;
-                            // Mensual de referencia para calcular el ahorro de los paquetes largos.
-                            const monthlyBase = sortedTiers.find((t) => t.billingPeriodDays <= 31) ?? null;
-                            const toDisplay = (amount: number, cur: FansCurrencyCode) => convertFansAmount(amount, cur, currency);
-                            if (tiers.length === 0) {
-                                return (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface) border-(--border)">
-                                        <IconSparkles size={22} className="mx-auto text-(--accent-ink)" />
-                                        <p className="text-sm font-bold">Aún no hay planes de suscripción</p>
-                                        <p className="text-xs text-(--fg-muted)">Síguelo gratis para enterarte cuando abra su club.</p>
-                                    </div>
-                                );
-                            }
-                            return (
-                                <div className={`grid grid-cols-1 gap-3 ${tiers.length >= 2 ? 'sm:grid-cols-2' : ''}`}>
-                                    {sortedTiers.map((tier) => {
-                                        const isRecommended = tier.id === recommendedId;
-                                        const months = Math.max(1, Math.round(tier.billingPeriodDays / 30));
-                                        const perMonth = toDisplay(tier.priceAmount, tier.currency) / months;
-                                        const savingsPct = monthlyBase && months > 1
-                                            ? Math.round((1 - perMonth / toDisplay(monthlyBase.priceAmount, monthlyBase.currency)) * 100)
-                                            : 0;
-                                        return (
-                                            <div
-                                                key={tier.id}
-                                                className={`relative rounded-3xl p-4 flex flex-col gap-3 transition ${isRecommended ? 'border-2 shadow-lg' : 'border'} bg-(--surface) ${isRecommended ? 'border-(--accent)' : 'border-(--border)'}`}
-                                            >
-                                                {isRecommended ? (
-                                                    <span
-                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide shadow bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                    >
-                                                        Recomendado
-                                                    </span>
-                                                ) : null}
-                                                <div className="space-y-1">
-                                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                                        <h3 className="text-base font-bold">{tier.name}</h3>
-                                                        {tier.trialDays && tier.trialDays > 0 ? (
-                                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-success-subtle text-success">
-                                                                {tier.trialDays} días gratis
-                                                            </span>
-                                                        ) : null}
-                                                        {savingsPct >= 5 ? (
-                                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-warning-subtle text-warning">
-                                                                Ahorras {savingsPct}%
-                                                            </span>
-                                                        ) : null}
-                                                    </div>
-                                                    <div className="flex items-baseline gap-1">
-                                                        <span className="text-2xl font-bold tracking-tight text-(--fg)">
-                                                            {formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}
-                                                        </span>
-                                                        <span className="text-xs text-(--fg-muted)">
-                                                            {months === 1 ? '/mes' : `/ ${months} meses`}
-                                                        </span>
-                                                    </div>
-                                                    {months > 1 ? (
-                                                        <div className="text-2xs text-(--fg-muted)">
-                                                            Equivale a {formatFansMoney(perMonth, currency)}/mes
-                                                        </div>
-                                                    ) : null}
-                                                    {tier.description ? <p className="text-xs text-(--fg-muted)">{tier.description}</p> : null}
-                                                </div>
-                                                {tier.perksJson?.length ? (
-                                                    <ul className="space-y-1.5 text-xs flex-1">
-                                                        {tier.perksJson.map((perk) => (
-                                                            <li key={perk} className="flex items-start gap-1.5">
-                                                                <IconCheck size={14} className="shrink-0 mt-px text-(--accent-ink)" /> {perk}
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                ) : <div className="flex-1" />}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (!user) return openAuth('login');
-                                                        setCheckoutTarget({
-                                                            kind: 'subscription',
-                                                            creator,
-                                                            tierId: tier.id,
-                                                            tierName: tier.name,
-                                                            amount: tier.priceAmount,
-                                                            currency: tier.currency,
-                                                            promoCode: promoOffer?.code ?? promoCode,
-                                                        });
-                                                    }}
-                                                    className={`w-full h-11 rounded-2xl text-sm font-bold transition hover:opacity-90 active:scale-[0.98] ${isRecommended ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--fans-ink) text-(--fans-ink-contrast)'}`}
-                                                >
-                                                    {creator.subscribedByMe
-                                                        ? 'Renovar o cambiar plan'
-                                                        : tier.trialDays && tier.trialDays > 0
-                                                            ? `Probar ${tier.trialDays} días gratis`
-                                                            : 'Suscribirme'}
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            );
-                        })() : null}
-
-                        {activeSection === 'tips' ? (
-                            <div className="space-y-2.5">
-                                {tipMenu.length === 0 ? (
-                                    <div className="rounded-3xl border p-8 text-center space-y-1 bg-(--surface) border-(--border)">
-                                        <IconCoin size={22} className="mx-auto text-(--accent-ink)" />
-                                        <p className="text-sm font-bold">Sin aportes configurados por ahora</p>
-                                        <p className="text-xs text-(--fg-muted)">Puedes apoyarlo con una suscripción o pidiéndole contenido a medida.</p>
-                                    </div>
-                                ) : tipMenu.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="rounded-2xl border p-3.5 flex items-center justify-between gap-3 bg-(--surface) border-(--border)"
-                                    >
-                                        <div>
-                                            <div className="text-sm font-bold flex items-center gap-1.5">
-                                                <IconSparkles size={15} className="text-(--accent-ink)" /> {item.title}
-                                            </div>
-                                            {item.description ? <p className="text-xs mt-0.5 text-(--fg-muted)">{item.description}</p> : null}
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                if (!user) return openAuth('login');
-                                                setCheckoutTarget({
-                                                    kind: 'tip',
-                                                    creator,
-                                                    amount: item.priceAmount,
-                                                    currency: item.currency,
-                                                    tipMenuItemId: item.id,
-                                                    title: item.title,
-                                                });
-                                            }}
-                                            className="h-9 shrink-0 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        >
-                                            <IconCoin size={14} /> {formatApproximateCurrency(item.priceAmount, item.currency, currency)}
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : null}
+                                        {postsView === 'grid' ? (
+                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                {posts.map((post) => (
+                                                    <PostTile
+                                                        key={post.id}
+                                                        post={post}
+                                                        currency={currency}
+                                                        onOpen={() => {
+                                                            if (!post.isUnlocked && !post.media[0]?.isFreePreview && post.visibility === 'ppv' && post.ppvPriceAmount > 0) {
+                                                                if (!user) return openAuth('login');
+                                                                openCheckout({ kind: 'ppv_post', creator: post.creator, postId: post.id, amount: post.ppvPriceAmount, currency: post.currency, title: post.caption });
+                                                                return;
+                                                            }
+                                                            setPreviewPost(post);
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        ) : posts.map((post) => <FeedPostCard key={post.id} own={creator.isOwner} post={post} displayCurrency={currency} onOpenCheckout={openCheckout} onMutated={() => void loadProfile()} />)}
+                                    </>
+                                )) : null}
 
-                        {activeSection === 'custom' ? (
-                            <form
-                                onSubmit={handleCustomRequest}
-                                className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)"
-                            >
-                                <div className="flex items-center gap-2 font-bold text-sm">
-                                    <IconUsers size={17} className="text-(--accent-ink)" /> Pedir contenido personalizado
-                                </div>
-                                <p className="text-xs text-(--fg-muted)">
-                                    Pago directo al creador por Mercado Pago o Dólar Digital (USDC).
-                                </p>
-                                <textarea
-                                    required
-                                    rows={3}
-                                    value={customPrompt}
-                                    onChange={(e) => setCustomPrompt(e.target.value)}
-                                    placeholder="Describe el saludo, rutina o set personalizado que te gustaría…"
-                                    className="form-textarea min-h-0"
-                                />
-                                <div className="flex items-center gap-2">
-                                    <input aria-label="Monto ofrecido en dólares"
-                                        type="number"
-                                        min={1}
-                                        value={customOffer}
-                                        onChange={(e) => setCustomOffer(e.target.value)}
-                                        className="form-input w-36"
-                                    />
-                                    <span className="text-xs font-bold">{creator.currency}</span>
-                                    <button
-                                        type="submit"
-                                        className="flex-1 h-10 rounded-button text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        Enviar oferta protegida
-                                    </button>
-                                </div>
-                            </form>
-                        ) : null}
+                                {activeSection === 'collections' ? (
+                                    <>
+                                        <div>
+                                            <h2 className="type-section-title">Packs</h2>
+                                            <p className="mt-1 text-(--fg-muted)">Los compras una vez y quedan en Mi actividad para siempre.</p>
+                                        </div>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            {collections.map((col) => (
+                                                <article key={col.id} className="simple-listing cursor-default!">
+                                                    <div className="simple-listing__media">
+                                                        {col.coverUrl
+                                                            ? <img src={col.coverUrl} alt="" className={`size-full object-cover ${col.alreadyOwned ? '' : 'scale-110 blur-md'}`} />
+                                                            : <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>}
+                                                        <div className="simple-listing__chips"><span>{col.itemsCount} {col.itemsCount === 1 ? 'archivo' : 'archivos'}</span></div>
+                                                    </div>
+                                                    <div className="simple-listing__body gap-3!">
+                                                        <div>
+                                                            <h3 className="text-xl leading-tight font-semibold tracking-tight">{col.title}</h3>
+                                                            {col.description ? <p className="mt-1 text-(--fg-muted)">{col.description}</p> : null}
+                                                        </div>
+                                                        {col.alreadyOwned ? <Link href="/actividad" className="simple-chip simple-chip--soft mt-auto">Ver en Mi actividad</Link> : (
+                                                            <button
+                                                                type="button"
+                                                                className="simple-chip simple-chip--ink mt-auto"
+                                                                onClick={() => {
+                                                                    if (!user) return openAuth('login');
+                                                                    setCheckoutTarget({
+                                                                        kind: 'collection',
+                                                                        creator,
+                                                                        collectionId: col.id,
+                                                                        title: col.title,
+                                                                        itemsCount: col.itemsCount,
+                                                                        amount: col.priceAmount,
+                                                                        currency: col.currency,
+                                                                        promoCode: activePromo,
+                                                                        returnPath: `/creador/${creator.handle}`,
+                                                                    });
+                                                                }}
+                                                            >
+                                                                Comprar por {priceIn(col.priceAmount, col.currency, currency)}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    </>
+                                ) : null}
+
+                                {activeSection === 'tiers' ? (tiers.length === 0 ? (
+                                    <div className="py-2">
+                                        <h2 className="type-section-title">Aún no tiene planes</h2>
+                                        <p className="mt-1 text-(--fg-muted)">Síguelo gratis para saber cuando los abra.</p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <h2 className="type-section-title">Elige tu plan</h2>
+                                        <div className={`grid gap-4 ${tiers.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                                            {sortedTiers.map((tier) => {
+                                                const recommended = sortedTiers.length > 1 && tier.id === sortedTiers[Math.floor(sortedTiers.length / 2)].id;
+                                                const months = Math.max(1, Math.round(tier.billingPeriodDays / 30));
+                                                const perMonth = convertFansAmount(tier.priceAmount, tier.currency, currency) / months;
+                                                const monthly = sortedTiers.find((item) => item.billingPeriodDays <= 31);
+                                                const savings = monthly && months > 1 ? Math.round((1 - perMonth / convertFansAmount(monthly.priceAmount, monthly.currency, currency)) * 100) : 0;
+                                                return (
+                                                    <article key={tier.id} className={`simple-card flex flex-col gap-4 p-5 ${recommended ? 'simple-card--signal' : ''}`}>
+                                                        <div>
+                                                            <h3 className="text-lg font-semibold">{tier.name}</h3>
+                                                            <p className="mt-2 text-[1.75rem] leading-none font-semibold tracking-tight">{priceIn(tier.priceAmount, tier.currency, currency)}</p>
+                                                            <p className="mt-2 text-sm">
+                                                                {months === 1 ? 'al mes' : `cada ${months} meses, ${formatFansMoney(perMonth, currency)} al mes`}
+                                                                {savings >= 5 ? `. Ahorras ${savings}%` : ''}
+                                                            </p>
+                                                        </div>
+                                                        {tier.description ? <p>{tier.description}</p> : null}
+                                                        {tier.perksJson?.length ? (
+                                                            <ul className="grid gap-2">
+                                                                {tier.perksJson.map((perk) => <li key={perk} className="flex items-start gap-2"><IconCheck size={20} className="mt-0.5 shrink-0" aria-hidden /> {perk}</li>)}
+                                                            </ul>
+                                                        ) : null}
+                                                        {!creator.isOwner ? (
+                                                            <button
+                                                                type="button"
+                                                                className={`mt-auto ${recommended ? 'simple-card__button' : 'simple-chip simple-chip--soft min-h-14! w-full font-semibold!'}`}
+                                                                onClick={() => {
+                                                                    if (!user) return openAuth('login');
+                                                                    openCheckout({ kind: 'subscription', creator, tierId: tier.id, tierName: tier.name, amount: tier.priceAmount, currency: tier.currency });
+                                                                }}
+                                                            >
+                                                                {creator.subscribedByMe ? 'Renovar o cambiar' : tier.trialDays && tier.trialDays > 0 ? `Probar ${tier.trialDays} días gratis` : 'Suscribirme'}
+                                                            </button>
+                                                        ) : null}
+                                                    </article>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                )) : null}
+
+                                {activeSection === 'tips' ? (
+                                    <>
+                                        <h2 className="type-section-title">Aportes</h2>
+                                        <ul className="simple-card px-5 py-2">
+                                            {tipMenu.map((item) => (
+                                                <li key={item.id} className="simple-row">
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="simple-row__title simple-row__title--wrap">{item.title}</span>
+                                                        {item.description ? <span className="mt-0.5 block text-sm text-(--fg-muted)">{item.description}</span> : null}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="simple-chip simple-chip--ink"
+                                                        onClick={() => {
+                                                            if (!user) return openAuth('login');
+                                                            setCheckoutTarget({ kind: 'tip', creator, amount: item.priceAmount, currency: item.currency, tipMenuItemId: item.id, title: item.title });
+                                                        }}
+                                                    >
+                                                        {priceIn(item.priceAmount, item.currency, currency)}
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                ) : null}
+
+                                {activeSection === 'custom' ? (
+                                    <form onSubmit={handleCustomRequest} className="simple-card grid gap-4 p-5">
+                                        <div>
+                                            <h2 className="text-xl font-semibold tracking-tight">Pídele algo solo para ti</h2>
+                                            <p className="mt-1 text-(--fg-muted)">Cuéntale qué quieres y cuánto ofreces.</p>
+                                        </div>
+                                        <textarea required rows={4} value={customPrompt} onChange={(e) => setCustomPrompt(e.target.value)} aria-label="Qué quieres pedir" placeholder="Un saludo de cumpleaños para mi hermana" className="form-textarea" />
+                                        <label className="grid gap-2">
+                                            <span className="font-semibold">Tu oferta en {creator.currency}</span>
+                                            <input type="number" min={1} inputMode="numeric" value={customOffer} onChange={(e) => setCustomOffer(e.target.value)} className="form-input" />
+                                        </label>
+                                        <SimpleAction type="submit">Enviar pedido</SimpleAction>
+                                    </form>
+                                ) : null}
+                            </div>
+
+                            {agendaIntegration && agendaIntegration.services.length > 0 ? (
+                                <section className="mt-4 grid gap-3">
+                                    <h2 className="type-section-title">Reserva una sesión 1 a 1</h2>
+                                    <ul className="simple-card px-5 py-2">
+                                        {agendaIntegration.services.slice(0, 4).map((service) => (
+                                            <li key={service.id} className="simple-row">
+                                                <a href={agendaIntegration.bookingUrl} target="_blank" rel="noreferrer" className="simple-row__main">
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="simple-row__title simple-row__title--wrap">{service.name}</span>
+                                                        <span className="simple-row__detail">{service.durationMinutes} minutos, {service.isOnline ? 'en línea' : 'presencial'}</span>
+                                                    </span>
+                                                    <span className="simple-row__end font-semibold">{formatFansMoney(service.price, (service.currency as FansCurrencyCode) || currency)}</span>
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ) : null}
                         </div>
-                    </>
+                    </div>
                 )}
+
+                {subscribeAction ? <div className="simple-dock" data-away={checkoutTarget || previewPost || activeSection === 'tiers' ? '' : undefined}>{subscribeAction}</div> : null}
             </div>
 
             {reportModalOpen && creator ? (
                 <PanelScrollModal
-                    title={`Reportar perfil @${creator.handle}`}
-                    description="Si detectas IA oculta, suplantación de identidad o engaño comercial, nuestro equipo puede revisar y suspender cuentas."
+                    title={`Denunciar a @${creator.handle}`}
+                    description="Cuéntanos qué pasa y lo revisa nuestro equipo."
                     onClose={() => setReportModalOpen(false)}
                     size="md"
                     footer={(
                         <div className="modal-actions">
                             <PanelButton variant="secondary" onClick={() => setReportModalOpen(false)}>Cancelar</PanelButton>
-                            <PanelButton type="submit" form="fans-report-form">Enviar reporte</PanelButton>
+                            <PanelButton type="submit" form="fans-report-form">Enviar denuncia</PanelButton>
                         </div>
                     )}
                 >
@@ -1235,16 +752,16 @@ function CreatorProfileContent() {
                         >
                             <option value="minor_safety">Posible menor de edad</option>
                             <option value="non_consensual">Contenido sin consentimiento de quien aparece</option>
-                            <option value="impersonation">Suplantación de identidad (deepfake sin contrato)</option>
-                            <option value="undisclosed_ai">Perfil IA oculto / afirma ser real</option>
-                            <option value="fraud_catfishing">Engaño económico / catfishing</option>
-                            <option value="copyright">Contenido robado / derechos de autor</option>
+                            <option value="impersonation">Se hace pasar por otra persona</option>
+                            <option value="undisclosed_ai">Usa IA y no lo dice</option>
+                            <option value="fraud_catfishing">Engaño o estafa</option>
+                            <option value="copyright">Contenido robado</option>
                         </select>
                         <textarea
                             rows={3}
                             value={reportDetails}
                             onChange={(e) => setReportDetails(e.target.value)}
-                            placeholder="Detalla lo ocurrido…"
+                            placeholder="Qué pasó"
                             className="form-textarea min-h-0"
                         />
                     </form>
@@ -1252,66 +769,16 @@ function CreatorProfileContent() {
             ) : null}
 
             {previewPost ? (
-                <PanelScrollShell
-                    ariaLabel="Vista rápida de la publicación"
-                    onClose={() => setPreviewPost(null)}
-                    size="xl"
-                    height="tall"
-                    bodyClassName="!p-0"
-                >
-                    <div className="relative">
-                        <button
-                            type="button"
-                            onClick={() => setPreviewPost(null)}
-                            aria-label="Cerrar vista rápida"
-                            className="absolute top-3 right-3 z-20 h-9 w-9 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-black/85"
-                        >
-                            <IconX size={18} />
-                        </button>
-                        <FeedPostCard
-                            post={posts.find((p) => p.id === previewPost.id) ?? previewPost}
-                            displayCurrency={currency}
-                            onOpenCheckout={(target) => {
-                                setPreviewPost(null);
-                                const activePromo = promoOffer?.code ?? promoCode;
-                                if (activePromo && (target.kind === 'subscription' || target.kind === 'ppv_post')) {
-                                    setCheckoutTarget({ ...target, promoCode: activePromo });
-                                } else {
-                                    setCheckoutTarget(target);
-                                }
-                            }}
-                            onMutated={() => void loadProfile()}
-                        />
-                    </div>
+                <PanelScrollShell ariaLabel="Publicación" onClose={() => setPreviewPost(null)} size="xl" height="tall" bodyClassName="p-0!">
+                    <FeedPostCard
+                        own={creator?.isOwner}
+                        post={posts.find((p) => p.id === previewPost.id) ?? previewPost}
+                        displayCurrency={currency}
+                        onOpenCheckout={openCheckout}
+                        onMutated={() => void loadProfile()}
+                        onClose={() => setPreviewPost(null)}
+                    />
                 </PanelScrollShell>
-            ) : null}
-
-            {creator && tiers.length > 0 && !creator.subscribedByMe && !creator.isOwner ? (
-                <div
-                    className={`md:hidden fixed inset-x-0 bottom-16 z-30 px-3 pb-2 transition-all duration-300 ${heroCtaHidden && !checkoutTarget ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
-                    style={themedStyle}
-                    aria-hidden={!heroCtaHidden}
-                >
-                    <div
-                        className="flex items-center gap-2.5 rounded-2xl border p-2 pl-2.5 shadow-2xl backdrop-blur-md border-(--border) bg-(--surface)/92"
-                    >
-                        <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} size="sm" isAi={creator.isAiProfile} />
-                        <div className="min-w-0 flex-1 leading-tight">
-                            <div className="text-xs font-bold truncate">{creator.displayName}</div>
-                            {ctaPriceLabel ? (
-                                <div className="text-2xs text-(--fg-muted)">{ctaPriceLabel}</div>
-                            ) : null}
-                        </div>
-                        <button
-                            type="button"
-                            tabIndex={heroCtaHidden ? 0 : -1}
-                            onClick={handleSubscribeCta}
-                            className="h-10 shrink-0 rounded-button px-4 text-xs font-bold shadow-sm active:scale-95 transition bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            {customCtaLabel}
-                        </button>
-                    </div>
-                </div>
             ) : null}
 
             <CheckoutBottomSheet
@@ -1343,7 +810,7 @@ function CreatorProfileContent() {
 
 export default function CreatorProfilePage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando perfil…</div>}>
+        <Suspense fallback={null}>
             <CreatorProfileContent />
         </Suspense>
     );

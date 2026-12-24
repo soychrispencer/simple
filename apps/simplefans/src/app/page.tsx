@@ -3,49 +3,31 @@
 import Link from 'next/link';
 import { Fragment, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    IconAdjustmentsHorizontal,
-    IconCheck,
-    IconChevronLeft,
-    IconChevronRight,
-    IconCoin,
-    IconFlame,
-    IconLayoutList,
-    IconLivePhoto,
-    IconMovie,
-    IconPhoto,
-    IconPlus,
-    IconRobot,
-    IconSearch,
-    IconSend,
-    IconSparkles,
-    IconUsers,
-    IconVolume,
-    IconVolumeOff,
-    IconX,
-} from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconPlus, IconX } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
-    formatApproximateCurrency,
-    resolveStoryGradientCss,
+    convertFansAmount,
+    formatFansMoney,
     trackFansPostView,
     useFansDisplayCurrency,
     type FansCreatorSummary,
-    type FansCurrencyCode,
     type FansFeedPost,
     type FansLiveRoom,
     type FansUpsellTier,
 } from '@/lib/fans-api';
+import { CATEGORIES, type FansCategory } from '@/lib/categories';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
-import { CreatorKindBadge } from '@/components/creator-badge';
+import { ExploreCreatorCard } from '@/components/explore-creator-card';
 import { FansGuestLanding } from '@/components/fans-guest-landing';
+import { SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { useEscapeClose } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, FeedSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
+import { StoryViewer } from '@/components/story-viewer';
 import { VideosVerticalViewer } from '@/components/videos-viewer';
 import {
     CREATOR_STATE_EVENT,
@@ -67,9 +49,8 @@ function SimpleFansFeedContent() {
     const [tab, setTab] = useState<'for_you' | 'following'>(initialTab);
     const [viewMode, setViewMode] = useState<'cards' | 'videos'>(initialView);
     const [onlyVideoPosts, setOnlyVideoPosts] = useState(false);
-    const [exploreCategory, setExploreCategory] = useState<'all' | 'fitness' | 'beauty' | 'music' | 'cooking' | 'education' | 'ai_virtual' | 'photography' | 'glamour'>('all');
+    const [exploreCategory, setExploreCategory] = useState<FansCategory>('all');
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const [searchOpen, setSearchOpen] = useState(false);
     const [kindFilter, setKindFilter] = useState<'all' | 'human' | 'ai'>('all');
     const [laneFilter, setLaneFilter] = useState<'all' | 'sfw' | 'adult_verified'>('all');
     const [searchInput, setSearchInput] = useState('');
@@ -305,7 +286,7 @@ function SimpleFansFeedContent() {
             });
             if (sendRes.ok) {
                 setStoryReplyDraft('');
-                setToast(`Respuesta enviada a @${activeStory.creator.handle} por DM.`);
+                setToast('Respuesta enviada a sus mensajes.');
             }
         }
     }
@@ -321,7 +302,7 @@ function SimpleFansFeedContent() {
             body: JSON.stringify({ optionKey }),
         });
         if (res.ok) {
-            setToast('Voto registrado en historia 24h.');
+            setToast('Voto registrado.');
             void loadFeed();
             setActiveStory((prev) => prev ? { ...prev, myStoryVote: optionKey } : null);
         }
@@ -340,796 +321,252 @@ function SimpleFansFeedContent() {
     }
 
     if (authLoading) {
-        return (
-            <div className="min-h-dvh flex items-center justify-center text-sm bg-(--bg) text-(--fg-muted)">
-                Cargando SimpleFans…
-            </div>
-        );
+        return <div className="grid min-h-dvh place-items-center bg-(--bg) text-(--fg)"><SimpleLoading /></div>;
     }
 
-    const feedBody = (
-        <>
-            <div
-                className={
-                    viewMode === 'cards'
-                        ? 'mx-auto max-w-5xl px-3 sm:px-4 py-4 grid grid-cols-1 xl:grid-cols-[minmax(0,42rem)_280px] xl:items-start xl:justify-center gap-6'
-                        : 'mx-auto max-w-2xl py-4'
-                }
-            >
-                <div className="min-w-0 w-full max-w-2xl mx-auto xl:mx-0 space-y-4">
-                {toast ? (
-                    <div
-                        className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
-                    >
-                        <span className="flex items-center gap-1.5"><IconCheck size={15} /> {toast}</span>
-                        <button type="button" onClick={() => setToast(null)}>Cerrar</button>
-                    </div>
-                ) : null}
+    if (!user) {
+        return <FansGuestLanding currency={currency} onCurrencyChange={setCurrency} liveRooms={liveRooms} />;
+    }
 
-                {upsellOffer ? (
-                    <div
-                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)]"
-                    >
-                        <div>
-                            <div className="font-bold text-success">
-                                Descuento disponible: {formatApproximateCurrency(upsellOffer.creditApplied, upsellOffer.currency, currency)} a favor
-                            </div>
-                            <div className="text-(--fg-muted)">
-                                Suscríbete a <strong>{upsellOffer.tierName}</strong> pagando solo{' '}
-                                <strong>{formatApproximateCurrency(upsellOffer.discountedPrice, upsellOffer.currency, currency)}</strong> (antes{' '}
-                                {formatApproximateCurrency(upsellOffer.originalPrice, upsellOffer.currency, currency)}).
-                            </div>
-                        </div>
-                        {upsellOffer.creator ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setCheckoutTarget({
-                                        kind: 'subscription',
-                                        creator: upsellOffer.creator!,
-                                        tierId: upsellOffer.tierId,
-                                        tierName: upsellOffer.tierName,
-                                        amount: upsellOffer.discountedPrice,
-                                        currency: upsellOffer.currency,
-                                        upgradeFromPostId: upsellOffer.postId,
-                                    });
-                                    setUpsellOffer(null);
-                                }}
-                                className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-success-solid"
-                            >
-                                Aprovechar descuento
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setUpsellOffer(null)}
-                                className="text-2xs font-semibold"
-                            >
-                                Cerrar
-                            </button>
-                        )}
-                    </div>
-                ) : null}
+    const activeFilterCount = [kindFilter !== 'all', laneFilter !== 'all', exploreCategory !== 'all', Boolean(activeTag), Boolean(searchInput), onlyVideoPosts].filter(Boolean).length;
+    const clearFilters = () => {
+        setKindFilter('all');
+        setLaneFilter('all');
+        setExploreCategory('all');
+        setActiveTag('');
+        setSearchInput('');
+        setOnlyVideoPosts(false);
+    };
+    const isLiveCreator = (creatorHandle: string) => liveRooms.some((room) => room.hostHandle === creatorHandle || room.coHostHandle === creatorHandle);
+    const suggestions = recommendedCreators.filter((creator) => !creator.followingByMe);
+    const suggestionRow = (className = '') => suggestions.length === 0 ? null : (
+        <section className={`grid grid-cols-[minmax(0,1fr)] gap-3 py-2 ${className}`}>
+            <div className="flex items-baseline justify-between gap-3">
+                <h2 className="type-section-title">Para descubrir</h2>
+                <Link href="/explorar" className="simple-link">Ver todos</Link>
+            </div>
+            <div className="simple-listing-row auto-cols-[11.5rem]!">
+                {suggestions.map((creator) => (
+                    <ExploreCreatorCard key={creator.id} cr={creator} displayCurrency={currency} isLive={isLiveCreator(creator.handle)} onFollowToggle={(id) => void handleFollowRecommended(id)} />
+                ))}
+            </div>
+        </section>
+    );
 
-                {/* 24h Interactive Stories Rail */}
-                {stories.length > 0 || (user && creatorQuick) ? (
-                    <section aria-label="Historias 24 horas" className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                        {user && creatorQuick ? (
-                            <button
-                                type="button"
-                                onClick={() => openPublishModal({ profileId: creatorQuick.id })}
-                                className="flex flex-col items-center gap-1 shrink-0 group"
-                            >
-                                <div className="relative h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 bg-(--border)">
-                                    <CreatorAvatar src={creatorQuick.avatarUrl} name={creatorQuick.displayName} size="lg" className="h-full! w-full!" />
-                                    <span
-                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast) border-(--surface)"
-                                    >
-                                        <IconPlus size={12} strokeWidth={3} />
+    return (
+        <FansShell currency={currency} onCurrencyChange={setCurrency}>
+            <div className={`container-app py-4 lg:py-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
+                <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+                    <h1 className="sr-only">Inicio</h1>
+
+                    {stories.length > 0 || creatorQuick ? (
+                        <section aria-label="Historias de hoy" className="simple-scroll-row -mx-(--container-pad) gap-4! px-(--container-pad) py-1">
+                            {creatorQuick ? (
+                                <button type="button" onClick={() => openPublishModal({ profileId: creatorQuick.id })} className="grid shrink-0 justify-items-center gap-1.5 text-sm">
+                                    <span className="relative">
+                                        <CreatorAvatar src={creatorQuick.avatarUrl} name={creatorQuick.displayName} size="lg" />
+                                        <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-(--fg) text-(--bg)"><IconPlus size={14} stroke={2.5} /></span>
                                     </span>
-                                </div>
-                                <span className="text-2xs font-medium pt-0.5">Tu historia</span>
-                            </button>
-                        ) : null}
-                        {stories.map((st) => {
-                            const isLiveNow = liveRooms.some((r) => r.hostHandle === st.creator.handle || r.coHostHandle === st.creator.handle);
-                            const isSeen = seenStoryIds.includes(st.id);
-                            return (
-                                <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => setActiveStory(st)}
-                                    className="flex flex-col items-center gap-1 shrink-0 group relative"
-                                >
-                                    <div
-                                        className={`h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 relative ${isLiveNow ? 'bg-linear-[135deg,#F43F5E,#FB7185]' : isSeen ? 'bg-slate-400/45' : st.creator.isAiProfile ? 'bg-linear-[135deg,#7C3AED,#38BDF8]' : 'bg-linear-[135deg,#0284C7,#10B981]'}`}
-                                    >
-                                        <div className="h-full w-full rounded-full overflow-hidden border-2 border-(--surface) bg-media">
-                                            {st.creator.avatarUrl ? (
-                                                <img src={st.creator.avatarUrl} alt={st.creator.displayName} className="h-full w-full object-cover" />
-                                            ) : null}
-                                        </div>
-                                        {isLiveNow ? (
-                                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-error-solid px-2 py-[1px] text-2xs font-bold text-white border border-(--surface)">
-                                                EN VIVO
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <span className="text-2xs font-medium max-w-[68px] truncate pt-0.5">
-                                        @{st.creator.handle}
-                                    </span>
+                                    Tu historia
                                 </button>
-                            );
-                        })}
-                    </section>
-                ) : null}
-
-                {/* Feed Tabs + acciones en una sola fila; búsqueda y filtros se despliegan a pedido */}
-                <section
-                    className="rounded-2xl border px-2 py-1.5 space-y-2 bg-(--surface) border-(--border)"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-4 pl-1.5" role="tablist">
-                            {([
-                                { id: 'for_you', label: 'Para ti' },
-                                { id: 'following', label: 'Siguiendo' },
-                            ] as const).map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === item.id}
-                                    onClick={() => {
-                                        if (item.id === 'following' && !user) {
-                                            openAuth('login');
-                                            return;
-                                        }
-                                        setTab(item.id);
-                                    }}
-                                    className={`relative h-9 text-sm font-bold transition ${tab === item.id ? 'text-(--fg)' : 'text-(--fg-muted)'}`}
-                                >
-                                    {item.label}
-                                    <span
-                                        className={`absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full transition-opacity bg-(--accent) ${tab === item.id ? 'opacity-100' : 'opacity-0'}`}
-                                    />
+                            ) : null}
+                            {stories.map((story) => (
+                                <button key={story.id} type="button" onClick={() => setActiveStory(story)} className="grid w-20 shrink-0 justify-items-center gap-1.5 text-sm">
+                                    <span className={`rounded-full p-[3px] outline-2 ${seenStoryIds.includes(story.id) ? 'outline-(--border)' : 'outline-(--app-color)'}`}>
+                                        <CreatorAvatar src={story.creator.avatarUrl} name={story.creator.displayName} size="lg" className="size-[3.75rem]!" />
+                                    </span>
+                                    <span className="w-full truncate text-center">{isLiveCreator(story.creator.handle) ? 'En vivo' : story.creator.displayName.split(' ')[0]}</span>
                                 </button>
                             ))}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setSearchOpen((v) => !v)}
-                                className={`h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${searchOpen || searchInput ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
-                                aria-label="Buscar"
-                                aria-expanded={searchOpen}
-                            >
-                                <IconSearch size={18} />
-                            </button>
-                            {(() => {
-                                const activeFilterCount = (kindFilter !== 'all' ? 1 : 0)
-                                    + (laneFilter !== 'all' ? 1 : 0)
-                                    + (exploreCategory !== 'all' ? 1 : 0)
-                                    + (activeTag ? 1 : 0)
-                                    + (onlyVideoPosts ? 1 : 0);
-                                return (
-                                    <button
-                                        type="button"
-                                        onClick={() => setFiltersOpen((v) => !v)}
-                                        className={`relative h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${filtersOpen || activeFilterCount > 0 ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
-                                        aria-label="Filtros"
-                                        aria-expanded={filtersOpen}
-                                    >
-                                        <IconAdjustmentsHorizontal size={18} />
-                                        {activeFilterCount > 0 ? (
-                                            <span
-                                                className="absolute top-1 right-1 h-3.5 min-w-[14px] px-0.5 rounded-full text-2xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                {activeFilterCount}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })()}
-                            <button
-                                type="button"
-                                onClick={() => setViewMode(viewMode === 'cards' ? 'videos' : 'cards')}
-                                className={`h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${viewMode === 'videos' ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
-                                aria-label={viewMode === 'videos' ? 'Ver como feed' : 'Ver videos en pantalla completa'}
-                                title={viewMode === 'videos' ? 'Vista feed' : 'Vista videos'}
-                            >
-                                {viewMode === 'videos' ? <IconLayoutList size={18} /> : <IconMovie size={18} />}
-                            </button>
-                        </div>
-                    </div>
-
-                    {searchOpen || searchInput ? (
-                        <div className="relative fans-fade-in pb-1">
-                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                            <input
-                                type="search"
-                                autoFocus={searchOpen && !searchInput}
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Buscar @creador, tema o #etiqueta…"
-                                className="form-input form-input--sm pl-8"
-                            />
-                        </div>
+                        </section>
                     ) : null}
+
+                    <div className="flex items-center gap-2">
+                        <SimpleTabs
+                            label="Qué ver"
+                            bleed={false}
+                            className="flex-1"
+                            items={[{ id: 'for_you', label: 'Para ti' }, { id: 'following', label: 'Siguiendo' }, { id: 'videos', label: 'Videos' }] as const}
+                            value={viewMode === 'videos' ? 'videos' : tab}
+                            onChange={(id) => {
+                                if (id === 'videos') return setViewMode('videos');
+                                setTab(id);
+                                setViewMode('cards');
+                            }}
+                        />
+                        <button type="button" className="simple-round relative" onClick={() => setFiltersOpen((open) => !open)} aria-label="Buscar y filtrar" aria-expanded={filtersOpen}>
+                            <IconAdjustmentsHorizontal size={20} />
+                            {activeFilterCount > 0 ? <span className="simple-count simple-count--bar">{activeFilterCount}</span> : null}
+                        </button>
+                    </div>
 
                     {filtersOpen ? (
-                        <div className="pt-2 pb-1 border-t border-(--border) space-y-2.5 fans-fade-in">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                    {([
-                                        { id: 'all', label: 'Todos', icon: IconSparkles },
-                                        { id: 'human', label: 'Solo Reales', icon: IconUsers },
-                                        { id: 'ai', label: 'Perfiles IA', icon: IconRobot },
-                                    ] as const).map((f) => {
-                                        const Icon = f.icon;
-                                        const active = kindFilter === f.id;
-                                        return (
-                                            <button
-                                                key={f.id}
-                                                type="button"
-                                                onClick={() => setKindFilter(f.id)}
-                                                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                            >
-                                                <Icon size={13} /> {f.label}
-                                            </button>
-                                        );
-                                    })}
-                                    {activeTag ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveTag('')}
-                                            className="inline-flex h-7 items-center gap-1 rounded-button px-2.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        >
-                                            #{activeTag} <IconX size={12} />
-                                        </button>
-                                    ) : null}
-                                </div>
-
-                                <div className="flex items-center gap-1 flex-wrap">
-                                    {viewMode === 'videos' ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setOnlyVideoPosts((v) => !v)}
-                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyVideoPosts ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                        >
-                                            Solo videos
-                                        </button>
-                                    ) : null}
-                                    {([
-                                        { id: 'all', label: 'Todos' },
-                                        { id: 'sfw', label: 'Todo público' },
-                                        { id: 'adult_verified', label: '+18' },
-                                    ] as const).map((l) => (
-                                        <button
-                                            key={l.id}
-                                            type="button"
-                                            onClick={() => {
-                                                if (l.id === 'adult_verified' && !hasConfirmedAge18()) {
-                                                    setPendingLane('adult_verified');
-                                                    setAgeGateOpen(true);
-                                                    return;
-                                                }
-                                                setLaneFilter(l.id);
-                                            }}
-                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition ${laneFilter === l.id ? 'bg-(--fans-adult-subtle) text-(--fans-adult)' : 'bg-transparent text-(--fg-muted)'}`}
-                                        >
-                                            {l.id === 'adult_verified' ? <IconFlame size={12} /> : null}
-                                            {l.label}
-                                        </button>
-                                    ))}
-                                </div>
+                        <div className="simple-card animate-slide-down grid grid-cols-[minmax(0,1fr)] gap-4 p-5">
+                            <input type="search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label="Buscar publicaciones" placeholder="Creador, tema o etiqueta" className="form-input" />
+                            <SimpleTabs filter soft bleed={false} className="-mx-5 px-5" label="Tema" items={CATEGORIES} value={exploreCategory} onChange={setExploreCategory} />
+                            <div className="flex flex-wrap gap-2">
+                                {([['human', 'Solo personas'], ['ai', 'Solo IA']] as const).map(([id, label]) => (
+                                    <button key={id} type="button" className="simple-chip simple-chip--soft" aria-pressed={kindFilter === id} onClick={() => setKindFilter(kindFilter === id ? 'all' : id)}>{label}</button>
+                                ))}
+                                {([['sfw', 'Para todo público'], ['adult_verified', '+18']] as const).map(([id, label]) => (
+                                    <button
+                                        key={id}
+                                        type="button"
+                                        className="simple-chip simple-chip--soft"
+                                        aria-pressed={laneFilter === id}
+                                        onClick={() => {
+                                            if (id === 'adult_verified' && !hasConfirmedAge18()) {
+                                                setPendingLane('adult_verified');
+                                                setAgeGateOpen(true);
+                                                return;
+                                            }
+                                            setLaneFilter(laneFilter === id ? 'all' : id);
+                                        }}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                                {viewMode === 'videos' ? <button type="button" className="simple-chip simple-chip--soft" aria-pressed={onlyVideoPosts} onClick={() => setOnlyVideoPosts((only) => !only)}>Sin fotos</button> : null}
                             </div>
+                            {activeFilterCount > 0 ? <button type="button" className="simple-link justify-self-start" onClick={clearFilters}>Quitar filtros</button> : null}
+                        </div>
+                    ) : activeTag ? (
+                        <button type="button" className="simple-chip justify-self-start" onClick={() => setActiveTag('')}>#{activeTag} <IconX size={16} aria-label="Quitar etiqueta" /></button>
+                    ) : null}
 
-                            <div className="flex items-center justify-between gap-2 pt-1">
-                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                                    {([
-                                        { id: 'all', label: 'Todos' },
-                                        { id: 'fitness', label: 'Fitness & Salud' },
-                                        { id: 'beauty', label: 'Maquillaje' },
-                                        { id: 'music', label: 'Música' },
-                                        { id: 'cooking', label: 'Cocina' },
-                                        { id: 'education', label: 'Educación' },
-                                        { id: 'ai_virtual', label: 'Modelos & Estudio IA' },
-                                        { id: 'photography', label: 'Fotografía' },
-                                        { id: 'glamour', label: 'Editorial +18' },
-                                    ] as const).map((cat) => (
-                                        <button
-                                            key={cat.id}
-                                            type="button"
-                                            onClick={() => setExploreCategory(cat.id)}
-                                            className={`h-7 shrink-0 rounded-full px-2.5 text-2xs font-semibold border transition ${exploreCategory === cat.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                        >
-                                            {cat.label}
-                                        </button>
-                                    ))}
-                                </div>
-                                <Link
-                                    href="/explorar"
-                                    className="h-7 px-2.5 rounded-full border text-2xs font-bold inline-flex items-center shrink-0 text-(--accent-ink) bg-(--bg) border-(--border)"
-                                >
-                                    Explorar →
-                                </Link>
-                            </div>
+                    {toast ? (
+                        <div className="simple-notice" role="status">
+                            <span>{toast}</span>
+                            <button type="button" className="simple-link" onClick={() => setToast(null)}>Cerrar</button>
                         </div>
                     ) : null}
-                </section>
-
-                {/* Minimal 1-Line Creator Quick Composer Trigger (only for creators; opens Global Modal) */}
-                {user && creatorQuick ? (
-                    <button
-                        type="button"
-                        onClick={() => openPublishModal({ profileId: creatorQuick.id })}
-                        className="hidden md:flex w-full rounded-2xl border px-3.5 py-2.5 items-center justify-between gap-3 text-left transition hover:opacity-95 cursor-pointer bg-(--surface) border-(--border)"
-                    >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                            <CreatorAvatar
-                                src={creatorQuick.avatarUrl}
-                                name={creatorQuick.displayName}
-                                size="sm"
-                            />
-                            <span className="text-xs truncate text-(--fg-muted)">
-                                ¿Qué quieres compartir con tus fans hoy?
-                            </span>
-                        </div>
-                        <span
-                            className="shrink-0 h-8 rounded-full px-3 text-xs font-bold inline-flex items-center gap-1.5 bg-(--accent-subtle) text-(--accent-ink)"
-                        >
-                            <IconPhoto size={14} /> Publicar
-                        </span>
-                    </button>
-                ) : null}
-
-                {/* Feed Cards OR Fullscreen Videos Vertical Viewer */}
-                {loading ? (
-                    <FeedSkeleton count={2} />
-                ) : viewMode === 'videos' ? (
-                    <VideosVerticalViewer
-                        posts={posts}
-                        displayCurrency={currency}
-                        onOpenCheckout={setCheckoutTarget}
-                        onTagClick={(t) => {
-                            setActiveTag(t);
-                            setViewMode('cards');
-                        }}
-                    />
-                ) : posts.length === 0 ? (
-                    !activeTag && !debouncedQuery ? (
-                        <div className="space-y-4">
-                            <div className="rounded-3xl border p-6 text-center space-y-1.5 bg-(--surface) border-(--border)">
-                                <IconUsers size={24} className="mx-auto text-(--accent-ink)" />
-                                <div className="font-bold text-base">
-                                    {tab === 'following' ? 'Tu feed personal está vacío' : 'Aún no hay publicaciones aquí'}
-                                </div>
-                                <p className="text-xs max-w-sm mx-auto text-(--fg-muted)">
-                                    Sigue a algunos creadores y aquí verás lo que publican. ¿Creas contenido? Abre tu perfil en un minuto.
-                                </p>
-                                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                                    <Link href="/explorar" className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)">
-                                        Explorar creadores
-                                    </Link>
-                                    <Link href="/studio" className="h-9 rounded-button border border-(--border) px-4 text-xs font-semibold inline-flex items-center">
-                                        Crear mi perfil de creador
-                                    </Link>
-                                </div>
+                    {upsellOffer ? (
+                        <div className="simple-card simple-card--signal grid gap-4 p-5">
+                            <div>
+                                <p className="text-xl font-semibold tracking-tight">Tienes {formatFansMoney(upsellOffer.creditApplied, upsellOffer.currency)} a favor</p>
+                                <p className="mt-1">Suscríbete a {upsellOffer.tierName} por {formatFansMoney(upsellOffer.discountedPrice, upsellOffer.currency)} en vez de {formatFansMoney(upsellOffer.originalPrice, upsellOffer.currency)}.</p>
                             </div>
-                            <SuggestedCreatorsRail creators={recommendedCreators} currency={currency} onFollow={(id) => void handleFollowRecommended(id)} />
+                            <button
+                                type="button"
+                                className="simple-card__button"
+                                onClick={() => {
+                                    if (upsellOffer.creator) {
+                                        setCheckoutTarget({
+                                            kind: 'subscription',
+                                            creator: upsellOffer.creator,
+                                            tierId: upsellOffer.tierId,
+                                            tierName: upsellOffer.tierName,
+                                            amount: upsellOffer.discountedPrice,
+                                            currency: upsellOffer.currency,
+                                            upgradeFromPostId: upsellOffer.postId,
+                                        });
+                                    }
+                                    setUpsellOffer(null);
+                                }}
+                            >
+                                {upsellOffer.creator ? 'Usar mi descuento' : 'Entendido'}
+                            </button>
                         </div>
+                    ) : null}
+
+                    {loading ? <FeedSkeleton count={2} /> : viewMode === 'videos' ? (
+                        <VideosVerticalViewer posts={posts} displayCurrency={currency} onOpenCheckout={setCheckoutTarget} onTagClick={(tag) => { setActiveTag(tag); setViewMode('cards'); }} />
+                    ) : posts.length === 0 ? (
+                        <>
+                            <div className="grid justify-items-start gap-3 py-2">
+                                <h2 className="type-section-title">{activeFilterCount > 0 ? 'No hay publicaciones así' : tab === 'following' ? 'Aún no sigues a nadie' : 'Aún no hay publicaciones'}</h2>
+                                <p className="text-(--fg-muted)">{activeFilterCount > 0 ? 'Prueba quitando los filtros.' : 'Sigue a creadores y aquí verás lo que publican.'}</p>
+                                {activeFilterCount > 0
+                                    ? <button type="button" className="simple-chip" onClick={clearFilters}>Quitar filtros</button>
+                                    : <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>}
+                            </div>
+                            {suggestionRow()}
+                        </>
                     ) : (
-                    <div
-                        className="rounded-3xl border p-8 text-center space-y-3 bg-(--surface) border-(--border)"
-                    >
-                        <div className="font-bold text-base">No hay publicaciones con este filtro aún</div>
-                        <p className="text-xs max-w-sm mx-auto text-(--fg-muted)">
-                            {activeTag || debouncedQuery
-                                ? 'Prueba limpiar el filtro de búsqueda o etiqueta.'
-                                : 'Prueba con otro filtro o explora creadores.'}
-                        </p>
-                    </div>
-                    )
-                ) : (
-                    <div className="space-y-5">
-                        {posts.map((post, idx) => (
-                            <Fragment key={post.id}>
-                                <FeedPostCard
-                                    post={post}
-                                    displayCurrency={currency}
-                                    onOpenCheckout={setCheckoutTarget}
-                                    onMutated={() => void loadFeed()}
-                                    onTagClick={(t) => setActiveTag(t)}
-                                />
-                                {/* Descubrimiento en móvil/tablet (en escritorio ya está en la barra lateral). */}
-                                {idx === Math.min(2, posts.length - 1) && tab === 'for_you' ? (
-                                    <SuggestedCreatorsRail
-                                        className="xl:hidden"
-                                        creators={recommendedCreators}
-                                        currency={currency}
-                                        onFollow={(id) => void handleFollowRecommended(id)}
-                                    />
-                                ) : null}
-                            </Fragment>
-                        ))}
-                        {hasMore ? (
-                            <div className="flex justify-center pt-1">
-                                <button
-                                    type="button"
-                                    disabled={loadingMore}
-                                    onClick={() => void loadMoreFeed()}
-                                    className="h-10 rounded-button border px-6 text-xs font-bold transition hover:opacity-85 disabled:opacity-50 bg-(--surface) text-(--fg) border-(--border)"
-                                >
-                                    {loadingMore ? 'Cargando más…' : 'Cargar más publicaciones'}
-                                </button>
-                            </div>
-                        ) : null}
-                    </div>
-                )}
+                        <>
+                            {posts.map((post, index) => (
+                                <Fragment key={post.id}>
+                                    <FeedPostCard post={post} displayCurrency={currency} onOpenCheckout={setCheckoutTarget} onMutated={() => void loadFeed()} onTagClick={setActiveTag} />
+                                    {/* En computador las sugerencias van al costado. */}
+                                    {index === Math.min(1, posts.length - 1) && tab === 'for_you' ? suggestionRow('xl:hidden') : null}
+                                </Fragment>
+                            ))}
+                            {hasMore ? <button type="button" disabled={loadingMore} onClick={() => void loadMoreFeed()} className="simple-chip justify-self-center">{loadingMore ? 'Cargando…' : 'Ver más'}</button> : null}
+                        </>
+                    )}
                 </div>
 
-                {/* Desktop Right Sidebar */}
                 {viewMode === 'cards' ? (
-                    user ? (
-                        <aside className="hidden xl:block sticky top-20 space-y-4">
-                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-live animate-pulse" /> En vivo ahora
-                                    </h2>
-                                    <Link href="/live" className="text-2xs font-bold hover:underline text-(--accent-ink)">
-                                        Ver salas →
+                    <aside className="sticky top-8 hidden gap-8 xl:grid">
+                        {liveRooms.length > 0 ? (
+                            <section className="simple-card simple-card--signal p-5">
+                                <h2 className="text-xl font-semibold tracking-tight">En vivo ahora</h2>
+                                {liveRooms.slice(0, 3).map((room) => (
+                                    <Link key={room.id} href="/live" className="mt-4 flex items-center gap-3">
+                                        <CreatorAvatar src={room.hostAvatarUrl} name={room.hostDisplayName} />
+                                        <span className="min-w-0"><span className="line-clamp-2 block leading-snug font-semibold">{room.title}</span><span className="block truncate text-sm">{room.hostDisplayName}, {room.viewersCount} viendo</span></span>
                                     </Link>
-                                </div>
-                                {liveRooms.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">
-                                        Sin transmisiones activas por ahora.
-                                    </p>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {liveRooms.slice(0, 3).map((room) => (
-                                            <Link
-                                                key={room.id}
-                                                href="/live"
-                                                className="block rounded-2xl border p-2.5 transition hover:opacity-90 bg-(--bg) border-(--border)"
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-9 w-9 rounded-full overflow-hidden bg-media shrink-0 ring-2 ring-live">
-                                                        {room.hostAvatarUrl ? (
-                                                            <img src={room.hostAvatarUrl} alt={room.hostDisplayName} className="h-full w-full object-cover" />
-                                                        ) : null}
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="text-xs font-bold truncate">{room.title}</div>
-                                                        <div className="text-2xs truncate text-(--fg-muted)">
-                                                            @{room.hostHandle} · {room.viewersCount} viendo
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                ))}
+                            </section>
+                        ) : null}
+                        {mySubs.length > 0 ? (
+                            <section>
+                                <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Tus suscripciones</h2><Link href="/actividad?section=subs" className="simple-link">Ver todas</Link></div>
+                                <ul className="simple-card mt-3 px-5 py-2">
+                                    {mySubs.map((sub) => {
+                                        const days = Math.max(0, Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86_400_000));
+                                        return (
+                                            <li key={sub.id} className="simple-row">
+                                                <Link href={`/creador/${sub.creator?.handle ?? ''}`} className="simple-row__main">
+                                                    <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName} />
+                                                    <span className="min-w-0"><span className="simple-row__title">{sub.creator?.displayName ?? `@${sub.creator?.handle}`}</span><span className="simple-row__detail">{sub.autoRenew ? 'Se renueva' : 'Vence'} {days === 0 ? 'hoy' : `en ${days} ${days === 1 ? 'día' : 'días'}`}</span></span>
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        ) : null}
+                        {suggestions.length > 0 ? (
+                            <section>
+                                <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Para descubrir</h2><Link href="/explorar" className="simple-link">Ver todos</Link></div>
+                                <ul className="simple-card mt-3 px-5 py-2">
+                                    {suggestions.slice(0, 4).map((creator) => (
+                                        <li key={creator.id} className="simple-row">
+                                            <Link href={`/creador/${creator.handle}`} className="simple-row__main">
+                                                <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} />
+                                                <span className="min-w-0"><span className="simple-row__title">{creator.displayName}</span><span className="simple-row__detail">{typeof creator.minPriceAmount === 'number' ? `${formatFansMoney(convertFansAmount(creator.minPriceAmount, creator.currency, currency), currency)} al mes` : 'Gratis'}</span></span>
                                             </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {mySubs.length > 0 ? (
-                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="text-xs font-bold uppercase tracking-wider">Tus suscripciones</h2>
-                                        <Link href="/actividad?section=subs" className="text-2xs font-bold hover:underline text-(--accent-ink)">
-                                            Ver todas →
-                                        </Link>
-                                    </div>
-                                    <div className="space-y-2.5">
-                                        {mySubs.map((sub) => {
-                                            const daysLeft = Math.max(0, Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86_400_000));
-                                            const soon = daysLeft <= 7 && !sub.autoRenew;
-                                            return (
-                                                <Link key={sub.id} href={`/creador/${sub.creator?.handle ?? ''}`} className="flex items-center gap-2 group">
-                                                    <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName} size="sm" className="h-9 w-9" />
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="text-xs font-bold truncate group-hover:underline">{sub.creator?.displayName ?? `@${sub.creator?.handle}`}</div>
-                                                        <div className={`text-2xs truncate ${soon ? 'font-bold text-warning' : 'text-(--fg-muted)'}`}>
-                                                            {sub.autoRenew
-                                                                ? `Se renueva en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`
-                                                                : `Vence en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`}
-                                                        </div>
-                                                    </div>
-                                                    {soon ? (
-                                                        <span className="shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)">
-                                                            Renovar
-                                                        </span>
-                                                    ) : null}
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            ) : null}
-
-                            {recommendedCreators.length > 0 ? (
-                                <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h2 className="text-xs font-bold uppercase tracking-wider">Creadores sugeridos</h2>
-                                        <Link href="/explorar" className="text-2xs font-bold hover:underline text-(--accent-ink)">
-                                            Explorar →
-                                        </Link>
-                                    </div>
-                                    <div className="space-y-2.5">
-                                        {recommendedCreators.slice(0, 5).map((cr) => (
-                                            <div key={cr.id} className="flex items-center justify-between gap-2">
-                                                <Link href={`/creador/${cr.handle}`} className="flex items-center gap-2 min-w-0 flex-1 group">
-                                                    <CreatorAvatar
-                                                        src={cr.avatarUrl}
-                                                        name={cr.displayName}
-                                                        size="sm"
-                                                        isAi={cr.isAiProfile}
-                                                        className="h-9 w-9"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <div className="text-xs font-bold truncate group-hover:underline">{cr.displayName}</div>
-                                                        <div className="text-2xs truncate text-(--fg-muted)">
-                                                            @{cr.handle}
-                                                            {typeof cr.minPriceAmount === 'number'
-                                                                ? ` · ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}`
-                                                                : ''}
-                                                        </div>
-                                                    </div>
-                                                </Link>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleFollowRecommended(cr.id)}
-                                                    className={`h-7 shrink-0 rounded-full border px-2.5 text-2xs font-bold transition ${cr.followingByMe ? 'border-(--border) bg-transparent text-(--fg-muted)' : 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'}`}
-                                                >
-                                                    {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ) : null}
-                        </aside>
-                    ) : (
-                        <aside className="hidden xl:block sticky top-20 space-y-4">
-                            <div className="rounded-3xl border p-4 space-y-3 bg-(--surface) border-(--border)">
-                                <div className="text-xs font-bold uppercase tracking-wider text-(--accent-ink)">
-                                    Desbloquea todo
-                                </div>
-                                <p className="text-xs leading-relaxed text-(--fg-muted)">
-                                    Crea tu cuenta gratis en segundos para seguir creadores, ver contenido exclusivo y enviar mensajes privados.
-                                </p>
-                                <div className="space-y-2 pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => openAuth('register')}
-                                        className="w-full h-9 rounded-button text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        Crear cuenta gratis
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => openAuth('login')}
-                                        className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) text-xs font-semibold transition hover:opacity-85 cursor-pointer"
-                                    >
-                                        Ya tengo cuenta
-                                    </button>
-                                </div>
-                            </div>
-                        </aside>
-                    )
+                                            <button type="button" className="simple-round simple-round--muted" onClick={() => void handleFollowRecommended(creator.id)} aria-label={`Seguir a ${creator.displayName}`}><IconPlus size={20} /></button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ) : null}
+                    </aside>
                 ) : null}
             </div>
 
-            {/* 24h Modern 9:16 Story Modal (Photo, Video, or Create-Mode Gradient + Percentage Poll) */}
-            {activeStory ? (() => {
-                const mediaItem = activeStory.media[0];
-                const mediaSrc = mediaItem?.url || mediaItem?.previewUrl || '';
-                const hasMedia = Boolean(mediaSrc);
-                const isVideoStory = mediaItem?.mediaType === 'video' && Boolean(mediaItem?.url);
-                const currentStoryIdx = stories.findIndex((s) => s.id === activeStory.id);
-                const pollTotal = (activeStory.interactive?.options ?? []).reduce(
-                    (acc, opt) => acc + (activeStory.pollVoteCounts?.[opt.key] ?? 0),
-                    0,
-                );
-                return (
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={`Historia de ${activeStory.creator.displayName}`}
-                        className="modal-overlay modal-overlay--media fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4"
-                        onClick={() => setActiveStory(null)}
-                    >
-                        <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="relative w-full max-w-sm h-[82vh] max-h-[680px] min-h-[460px] overflow-hidden flex flex-col justify-between rounded-3xl text-white border border-white/15 shadow-2xl"
-                            style={{
-                                background: hasMedia ? '#020617' : resolveStoryGradientCss(activeStory.interactive?.bgGradient),
-                            }}
-                        >
-                            {/* Media Layer (Video or Photo) */}
-                            {hasMedia ? (
-                                <>
-                                    {isVideoStory ? (
-                                        <video
-                                            key={mediaSrc}
-                                            src={mediaSrc}
-                                            autoPlay
-                                            loop
-                                            muted={storyMuted}
-                                            playsInline
-                                            className="absolute inset-0 w-full h-full object-cover"
-                                        />
-                                    ) : (
-                                        <img
-                                            src={mediaSrc}
-                                            alt={activeStory.caption || activeStory.creator.displayName}
-                                            className="absolute inset-0 w-full h-full object-cover"
-                                        />
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/85 pointer-events-none" />
-                                </>
-                            ) : null}
-
-                            {/* Top Progress Bars & Creator Header */}
-                            <div className="relative z-20 p-3.5 pt-3 space-y-2.5">
-                                <div className="flex gap-1">
-                                    {stories.map((st, idx) => {
-                                        const pct = idx < currentStoryIdx ? 100 : idx === currentStoryIdx ? storyProgress : 0;
-                                        return (
-                                            <div key={st.id} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">
-                                                <div className="h-full bg-white transition-all duration-150" style={{ width: `${pct}%` }} />
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                        <Link href={`/creador/${activeStory.creator.handle}`} className="flex items-center gap-2 min-w-0">
-                                            {activeStory.creator.avatarUrl ? (
-                                                <img
-                                                    src={activeStory.creator.avatarUrl}
-                                                    alt={activeStory.creator.displayName}
-                                                    className="h-7 w-7 rounded-full object-cover border border-white/40 shrink-0"
-                                                />
-                                            ) : null}
-                                            <span className="font-bold text-sm truncate">{activeStory.creator.displayName}</span>
-                                            <CreatorKindBadge creatorKind={activeStory.creator.creatorKind} compact />
-                                        </Link>
-                                        {liveRooms.some((r) => r.hostHandle === activeStory.creator.handle || r.coHostHandle === activeStory.creator.handle) ? (
-                                            <Link
-                                                href="/live"
-                                                className="inline-flex items-center gap-1 rounded-full bg-error-solid px-2.5 py-0.5 text-2xs font-bold text-white"
-                                            >
-                                                <IconLivePhoto size={11} /> Entrar al vivo →
-                                            </Link>
-                                        ) : null}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        {isVideoStory ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => setStoryMuted((m) => !m)}
-                                                aria-label={storyMuted ? 'Activar sonido' : 'Silenciar'}
-                                                className="h-8 w-8 rounded-full bg-black/35 hover:bg-black/55 flex items-center justify-center backdrop-blur-xs"
-                                            >
-                                                {storyMuted ? <IconVolumeOff size={15} /> : <IconVolume size={15} />}
-                                            </button>
-                                        ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveStory(null)}
-                                            aria-label="Cerrar historia"
-                                            className="h-8 w-8 rounded-full bg-black/35 hover:bg-black/55 text-xs font-bold flex items-center justify-center backdrop-blur-xs"
-                                        >
-                                            ✕
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Center Layer: Text-only Create Mode + Prev/Next Tap Arrows */}
-                            <div className="relative z-10 flex-1 flex items-center justify-center px-6">
-                                {!hasMedia && activeStory.caption ? (
-                                    <p className="text-xl font-bold leading-snug text-center drop-shadow-sm whitespace-pre-line">
-                                        {activeStory.caption}
-                                    </p>
-                                ) : null}
-                                {currentStoryIdx > 0 ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveStory(stories[currentStoryIdx - 1])}
-                                        className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/45 hover:bg-black/65 flex items-center justify-center backdrop-blur-xs"
-                                        aria-label="Historia anterior"
-                                    >
-                                        <IconChevronLeft size={18} />
-                                    </button>
-                                ) : null}
-                                {currentStoryIdx < stories.length - 1 ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveStory(stories[currentStoryIdx + 1])}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/45 hover:bg-black/65 flex items-center justify-center backdrop-blur-xs"
-                                        aria-label="Siguiente historia"
-                                    >
-                                        <IconChevronRight size={18} />
-                                    </button>
-                                ) : null}
-                            </div>
-
-                            {/* Bottom Layer: Caption (when media present) + Poll Bars + Reply & Tip */}
-                            <div className="relative z-20 p-4 space-y-3">
-                                {hasMedia && activeStory.caption ? (
-                                    <p className="text-sm font-medium leading-snug drop-shadow-xs">{activeStory.caption}</p>
-                                ) : null}
-                                {activeStory.interactive?.question && (activeStory.interactive.options?.length ?? 0) > 0 ? (
-                                    <div className="rounded-2xl bg-black/40 backdrop-blur-md border border-white/15 p-3 space-y-2">
-                                        <div className="text-xs font-bold">{activeStory.interactive.question}</div>
-                                        <div className="space-y-1.5">
-                                            {(activeStory.interactive.options ?? []).map((opt) => {
-                                                const count = activeStory.pollVoteCounts?.[opt.key] ?? 0;
-                                                const pct = pollTotal > 0 ? Math.round((count / pollTotal) * 100) : 0;
-                                                const voted = activeStory.myStoryVote === opt.key;
-                                                return (
-                                                    <button
-                                                        key={opt.key}
-                                                        type="button"
-                                                        onClick={() => void handleStoryVote(activeStory.id, opt.key)}
-                                                        className={`relative w-full overflow-hidden flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition border bg-white/10 text-white ${voted ? 'border-(--accent)' : 'border-white/20'}`}
-                                                    >
-                                                        <span
-                                                            className={`absolute inset-y-0 left-0 transition-all duration-300 ${voted ? 'bg-[rgba(14,165,233,0.55)]' : 'bg-white/18'}`}
-                                                            style={{ width: `${pct}%` }}
-                                                        />
-                                                        <span className="relative z-10 truncate pr-2">{opt.label}</span>
-                                                        <span className="relative z-10 shrink-0 text-2xs font-bold">
-                                                            {pollTotal > 0 ? `${pct}% · ` : ''}{count}
-                                                        </span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                <form onSubmit={handleQuickStoryReply} className="flex items-center gap-1.5 pt-1">
-                                    <input
-                                        type="text"
-                                        value={storyReplyDraft}
-                                        onChange={(e) => setStoryReplyDraft(e.target.value)}
-                                        placeholder={`Responder a @${activeStory.creator.handle}...`}
-                                        className="flex-1 h-9 rounded-full bg-white/15 backdrop-blur-xs border border-white/20 px-3 text-xs text-white placeholder:text-white/60 outline-none"
-                                    />
-                                    <button
-                                        type="submit"
-                                        className="h-9 w-9 rounded-full bg-white/15 flex items-center justify-center"
-                                        aria-label="Enviar respuesta"
-                                    >
-                                        <IconSend size={15} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            if (!user) return openAuth('login');
-                                            const storyCreator = activeStory.creator;
-                                            setActiveStory(null);
-                                            setCheckoutTarget({
-                                                kind: 'tip',
-                                                creator: storyCreator,
-                                                amount: 5,
-                                                currency: storyCreator.currency,
-                                                title: `Propina en historia @${storyCreator.handle}`,
-                                            });
-                                        }}
-                                        className="h-9 px-3 rounded-button text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        <IconCoin size={14} /> Aporte
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                );
-            })() : null}
+            {activeStory ? (
+                <StoryViewer
+                    story={activeStory}
+                    stories={stories}
+                    progress={storyProgress}
+                    muted={storyMuted}
+                    reply={storyReplyDraft}
+                    live={isLiveCreator(activeStory.creator.handle)}
+                    onSelect={setActiveStory}
+                    onToggleMuted={() => setStoryMuted((muted) => !muted)}
+                    onReplyChange={setStoryReplyDraft}
+                    onReply={handleQuickStoryReply}
+                    onVote={(key) => void handleStoryVote(activeStory.id, key)}
+                    onTip={() => {
+                        const { creator } = activeStory;
+                        setActiveStory(null);
+                        setCheckoutTarget({ kind: 'tip', creator, amount: 5, currency: creator.currency, title: `Propina para @${creator.handle}` });
+                    }}
+                />
+            ) : null}
 
             <CheckoutBottomSheet
                 target={checkoutTarget}
@@ -1157,94 +594,13 @@ function SimpleFansFeedContent() {
                     setPendingLane(null);
                 }}
             />
-        </>
-    );
-
-    if (!user) {
-        return (
-            <FansGuestLanding currency={currency} onCurrencyChange={setCurrency} liveRooms={liveRooms} />
-        );
-    }
-
-    return (
-        <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            {feedBody}
         </FansShell>
-    );
-}
-
-type SuggestedCreator = FansCreatorSummary & { minPriceAmount?: number | null };
-
-/** Carrusel horizontal de creadores para descubrir (portada, avatar, precio y seguir). */
-function SuggestedCreatorsRail({
-    creators,
-    currency,
-    onFollow,
-    title = 'Creadores para ti',
-    className = '',
-}: {
-    creators: SuggestedCreator[];
-    currency: FansCurrencyCode;
-    onFollow: (creatorId: string) => void;
-    title?: string;
-    className?: string;
-}) {
-    // Si ya sigues a todos los sugeridos, el carrusel no aporta nada.
-    if (creators.length === 0 || creators.every((c) => c.followingByMe)) return null;
-    return (
-        <section className={`space-y-2.5 ${className}`} aria-label={title}>
-            <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-bold tracking-tight">{title}</h2>
-                <Link href="/explorar" className="text-xs font-bold hover:underline text-(--accent-ink)">
-                    Ver todos
-                </Link>
-            </div>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
-                {creators.map((cr) => (
-                    <div
-                        key={cr.id}
-                        className="snap-start shrink-0 w-40 rounded-2xl border overflow-hidden bg-(--surface) border-(--border)"
-                    >
-                        <Link href={`/creador/${cr.handle}`} className="block">
-                            <div
-                                className="h-16 bg-cover bg-center"
-                                style={{
-                                    backgroundImage: cr.coverUrl
-                                        ? `url("${cr.coverUrl}")`
-                                        : 'linear-gradient(135deg, var(--accent), #0F172A)',
-                                }}
-                            />
-                            <div className="-mt-6 flex flex-col items-center px-2 text-center">
-                                <div className="rounded-full border-[3px] border-(--surface)">
-                                    <CreatorAvatar src={cr.avatarUrl} name={cr.displayName} size="md" isAi={cr.isAiProfile} />
-                                </div>
-                                <div className="mt-1 w-full text-xs font-bold truncate">{cr.displayName}</div>
-                                <div className="w-full text-2xs truncate text-(--fg-muted)">
-                                    {typeof cr.minPriceAmount === 'number'
-                                        ? `desde ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}`
-                                        : `@${cr.handle}`}
-                                </div>
-                            </div>
-                        </Link>
-                        <div className="p-2 pt-2">
-                            <button
-                                type="button"
-                                onClick={() => onFollow(cr.id)}
-                                className={`w-full h-8 rounded-full text-2xs font-bold transition active:scale-95 ${cr.followingByMe ? 'bg-transparent text-(--fg-muted) border border-(--border)' : 'bg-(--fans-ink) text-(--fans-ink-contrast)'}`}
-                            >
-                                {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
-                            </button>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </section>
     );
 }
 
 export default function HomePage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando SimpleFans…</div>}>
+        <Suspense fallback={null}>
             <SimpleFansFeedContent />
         </Suspense>
     );

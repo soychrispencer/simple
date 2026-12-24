@@ -544,6 +544,38 @@ body {
     .simple-progress::-webkit-progress-value { border-radius: 9999px; background: var(--app-color); }
     .simple-progress::-moz-progress-bar { border-radius: 9999px; background: var(--app-color); }
 
+    /* Opción de una encuesta: el relleno muestra su parte de los votos. */
+    .simple-poll {
+        position: relative;
+        display: flex;
+        min-height: 3.25rem;
+        align-items: center;
+        gap: 1rem;
+        overflow: hidden;
+        border-radius: 9999px;
+        padding: 0 1.25rem;
+        background: var(--bg-subtle);
+        text-align: left;
+        isolation: isolate;
+    }
+
+    .simple-poll[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fg); font-weight: 600; }
+
+    .simple-poll > progress {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        width: 100%;
+        height: 100%;
+        appearance: none;
+        border: 0;
+        background: transparent;
+    }
+
+    .simple-poll > progress::-webkit-progress-bar { background: transparent; }
+    .simple-poll > progress::-webkit-progress-value { background: var(--bg-muted); transition: inline-size var(--motion-enter) var(--motion-ease); }
+    .simple-poll > progress::-moz-progress-bar { background: var(--bg-muted); }
+
     /* Aviso dentro de una pantalla. */
     .simple-notice {
         display: flex;
@@ -560,6 +592,46 @@ body {
         background: var(--color-error-subtle);
         color: var(--color-error);
     }
+
+    /* Menú de tres puntos: el mismo en todas las apps. */
+    .simple-menu { position: relative; flex-shrink: 0; }
+    .simple-menu__backdrop { position: fixed; inset: 0; z-index: 30; cursor: default; }
+
+    .simple-menu__list {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        z-index: 40;
+        display: grid;
+        width: max-content;
+        min-width: 12rem;
+        max-width: min(20rem, calc(100vw - 2.5rem));
+        padding: 0.5rem;
+        border-radius: var(--radius-small);
+        background: var(--surface);
+        color: var(--fg);
+        box-shadow: var(--shadow-md);
+        animation: slide-down var(--motion-change) var(--motion-ease) both;
+    }
+
+    .simple-menu__list--up { top: auto; bottom: calc(100% + 0.5rem); }
+    .simple-menu__list--left { right: auto; left: 0; }
+    .simple-menu__title { padding: 0.5rem 0.75rem; font-weight: 600; }
+
+    .simple-menu__item {
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        gap: 0.75rem;
+        border-radius: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+        transition: background var(--motion-touch, 140ms) var(--motion-ease);
+    }
+
+    .simple-menu__item:is(:hover, :focus-visible) { background: var(--bg-subtle); }
+    .simple-menu__item:disabled { opacity: 0.5; }
+    .simple-menu__item--separated { margin-top: 0.5rem; }
 
     /* Tira de días: nombre corto arriba, número abajo. */
     .simple-day {
@@ -866,8 +938,12 @@ body {
         background: var(--app-color);
     }
 
+    .simple-side__currency { min-width: 0; min-height: 2.75rem; flex: 1; gap: 0.25rem; border: 0; padding-inline: 0.75rem; background: #1a1a1d; color: #ffffff; }
+    .simple-side__currency:hover { background: #2c2c31; }
+    .simple-side__currency svg { color: #a9a9b1; }
+
     /* Avisos sin leer: sobre negro, el globo lleva el color de la app. */
-    .simple-side .header-icon-chip > span { background: var(--app-color); color: #0b0b0c; }
+    .simple-side .header-icon-chip > .simple-count { background: var(--app-color); color: #0b0b0c; }
 
     .simple-side__account {
         display: flex;
@@ -1530,7 +1606,7 @@ body {
         gap: 0.5rem;
     }
 
-    .simple-facts .simple-stat { padding: 1rem; }
+    .simple-facts .simple-stat { padding: 1rem 0.75rem; }
     .simple-facts .simple-stat__value { font-size: 1.25rem; letter-spacing: -0.02em; }
 
     .simple-price {
@@ -1562,6 +1638,8 @@ body {
     }
 
     /* Se retira cuando la tarjeta de contacto ya está a la vista. */
+    /* La acción de la página ocupa el lugar de la barra. */
+    body:has(.simple-dock:not([data-away])) .simple-bar { translate: 0 8rem; }
     .simple-dock[data-away] { translate: 0 6rem; opacity: 0; visibility: hidden; }
 }
 
@@ -1638,7 +1716,7 @@ body {
     background: var(--bg-muted);
 }
 
-.header-icon-chip > span { background: transparent; }
+.header-icon-chip > span:not(.simple-count) { background: transparent; }
 
 .header-icon-chip svg {
     width: 1.25rem;

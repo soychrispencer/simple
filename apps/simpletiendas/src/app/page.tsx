@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconArrowRight } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { ListingRow, MarketplaceHomeClosing } from '@simple/ui/marketplace';
 import { StoreFrame } from '@/components/layout/store-frame';
 import { DeliveryPicker } from '@/components/public/delivery-picker';
@@ -61,7 +62,7 @@ export default function SimpleTiendasHomePage() {
 
                 <div className="relative z-20">
                     <div className="simple-cover bg-[#ececed]!">
-                        <div className="simple-cover__slide bottom-14! grid h-auto! grid-cols-2 lg:bottom-0! lg:grid-cols-4" data-active>
+                        <div className="simple-cover__slide bottom-14! grid h-auto! grid-cols-2 lg:bottom-16! lg:grid-cols-4 lg:mask-b-from-75%" data-active>
                             {COVER_PHOTOS.map(({ src, alt }, index) => (
                                 <div key={src} className={`relative ${index > 1 ? 'hidden lg:block' : ''}`}>
                                     <Image src={src} alt={alt} fill priority={index < 2} sizes="(max-width: 1023px) 50vw, 25vw" />
@@ -94,11 +95,7 @@ export default function SimpleTiendasHomePage() {
                         <Link href="/explorar" className="simple-link">Ver todos <IconArrowRight size={18} aria-hidden /></Link>
                     </div>
                     {visibleFilters.length > 1 ? (
-                        <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)" role="group" aria-label="Qué productos mostrar">
-                            {visibleFilters.map(({ id, label }) => (
-                                <button key={id} type="button" className="simple-chip" aria-pressed={feed === id} onClick={() => setFeed(id)}>{label}</button>
-                            ))}
-                        </div>
+                        <SimpleTabs filter label="Qué productos mostrar" items={visibleFilters} value={feed} onChange={setFeed} />
                     ) : null}
                     {failed ? (
                         <p className="simple-notice simple-notice--error">No pudimos cargar los productos. Recarga la página en un momento.</p>

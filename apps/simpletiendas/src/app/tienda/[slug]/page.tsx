@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronDown, IconSearch, IconShare3, IconTicket } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import type { TiendaProductCardView } from '@simple/types';
 import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
@@ -169,10 +170,7 @@ export default function PublicStorePage() {
                 })}
 
                 <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
-                    <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)">
-                        {tabs.map(({ id, label, count }) => (
-                            <button key={id} type="button" className="simple-chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{label} <span className="simple-chip__count">{count}</span></button>
-                        ))}
+                    <SimpleTabs label="Partes de la tienda" items={tabs} value={tab} onChange={setTab}>
                         {tab !== 'reviews' && data.collections.length > 0 ? (
                             <label className="simple-chip">
                                 <select value={selectedCollectionId} onChange={(event) => setSelectedCollectionId(event.target.value)} className="cursor-pointer appearance-none bg-transparent outline-none" aria-label="Colección">
@@ -191,7 +189,7 @@ export default function PublicStorePage() {
                                 <IconChevronDown size={16} className="pointer-events-none shrink-0" aria-hidden />
                             </label>
                         ) : null}
-                    </div>
+                    </SimpleTabs>
 
                     {tab === 'reviews' ? (
                         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{reviews.map((review) => <ReviewCard key={review.id} review={review} />)}</div>

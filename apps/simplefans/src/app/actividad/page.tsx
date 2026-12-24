@@ -2,24 +2,21 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
     IconBookmarkFilled,
-    IconExternalLink,
-    IconLockOpen,
-    IconMessage,
-    IconReceipt,
-    IconRefresh,
-    IconSearch,
-    IconSparkles,
 } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
 import {
     fansFetch,
-    formatApproximateCurrency,
+    convertFansAmount,
+    formatFansMoney,
     useFansDisplayCurrency,
     type FansCurrencyCode,
 } from '@/lib/fans-api';
+import { BrandIcon } from '@simple/ui/brand';
+import { PanelSwitch } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { ActivitySkeleton, CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
 
@@ -32,28 +29,20 @@ function resolveSection(raw: string | null): ActivitySection {
     return 'all';
 }
 
-function formatActivityDate(value?: string | null): string {
-    if (!value) return 'Fecha reciente';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return 'Fecha reciente';
-    return d.toLocaleDateString('es-CL', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+function shortDate(value?: string | null): string {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }) : 'hace poco';
 }
 
 function receiptEntryLabel(entryType: string): string {
     const map: Record<string, string> = {
         subscription: 'Suscripción',
         ppv: 'Pago único',
-        ppv_post: 'Desbloqueo de publicación',
+        ppv_post: 'Publicación',
         ppv_dm: 'Archivo por mensaje',
-        tip: 'Aporte directo',
+        tip: 'Propina',
         tip_menu: 'Opción de aporte',
-        custom_request: 'Pedido personalizado',
+        custom_request: 'Pedido a medida',
         collection: 'Pack de contenido',
         saas_plan: 'Plan SimpleFans',
         capacity_pack: 'Ampliación de capacidad',
@@ -64,21 +53,16 @@ function receiptEntryLabel(entryType: string): string {
 
 function paymentMethodLabel(method?: string | null): string {
     if (method === 'mercadopago') return 'Mercado Pago';
-    if (method === 'usdc_direct') return 'Dólar Digital (USDC)';
+    if (method === 'usdc_direct') return 'Dólar digital';
     return method || 'Directo';
 }
 
-function receiptStatusBadge(status?: string | null) {
-    if (status === 'held') {
-        return { label: 'Retenido', cls: 'bg-warning-subtle text-warning' };
-    }
-    if (status === 'refunded') {
-        return { label: 'Reembolsado', cls: 'bg-error-subtle text-error' };
-    }
-    if (status === 'pending') {
-        return { label: 'Pendiente', cls: 'bg-(--bg-muted) text-(--fg-secondary)' };
-    }
-    return { label: 'Aprobado', cls: 'bg-success-subtle text-success' };
+/** Solo se nombra lo que no salió como siempre. */
+function receiptStatus(status?: string | null): string | null {
+    if (status === 'held') return 'Guardado hasta la entrega';
+    if (status === 'refunded') return 'Devuelto';
+    if (status === 'pending') return 'Por confirmar';
+    return null;
 }
 
 function ActividadContent() {
@@ -154,427 +138,169 @@ function ActividadContent() {
         ? filteredReceipts.slice(0, 5)
         : filteredReceipts;
 
+    const price = (amount: number, from?: string) => {
+        const source = (from || 'USD') as FansCurrencyCode;
+        return formatFansMoney(convertFansAmount(amount, source, currency), currency);
+    };
+    const show = (id: ActivitySection) => section === 'all' || section === id;
+    const empty = subscriptions.length + bookmarks.length + unlocks.length + customRequests.length + receipts.length === 0;
+    const tabs = [
+        { id: 'all', label: 'Todo', count: 1 },
+        { id: 'subs', label: 'Suscripciones', count: subscriptions.length },
+        { id: 'bookmarks', label: 'Guardados', count: bookmarks.length },
+        { id: 'ppv', label: 'Compras', count: unlocks.length },
+        { id: 'requests', label: 'Pedidos', count: customRequests.length },
+        { id: 'receipts', label: 'Pagos', count: receipts.length },
+    ] as const;
+
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-3xl py-4 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h1 className="type-page-title">Mi actividad</h1>
-                        <p className="mt-1 text-sm text-(--fg-muted)">
-                            Tus suscripciones, guardados, compras, pedidos y comprobantes en SimpleFans.
-                        </p>
-                    </div>
-                </div>
-
+            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:py-8">
                 {!authLoading && !user ? (
-                    <GuestAccessCard
-                        badge="Mi actividad"
-                        title="Inicia sesión para ver tu actividad"
-                        description="Consulta tus suscripciones activas, publicaciones guardadas, compras exclusivas, pedidos y comprobantes."
-                        onCtaClick={() => openAuth('login')}
-                    />
-                ) : loading ? (
-                    <ActivitySkeleton />
+                    <GuestAccessCard title="Mi actividad" description="Entra para ver tus suscripciones, lo que guardaste y lo que has comprado." onCtaClick={() => openAuth('login')} />
                 ) : (
                     <>
-                        {/* Section Switcher */}
-                        <div className="flex flex-wrap gap-1.5">
-                            {([
-                                { id: 'all', label: 'Todo' },
-                                { id: 'subs', label: `Suscripciones (${subscriptions.length})` },
-                                { id: 'bookmarks', label: `Guardados (${bookmarks.length})` },
-                                { id: 'ppv', label: `Compras (${unlocks.length})` },
-                                { id: 'requests', label: `Pedidos (${customRequests.length})` },
-                                { id: 'receipts', label: `Comprobantes (${receipts.length})` },
-                            ] as const).map((t) => (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => setSection(t.id)}
-                                    className={`h-8 shrink-0 rounded-full border px-3 text-xs font-bold transition ${section === t.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-muted)'}`}
-                                >
-                                    {t.label}
-                                </button>
-                            ))}
-                        </div>
+                        <h1 className="type-page-title">Mi actividad</h1>
+                        {loading ? <ActivitySkeleton /> : empty ? (
+                            <div className="grid justify-items-start gap-3">
+                                <p className="text-lg text-(--fg-muted)">Aquí verás tus suscripciones, lo que guardes y lo que compres.</p>
+                                <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>
+                            </div>
+                        ) : (
+                            <>
+                                <SimpleTabs label="Qué ver" items={tabs.filter((tab) => tab.count > 0 || tab.id === section).map(({ id, label }) => ({ id, label }))} value={section} onChange={setSection} />
 
-                        {/* Subscriptions */}
-                        {section === 'all' || section === 'subs' ? (
-                            <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-sm font-bold">Suscripciones ({subscriptions.length})</h2>
-                                    {subscriptions.length === 0 ? (
-                                        <Link href="/explorar" className="text-xs font-bold hover:underline text-(--accent-ink)">
-                                            Explorar creadores →
-                                        </Link>
-                                    ) : null}
-                                </div>
-                                {subscriptions.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">
-                                        Aún no tienes suscripciones activas. Descubre creadores en Explorar para sumarte a sus planes.
-                                    </p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {subscriptions.map((sub: any) => {
-                                            const expiresMs = new Date(sub.expiresAt).getTime();
-                                            const isExpired = sub.status !== 'active' || Number.isNaN(expiresMs) || expiresMs <= Date.now();
-                                            const subCurr = (sub.currency || 'USD') as FansCurrencyCode;
-                                            return (
-                                                <div key={sub.id} className="rounded-2xl bg-(--bg-subtle) p-3 flex items-center justify-between gap-3">
-                                                    <Link href={`/creador/${sub.creator?.handle ?? ''}`} className="flex items-center gap-3 min-w-0 flex-1 hover:opacity-90">
-                                                        <CreatorAvatar
-                                                            src={sub.creator?.avatarUrl}
-                                                            name={sub.creator?.displayName || sub.creator?.handle}
-                                                            size="md"
-                                                            className="h-11 w-11"
-                                                        />
-                                                        <div className="min-w-0 flex-1 text-xs">
-                                                            <div className="font-bold truncate">{sub.creator?.displayName || `@${sub.creator?.handle ?? 'creador'}`}</div>
-                                                            <div className="truncate text-(--fg-muted)">
-                                                                {sub.tierName} · {formatApproximateCurrency(sub.priceAmount, subCurr, currency)}
-                                                            </div>
-                                                            {isExpired ? (
-                                                                <div className="text-2xs font-semibold mt-0.5 text-error">
-                                                                    Vencida el {new Date(sub.expiresAt).toLocaleDateString('es-CL')}
-                                                                </div>
-                                                            ) : (
-                                                                <div className="text-2xs font-semibold mt-0.5 text-success">
-                                                                    Activa · Vence {new Date(sub.expiresAt).toLocaleDateString('es-CL')} · {sub.autoRenew ? 'Te avisamos para renovar' : 'Sin aviso de renovación'}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </Link>
-                                                    {isExpired ? (
-                                                        <Link
-                                                            href={`/creador/${sub.creator?.handle ?? ''}`}
-                                                            className="h-8 shrink-0 rounded-button px-3 text-2xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                        >
-                                                            Renovar
-                                                        </Link>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            disabled={togglingSubId === sub.id}
-                                                            onClick={() => void handleToggleAutoRenew(sub.id, !sub.autoRenew)}
-                                                            className={`h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-2xs font-semibold inline-flex items-center gap-1 hover:opacity-80 ${sub.autoRenew ? 'text-(--fg-muted)' : 'text-(--accent-ink)'}`}
-                                                        >
-                                                            <IconRefresh size={12} /> {sub.autoRenew ? 'Quitar aviso' : 'Activar aviso'}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </section>
-                        ) : null}
-
-                        {/* Saved Bookmarks */}
-                        {section === 'all' || section === 'bookmarks' ? (
-                            <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                                <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                    <IconBookmarkFilled size={16} className="text-rating" /> Publicaciones guardadas ({bookmarks.length})
-                                </h2>
-                                {bookmarks.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">Guarda cualquier publicación del feed con el ícono marcador para volver rápido.</p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {bookmarks.map((bm: any) => {
-                                            const typeLabel = bm.postType === 'reel'
-                                                ? 'Reel'
-                                                : bm.mediaType === 'video'
-                                                    ? 'Video'
-                                                    : bm.mediaType === 'audio'
-                                                        ? 'Audio'
-                                                        : 'Post';
-                                            return (
-                                                <div key={bm.id} className="rounded-2xl border border-(--border) bg-(--bg) p-2.5 flex items-center gap-3">
-                                                    <Link href={`/creador/${bm.creator?.handle ?? ''}`} className="h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-media">
-                                                        {bm.previewUrl ? (
-                                                            <img src={bm.previewUrl} alt={bm.caption || 'Guardado'} className="h-full w-full object-cover" />
-                                                        ) : null}
-                                                    </Link>
-                                                    <div className="min-w-0 flex-1 text-xs space-y-1">
-                                                        <div className="flex items-center justify-between gap-1.5">
-                                                            <Link href={`/creador/${bm.creator?.handle ?? ''}`} className="font-bold hover:underline truncate">
-                                                                @{bm.creator?.handle ?? 'creador'}
-                                                            </Link>
-                                                            <span
-                                                                className="rounded-full px-2 py-0.5 text-2xs font-bold shrink-0 bg-(--surface) text-(--fg-muted)"
-                                                            >
-                                                                {typeLabel}
+                                {show('subs') && (subscriptions.length > 0 || section === 'subs') ? (
+                                    <Section title="Suscripciones" empty={subscriptions.length === 0 ? 'Aún no te suscribes a nadie.' : null}>
+                                        <ul className="simple-card px-5 py-2">
+                                            {subscriptions.map((sub: any) => {
+                                                const expires = new Date(sub.expiresAt);
+                                                const expired = sub.status !== 'active' || Number.isNaN(expires.getTime()) || expires.getTime() <= Date.now();
+                                                const href = `/creador/${sub.creator?.handle ?? ''}`;
+                                                return (
+                                                    <li key={sub.id} className="simple-row flex-wrap">
+                                                        <Link href={href} className="simple-row__main basis-56!">
+                                                            <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName || sub.creator?.handle} />
+                                                            <span className="min-w-0">
+                                                                <span className="simple-row__title">{sub.creator?.displayName || `@${sub.creator?.handle ?? 'creador'}`}</span>
+                                                                <span className="block text-sm text-(--fg-muted)">{sub.tierName}, {price(sub.priceAmount, sub.currency)}. {expired ? 'Venció' : 'Hasta'} el {shortDate(sub.expiresAt)}</span>
                                                             </span>
-                                                        </div>
-                                                        <p className="text-2xs line-clamp-2 text-(--fg-muted)">
-                                                            {bm.caption || 'Publicación guardada'}
-                                                        </p>
-                                                        <div className="flex items-center gap-3 pt-0.5">
-                                                            <Link
-                                                                href={`/creador/${bm.creator?.handle ?? ''}`}
-                                                                className="text-2xs font-bold hover:underline inline-flex items-center gap-0.5 text-(--accent-ink)"
-                                                            >
-                                                                Ver publicación <IconExternalLink size={10} />
-                                                            </Link>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => void handleRemoveBookmark(bm.postId)}
-                                                                className="text-2xs font-semibold text-error hover:underline"
-                                                            >
-                                                                Quitar
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </section>
-                        ) : null}
-
-                        {/* Purchased Media */}
-                        {section === 'all' || section === 'ppv' ? (
-                            <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconLockOpen size={16} className="text-(--accent-ink)" /> Contenido adquirido ({unlocks.length})
-                                    </h2>
-                                    {unlocks.length === 0 ? (
-                                        <Link href="/explorar" className="text-xs font-bold hover:underline text-(--accent-ink)">
-                                            Explorar →
-                                        </Link>
-                                    ) : null}
-                                </div>
-                                {unlocks.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">
-                                        Tus publicaciones pagas y packs desbloqueados aparecerán aquí guardados para verlos cuando quieras.
-                                    </p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                                        {unlocks.map((u: any) => {
-                                            const uCurr = (u.currency || 'USD') as FansCurrencyCode;
-                                            return (
-                                                <div key={u.id} className="rounded-2xl border border-(--border) overflow-hidden bg-(--bg) flex flex-col justify-between">
-                                                    {u.media?.url ? (
-                                                        u.media.mediaType === 'video' ? (
-                                                            <video src={u.media.url} controls playsInline className="w-full aspect-square object-cover bg-media" />
-                                                        ) : u.media.mediaType === 'audio' ? (
-                                                            <div className="aspect-square flex flex-col items-center justify-center p-3 bg-media text-white gap-2">
-                                                                <span className="text-xs font-semibold truncate max-w-full">{u.media.title}</span>
-                                                                <audio src={u.media.url} controls className="w-full h-8" />
-                                                            </div>
-                                                        ) : (
-                                                            <img src={u.media.url} alt={u.media.title} className="w-full aspect-square object-cover" />
-                                                        )
-                                                    ) : (
-                                                        <div className="aspect-square flex items-center justify-center text-xs text-(--fg-muted)">Archivo disponible</div>
-                                                    )}
-                                                    <div className="p-2.5 space-y-0.5 text-2xs">
-                                                        {u.media?.title ? (
-                                                            <div className="font-semibold truncate">{u.media.title}</div>
-                                                        ) : null}
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <Link href={u.creator?.handle ? `/creador/${u.creator.handle}` : '/'} className="font-bold truncate hover:underline">
-                                                                @{u.creator?.handle ?? 'creador'}
-                                                            </Link>
-                                                            <span className="text-(--fg-muted)">{formatApproximateCurrency(u.priceAmount, uCurr, currency)}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </section>
-                        ) : null}
-
-                        {/* Custom Requests */}
-                        {section === 'all' || section === 'requests' ? (
-                            <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                                <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                    <IconSparkles size={16} className="text-(--accent-ink)" /> Pedidos personalizados ({customRequests.length})
-                                </h2>
-                                {customRequests.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">Aún no has enviado pedidos personalizados.</p>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {customRequests.map((req: any) => {
-                                            const handle = req.creator?.handle || req.creatorHandle || '';
-                                            const creatorLabel = req.creator?.displayName || (handle ? `@${handle}` : 'Creador');
-                                            const reqCurr = (req.currency || 'USD') as FansCurrencyCode;
-                                            const isDelivered = req.status === 'delivered';
-                                            const isRejected = req.status === 'rejected';
-                                            const chatHref = req.conversationId
-                                                ? `/mensajes?conv=${encodeURIComponent(req.conversationId)}`
-                                                : req.creatorProfileId
-                                                    ? `/mensajes?creatorId=${encodeURIComponent(req.creatorProfileId)}`
-                                                    : '/mensajes';
-
-                                            return (
-                                                <div key={req.id} className="rounded-2xl border border-(--border) bg-(--bg) p-3.5 space-y-2.5 text-xs">
-                                                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                                                        <div className="space-y-0.5">
-                                                            <div className="flex items-center gap-2 flex-wrap">
-                                                                <Link href={handle ? `/creador/${handle}` : '/explorar'} className="font-bold hover:underline">
-                                                                    {creatorLabel}{handle ? ` (@${handle})` : ''}
-                                                                </Link>
-                                                                <span className="font-bold text-(--accent-ink)">
-                                                                    {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
-                                                                </span>
-                                                            </div>
-                                                            <div className="text-2xs text-(--fg-muted)">
-                                                                Pedido el {formatActivityDate(req.createdAt)}
-                                                            </div>
-                                                        </div>
-                                                        <span
-                                                            className={`rounded-full px-2.5 py-0.5 text-2xs font-bold ${
-                                                                isDelivered
-                                                                    ? 'bg-success-subtle text-success'
-                                                                    : isRejected
-                                                                        ? 'bg-error-subtle text-error'
-                                                                        : 'bg-warning-subtle text-warning'
-                                                            }`}
-                                                        >
-                                                            {isDelivered
-                                                                ? 'Entregado'
-                                                                : isRejected
-                                                                    ? 'Rechazado · Reembolsado'
-                                                                    : 'Pago retenido · Pendiente de entrega'}
-                                                        </span>
-                                                    </div>
-
-                                                    <p className="rounded-xl border border-(--border) bg-(--surface) px-3 py-2 text-xs leading-relaxed">
-                                                        {req.prompt}
-                                                    </p>
-
-                                                    {req.creatorNote ? (
-                                                        <p className="text-2xs text-(--fg-muted)">
-                                                            <strong>Nota del creador:</strong> {req.creatorNote}
-                                                        </p>
-                                                    ) : null}
-
-                                                    {req.deliveredMediaUrl ? (
-                                                        <div className="rounded-xl border border-(--border) bg-(--surface) p-2.5 space-y-2">
-                                                            <div className="flex items-center justify-between gap-2 text-2xs">
-                                                                <span className="font-bold truncate">
-                                                                    {req.deliveredMediaTitle || 'Entrega lista'}
-                                                                </span>
-                                                                <a
-                                                                    href={req.deliveredMediaUrl}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                    className="font-bold inline-flex items-center gap-1 shrink-0 hover:underline text-(--accent-ink)"
-                                                                >
-                                                                    Abrir archivo <IconExternalLink size={11} />
-                                                                </a>
-                                                            </div>
-                                                            {req.deliveredMediaType === 'video' ? (
-                                                                <video src={req.deliveredMediaUrl} controls playsInline className="w-full max-h-60 rounded-lg bg-media" />
-                                                            ) : req.deliveredMediaType === 'audio' ? (
-                                                                <audio src={req.deliveredMediaUrl} controls className="w-full h-9" />
-                                                            ) : (
-                                                                <img src={req.deliveredMediaUrl} alt={req.deliveredMediaTitle || 'Entrega'} className="w-full max-h-60 rounded-lg object-cover" />
-                                                            )}
-                                                        </div>
-                                                    ) : null}
-
-                                                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                                                        <Link
-                                                            href={chatHref}
-                                                            className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-2xs font-semibold inline-flex items-center gap-1.5"
-                                                        >
-                                                            <IconMessage size={12} /> Ir al chat
                                                         </Link>
-                                                        {handle ? (
-                                                            <Link
-                                                                href={`/creador/${handle}`}
-                                                                className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-2xs font-semibold inline-flex items-center gap-1"
-                                                            >
-                                                                Ver perfil
-                                                            </Link>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </section>
-                        ) : null}
+                                                        {expired ? <Link href={`${href}?renovar=1`} className="simple-chip simple-chip--ink">Renovar</Link> : (
+                                                            <label className="flex min-h-11 items-center gap-3 text-sm">
+                                                                Avisarme al vencer
+                                                                <PanelSwitch checked={Boolean(sub.autoRenew)} disabled={togglingSubId === sub.id} ariaLabel={`Avisarme cuando venza ${sub.creator?.displayName ?? 'la suscripción'}`} onChange={(next) => void handleToggleAutoRenew(sub.id, next)} />
+                                                            </label>
+                                                        )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </Section>
+                                ) : null}
 
-                        {/* Payment Receipts */}
-                        {section === 'all' || section === 'receipts' ? (
-                            <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconReceipt size={16} className="text-(--accent-ink)" /> Comprobantes de pago ({receipts.length})
-                                    </h2>
-                                    {section === 'receipts' && receipts.length > 0 ? (
-                                        <div className="relative">
-                                            <IconSearch size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                                            <input
-                                                value={receiptSearch}
-                                                onChange={(e) => setReceiptSearch(e.target.value)}
-                                                placeholder="Buscar creador o tipo…"
-                                                className="form-input form-input--sm pl-8"
-                                            />
+                                {show('bookmarks') && (bookmarks.length > 0 || section === 'bookmarks') ? (
+                                    <Section title="Guardados" empty={bookmarks.length === 0 ? 'Guarda publicaciones para volver a verlas.' : null}>
+                                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5">
+                                            {bookmarks.map((bm: any) => (
+                                                <article key={bm.id} className="simple-listing" data-size="compact">
+                                                    <div className="simple-listing__media">
+                                                        {bm.previewUrl ? <img src={bm.previewUrl} alt="" loading="lazy" className="size-full object-cover" /> : <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>}
+                                                    </div>
+                                                    <Link href={`/creador/${bm.creator?.handle ?? ''}`} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={bm.caption || 'Ver publicación'} />
+                                                    <button type="button" className="simple-listing__save" onClick={() => void handleRemoveBookmark(bm.postId)} aria-label="Quitar de guardados"><IconBookmarkFilled size={20} aria-hidden /></button>
+                                                    <div className="simple-listing__body">
+                                                        <p className="simple-listing__title">{bm.caption || 'Publicación guardada'}</p>
+                                                        <p className="simple-listing__detail truncate">@{bm.creator?.handle ?? 'creador'}</p>
+                                                    </div>
+                                                </article>
+                                            ))}
                                         </div>
-                                    ) : null}
-                                </div>
+                                    </Section>
+                                ) : null}
 
-                                {receipts.length === 0 ? (
-                                    <p className="text-xs text-(--fg-muted)">Sin pagos registrados aún.</p>
-                                ) : visibleReceipts.length === 0 ? (
-                                    <p className="text-xs py-3 text-center text-(--fg-muted)">
-                                        No hay comprobantes que coincidan con &ldquo;{receiptSearch}&rdquo;.
-                                    </p>
-                                ) : (
-                                    <div className="space-y-1.5">
-                                        {visibleReceipts.map((r: any) => {
-                                            const badge = receiptStatusBadge(r.status);
-                                            const rCurr = (r.currency || 'USD') as FansCurrencyCode;
-                                            return (
-                                                <div key={r.id} className="rounded-xl border border-(--border) bg-(--bg) px-3 py-2.5 flex items-center justify-between gap-3 text-xs">
-                                                    <div className="min-w-0 space-y-0.5">
-                                                        <div className="flex items-center gap-2 flex-wrap">
-                                                            <span className="font-bold">{receiptEntryLabel(r.entryType)}</span>
-                                                            {r.creatorHandle ? (
-                                                                <Link href={`/creador/${r.creatorHandle}`} className="font-semibold hover:underline text-(--accent-ink)">
-                                                                    @{r.creatorHandle}
-                                                                </Link>
-                                                            ) : null}
-                                                            <span className={`rounded-full px-2 py-0.5 text-2xs font-bold ${badge.cls}`}>
-                                                                {badge.label}
-                                                            </span>
-                                                        </div>
-                                                        <div className="text-2xs text-(--fg-muted)">
-                                                            {formatActivityDate(r.createdAt)} · {paymentMethodLabel(r.paymentMethod)}
-                                                        </div>
+                                {show('ppv') && (unlocks.length > 0 || section === 'ppv') ? (
+                                    <Section title="Compras" empty={unlocks.length === 0 ? 'Lo que compres queda aquí para siempre.' : null}>
+                                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5">
+                                            {unlocks.map((u: any) => (
+                                                <article key={u.id} className="simple-listing cursor-default!" data-size="compact">
+                                                    <div className="simple-listing__media">
+                                                        {!u.media?.url ? <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>
+                                                            : u.media.mediaType === 'video' ? <video src={u.media.url} controls playsInline className="size-full object-cover" />
+                                                            : u.media.mediaType === 'audio' ? <div className="simple-listing__empty p-3"><audio src={u.media.url} controls className="w-full" /></div>
+                                                            : <a href={u.media.url} target="_blank" rel="noreferrer"><img src={u.media.url} alt={u.media.title} loading="lazy" className="size-full object-cover" /></a>}
                                                     </div>
-                                                    <span className="font-bold shrink-0">
-                                                        {formatApproximateCurrency(r.grossAmount, rCurr, currency)}
-                                                    </span>
-                                                </div>
-                                            );
-                                        })}
+                                                    <div className="simple-listing__body">
+                                                        <p className="simple-listing__title">{u.media?.title || 'Archivo'}</p>
+                                                        <Link href={u.creator?.handle ? `/creador/${u.creator.handle}` : '/'} className="simple-listing__detail truncate">@{u.creator?.handle ?? 'creador'}</Link>
+                                                        <p className="mt-auto pt-1 font-semibold">{price(u.priceAmount, u.currency)}</p>
+                                                    </div>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    </Section>
+                                ) : null}
 
-                                        {section === 'all' && filteredReceipts.length > 5 ? (
-                                            <div className="pt-1 flex justify-center">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowAllReceiptsInAll((v) => !v)}
-                                                    className="h-8 rounded-button border border-(--border) bg-(--bg) px-4 text-2xs font-bold"
-                                                >
-                                                    {showAllReceiptsInAll
-                                                        ? 'Mostrar menos'
-                                                        : `Ver los ${filteredReceipts.length} comprobantes`}
-                                                </button>
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                )}
-                            </section>
-                        ) : null}
+                                {show('requests') && (customRequests.length > 0 || section === 'requests') ? (
+                                    <Section title="Pedidos" empty={customRequests.length === 0 ? 'Aún no has pedido nada a medida.' : null}>
+                                        <div className="grid gap-4">
+                                            {customRequests.map((req: any) => {
+                                                const creatorHandle = req.creator?.handle || req.creatorHandle || '';
+                                                const status = req.status === 'delivered' ? 'Listo' : req.status === 'rejected' ? 'Rechazado, te devolvieron el pago' : 'En camino. Tu pago está guardado hasta la entrega';
+                                                const chatHref = req.conversationId
+                                                    ? `/mensajes?conv=${encodeURIComponent(req.conversationId)}`
+                                                    : req.creatorProfileId ? `/mensajes?creatorId=${encodeURIComponent(req.creatorProfileId)}` : '/mensajes';
+                                                return (
+                                                    <article key={req.id} className="simple-card grid gap-4 p-5">
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div className="min-w-0">
+                                                                <h3 className="text-lg font-semibold">{req.creator?.displayName || (creatorHandle ? `@${creatorHandle}` : 'Creador')}</h3>
+                                                                <p className="text-sm text-(--fg-muted)">{status}. {shortDate(req.createdAt)}</p>
+                                                            </div>
+                                                            <p className="text-lg font-semibold">{price(req.offeredAmount, req.currency)}</p>
+                                                        </div>
+                                                        <p>{req.prompt}</p>
+                                                        {req.creatorNote ? <p className="rounded-[1.25rem] bg-(--bg-subtle) px-4 py-3">{req.creatorNote}</p> : null}
+                                                        {req.deliveredMediaUrl ? (
+                                                            req.deliveredMediaType === 'video' ? <video src={req.deliveredMediaUrl} controls playsInline className="max-h-96 w-full rounded-[1.25rem] bg-black" />
+                                                                : req.deliveredMediaType === 'audio' ? <audio src={req.deliveredMediaUrl} controls className="w-full" />
+                                                                : <img src={req.deliveredMediaUrl} alt={req.deliveredMediaTitle || 'Lo que pediste'} className="max-h-96 w-full rounded-[1.25rem] object-cover" />
+                                                        ) : null}
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {req.deliveredMediaUrl ? <a href={req.deliveredMediaUrl} target="_blank" rel="noreferrer" className="simple-chip simple-chip--ink">Abrir</a> : null}
+                                                            <Link href={chatHref} className="simple-chip simple-chip--soft">Escribirle</Link>
+                                                        </div>
+                                                    </article>
+                                                );
+                                            })}
+                                        </div>
+                                    </Section>
+                                ) : null}
+
+                                {show('receipts') && (receipts.length > 0 || section === 'receipts') ? (
+                                    <Section title="Pagos" empty={receipts.length === 0 ? 'Aún no hay pagos.' : null}>
+                                        {section === 'receipts' && receipts.length > 5 ? <input type="search" value={receiptSearch} onChange={(e) => setReceiptSearch(e.target.value)} aria-label="Buscar un pago" placeholder="Creador o tipo de pago" className="form-input" /> : null}
+                                        {visibleReceipts.length === 0 ? <p className="text-(--fg-muted)">No hay pagos con ese nombre.</p> : (
+                                            <ul className="simple-card px-5 py-2">
+                                                {visibleReceipts.map((r: any) => (
+                                                    <li key={r.id} className="simple-row">
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="simple-row__title simple-row__title--wrap">{receiptEntryLabel(r.entryType)}</span>
+                                                            <span className="mt-0.5 block text-sm text-(--fg-muted)">{[r.creatorHandle ? `@${r.creatorHandle}` : null, shortDate(r.createdAt), paymentMethodLabel(r.paymentMethod)].filter(Boolean).join(', ')}</span>
+                                                        </span>
+                                                        <span className="simple-row__end">
+                                                            <span className="block font-semibold">{price(r.grossAmount, r.currency)}</span>
+                                                            {receiptStatus(r.status) ? <span className="block text-sm text-(--fg-muted)">{receiptStatus(r.status)}</span> : null}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        {section === 'all' && filteredReceipts.length > 5 ? <button type="button" onClick={() => setShowAllReceiptsInAll((all) => !all)} className="simple-chip justify-self-start">{showAllReceiptsInAll ? 'Ver menos' : `Ver los ${filteredReceipts.length}`}</button> : null}
+                                    </Section>
+                                ) : null}
+                            </>
+                        )}
                     </>
                 )}
             </div>
@@ -582,9 +308,18 @@ function ActividadContent() {
     );
 }
 
+function Section({ title, empty, children }: { title: string; empty: string | null; children: ReactNode }) {
+    return (
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <h2 className="type-section-title">{title}</h2>
+            {empty ? <p className="text-(--fg-muted)">{empty}</p> : children}
+        </section>
+    );
+}
+
 export default function ActividadPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando tu actividad…</div>}>
+        <Suspense fallback={null}>
             <ActividadContent />
         </Suspense>
     );

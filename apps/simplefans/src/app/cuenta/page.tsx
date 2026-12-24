@@ -4,24 +4,16 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
-    IconActivity,
-    IconArrowRight,
-    IconBan,
-    IconBell,
     IconCheck,
-    IconCompass,
-    IconDevices,
-    IconLock,
-    IconMessageCircle,
-    IconShieldCheck,
-    IconSparkles,
     IconUpload,
-    IconUserCheck,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { SimpleAction, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import {
     PanelAccountPersonalDataSection,
     PanelAccountPersonalNotificationsConnected,
+    PanelField,
+    PanelSwitch,
     bindAccountProfileSection,
 } from '@simple/ui/panel';
 import { AccountThemePreferenceSection } from '@simple/ui/theme';
@@ -35,6 +27,7 @@ import {
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
+import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 
 type CuentaTab = 'personal' | 'security' | 'notifications' | 'verification' | 'plan';
@@ -66,28 +59,11 @@ const DEFAULT_SETTINGS: AccountSettings = {
     notifyCreators: true,
 };
 
-const PLAN_LABEL_ES: Record<string, string> = {
-    starter: 'Inicial',
-    free: 'Inicial',
-    impulse: 'Inicial',
-    creator: 'Creador',
-    pro: 'Creador',
-    studio: 'Estudio / Agencia',
-};
-
 const statusEs = (s: string) =>
-    s === 'verified' ? 'Verificado' : s === 'pending' ? 'Pendiente' : s === 'suspended' ? 'Suspendido' : s === 'approved' ? 'Aprobado' : s === 'rejected' ? 'Rechazado' : s;
-
-const billingStatusEs = (s?: string) =>
-    s === 'pending_verification' ? 'Pendiente verificación (sin iniciar prueba)'
-        : s === 'trialing' ? 'Prueba gratis 14 días'
-            : s === 'active' ? 'Suscripción activa'
-                : s === 'grace' ? 'Período de gracia'
-                    : s === 'paused' ? 'Pausado por renovación'
-                        : s === 'suspended' ? 'Suspendido' : 'Activo';
+    s === 'verified' ? 'Verificada' : s === 'pending' ? 'En revisión' : s === 'suspended' ? 'Suspendida' : s === 'approved' ? 'Aprobada' : s === 'rejected' ? 'Rechazada' : s;
 
 const kycKindLabel = (k?: string | null) =>
-    k === 'ai_operator_kyc' ? 'Operador IA' : k === 'ai_twin_consent' ? 'Gemelo IA autorizado' : 'Persona real (+18)';
+    k === 'ai_operator_kyc' ? 'Quien maneja el personaje' : k === 'ai_twin_consent' ? 'Imagen autorizada' : 'Persona real';
 
 function formatKycDate(value?: string | null): string {
     if (!value) return '';
@@ -211,7 +187,6 @@ function CuentaContent() {
     const activeProfile = overview?.activeProfile;
     const activeStudioRole = (activeProfile?.studioRole ?? overview?.studioRole ?? 'owner') as string;
     const canViewFinancials = ['owner', 'manager', 'accounting'].includes(activeStudioRole);
-    const isAgencyPlan = activeProfile?.saasPlan === 'studio' || (overview?.profiles?.length ?? 0) > 1;
     const userAvatarUrl = resolveAccountAvatarUrl(user?.avatar);
 
     useEffect(() => {
@@ -232,7 +207,7 @@ function CuentaContent() {
         setSavingPrefs(false);
         if (res.ok && res.settings) {
             setSettings(res.settings);
-            setNotice('Preferencia actualizada.');
+            setNotice('Guardado.');
         } else {
             setSettings(prev);
             setNotice(res.error || 'No se pudo guardar la preferencia.');
@@ -262,7 +237,7 @@ function CuentaContent() {
             body: JSON.stringify({}),
         });
         setRevokingSessions(false);
-        setNotice(res.ok ? 'Se cerraron todas tus otras sesiones activas.' : (res.error || 'No se pudieron cerrar las sesiones.'));
+        setNotice(res.ok ? 'Cerramos tu cuenta en los demás equipos.' : (res.error || 'No se pudieron cerrar las sesiones.'));
     }
 
     async function handleUnblockProfile(profileId: string) {
@@ -355,7 +330,7 @@ function CuentaContent() {
             setVerifDocName('');
             setVerifSelfieVaultId('');
             setVerifSelfieName('');
-            setNotice(res.updated ? 'Solicitud en revisión actualizada.' : 'Verificación enviada para revisión interna.');
+            setNotice(res.updated ? 'Actualizamos tus datos.' : 'Recibimos tus datos. Te avisaremos cuando estén revisados.');
             void loadOverview();
         } else {
             setNotice(res.error || 'No pudimos enviar tu verificación.');
@@ -369,16 +344,16 @@ function CuentaContent() {
             body: JSON.stringify({ contentLane: 'adult_verified' }),
         });
         setConfirmAdultOpen(false);
-        setNotice(res.ok ? 'Contenido +18 activado (cobro vía Dólar Digital USDC).' : (res.error || 'Se requiere verificación de identidad aprobada.'));
+        setNotice(res.ok ? 'Listo, ahora publicas para mayores de 18.' : (res.error || 'Se requiere verificación de identidad aprobada.'));
         void loadOverview();
     }
 
-    const accountTabs: Array<{ id: CuentaTab; label: string; icon: typeof IconUserCheck; visible: boolean }> = [
-        { id: 'personal', label: 'Perfil', icon: IconUserCheck, visible: true },
-        { id: 'security', label: 'Seguridad', icon: IconLock, visible: true },
-        { id: 'notifications', label: 'Notificaciones', icon: IconBell, visible: true },
-        { id: 'verification', label: 'Verificación', icon: IconShieldCheck, visible: Boolean(activeProfile) },
-        { id: 'plan', label: 'Plan', icon: IconSparkles, visible: Boolean(activeProfile) },
+    const accountTabs: Array<{ id: CuentaTab; label: string; visible: boolean }> = [
+        { id: 'personal', label: 'Perfil', visible: true },
+        { id: 'security', label: 'Seguridad', visible: true },
+        { id: 'notifications', label: 'Avisos', visible: true },
+        { id: 'verification', label: 'Verificación', visible: Boolean(activeProfile) },
+        { id: 'plan', label: 'Plan', visible: Boolean(activeProfile) },
     ];
 
     const boundAccountProps = bindAccountProfileSection({
@@ -391,574 +366,138 @@ function CuentaContent() {
         requireAuth,
     });
 
+    const setting = (key: keyof AccountSettings, title: string, detail: string) => (
+        <div className="simple-row justify-between">
+            <span className="min-w-0"><span className="simple-row__title simple-row__title--wrap">{title}</span><span className="block text-sm text-(--fg-muted)">{detail}</span></span>
+            <PanelSwitch checked={settings[key]} disabled={savingPrefs} ariaLabel={title} onChange={(next) => void handleUpdateSetting({ [key]: next })} />
+        </div>
+    );
+    const verifications = (overview?.verifications ?? []) as any[];
+    const isVerified = activeProfile?.verificationStatus === 'verified';
+    const lastVerification = isVerified ? null : verifications[0] ?? null;
+    const isAdult = activeProfile?.contentLane === 'adult_verified';
+    const fileField = (field: 'doc' | 'selfie', title: string, name: string) => (
+        <label className="simple-option cursor-pointer items-center! bg-(--bg-subtle)!">
+            {name ? <IconCheck size={22} className="shrink-0" aria-hidden /> : <IconUpload size={22} className="shrink-0" aria-hidden />}
+            <span className="min-w-0"><span className="block font-semibold">{title}</span><span className="block truncate text-sm text-(--fg-muted)">{uploadingKycField === field ? 'Subiendo…' : name || 'Elegir foto'}</span></span>
+            <input type="file" accept="image/*" className="sr-only" disabled={uploadingKycField !== null} onChange={(e) => { void handleUploadKycAsset(field, e.target.files); e.target.value = ''; }} />
+        </label>
+    );
+
+    if (!authLoading && !user) {
+        return (
+            <FansShell currency={currency} onCurrencyChange={setCurrency}>
+                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Mi cuenta" description="Entra para ver tus datos, avisos y seguridad." onCtaClick={() => openAuth('login')} /></div>
+            </FansShell>
+        );
+    }
+
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl py-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="type-page-title">Mi cuenta</h1>
-                        <p className="text-xs text-(--fg-muted)">
-                            {activeProfile
-                                ? 'Perfil, preferencias, seguridad, notificaciones, verificación y plan.'
-                                : 'Perfil, preferencias, seguridad y notificaciones en SimpleFans.'}
-                        </p>
-                    </div>
-                    {activeProfile ? (
-                        <Link
-                            href="/studio"
-                            className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-85 bg-(--surface) border-(--border)"
-                        >
-                            Ir a Estudio <IconArrowRight size={14} />
-                        </Link>
-                    ) : null}
-                </div>
+            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:py-8">
+                <h1 className="type-page-title">Mi cuenta</h1>
+                {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
-                {notice ? (
-                    <div className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
-                        <span>{notice}</span>
-                        <button type="button" onClick={() => setNotice(null)}>Cerrar</button>
-                    </div>
-                ) : null}
-
-                {!authLoading && !user ? (
-                    <div className="rounded-card border p-8 text-center space-y-3 bg-(--surface) border-(--border)">
-                        <h2 className="text-base font-bold">Inicia sesión para ver tu cuenta</h2>
-                        <p className="text-xs max-w-md mx-auto text-(--fg-muted)">
-                            Administra tus datos, avatar, seguridad con Google, notificaciones y preferencias desde un solo lugar.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => openAuth('login')}
-                            className="h-10 rounded-button px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Entrar / Crear cuenta
-                        </button>
-                    </div>
-                ) : loading ? (
-                    <div className="h-64 rounded-card border animate-pulse bg-(--surface) border-(--border)"  />
-                ) : (
+                {loading && !overview ? <SimpleLoading /> : (
                     <>
-                        {activeProfile && isAgencyPlan && (overview?.profiles?.length ?? 0) > 1 ? (
-                            <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-(--surface) border-(--border)">
-                                <span className="font-semibold text-(--fg-muted)">Perfil consultado:</span>
-                                <select aria-label="Perfil consultado"
-                                    value={selectedProfileId}
-                                    onChange={(e) => void loadOverview(e.target.value)}
-                                    className="form-select form-input--sm w-auto"
-                                >
-                                    {overview.profiles.map((p: any) => (
-                                        <option key={p.id} value={p.id}>
-                                            @{p.handle} · {p.displayName}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                        <SimpleTabs label="Partes de tu cuenta" items={accountTabs.filter((item) => item.visible).map(({ id, label }) => ({ id, label }))} value={tab} onChange={switchTab} />
+                        {activeProfile && (tab === 'verification' || tab === 'plan') && (overview?.profiles?.length ?? 0) > 1 ? (
+                            <select aria-label="Página" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select bg-(--surface)!">
+                                {overview.profiles.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}
+                            </select>
                         ) : null}
 
-                        {/* Account Section Tabs (1-word labels) */}
-                        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border p-1 bg-(--surface) border-(--border)">
-                            {accountTabs.filter((t) => t.visible).map((t) => {
-                                const Icon = t.icon;
-                                return (
-                                    <button
-                                        key={t.id}
-                                        type="button"
-                                        onClick={() => switchTab(t.id)}
-                                        className={`h-9 shrink-0 sm:flex-1 rounded-button text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap ${tab === t.id ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        <Icon size={14} />
-                                        <span>{t.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-
                         {tab === 'personal' ? (
-                            <div className="space-y-4">
-                                <PanelAccountPersonalDataSection
-                                    {...boundAccountProps}
-                                    activeSection="personal"
-                                    phoneMode="international"
-                                    onEditEmail={() => switchTab('security')}
-                                    personalDescription="Nombre, teléfono y foto de tu cuenta personal (comentarios, mensajes y compras)."
-                                />
-
+                            <>
+                                <PanelAccountPersonalDataSection {...boundAccountProps} activeSection="personal" phoneMode="international" onEditEmail={() => switchTab('security')} personalDescription="Así apareces en tus mensajes, comentarios y compras." />
+                                <section className="simple-card px-5 py-2">
+                                    <div className="simple-row justify-between">
+                                        <label htmlFor="fans-moneda" className="font-semibold">Ver precios en</label>
+                                        <select id="fans-moneda" value={currency} onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)} className="form-select w-auto! max-w-[60%]">
+                                            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+                                        </select>
+                                    </div>
+                                    {setting('showAdultContent', 'Contenido para mayores de 18', 'Aparece en Inicio y Explorar.')}
+                                    {setting('showInRankings', 'Aparecer entre los mejores fans', 'Tu nombre se ve en las páginas de los creadores que apoyas.')}
+                                </section>
+                                <AccountThemePreferenceSection title="Apariencia" description="Cómo se ve Fans en este equipo." />
                                 {activeProfile ? (
-                                    <div className="rounded-card border p-4 flex flex-wrap items-center justify-between gap-3 text-xs bg-(--surface) border-(--border)">
-                                        <div className="space-y-0.5 min-w-0">
-                                            <div className="font-bold">Avatar personal vs perfil público @{activeProfile.handle}</div>
-                                            <div className="text-(--fg-muted)">
-                                                La foto de arriba es tu cuenta personal; la foto pública de tu página se edita en Estudio → Mi página.
-                                            </div>
+                                    <section className="simple-card grid gap-4 p-5">
+                                        <div><h2 className="type-section-title">Tu página de creador</h2><p className="mt-1 text-(--fg-muted)">Tiene su propia foto y su propio nombre.</p></div>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Link href="/studio?tab=page" className="simple-chip simple-chip--ink">Editar mi página</Link>
+                                            {userAvatarUrl ? <button type="button" disabled={syncingCreatorAvatar} onClick={() => void handleSyncCreatorAvatar()} className="simple-chip simple-chip--soft">{syncingCreatorAvatar ? 'Cambiando…' : 'Usar ahí mi foto personal'}</button> : null}
                                         </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {userAvatarUrl ? (
-                                                <button
-                                                    type="button"
-                                                    disabled={syncingCreatorAvatar}
-                                                    onClick={() => void handleSyncCreatorAvatar()}
-                                                    className="h-8 rounded-button border px-3 text-2xs font-semibold disabled:opacity-50 text-(--accent-ink) bg-(--accent-subtle) border-(--accent)"
-                                                >
-                                                    {syncingCreatorAvatar ? 'Sincronizando…' : `Usar en @${activeProfile.handle}`}
-                                                </button>
-                                            ) : null}
-                                            <Link
-                                                href="/studio?tab=page"
-                                                className="h-8 rounded-button border px-3 text-2xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
-                                            >
-                                                Editar Mi página →
-                                            </Link>
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                {/* Preferencias: Divisa, Contenido +18, Privacidad y Tema */}
-                                <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
-                                    <div>
-                                        <h2 className="text-sm font-bold">Preferencias</h2>
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Personaliza tu divisa de referencia, contenido +18 y privacidad.
-                                        </p>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                        <div className="rounded-2xl border p-3.5 space-y-1.5 bg-(--bg) border-(--border)">
-                                            <label htmlFor="fans-cuenta-divisa" className="text-xs font-bold block">Divisa</label>
-                                            <select id="fans-cuenta-divisa"
-                                                value={currency}
-                                                onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)}
-                                                className="form-select form-input--sm"
-                                            >
-                                                {Object.values(FANS_CURRENCY_RATES).map((c) => (
-                                                    <option key={c.code} value={c.code}>{c.label}</option>
-                                                ))}
-                                            </select>
-                                            <p className="text-2xs text-(--fg-muted)">
-                                                Precios base en USD con conversión visual aproximada.
-                                            </p>
-                                        </div>
-
-                                        <label
-                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
-                                        >
-                                            <div className="space-y-1">
-                                                <div className="text-xs font-bold">Contenido +18</div>
-                                                <p className="text-2xs leading-snug text-(--fg-muted)">
-                                                    Mostrar perfiles y publicaciones +18 en Inicio y Explorar.
-                                                </p>
-                                            </div>
-                                            <input
-                                                type="checkbox"
-                                                disabled={savingPrefs}
-                                                checked={settings.showAdultContent}
-                                                onChange={(e) => void handleUpdateSetting({ showAdultContent: e.target.checked })}
-                                                className="mt-0.5 h-4 w-4 shrink-0"
-                                            />
-                                        </label>
-
-                                        <label
-                                            className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
-                                        >
-                                            <div className="space-y-1">
-                                                <div className="text-xs font-bold">Rankings públicos</div>
-                                                <p className="text-2xs leading-snug text-(--fg-muted)">
-                                                    Mostrar tu nombre en listas públicas de Top fans y aportes.
-                                                </p>
-                                            </div>
-                                            <input
-                                                type="checkbox"
-                                                disabled={savingPrefs}
-                                                checked={settings.showInRankings}
-                                                onChange={(e) => void handleUpdateSetting({ showInRankings: e.target.checked })}
-                                                className="mt-0.5 h-4 w-4 shrink-0"
-                                            />
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <AccountThemePreferenceSection
-                                    title="Tema"
-                                    description="Elige cómo se ve SimpleFans en este dispositivo."
-                                />
-
-                                {!activeProfile ? (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="rounded-card border p-5 space-y-2.5 bg-(--surface) border-(--border)">
-                                            <h2 className="text-sm font-bold">Accesos</h2>
-                                            <div className="space-y-2">
-                                                <Link
-                                                    href="/actividad"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
-                                                >
-                                                    <span className="flex items-center gap-2">
-                                                        <IconActivity size={15} className="text-(--accent-ink)" />
-                                                        <span>Suscripciones, compras y comprobantes</span>
-                                                    </span>
-                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
-                                                </Link>
-                                                <Link
-                                                    href="/mensajes"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
-                                                >
-                                                    <span className="flex items-center gap-2">
-                                                        <IconMessageCircle size={15} className="text-(--accent-ink)" />
-                                                        <span>Mensajes privados</span>
-                                                    </span>
-                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
-                                                </Link>
-                                                <Link
-                                                    href="/explorar"
-                                                    className="flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-semibold hover:opacity-85 bg-(--bg) border-(--border)"
-                                                >
-                                                    <span className="flex items-center gap-2">
-                                                        <IconCompass size={15} className="text-(--accent-ink)" />
-                                                        <span>Explorar creadores</span>
-                                                    </span>
-                                                    <IconArrowRight size={14} className="text-(--fg-muted)" />
-                                                </Link>
-                                            </div>
-                                        </div>
-
-                                        <div className="rounded-card border p-5 flex flex-col justify-between gap-3 bg-(--surface) border-(--border)">
-                                            <div className="space-y-1.5">
-                                                <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                                    <IconSparkles size={15} className="text-(--accent-ink)" /> ¿Quieres publicar contenido?
-                                                </h2>
-                                                <p className="text-xs leading-relaxed text-(--fg-muted)">
-                                                    Cuando quieras monetizar tu comunidad con 0% comisión y cobro directo, crea tu página de creador.
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <Link
-                                                    href="/studio"
-                                                    className="text-xs font-bold inline-flex items-center gap-1 hover:underline text-(--accent-ink)"
-                                                >
-                                                    Conviértete en creador →
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : null}
-                            </div>
+                                    </section>
+                                ) : (
+                                    <section className="simple-card simple-card--signal grid gap-5 p-6">
+                                        <div><h2 className="type-section-title">¿Quieres crear contenido?</h2><p className="mt-1">Abre tu página y cobra directo en tu cuenta.</p></div>
+                                        <Link href="/studio" className="simple-card__button">Abrir mi página</Link>
+                                    </section>
+                                )}
+                            </>
                         ) : null}
 
                         {tab === 'security' ? (
-                            <div className="space-y-4">
-                                <PanelAccountPersonalDataSection
-                                    {...boundAccountProps}
-                                    activeSection="security"
-                                    showEcosystemPlatforms={false}
-                                />
-
-                                {/* Sesiones */}
-                                <div className="rounded-card border p-5 flex flex-wrap items-center justify-between gap-3 bg-(--surface) border-(--border)">
-                                    <div className="space-y-1">
-                                        <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconDevices size={16} className="text-(--accent-ink)" /> Sesiones
-                                        </h2>
-                                        <p className="text-xs text-(--fg-muted)">
-                                            Tu sesión actual seguirá abierta aquí y se cerrará en cualquier otro dispositivo o navegador.
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        disabled={revokingSessions}
-                                        onClick={() => void handleRevokeOtherSessions()}
-                                        className="h-9 rounded-button border px-4 text-xs font-semibold disabled:opacity-50 bg-(--bg) border-(--border)"
-                                    >
-                                        {revokingSessions ? 'Cerrando…' : 'Cerrar otras sesiones'}
-                                    </button>
-                                </div>
-
-                                {/* Bloqueados */}
-                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
-                                    <div>
-                                        <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                            <IconBan size={16} className="text-(--accent-ink)" /> Bloqueados ({blockedProfiles.length})
-                                        </h2>
-                                        <p className="text-xs text-(--fg-muted)">
-                                            Los perfiles bloqueados no aparecen en tu feed ni en Explorar.
-                                        </p>
-                                    </div>
-                                    {blockedProfiles.length === 0 ? (
-                                        <p className="text-xs text-(--fg-muted)">No tienes perfiles bloqueados.</p>
-                                    ) : (
-                                        <div className="space-y-2">
-                                            {blockedProfiles.map((bp) => (
-                                                <div key={bp.id} className="rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs bg-(--bg) border-(--border)">
-                                                    <div className="flex items-center gap-2.5 min-w-0">
-                                                        <div className="h-8 w-8 rounded-full overflow-hidden bg-media shrink-0 flex items-center justify-center text-white text-2xs font-bold">
-                                                            {bp.avatarUrl ? <img src={bp.avatarUrl} alt={bp.displayName} className="h-full w-full object-cover" /> : bp.displayName.slice(0, 2).toUpperCase()}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="font-bold truncate">{bp.displayName}</div>
-                                                            <div className="text-2xs text-(--fg-muted)">@{bp.handle}</div>
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => void handleUnblockProfile(bp.profileId)}
-                                                        className="h-8 rounded-button border px-3 text-2xs font-semibold shrink-0 bg-(--surface) border-(--border)"
-                                                    >
-                                                        Desbloquear
-                                                    </button>
-                                                </div>
+                            <>
+                                <PanelAccountPersonalDataSection {...boundAccountProps} activeSection="security" showEcosystemPlatforms={false} />
+                                <section className="simple-card flex flex-wrap items-center justify-between gap-4 p-5">
+                                    <div><h2 className="text-xl font-semibold tracking-tight">Otros equipos</h2><p className="text-(--fg-muted)">Cierra tu cuenta en todos lados menos aquí.</p></div>
+                                    <button type="button" disabled={revokingSessions} onClick={() => void handleRevokeOtherSessions()} className="simple-chip simple-chip--soft">{revokingSessions ? 'Cerrando…' : 'Cerrar en los demás'}</button>
+                                </section>
+                                {blockedProfiles.length > 0 ? (
+                                    <section className="grid gap-3">
+                                        <h2 className="type-section-title">Bloqueados</h2>
+                                        <ul className="simple-card px-5 py-2">
+                                            {blockedProfiles.map((blocked) => (
+                                                <li key={blocked.id} className="simple-row">
+                                                    <CreatorAvatar src={blocked.avatarUrl} name={blocked.displayName} />
+                                                    <span className="min-w-0 flex-1"><span className="simple-row__title">{blocked.displayName}</span><span className="simple-row__detail">@{blocked.handle}</span></span>
+                                                    <button type="button" onClick={() => void handleUnblockProfile(blocked.profileId)} className="simple-chip simple-chip--soft">Desbloquear</button>
+                                                </li>
                                             ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
+                                        </ul>
+                                    </section>
+                                ) : null}
+                            </>
                         ) : null}
 
                         {tab === 'notifications' ? (
-                            <div className="space-y-4">
-                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
-                                    <div>
-                                        <h2 className="text-sm font-bold">Alertas</h2>
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Elige qué avisos de SimpleFans quieres recibir en tu actividad.
-                                        </p>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                        {([
-                                            { key: 'notifyMessages', label: 'Mensajes privados', desc: 'Nuevos mensajes y archivos por chat.' },
-                                            { key: 'notifyOrders', label: 'Pedidos personalizados', desc: 'Entregas, actualizaciones y reembolsos.' },
-                                            { key: 'notifyBilling', label: 'Suscripciones y cobros', desc: 'Renovaciones, vencimientos y confirmaciones.' },
-                                            { key: 'notifyCreators', label: 'Creadores seguidos', desc: 'Nuevas publicaciones y transmisiones en vivo.' },
-                                        ] as const).map((item) => (
-                                            <label
-                                                key={item.key}
-                                                className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 cursor-pointer bg-(--bg) border-(--border)"
-                                            >
-                                                <div className="space-y-0.5">
-                                                    <div className="text-xs font-bold">{item.label}</div>
-                                                    <p className="text-2xs text-(--fg-muted)">{item.desc}</p>
-                                                </div>
-                                                <input
-                                                    type="checkbox"
-                                                    disabled={savingPrefs}
-                                                    checked={settings[item.key]}
-                                                    onChange={(e) => void handleUpdateSetting({ [item.key]: e.target.checked })}
-                                                    className="mt-0.5 h-4 w-4 shrink-0"
-                                                />
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
+                            <>
+                                <section className="simple-card px-5 py-2">
+                                    {setting('notifyMessages', 'Mensajes', 'Cuando alguien te escribe.')}
+                                    {setting('notifyOrders', 'Pedidos', 'Cuando cambia o llega un pedido.')}
+                                    {setting('notifyBilling', 'Pagos y suscripciones', 'Cobros, vencimientos y devoluciones.')}
+                                    {setting('notifyCreators', 'Creadores que sigues', 'Cuando publican o transmiten en vivo.')}
+                                </section>
                                 <PanelAccountPersonalNotificationsConnected appLabel="SimpleFans" />
-                            </div>
+                            </>
                         ) : null}
 
-                        {tab === 'verification' && activeProfile ? (() => {
-                            const verifList = (overview?.verifications ?? []) as any[];
-                            const latestVerif = verifList[0] ?? null;
-                            const isProfileVerified = activeProfile.verificationStatus === 'verified';
-                            const isPendingReview = !isProfileVerified && latestVerif?.status === 'pending';
-                            const isRejected = !isProfileVerified && latestVerif?.status === 'rejected';
-
-                            return (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
-                                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                        <IconShieldCheck size={16} className="text-(--accent-ink)" /> Estado
-                                    </h3>
-                                    <div className="text-xs space-y-1.5 text-(--fg-muted)">
-                                        <div>Usuario: <strong className="text-(--fg)">{user?.name} ({user?.email})</strong></div>
-                                        <div>Perfil activo: <strong className="text-(--fg)">@{activeProfile.handle}</strong></div>
-                                        <div>
-                                            Identidad:{' '}
-                                            <span
-                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-bold ${
-                                                    isProfileVerified
-                                                        ? 'bg-success-subtle text-success'
-                                                        : 'bg-warning-subtle text-warning'
-                                                }`}
-                                            >
-                                                {statusEs(activeProfile.verificationStatus)}
-                                            </span>
-                                        </div>
-                                        <div>Audiencia: <strong className="text-(--fg)">{activeProfile.contentLane === 'adult_verified' ? 'Solo adultos (+18)' : 'Todo público'}</strong></div>
-                                        <div>
-                                            Plan actual:{' '}
-                                            <button type="button" onClick={() => switchTab('plan')} className="font-bold underline text-(--accent-ink)">
-                                                {PLAN_LABEL_ES[activeProfile.saasPlan] ?? activeProfile.saasPlan}
-                                            </button>{' '}
-                                            ({billingStatusEs(activeProfile.billingState?.effectiveStatus ?? activeProfile.saasStatus)}
-                                            {activeProfile.billingState?.daysRemaining !== null && activeProfile.billingState?.daysRemaining !== undefined
-                                                ? ` · ${activeProfile.billingState.daysRemaining}d`
-                                                : ''})
-                                        </div>
-                                    </div>
-
-                                    <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg) text-(--fg-muted) border-(--border)">
-                                        Nuestro equipo revisa tu edad e identidad antes de habilitar publicaciones, ventas o contenido +18.
-                                    </div>
-
-                                    {activeProfile.contentLane !== 'adult_verified' && confirmAdultOpen ? (
-                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 space-y-2.5 text-xs">
-                                            <div className="font-bold text-error">
-                                                Confirmar contenido +18
-                                            </div>
-                                            <p className="text-2xs leading-relaxed text-error">
-                                                Al activar el modo +18, tus suscripciones y ventas se cobrarán únicamente con <strong>Dólar Digital (USDC)</strong> (Mercado Pago no procesa contenido adulto).
-                                            </p>
-                                            <div className="flex flex-wrap gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleEnableAdultLane()}
-                                                    className="h-8 rounded-button px-3.5 text-2xs font-semibold bg-error-solid text-white"
-                                                >
-                                                    Activar +18 (USDC)
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setConfirmAdultOpen(false)}
-                                                    className="h-8 rounded-button border px-3 text-2xs font-semibold bg-(--surface) border-(--border)"
-                                                >
-                                                    Cancelar
-                                                </button>
-                                            </div>
-                                        </div>
+                        {tab === 'verification' && activeProfile ? (
+                            <>
+                                <section className="simple-card grid gap-3 p-5 lg:p-6">
+                                    <h2 className="type-section-title">{isVerified ? 'Tu identidad está verificada' : lastVerification?.status === 'pending' ? 'Estamos revisando tus datos' : lastVerification?.status === 'rejected' ? 'Necesitamos que lo intentes otra vez' : 'Verifica quién eres'}</h2>
+                                    <p className="text-(--fg-muted)">{isVerified ? 'Ya puedes publicar y cobrar.' : lastVerification?.status === 'pending' ? 'Te avisaremos cuando esté lista. Si algo quedó mal, puedes enviarla de nuevo.' : lastVerification?.status === 'rejected' ? lastVerification.rejectionReason || 'Revisa tus datos o usa una foto más clara.' : 'Lo pedimos una vez, antes de publicar o cobrar. Al aprobarla empiezan tus 14 días de prueba.'}</p>
+                                    {verifications.length > 0 ? (
+                                        <ul className="border-t border-(--border)">
+                                            {verifications.map((item) => (
+                                                <li key={item.id} className="simple-row justify-between">
+                                                    <span className="min-w-0"><span className="simple-row__title">{item.fullLegalName}</span><span className="block text-sm text-(--fg-muted)">{[kycKindLabel(item.kind), item.documentLast4 ? `documento terminado en ${item.documentLast4}` : null, formatKycDate(item.createdAt)].filter(Boolean).join(', ')}</span></span>
+                                                    <span className="shrink-0 text-sm">{isVerified && item.status === 'pending' ? 'Verificada' : statusEs(item.status)}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
                                     ) : null}
+                                </section>
 
-                                    <div className="flex flex-wrap gap-2 pt-1">
-                                        {activeProfile.contentLane !== 'adult_verified' && !confirmAdultOpen ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => setConfirmAdultOpen(true)}
-                                                className="h-9 rounded-button px-4 text-xs font-semibold border text-(--fans-adult) border-(--fans-adult)"
-                                            >
-                                                Habilitar contenido +18
-                                            </button>
-                                        ) : null}
-                                        {canViewFinancials ? (
-                                            <Link
-                                                href="/studio?tab=payouts"
-                                                className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--bg) border-(--border)"
-                                            >
-                                                Ir a Finanzas en Estudio →
-                                            </Link>
-                                        ) : null}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--border)">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <h3 className="text-sm font-bold">Identidad</h3>
-                                        <span className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
-                                            {kycKindLabel(
-                                                activeProfile.creatorKind === 'ai_virtual'
-                                                    ? 'ai_operator_kyc'
-                                                    : activeProfile.creatorKind === 'ai_authorized_twin'
-                                                        ? 'ai_twin_consent'
-                                                        : 'human_2257',
-                                            )}
-                                        </span>
-                                    </div>
-
-                                    {isProfileVerified ? (
-                                        <div className="rounded-2xl border border-success-border bg-success-subtle p-3 text-xs text-success flex items-start gap-2">
-                                            <IconCheck size={16} className="shrink-0 mt-0.5" />
-                                            <div>
-                                                <strong>Identidad verificada.</strong> Ya puedes publicar, cobrar en USD y solicitar contenido +18 si corresponde.
-                                            </div>
-                                        </div>
-                                    ) : isRejected ? (
-                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 text-xs text-error space-y-1">
-                                            <div className="font-bold">Solicitud anterior rechazada</div>
-                                            <div>{latestVerif.rejectionReason || 'Revisa tus datos o adjunta un respaldo más legible y vuelve a enviarla.'}</div>
-                                        </div>
-                                    ) : isPendingReview ? (
-                                        <div className="rounded-2xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning space-y-1">
-                                            <div className="font-bold">Revisión en curso</div>
-                                            <div>Nuestro equipo interno revisará tus datos para aprobar tu perfil. Si necesitas corregir algo, actualiza abajo.</div>
-                                        </div>
-                                    ) : (
-                                        <div className="rounded-2xl border p-3 text-2xs space-y-1 bg-(--bg) text-(--fg-muted) border-(--border)">
-                                            <div className="font-bold text-(--fg)">Cómo funciona</div>
-                                            <div>1. Completa tus datos legales (+18).</div>
-                                            <div>2. Adjunta una foto de tu documento y una selfie sosteniéndolo. Se guardan en resguardo privado.</div>
-                                            <div>3. Nuestro equipo aprueba tu solicitud para iniciar los 14 días de prueba.</div>
-                                        </div>
-                                    )}
-
-                                    {verifList.length > 0 ? (
-                                        <div className="space-y-2">
-                                            {verifList.map((v: any) => {
-                                                const vStatus = isProfileVerified && v.status === 'pending' ? 'verified_demo' : v.status;
-                                                return (
-                                                    <div key={v.id} className="rounded-2xl border p-3 text-xs space-y-1.5 bg-(--bg) border-(--border)">
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <span className="font-bold truncate">{v.fullLegalName}</span>
-                                                            <span
-                                                                className={`rounded-full px-2 py-0.5 text-2xs font-bold shrink-0 ${
-                                                                    vStatus === 'approved' || vStatus === 'verified_demo'
-                                                                        ? 'bg-success-subtle text-success'
-                                                                        : vStatus === 'rejected'
-                                                                            ? 'bg-error-subtle text-error'
-                                                                            : 'bg-warning-subtle text-warning'
-                                                                }`}
-                                                            >
-                                                                {vStatus === 'verified_demo' ? 'Perfil verificado' : statusEs(v.status)}
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-(--fg-muted)">
-                                                            <span>{kycKindLabel(v.kind)}</span>
-                                                            <span>· País {v.documentCountry || 'CL'}</span>
-                                                            {v.documentLast4 ? <span>· ID ****{v.documentLast4}</span> : null}
-                                                            {v.createdAt ? <span>· {formatKycDate(v.createdAt)}</span> : null}
-                                                        </div>
-                                                        {v.hasDocumentFront || v.hasSelfie ? (
-                                                            <div className="flex flex-wrap gap-1.5 text-2xs font-bold text-success">
-                                                                {v.hasDocumentFront ? <span>✓ Documento adjunto</span> : null}
-                                                                {v.hasSelfie ? <span>✓ Selfie adjunta</span> : null}
-                                                            </div>
-                                                        ) : null}
-                                                        {v.rejectionReason ? (
-                                                            <div className="text-2xs text-error">
-                                                                Motivo: {v.rejectionReason}
-                                                            </div>
-                                                        ) : null}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : null}
-
-                                    {!isProfileVerified ? (
-                                        <form onSubmit={handleSubmitVerification} className="pt-2 border-t space-y-2.5 border-(--border)">
-                                            <div className="text-2xs font-bold text-(--fg-muted)">
-                                                {isPendingReview ? 'Actualizar solicitud en revisión' : 'Enviar solicitud de verificación'}
-                                            </div>
-                                            <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                                Nombre completo, como aparece en tu documento
-                                            <input
-                                                required
-                                                value={verifLegalName}
-                                                onChange={(e) => setVerifLegalName(e.target.value)}
-                                                placeholder="Nombre y apellidos"
-                                                className="form-input form-input--sm"
-                                            />
-                                            </label>
-                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                                    Fecha de nacimiento
-                                                <input
-                                                    required
-                                                    type="date"
-                                                    value={verifBirthDate}
-                                                    onChange={(e) => setVerifBirthDate(e.target.value)}
-                                                    className="form-input form-input--sm"
-                                                />
-                                                </label>
-                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                                    País del documento
-                                                <select
-                                                    value={verifCountry}
-                                                    onChange={(e) => setVerifCountry(e.target.value)}
-                                                    className="form-select form-input--sm w-auto"
-                                                >
+                                {!isVerified ? (
+                                    <form onSubmit={handleSubmitVerification} className="simple-card grid gap-5 p-5 lg:p-6">
+                                        <PanelField label="Nombre completo, como en tu documento"><input required value={verifLegalName} onChange={(e) => setVerifLegalName(e.target.value)} autoComplete="name" className="form-input" /></PanelField>
+                                        <div className="grid gap-4 sm:grid-cols-3">
+                                            <PanelField label="Fecha de nacimiento"><input required type="date" value={verifBirthDate} onChange={(e) => setVerifBirthDate(e.target.value)} className="form-input" /></PanelField>
+                                            <PanelField label="País del documento">
+                                                <select value={verifCountry} onChange={(e) => setVerifCountry(e.target.value)} className="form-select">
                                                     <option value="AR">Argentina</option>
                                                     <option value="BR">Brasil</option>
                                                     <option value="CL">Chile</option>
@@ -969,147 +508,54 @@ function CuentaContent() {
                                                     <option value="PE">Perú</option>
                                                     <option value="UY">Uruguay</option>
                                                 </select>
-                                                </label>
-                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                                    Últimos 4 del documento
-                                                <input
-                                                    maxLength={4}
-                                                    value={verifLast4}
-                                                    onChange={(e) => setVerifLast4(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4))}
-                                                    placeholder="Ej: 4K21"
-                                                    className="form-input form-input--sm"
-                                                />
-                                                </label>
+                                            </PanelField>
+                                            <PanelField label="Últimos 4 del documento"><input maxLength={4} value={verifLast4} onChange={(e) => setVerifLast4(e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4))} className="form-input" /></PanelField>
+                                        </div>
+                                        {activeProfile.creatorKind === 'ai_authorized_twin' ? <PanelField label="Correo de la persona que autoriza su imagen"><input required type="email" value={verifTwinEmail} onChange={(e) => setVerifTwinEmail(e.target.value)} className="form-input" /></PanelField> : null}
+                                        <div className="grid gap-2 sm:grid-cols-2">
+                                            {fileField('doc', 'Foto de tu documento', verifDocName)}
+                                            {fileField('selfie', 'Foto tuya con el documento', verifSelfieName)}
+                                        </div>
+                                        <PanelField label="Algo que debamos saber, opcional"><input value={verifNotes} onChange={(e) => setVerifNotes(e.target.value)} className="form-input" /></PanelField>
+                                        <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" checked={verifAdultConfirmed} onChange={(e) => setVerifAdultConfirmed(e.target.checked)} className="mt-1 size-5 shrink-0 accent-(--fg)" /><span>Tengo más de 18 años y el documento es mío.</span></label>
+                                        {activeProfile.creatorKind !== 'human_verified' ? <label className="flex cursor-pointer items-start gap-3"><input type="checkbox" checked={verifContractAccepted} onChange={(e) => setVerifContractAccepted(e.target.checked)} className="mt-1 size-5 shrink-0 accent-(--fg)" /><span>Avisaré que uso inteligencia artificial y tengo permiso para usar esta imagen.</span></label> : null}
+                                        <SimpleAction type="submit" disabled={verifSubmitting || uploadingKycField !== null}>{verifSubmitting ? 'Enviando…' : 'Enviar'}</SimpleAction>
+                                    </form>
+                                ) : null}
+
+                                <section className="simple-card grid gap-4 p-5 lg:p-6">
+                                    <div><h2 className="type-section-title">Para quién publicas</h2><p className="mt-1 text-(--fg-muted)">{isAdult ? 'Solo para mayores de 18.' : 'Para todo público.'}</p></div>
+                                    {!isAdult && confirmAdultOpen ? (
+                                        <>
+                                            <p>Si publicas para mayores de 18 no podrás cobrar con Mercado Pago, porque no acepta ese contenido. Cobrarás en dólares digitales.</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button type="button" onClick={() => void handleEnableAdultLane()} className="simple-chip simple-chip--ink">Sí, activar</button>
+                                                <button type="button" onClick={() => setConfirmAdultOpen(false)} className="simple-chip simple-chip--soft">Cancelar</button>
                                             </div>
-
-                                            {activeProfile.creatorKind === 'ai_authorized_twin' ? (
-                                                <input
-                                                    required
-                                                    type="email"
-                                                    value={verifTwinEmail}
-                                                    onChange={(e) => setVerifTwinEmail(e.target.value)}
-                                                    placeholder="Correo de quien autoriza su imagen"
-                                                    className="form-input form-input--sm"
-                                                />
-                                            ) : null}
-
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                <label
-                                                    className={`h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${verifDocVaultId ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                                >
-                                                    <span className="truncate">
-                                                        {uploadingKycField === 'doc'
-                                                            ? 'Subiendo documento…'
-                                                            : verifDocName || 'Foto del documento *'}
-                                                    </span>
-                                                    <IconUpload size={13} className="shrink-0" />
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        className="hidden"
-                                                        disabled={uploadingKycField !== null}
-                                                        onChange={(e) => {
-                                                            void handleUploadKycAsset('doc', e.target.files);
-                                                            e.target.value = '';
-                                                        }}
-                                                    />
-                                                </label>
-
-                                                <label
-                                                    className={`h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${verifSelfieVaultId ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                                >
-                                                    <span className="truncate">
-                                                        {uploadingKycField === 'selfie'
-                                                            ? 'Subiendo selfie…'
-                                                            : verifSelfieName || 'Selfie con tu documento *'}
-                                                    </span>
-                                                    <IconUpload size={13} className="shrink-0" />
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        className="hidden"
-                                                        disabled={uploadingKycField !== null}
-                                                        onChange={(e) => {
-                                                            void handleUploadKycAsset('selfie', e.target.files);
-                                                            e.target.value = '';
-                                                        }}
-                                                    />
-                                                </label>
-                                            </div>
-
-                                            <input
-                                                value={verifNotes}
-                                                onChange={(e) => setVerifNotes(e.target.value)}
-                                                placeholder="Nota opcional para el equipo revisor…"
-                                                className="form-input form-input--sm"
-                                            />
-
-                                            <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={verifAdultConfirmed}
-                                                    onChange={(e) => setVerifAdultConfirmed(e.target.checked)}
-                                                    className="mt-0.5"
-                                                />
-                                                <span>Confirmo ser mayor de 18 años y titular del documento ingresado.</span>
-                                            </label>
-
-                                            {activeProfile.creatorKind !== 'human_verified' ? (
-                                                <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={verifContractAccepted}
-                                                        onChange={(e) => setVerifContractAccepted(e.target.checked)}
-                                                        className="mt-0.5"
-                                                    />
-                                                    <span>Declaro cumplimiento de transparencia IA y autorización vigente de imagen.</span>
-                                                </label>
-                                            ) : null}
-
-                                            <button
-                                                type="submit"
-                                                disabled={verifSubmitting || uploadingKycField !== null}
-                                                className="w-full h-9 rounded-button text-xs font-bold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                {verifSubmitting
-                                                    ? 'Enviando…'
-                                                    : isPendingReview
-                                                        ? 'Actualizar solicitud en revisión'
-                                                        : 'Enviar verificación'}
-                                            </button>
-                                        </form>
-                                    ) : null}
-                                </div>
-                            </div>
-                            );
-                        })() : null}
-
-                        {tab === 'plan' && activeProfile ? (
-                            canViewFinancials ? (
-                                <StudioWalletPricing
-                                    profile={activeProfile}
-                                    wallet={overview?.wallet}
-                                    analytics={overview?.analytics ?? null}
-                                    plans={overview?.plans ?? []}
-                                    packs={overview?.packs ?? []}
-                                    featuredBoosts={overview?.featuredBoosts ?? []}
-                                    studioCoverage={overview?.studioCoverage ?? null}
-                                    studioExtraProfileAddon={overview?.studioExtraProfileAddon ?? null}
-                                    platformBilling={overview?.platformBilling ?? null}
-                                    usdcNetworks={overview?.usdcNetworks ?? []}
-                                    section="plan"
-                                    displayCurrency={currency}
-                                    onGoToProfiles={() => router.push('/studio?tab=agency')}
-                                    onRefresh={() => void loadOverview()}
-                                    onNotice={setNotice}
-                                    onOpenCheckout={(target) => setCheckoutTarget(target)}
-                                />
-                            ) : (
-                                <div className="rounded-card border p-6 text-xs bg-(--surface) text-(--fg-muted) border-(--border)">
-                                    Acceso restringido: solo Titular, Manager o Finanzas pueden gestionar el plan SimpleFans.
-                                </div>
-                            )
+                                        </>
+                                    ) : !isAdult ? <button type="button" onClick={() => setConfirmAdultOpen(true)} className="simple-chip simple-chip--soft justify-self-start">Publicar para mayores de 18</button> : null}
+                                </section>
+                            </>
                         ) : null}
+
+                        {tab === 'plan' && activeProfile ? (canViewFinancials ? (
+                            <StudioWalletPricing
+                                profile={activeProfile}
+                                wallet={overview?.wallet}
+                                plans={overview?.plans ?? []}
+                                featuredBoosts={overview?.featuredBoosts ?? []}
+                                studioCoverage={overview?.studioCoverage ?? null}
+                                studioExtraProfileAddon={overview?.studioExtraProfileAddon ?? null}
+                                platformBilling={overview?.platformBilling ?? null}
+                                usdcNetworks={overview?.usdcNetworks ?? []}
+                                section="plan"
+                                displayCurrency={currency}
+                                onGoToProfiles={() => router.push('/studio?tab=agency')}
+                                onRefresh={() => void loadOverview()}
+                                onNotice={setNotice}
+                                onOpenCheckout={setCheckoutTarget}
+                            />
+                        ) : <p className="text-(--fg-muted)">Solo el dueño de la página o quien lleva sus finanzas puede cambiar el plan.</p>) : null}
                     </>
                 )}
             </div>
@@ -1129,7 +575,7 @@ function CuentaContent() {
 
 export default function CuentaPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando cuenta…</div>}>
+        <Suspense fallback={null}>
             <CuentaContent />
         </Suspense>
     );

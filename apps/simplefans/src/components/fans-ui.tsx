@@ -1,7 +1,8 @@
 'use client';
 
 import { Children, isValidElement, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
-import { IconChevronDown, IconSparkles } from '@tabler/icons-react';
+import { IconChevronDown } from '@tabler/icons-react';
+import { SimpleAction } from '@simple/ui/layout';
 
 function getInitials(name?: string | null): string {
     const cleaned = (name ?? '').trim();
@@ -14,11 +15,11 @@ function getInitials(name?: string | null): string {
 }
 
 const AVATAR_SIZE_CLASSES = {
-    xs: 'h-5 w-5 text-2xs',
-    sm: 'h-8 w-8 text-2xs',
-    md: 'h-10 w-10 text-xs',
-    lg: 'h-16 w-16 text-base',
-    xl: 'h-20 w-20 text-lg',
+    xs: 'size-6 text-xs',
+    sm: 'size-9 text-xs',
+    md: 'size-11 text-sm',
+    lg: 'size-16 text-xl',
+    xl: 'size-24 text-2xl',
 } as const;
 
 export function CreatorAvatar({
@@ -26,29 +27,23 @@ export function CreatorAvatar({
     name,
     size = 'md',
     isLive = false,
-    isAi = false,
     className = '',
 }: {
     src?: string | null;
     name?: string | null;
     size?: keyof typeof AVATAR_SIZE_CLASSES;
     isLive?: boolean;
-    isAi?: boolean;
     className?: string;
 }) {
     const initials = getInitials(name);
     // Si la foto no carga, mostramos las iniciales en vez del texto alternativo del navegador.
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
     const showImage = Boolean(src) && failedSrc !== src;
-    const ringClass = isLive
-        ? 'ring-2 ring-live'
-        : isAi
-            ? 'ring-1 ring-violet-500/45'
-            : '';
+    const ringClass = isLive ? 'outline-2 outline-offset-2 outline-(--app-color)' : '';
 
     return (
         <div
-            className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center font-bold text-white select-none ${isAi ? 'bg-[image:linear-gradient(135deg,#6D28D9,#0284C7)]' : 'bg-[image:linear-gradient(135deg,#18181B,#3F3F46)]'} ${AVATAR_SIZE_CLASSES[size]} ${ringClass} ${className}`}
+            className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center font-semibold select-none bg-(--bg-muted) text-(--fg) ${AVATAR_SIZE_CLASSES[size]} ${ringClass} ${className}`}
         >
             {showImage ? (
                 <img
@@ -95,8 +90,7 @@ export function HeaderSelect({
     const label = resolveSelectedLabel(children, value);
     return (
         <div
-            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-button border border-(--border) bg-transparent px-3 text-sm font-medium text-(--fg) transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
-            style={props.style}
+            className={`simple-chip simple-chip--soft relative justify-between ${wrapperClassName || 'inline-flex'} ${className}`}
         >
             <span className="truncate pointer-events-none select-none leading-none">{label}</span>
             <IconChevronDown
@@ -115,181 +109,44 @@ export function HeaderSelect({
     );
 }
 
+/** Mientras carga, cada pantalla reserva el lugar de sus bloques. */
 export function FeedSkeleton({ count = 2 }: { count?: number }) {
-    return (
-        <div className="space-y-4" aria-label="Cargando publicaciones">
-            {Array.from({ length: count }).map((_, idx) => (
-                <div
-                    key={idx}
-                    className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3 animate-pulse"
-                >
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                            <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
-                            <div className="space-y-1.5">
-                                <div className="h-3 w-28 rounded-full bg-(--bg-subtle)" />
-                                <div className="h-2.5 w-20 rounded-full bg-(--bg-subtle)" />
-                            </div>
-                        </div>
-                        <div className="h-7 w-16 rounded-full bg-(--bg-subtle)" />
-                    </div>
-                    <div className="space-y-1.5">
-                        <div className="h-3 w-5/6 rounded-full bg-(--bg-subtle)" />
-                        <div className="h-3 w-3/5 rounded-full bg-(--bg-subtle)" />
-                    </div>
-                    <div className="h-64 rounded-2xl bg-(--bg-subtle)" />
-                </div>
-            ))}
-        </div>
-    );
+    return <Blocks label="Cargando publicaciones" className="grid gap-4" block="aspect-[4/5]" count={count} />;
 }
 
 export function ExploreSkeleton({ count = 4 }: { count?: number }) {
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Cargando creadores">
-            {Array.from({ length: count }).map((_, idx) => (
-                <div
-                    key={idx}
-                    className="rounded-3xl border border-(--border) bg-(--surface) overflow-hidden animate-pulse"
-                >
-                    <div className="h-24 bg-(--bg-subtle)" />
-                    <div className="px-4 pb-4 -mt-8 space-y-3">
-                        <div className="flex items-end justify-between">
-                            <div className="h-16 w-16 rounded-full border-4 border-(--surface) bg-(--bg-muted)" />
-                            <div className="h-8 w-20 rounded-full bg-(--bg-subtle)" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <div className="h-4 w-36 rounded-full bg-(--bg-subtle)" />
-                            <div className="h-3 w-48 rounded-full bg-(--bg-subtle)" />
-                        </div>
-                        <div className="h-3 w-full rounded-full bg-(--bg-subtle)" />
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
+    return <Blocks label="Cargando creadores" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" block="aspect-[3/4]" count={count} />;
 }
 
 export function ActivitySkeleton() {
-    return (
-        <div className="space-y-4 animate-pulse" aria-label="Cargando actividad">
-            <div className="flex gap-2">
-                {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-8 w-24 rounded-full bg-(--surface) border border-(--border)" />
-                ))}
-            </div>
-            {[1, 2].map((i) => (
-                <div key={i} className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
-                    <div className="h-4 w-40 rounded-full bg-(--bg-subtle)" />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div className="h-16 rounded-2xl bg-(--bg-subtle)" />
-                        <div className="h-16 rounded-2xl bg-(--bg-subtle)" />
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
+    return <Blocks label="Cargando tu actividad" className="grid gap-4" block="h-32" count={3} />;
 }
 
 export function StudioSkeleton() {
-    return (
-        <div className="space-y-4 animate-pulse" aria-label="Cargando estudio">
-            <div className="rounded-3xl border border-(--border) bg-(--surface) p-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
-                    <div className="space-y-1.5">
-                        <div className="h-3.5 w-32 rounded-full bg-(--bg-subtle)" />
-                        <div className="h-2.5 w-20 rounded-full bg-(--bg-subtle)" />
-                    </div>
-                </div>
-                <div className="flex gap-2">
-                    <div className="h-9 w-24 rounded-full bg-(--bg-subtle)" />
-                    <div className="h-9 w-24 rounded-full bg-(--bg-subtle)" />
-                </div>
-            </div>
-            <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="h-9 w-24 rounded-full bg-(--surface) border border-(--border)" />
-                ))}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-24 rounded-2xl border border-(--border) bg-(--surface)" />
-                ))}
-            </div>
-            <div className="h-56 rounded-3xl border border-(--border) bg-(--surface)" />
-        </div>
-    );
-}
-
-export function GuestAccessCard({
-    badge,
-    title,
-    description,
-    ctaLabel = 'Entrar a SimpleFans',
-    onCtaClick,
-}: {
-    badge: string;
-    title: string;
-    description: string;
-    ctaLabel?: string;
-    onCtaClick: () => void;
-}) {
-    return (
-        <div
-            className="rounded-3xl border p-7 sm:p-8 text-center space-y-3.5 bg-(--surface) border-(--border)"
-        >
-            <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
-            >
-                <IconSparkles size={13} /> {badge}
-            </span>
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight">{title}</h2>
-            <p className="text-xs sm:text-sm max-w-md mx-auto leading-relaxed text-(--fg-muted)">
-                {description}
-            </p>
-            <div className="pt-1">
-                <button
-                    type="button"
-                    onClick={onCtaClick}
-                    className="h-10 rounded-button px-6 text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                >
-                    {ctaLabel}
-                </button>
-            </div>
-        </div>
-    );
+    return <Blocks label="Cargando el Estudio" className="grid gap-4 sm:grid-cols-2" block="h-36" count={4} />;
 }
 
 export function CreatorProfileSkeleton() {
+    return <Blocks label="Cargando el perfil" className="grid gap-4" block="h-72" count={2} />;
+}
+
+function Blocks({ label, className, block, count }: { label: string; className: string; block: string; count: number }) {
     return (
-        <div className="space-y-4 animate-pulse" aria-label="Cargando perfil">
-            <div className="rounded-3xl border border-(--border) bg-(--surface) overflow-hidden">
-                <div className="h-32 sm:h-44 bg-(--bg-subtle)" />
-                <div className="px-4 pb-4 -mt-10 space-y-3">
-                    <div className="flex items-end justify-between gap-3">
-                        <div className="h-20 w-20 rounded-full border-4 border-(--surface) bg-(--bg-muted)" />
-                        <div className="flex gap-1.5">
-                            <div className="h-10 w-20 rounded-full bg-(--bg-subtle)" />
-                            <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
-                            <div className="h-10 w-10 rounded-full bg-(--bg-subtle)" />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <div className="h-5 w-44 rounded-full bg-(--bg-subtle)" />
-                        <div className="h-3 w-56 rounded-full bg-(--bg-subtle)" />
-                        <div className="h-3 w-full rounded-full bg-(--bg-subtle)" />
-                        <div className="h-3 w-4/5 rounded-full bg-(--bg-subtle)" />
-                    </div>
-                    <div className="h-11 w-full rounded-full bg-(--bg-subtle)" />
-                </div>
+        <div className={className} role="status" aria-label={label}>
+            {Array.from({ length: count }, (_, index) => <div key={index} className={`animate-pulse rounded-[2.25rem] bg-(--surface) ${block}`} />)}
+        </div>
+    );
+}
+
+/** Lo que ve una visita donde hace falta cuenta. */
+export function GuestAccessCard({ title, description, ctaLabel = 'Entrar', onCtaClick }: { title: string; description: string; ctaLabel?: string; onCtaClick: () => void }) {
+    return (
+        <div className="simple-enter mx-auto grid w-full max-w-xl gap-6 pt-4">
+            <div>
+                <h1 className="type-page-title">{title}</h1>
+                <p className="mt-2 text-(--fg-muted)">{description}</p>
             </div>
-            <div className="h-11 rounded-2xl border border-(--border) bg-(--surface)" />
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                    <div key={idx} className="aspect-square rounded-xl bg-(--bg-subtle)" />
-                ))}
-            </div>
+            <SimpleAction onClick={onCtaClick}>{ctaLabel}</SimpleAction>
         </div>
     );
 }

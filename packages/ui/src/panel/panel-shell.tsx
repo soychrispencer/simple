@@ -52,7 +52,7 @@ export type PanelShellProps = {
     /** Estilo del menú lateral de escritorio: `card` (por defecto) o `plain` (solo la lista). */
     sidebarVariant?: 'card' | 'plain';
     /** Marco negro de computador con el menú a la izquierda (identidad 2026). Reemplaza al menú lateral y al encabezado. */
-    frame?: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void };
+    frame?: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; brandHref?: string; tools?: ReactNode };
 };
 
 function PanelNavList({
@@ -184,6 +184,9 @@ export function PanelShell({
                     siteHref={footer?.href}
                     siteLabel={footer?.label}
                     onLogout={frame.onLogout}
+                    brandHref={frame.brandHref}
+                    accountSlot={accountSlot}
+                    tools={frame.tools}
                 />
             ) : showChrome ? (
                 <Sidebar

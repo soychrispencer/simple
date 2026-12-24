@@ -1,8 +1,7 @@
-import Link from 'next/link';
-import { useState } from 'react';
 import {
-    IconBan, IconBrandWhatsapp, IconBuildingBank, IconCash, IconCertificate, IconCheck, IconDots, IconEdit, IconLoader2, IconMail, IconMessage, IconReceipt,
+    IconBan, IconBrandWhatsapp, IconBuildingBank, IconCash, IconCertificate, IconCheck, IconEdit, IconLoader2, IconMail, IconMessage, IconReceipt,
 } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
 import type { AgendaAppointment } from '@/lib/agenda-api';
 import { STATUS_LABELS } from '@/lib/appointment-status';
 import { buildWhatsAppClickUrl } from '@/lib/whatsapp-click';
@@ -22,17 +21,14 @@ type AppointmentActionsProps = {
     onAskCancel: () => void;
 };
 
-const menuItemClass = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle) disabled:opacity-60';
-
 /** Botones fijos del detalle y menú «Más acciones». */
 export function AppointmentActions({
     appointment: appt, whatsapp, savingStatus, markingPaid, resendingEmail, onStatusChange, onEdit, onMarkPaid, onResendEmail, onAskCancel,
 }: AppointmentActionsProps) {
-    const [menuOpen, setMenuOpen] = useState(false);
-    const closeMenu = () => setMenuOpen(false);
     const isOpenStatus = isOpenAppointment(appt);
     const hasPendingPaymentAction = hasPendingPayment(appt);
     const canMarkPaid = appt.status !== 'cancelled' && appt.paymentStatus !== 'paid';
+    const paidLabel = appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido' : appt.paymentStatus === 'partial' ? 'Saldo pagado' : 'Marcar pagada';
     const { phone: waPhone, reminderUrl: reminderWaUrl, items: waItems } = whatsapp;
 
     return (
@@ -65,132 +61,21 @@ export function AppointmentActions({
                     Cita {(STATUS_LABELS[appt.status] ?? appt.status).toLowerCase()}
                 </p>
             )}
-            <button
-                type="button"
-                aria-label="Más acciones"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-                className="agenda-panel-btn-outline inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle)"
-            >
-                <IconDots size={18} />
-            </button>
-
-            {menuOpen && (
-                <>
-                    <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={closeMenu} />
-                    <div
-                        role="menu"
-                        className="absolute bottom-full right-0 z-20 mb-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-1.5 shadow-xl bg-(--surface) border-(--border)"
-                    >
-                        <button type="button" role="menuitem" className={menuItemClass} onClick={() => { closeMenu(); onEdit(); }}>
-                            <IconEdit size={16} /> Editar cita
-                        </button>
-                        <Link
-                            role="menuitem"
-                            href={`/panel/mensajes?contextType=agenda_appointment&contextId=${encodeURIComponent(appt.id)}`}
-                            className={menuItemClass}
-                            onClick={closeMenu}
-                        >
-                            <IconMessage size={16} /> Mensajes de la cita
-                        </Link>
-                        <a
-                            role="menuitem"
-                            href={`/comprobante/${encodeURIComponent(appt.id)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={menuItemClass}
-                            onClick={closeMenu}
-                        >
-                            <IconReceipt size={16} /> Comprobante PDF
-                        </a>
-                        {appt.status !== 'cancelled' && (
-                            <a
-                                role="menuitem"
-                                href={`/certificado/${encodeURIComponent(appt.id)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={menuItemClass}
-                                onClick={closeMenu}
-                            >
-                                <IconCertificate size={16} /> Certificado de atención
-                            </a>
-                        )}
-
-                        {canMarkPaid && (
-                            <>
-                                <div className="my-1 border-t border-(--border)" />
-                                <button type="button" role="menuitem" className={menuItemClass} disabled={markingPaid} onClick={() => { closeMenu(); onMarkPaid('cash'); }}>
-                                    <IconCash size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido en efectivo' : appt.paymentStatus === 'partial' ? 'Saldo pagado en efectivo' : 'Marcar pagada en efectivo'}
-                                </button>
-                                <button type="button" role="menuitem" className={menuItemClass} disabled={markingPaid} onClick={() => { closeMenu(); onMarkPaid('transfer'); }}>
-                                    <IconBuildingBank size={16} /> {appt.paymentStatus === 'pending' && appt.depositAmount ? 'Abono recibido por transferencia' : appt.paymentStatus === 'partial' ? 'Saldo pagado por transferencia' : 'Marcar pagada por transferencia'}
-                                </button>
-                            </>
-                        )}
-
-                        {isOpenStatus && (
-                            <>
-                                <div className="my-1 border-t border-(--border)" />
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={resendingEmail}
-                                    className={menuItemClass}
-                                    onClick={() => { closeMenu(); onResendEmail(); }}
-                                >
-                                    {resendingEmail ? <IconLoader2 size={16} className="animate-spin" /> : <IconMail size={16} />}
-                                    {hasPendingPaymentAction ? 'Enviar cobro y recordatorio por correo' : 'Reenviar recordatorio por correo'}
-                                </button>
-                                <a
-                                    role="menuitem"
-                                    href={reminderWaUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className={menuItemClass}
-                                    onClick={closeMenu}
-                                >
-                                    <IconBrandWhatsapp size={16} className="text-(--whatsapp-ink)" />
-                                    {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar recordatorio por WhatsApp'}
-                                </a>
-                            </>
-                    )}
-
-                        {waItems.length > 0 && (
-                            <>
-                                <div className="my-1 border-t border-(--border)" />
-                                {waItems.map((item) => (
-                                    <a
-                                        key={item.label}
-                                        role="menuitem"
-                                        href={buildWhatsAppClickUrl(waPhone, item.message)}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className={menuItemClass}
-                                        onClick={closeMenu}
-                                    >
-                                        <IconBrandWhatsapp size={16} className="text-(--whatsapp-ink)" /> {item.label}
-                                    </a>
-                                ))}
-                            </>
-                        )}
-
-                        {isOpenStatus && (
-                            <>
-                                <div className="my-1 border-t border-(--border)" />
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    className={`${menuItemClass} text-(--color-error)`}
-                                    onClick={() => { closeMenu(); onAskCancel(); }}
-                                >
-                                    <IconBan size={16} /> Cancelar cita
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </>
-            )}
+            <SimpleMenu
+                label="Más acciones"
+                items={[
+                    { label: 'Editar cita', icon: <IconEdit size={18} aria-hidden />, onSelect: onEdit },
+                    { label: 'Mensajes de la cita', icon: <IconMessage size={18} aria-hidden />, href: `/panel/mensajes?contextType=agenda_appointment&contextId=${encodeURIComponent(appt.id)}` },
+                    { label: 'Comprobante PDF', icon: <IconReceipt size={18} aria-hidden />, href: `/comprobante/${encodeURIComponent(appt.id)}`, external: true },
+                    appt.status !== 'cancelled' && { label: 'Certificado de atención', icon: <IconCertificate size={18} aria-hidden />, href: `/certificado/${encodeURIComponent(appt.id)}`, external: true },
+                    canMarkPaid && { label: `${paidLabel} en efectivo`, icon: <IconCash size={18} aria-hidden />, disabled: markingPaid, separated: true, onSelect: () => onMarkPaid('cash') },
+                    canMarkPaid && { label: `${paidLabel} por transferencia`, icon: <IconBuildingBank size={18} aria-hidden />, disabled: markingPaid, onSelect: () => onMarkPaid('transfer') },
+                    isOpenStatus && { label: hasPendingPaymentAction ? 'Enviar cobro y recordatorio por correo' : 'Reenviar recordatorio por correo', icon: <IconMail size={18} aria-hidden />, disabled: resendingEmail, separated: true, onSelect: onResendEmail },
+                    isOpenStatus && { label: hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar recordatorio por WhatsApp', icon: <IconBrandWhatsapp size={18} aria-hidden />, href: reminderWaUrl, external: true },
+                    ...waItems.map((item, index) => ({ label: item.label, icon: <IconBrandWhatsapp size={18} aria-hidden />, href: buildWhatsAppClickUrl(waPhone, item.message), external: true, separated: index === 0 })),
+                    isOpenStatus && { label: 'Cancelar cita', icon: <IconBan size={18} aria-hidden />, separated: true, onSelect: onAskCancel },
+                ]}
+            />
         </div>
     );
 }

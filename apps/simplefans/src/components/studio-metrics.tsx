@@ -3,17 +3,8 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
-    IconArrowRight,
-    IconCheck,
-    IconEye,
-    IconGift,
-    IconLink,
-    IconPackage,
-    IconTrendingUp,
-    IconUsers,
-} from '@tabler/icons-react';
-import {
-    formatApproximateCurrency,
+    convertFansAmount,
+    formatFansMoney,
     type FansAnalyticsSummary,
     type FansCurrencyCode,
 } from '@/lib/fans-api';
@@ -63,7 +54,8 @@ export function StudioMetricsDashboard({
 }: Props) {
     const [chartRange, setChartRange] = useState<'7d' | '30d'>('7d');
     const baseCurrency = ((profile?.currency as FansCurrencyCode) || 'USD');
-    const fmt = (amount: number) => formatApproximateCurrency(amount, baseCurrency, displayCurrency);
+    const money = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, displayCurrency), displayCurrency);
+    const fmt = (amount: number) => money(amount, baseCurrency);
 
     const postMetrics = useMemo(() => {
         let totalViews = 0;
@@ -140,11 +132,11 @@ export function StudioMetricsDashboard({
                 id: 'kyc',
                 label: 'Verifica tu identidad',
                 done: profile?.verificationStatus === 'verified',
-                href: '/cuenta',
+                href: '/cuenta?tab=verification',
             },
             {
                 id: 'payout',
-                label: 'Activa cómo cobrar',
+                label: 'Elige cómo te pagan',
                 done: Boolean(
                     profile?.mpConnected
                     || profile?.usdcConnected
@@ -155,7 +147,7 @@ export function StudioMetricsDashboard({
             },
             {
                 id: 'catalog',
-                label: 'Crea una suscripción o pack',
+                label: 'Crea tu primera suscripción',
                 done: tiers.length > 0 || collections.length > 0,
                 onClick: canViewStore ? () => onGoToStore('catalog') : undefined,
             },
@@ -194,368 +186,119 @@ export function StudioMetricsDashboard({
 
     const monthLabel = new Date().toLocaleDateString('es-CL', { month: 'long' });
     const pendingPayments = analytics?.pendingManualPayments ?? 0;
+    const nextStep = checklist.steps.find((step) => !step.done);
+    const maxGross = Math.max(1, ...chartSeries.map((day) => day.gross));
+    const chartTotal = chartSeries.reduce((sum, day) => sum + day.gross, 0);
+    const campaignRows = [
+        { label: 'Visitas desde tus enlaces', value: storeMetrics.promoClicks },
+        { label: 'Compras con tus códigos', value: storeMetrics.promoUses },
+        { label: 'Pases usados', value: storeMetrics.vipRedemptions },
+        { label: 'Packs vendidos', value: storeMetrics.packSales },
+    ].filter((row) => row.value > 0);
 
     return (
-        <div className="space-y-4">
-            {/* Resumen del mes: lo primero que el creador necesita ver al entrar. */}
-            {analytics && canViewFinanzas ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 fans-fade-in">
-                    <div
-                        className="col-span-2 sm:col-span-1 rounded-card p-5 space-y-1 shadow-sm bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        <div className="text-xs font-semibold opacity-85">Ingresos de {monthLabel}</div>
-                        <div className="text-3xl font-bold tracking-tight">{fmt(analytics.monthNet ?? 0)}</div>
-                        <div className="text-2xs opacity-80">100% para ti · sin comisión por venta</div>
-                    </div>
-                    <div className="rounded-card border p-4 sm:p-5 space-y-1 bg-(--surface) border-(--border)">
-                        <div className="text-xs font-semibold text-(--fg-muted)">Suscriptores nuevos</div>
-                        <div className="text-3xl font-bold tracking-tight">{analytics.newSubscribersThisMonth ?? 0}</div>
-                        <div className="text-2xs text-(--fg-muted)">este mes · {activeSubscribers} {activeSubscribers === 1 ? 'activo' : 'activos'}</div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onGoToFinanzas}
-                        disabled={!onGoToFinanzas}
-                        className={`rounded-card border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90 ${pendingPayments > 0 ? 'border-[rgba(245,158,11,0.5)] bg-[rgba(245,158,11,0.10)]' : 'border-(--border) bg-(--surface)'}`}
-                    >
-                        <div className={`text-xs font-semibold ${pendingPayments > 0 ? 'text-warning' : 'text-(--fg-muted)'}`}>
-                            Pagos por confirmar
-                        </div>
-                        <div className={`text-3xl font-bold tracking-tight ${pendingPayments > 0 ? 'text-warning' : ''}`}>{pendingPayments}</div>
-                        <div className="text-2xs inline-flex items-center gap-1 text-(--fg-muted)">
-                            {pendingPayments > 0 ? <>Revisar comprobantes <IconArrowRight size={12} /></> : 'Todo al día'}
-                        </div>
-                    </button>
-                </div>
-            ) : null}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             {!checklist.allDone ? (
-                <div className="rounded-card border p-4 space-y-2.5 bg-(--surface) border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div>
-                            <span className="font-bold">Activa tu Estudio ({checklist.doneCount}/4 pasos)</span>
-                            <span className="ml-2 text-2xs text-(--fg-muted)">
-                                Completa estos pasos para cobrar sin comisiones desde el primer día.
-                            </span>
-                        </div>
-                        <div className="h-2 w-28 rounded-full overflow-hidden bg-(--bg)">
-                            <div
-                                className="h-full transition-all rounded-full bg-(--accent)"
-                                style={{ width: `${Math.round((checklist.doneCount / checklist.steps.length) * 100)}%` }}
-                            />
-                        </div>
+                <section className="simple-card simple-card--signal grid gap-5 p-6">
+                    <div className="flex items-start justify-between gap-4">
+                        <div><p>Te faltan {checklist.steps.length - checklist.doneCount} de {checklist.steps.length} pasos</p><h2 className="type-section-title mt-1">{nextStep?.label}</h2></div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                        {checklist.steps.map((st) => {
-                            const content = (
-                                <div
-                                    className={`rounded-2xl p-2.5 text-xs flex items-center gap-2 transition hover:opacity-90 ${st.done ? 'bg-[rgba(16,185,129,0.10)]' : 'bg-(--bg-subtle)'}`}
-                                >
-                                    <span
-                                        className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 text-2xs font-bold ${st.done ? 'bg-[#10B981] text-white' : 'bg-(--surface) text-(--fg-muted)'}`}
-                                    >
-                                        {st.done ? <IconCheck size={12} /> : '•'}
-                                    </span>
-                                    <span className={`font-semibold truncate ${st.done ? 'line-through opacity-75' : ''}`}>
-                                        {st.label}
-                                    </span>
-                                </div>
-                            );
-                            if (st.href) {
-                                return <Link key={st.id} href={st.href}>{content}</Link>;
-                            }
-                            if (st.onClick && !st.done) {
-                                return <button key={st.id} type="button" onClick={st.onClick} className="text-left">{content}</button>;
-                            }
-                            return <div key={st.id}>{content}</div>;
-                        })}
-                    </div>
-                </div>
+                    <progress className="simple-progress bg-black/15! [&::-webkit-progress-bar]:bg-transparent! [&::-webkit-progress-value]:bg-black!" max={checklist.steps.length} value={checklist.doneCount} aria-label="Pasos listos" />
+                    {nextStep?.href ? <Link href={nextStep.href} className="simple-card__button">Hacerlo ahora</Link> : nextStep?.onClick ? <button type="button" onClick={nextStep.onClick} className="simple-card__button">Hacerlo ahora</button> : null}
+                </section>
             ) : null}
-            {pendingOrdersCount > 0 && canViewStore ? (
-                <div
-                    className="rounded-card border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.09)]"
-                >
+
+            {pendingPayments > 0 || (pendingOrdersCount > 0 && canViewStore) ? (
+                <ul className="simple-card px-5 py-2">
+                    {pendingPayments > 0 ? <li className="simple-row justify-between"><span className="simple-row__title simple-row__title--wrap">{pendingPayments} {pendingPayments === 1 ? 'pago por confirmar' : 'pagos por confirmar'}</span>{onGoToFinanzas ? <button type="button" onClick={onGoToFinanzas} className="simple-chip simple-chip--ink shrink-0">Revisar</button> : null}</li> : null}
+                    {pendingOrdersCount > 0 && canViewStore ? <li className="simple-row justify-between"><span className="simple-row__title simple-row__title--wrap">{pendingOrdersCount} {pendingOrdersCount === 1 ? 'pedido por entregar' : 'pedidos por entregar'}</span><button type="button" onClick={() => onGoToStore('orders')} className="simple-chip simple-chip--ink shrink-0">Ver</button></li> : null}
+                </ul>
+            ) : null}
+
+            {analytics && canViewFinanzas ? (
+                <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-6 p-5 lg:p-7">
                     <div>
-                        <strong className="text-warning">
-                            Tienes {pendingOrdersCount} pedido{pendingOrdersCount === 1 ? '' : 's'} personalizado{pendingOrdersCount === 1 ? '' : 's'} por entregar
-                        </strong>
-                        <span className="ml-2 text-(--fg-muted)">
-                            Atiéndelos desde tu Tienda para liberar el pago.
-                        </span>
+                        <p className="text-(--fg-muted) first-letter:uppercase">Ventas de {monthLabel}</p>
+                        <p className="mt-1 text-[2.75rem] leading-none font-semibold tracking-tight">{fmt(analytics.monthNet ?? 0)}</p>
+                        <p className="mt-2 text-(--fg-muted)">Llevas {fmt(totalGross)} en total.</p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => onGoToStore('orders')}
-                        className="h-8 rounded-button px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        Ir a Pedidos <IconArrowRight size={13} />
-                    </button>
-                </div>
-            ) : null}
-
-            {/* Primary Performance KPIs */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium flex items-center gap-1 text-(--fg-muted)">
-                        <IconUsers size={13} /> Suscriptores activos
+                    <div className="flex gap-2">
+                        {([['7d', '7 días'], ['30d', '30 días']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setChartRange(id)} aria-pressed={chartRange === id} className="simple-chip simple-chip--soft">{label}</button>)}
                     </div>
-                    <div className="text-xl font-bold">{activeSubscribers}</div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        {tiers.length === 1 ? '1 plan activo' : `${tiers.length} planes activos`}
-                    </div>
-                </div>
-
-                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium flex items-center gap-1 text-(--fg-muted)">
-                        <IconEye size={13} /> Vistas e interacción
-                    </div>
-                    <div className="text-xl font-bold">{postMetrics.totalViews.toLocaleString('es-CL')}</div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        {postMetrics.totalLikes} likes · {postMetrics.totalComments} comentarios
-                    </div>
-                </div>
-
-                <div className="rounded-card border p-4 space-y-1 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium text-(--fg-muted)">Conversión PPV</div>
-                    <div className="text-xl font-bold">
-                        {postMetrics.avgPpvConvPct !== null ? `${postMetrics.avgPpvConvPct}%` : `${postMetrics.totalUnlocks}`}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        {postMetrics.totalUnlocks} desbloqueo{postMetrics.totalUnlocks === 1 ? '' : 's'} · {storeMetrics.packSales} pack{storeMetrics.packSales === 1 ? '' : 's'}
-                    </div>
-                </div>
-
-                <div className="rounded-card border p-4 space-y-1 border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.08)]">
-                    <div className="text-2xs font-medium text-success">Rendimiento acumulado</div>
-                    <div className="text-xl font-bold text-success">
-                        {fmt(totalGross)}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        {wallet?.directEntriesCount ?? 0} compras · ahorro +{fmt(wallet?.competitorFeeSaved ?? Math.round(totalGross * 0.2))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Direct Revenue Evolution Chart (7d / 30d) */}
-            {analytics ? (
-                <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                <IconTrendingUp size={16} className="text-(--accent-ink)" />
-                                Evolución de ventas ({chartRange === '30d' ? 'últimos 30 días' : 'últimos 7 días'})
-                            </h3>
-                            <p className="text-xs text-(--fg-muted)">
-                                Desglose por fuente de ingreso en tu cuenta.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="inline-flex rounded-full border p-0.5 text-2xs bg-(--bg) border-(--border)">
-                                {([
-                                    { id: '7d', label: '7 días' },
-                                    { id: '30d', label: '30 días' },
-                                ] as const).map((r) => (
-                                    <button
-                                        key={r.id}
-                                        type="button"
-                                        onClick={() => setChartRange(r.id)}
-                                        className={`h-6 rounded-full px-2.5 font-bold transition ${chartRange === r.id ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        {r.label}
-                                    </button>
+                    {chartTotal > 0 ? (
+                        <div className="grid gap-2">
+                            <svg viewBox={`0 0 ${chartSeries.length} 100`} preserveAspectRatio="none" className="h-36 w-full overflow-visible" role="img" aria-label={`Vendiste ${fmt(chartTotal)} en ${chartRange === '7d' ? '7' : '30'} días`}>
+                                {chartSeries.map((day, index) => (
+                                    <line key={day.dateIso} x1={index + 0.5} x2={index + 0.5} y1={94} y2={94 - Math.round((day.gross / maxGross) * 86)} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeWidth={chartRange === '7d' ? 14 : 6} className={day.gross > 0 ? 'stroke-(--fg)' : 'stroke-(--bg-muted)'}>
+                                        <title>{`${day.dayLabel}: ${fmt(day.gross)}`}</title>
+                                    </line>
                                 ))}
+                            </svg>
+                            <div className="flex justify-between text-sm text-(--fg-muted)">
+                                {chartRange === '7d' ? chartSeries.map((day) => <span key={day.dateIso} className="flex-1 text-center capitalize">{day.dayLabel}</span>) : <><span>{chartSeries[0]?.dayLabel}</span><span>{chartSeries.at(-1)?.dayLabel}</span></>}
                             </div>
                         </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 text-2xs">
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
-                            Suscripciones: <strong>{fmt(analytics.byType.subscription)}</strong>
-                        </span>
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
-                            Desbloqueos: <strong>{fmt(analytics.byType.ppv)}</strong>
-                        </span>
-                        <span className="rounded-full px-2.5 py-1 border bg-(--bg) border-(--border)">
-                            Aportes: <strong>{fmt(analytics.byType.tip)}</strong>
-                        </span>
-                    </div>
-
-                    <div
-                        className="grid gap-1.5 items-end h-28 pt-2"
-                        style={{ gridTemplateColumns: `repeat(${Math.max(1, chartSeries.length)}, minmax(0, 1fr))` }}
-                    >
-                        {(() => {
-                            const maxGross = Math.max(1, ...chartSeries.map((d) => d.gross));
-                            const showEveryLabel = chartRange === '7d';
-                            return chartSeries.map((d, idx) => {
-                                const heightPct = d.gross > 0 ? Math.max(14, Math.round((d.gross / maxGross) * 100)) : 6;
-                                const showX = showEveryLabel || idx === 0 || idx === chartSeries.length - 1 || idx % 5 === 0;
-                                return (
-                                    <div
-                                        key={d.dateIso}
-                                        title={`${d.dayLabel}: ${d.gross > 0 ? fmt(d.gross) : 'Sin ventas'}`}
-                                        className="flex flex-col items-center gap-1 h-full justify-end min-w-0"
-                                    >
-                                        {chartRange === '7d' ? (
-                                            <span className={`text-2xs font-semibold truncate max-w-full ${d.gross > 0 ? 'text-(--fg)' : 'text-(--fg-muted)'}`}>
-                                                {d.gross > 0 ? fmt(d.gross) : ''}
-                                            </span>
-                                        ) : null}
-                                        <div
-                                            className={`w-full max-w-8 rounded-t-md transition-all ${d.gross > 0 ? 'bg-(--accent) opacity-100' : 'bg-(--border) opacity-45'}`}
-                                            style={{ height: `${heightPct}%` }}
-                                        />
-                                        <span className="text-2xs capitalize whitespace-nowrap overflow-visible leading-none text-(--fg-muted)">
-                                            {showX ? d.dayLabel : ''}
-                                        </span>
-                                    </div>
-                                );
-                            });
-                        })()}
-                    </div>
-                </div>
+                    ) : <p className="text-(--fg-muted)">No hubo ventas en estos días.</p>}
+                    {analytics.byType.subscription + analytics.byType.ppv + analytics.byType.tip > 0 ? (
+                        <dl className="border-t border-(--border)">
+                            <div className="simple-row justify-between"><dt>Suscripciones</dt><dd className="font-semibold">{fmt(analytics.byType.subscription)}</dd></div>
+                            <div className="simple-row justify-between"><dt>Contenido suelto</dt><dd className="font-semibold">{fmt(analytics.byType.ppv)}</dd></div>
+                            <div className="simple-row justify-between"><dt>Propinas</dt><dd className="font-semibold">{fmt(analytics.byType.tip)}</dd></div>
+                        </dl>
+                    ) : null}
+                </section>
             ) : null}
 
-            {/* Top Content & Campaigns Performance */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Top Publications */}
-                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
-                    <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold">Publicaciones destacadas ({posts.length})</h3>
-                        {canEditContent ? (
-                            <button
-                                type="button"
-                                onClick={onGoToPosts}
-                                className="text-xs font-semibold hover:underline text-(--accent-ink)"
-                            >
-                                Ver todas →
-                            </button>
-                        ) : null}
-                    </div>
-                    {postMetrics.topPosts.length === 0 ? (
-                        <p className="text-xs py-3 text-(--fg-muted)">
-                            Aún no tienes publicaciones registradas.
-                        </p>
-                    ) : (
-                        <div className="space-y-2">
-                            {postMetrics.topPosts.map((p) => {
-                                const rev = Number(p.revenueAmount ?? 0);
-                                return (
-                                    <div key={p.id} className="rounded-2xl border p-2.5 text-xs flex items-center justify-between gap-2 bg-(--bg) border-(--border)">
-                                        <div className="min-w-0">
-                                            <div className="font-bold truncate">{p.caption || 'Sin texto'}</div>
-                                            <div className="text-2xs text-(--fg-muted)">
-                                                {Number(p.viewsCount ?? 0)} vistas · {Number(p.likesCount ?? 0)} likes
-                                                {p.visibility === 'ppv' ? ` · ${Number(p.unlocksCount ?? 0)} compras` : ''}
-                                            </div>
-                                        </div>
-                                        <div className={`shrink-0 font-bold ${rev > 0 ? 'text-success' : 'text-(--fg-muted)'}`}>
-                                            {rev > 0 ? fmt(rev) : 'Gratis'}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
+            <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {([
+                    [activeSubscribers, activeSubscribers === 1 ? 'suscriptor' : 'suscriptores'],
+                    [analytics?.newSubscribersThisMonth ?? 0, 'nuevos este mes'],
+                    [postMetrics.totalViews, 'vistas'],
+                    [postMetrics.totalLikes, 'me gusta'],
+                ] as const).map(([value, label]) => <div key={label} className="simple-card simple-stat p-5"><p className="simple-stat__value">{value.toLocaleString('es-CL')}</p><p className="simple-stat__label">{label}</p></div>)}
+            </section>
 
-                {/* Store & Campaigns Performance */}
-                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
-                    <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold">Rendimiento de Tienda y Campañas</h3>
-                        {canViewStore ? (
-                            <button
-                                type="button"
-                                onClick={() => onGoToStore('campaigns')}
-                                className="text-xs font-semibold hover:underline text-(--accent-ink)"
-                            >
-                                Ir a Tienda →
-                            </button>
-                        ) : null}
-                    </div>
+            {postMetrics.topPosts.length > 0 ? (
+                <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    <div className="flex items-center justify-between gap-4"><h2 className="type-section-title">Lo que mejor funciona</h2>{canEditContent ? <button type="button" onClick={onGoToPosts} className="simple-link">Ver todo</button> : null}</div>
+                    <ul className="simple-card px-5 py-2">
+                        {postMetrics.topPosts.map((post) => {
+                            const revenue = Number(post.revenueAmount ?? 0);
+                            const unlocks = Number(post.unlocksCount ?? 0);
+                            return (
+                                <li key={post.id} className="simple-row justify-between">
+                                    <span className="min-w-0"><span className="simple-row__title">{post.caption || 'Sin texto'}</span><span className="block text-sm text-(--fg-muted)">{Number(post.viewsCount ?? 0).toLocaleString('es-CL')} vistas, {Number(post.likesCount ?? 0).toLocaleString('es-CL')} me gusta{post.visibility === 'ppv' ? `, ${unlocks} ${unlocks === 1 ? 'compra' : 'compras'}` : ''}</span></span>
+                                    {revenue > 0 ? <span className="simple-row__end font-semibold">{fmt(revenue)}</span> : null}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ) : null}
 
-                    <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
-                            <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
-                                <IconLink size={11} /> Clics campañas
-                            </div>
-                            <div className="text-sm font-bold mt-0.5">{storeMetrics.promoClicks}</div>
-                            <div className="text-2xs text-(--fg-muted)">
-                                {storeMetrics.promoUses} usos{storeMetrics.promoConvPct !== null ? ` (${storeMetrics.promoConvPct}%)` : ''}
-                            </div>
-                        </div>
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
-                            <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
-                                <IconGift size={11} /> Pases canjeados
-                            </div>
-                            <div className="text-sm font-bold mt-0.5">{storeMetrics.vipRedemptions}</div>
-                            <div className="text-2xs text-(--fg-muted)">
-                                {vipPasses.length} pase{vipPasses.length === 1 ? '' : 's'} creados
-                            </div>
-                        </div>
-                        <div className="rounded-2xl border p-2.5 text-xs bg-(--bg) border-(--border)">
-                            <div className="text-2xs flex items-center gap-1 text-(--fg-muted)">
-                                <IconPackage size={11} /> Packs vendidos
-                            </div>
-                            <div className="text-sm font-bold mt-0.5">{storeMetrics.packSales}</div>
-                            <div className="text-2xs font-semibold text-(--accent-ink)">
-                                {fmt(storeMetrics.packRevenue)}
-                            </div>
-                        </div>
-                    </div>
+            {tiers.length > 0 ? (
+                <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    <h2 className="type-section-title">Suscripciones</h2>
+                    <ul className="simple-card px-5 py-2">
+                        {tiers.map((tier) => {
+                            const revenue = Number(tier.revenueAmount ?? ((tier.subscribersCount ?? 0) * tier.priceAmount));
+                            return (
+                                <li key={tier.id} className="simple-row justify-between">
+                                    <span className="min-w-0"><span className="simple-row__title">{tier.name}</span><span className="block text-sm text-(--fg-muted)">{tier.subscribersCount ?? 0} {(tier.subscribersCount ?? 0) === 1 ? 'suscriptor' : 'suscriptores'}{tier.isActive === false ? ', en pausa' : ''}</span></span>
+                                    <span className="simple-row__end font-semibold">{money(revenue, (tier.currency || baseCurrency) as FansCurrencyCode)}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ) : null}
 
-                    {promoLinks.length > 0 ? (
-                        <div className="space-y-1.5">
-                            {promoLinks.slice(0, 3).map((pl) => (
-                                <div key={pl.id} className="rounded-xl px-2.5 py-2 text-xs flex items-center justify-between gap-2 bg-(--bg)">
-                                    <span className="truncate font-semibold">
-                                        {pl.code} <span className="font-normal text-(--fg-muted)">({pl.sourceLabel})</span>
-                                    </span>
-                                    <span className="text-2xs shrink-0 text-(--fg-muted)">
-                                        {pl.clicksCount} clics · <strong>{pl.conversionsCount}</strong> usos
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className="text-xs text-(--fg-muted)">
-                            Crea enlaces de campaña en Tienda para medir clics y conversiones desde tus redes.
-                        </p>
-                    )}
-
-                    {tiers.length > 0 ? (
-                        <div className="pt-2 border-t space-y-1.5 border-(--border)">
-                            <div className="text-2xs font-bold text-(--fg-muted)">
-                                Desglose por suscripción
-                            </div>
-                            {tiers.map((t) => {
-                                const tierCurr = (t.currency || baseCurrency) as FansCurrencyCode;
-                                const estRev = Number(t.revenueAmount ?? ((t.subscribersCount ?? 0) * t.priceAmount));
-                                return (
-                                    <div key={t.id} className="rounded-xl px-2.5 py-1.5 text-xs flex items-center justify-between gap-2 bg-(--bg)">
-                                        <div className="min-w-0 flex items-center gap-1.5">
-                                            <span className="font-bold truncate">{t.name}</span>
-                                            {t.isActive === false ? (
-                                                <span className="rounded-full px-1.5 py-0.5 text-2xs font-bold bg-warning-subtle text-warning shrink-0">
-                                                    Pausado
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                        <div className="shrink-0 flex items-center gap-2 text-2xs">
-                                            <span className="text-(--fg-muted)">
-                                                {t.subscribersCount ?? 0} sub{(t.subscribersCount ?? 0) === 1 ? '' : 's'}
-                                            </span>
-                                            <span className={`font-bold ${estRev > 0 ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}>
-                                                {formatApproximateCurrency(estRev, tierCurr, displayCurrency)}/ciclo
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ) : null}
-                </div>
-            </div>
+            {campaignRows.length > 0 && canViewStore ? (
+                <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    <div className="flex items-center justify-between gap-4"><h2 className="type-section-title">Tus campañas</h2><button type="button" onClick={() => onGoToStore('campaigns')} className="simple-link">Ver todo</button></div>
+                    <dl className="simple-card px-5 py-2">{campaignRows.map((row) => <div key={row.label} className="simple-row justify-between"><dt>{row.label}</dt><dd className="font-semibold">{row.value}</dd></div>)}</dl>
+                </section>
+            ) : null}
         </div>
     );
 }

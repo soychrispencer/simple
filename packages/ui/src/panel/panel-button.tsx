@@ -35,7 +35,8 @@ export function PanelButton(props: PanelButtonProps) {
         className,
         style,
         size = 'md',
-        variant = 'secondary',
+        // El botón que envía un formulario es la acción principal.
+        variant = type === 'submit' ? 'primary' : 'secondary',
         ariaLabel,
         form,
     } = props;

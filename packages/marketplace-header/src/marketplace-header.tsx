@@ -202,9 +202,7 @@ export function MarketplaceNotificationBell({
       >
         <IconBell size={16} stroke={1.9} />
         {unreadNotifications > 0 ? (
-          <span
-            className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full px-1 flex items-center justify-center text-2xs font-semibold bg-(--fg) text-(--bg)"
-          >
+          <span className="simple-count">
             {unreadNotifications > 9 ? '9+' : unreadNotifications}
           </span>
         ) : null}

@@ -1,28 +1,27 @@
 'use client';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
-    IconAlertTriangle,
-    IconCheck,
+    IconArrowUp,
+    IconChevronLeft,
+    IconCoin,
     IconLock,
     IconMicrophone,
     IconPlayerStop,
     IconPlus,
-    IconRobot,
-    IconSend,
     IconSparkles,
     IconTrash,
     IconUpload,
-    IconUserCheck,
-    IconUsers,
+    IconUser,
     IconX,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
-    formatApproximateCurrency,
+    convertFansAmount,
     formatFansMoney,
     useFansDisplayCurrency,
     type FansContentLane,
@@ -30,6 +29,7 @@ import {
     type FansPaymentOption,
     type FansQuickReply,
 } from '@/lib/fans-api';
+import { PanelField } from '@simple/ui/panel';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
@@ -105,6 +105,14 @@ function MessagesContent() {
     const [statusNote, setStatusNote] = useState<string | null>(null);
     const [typingLabel, setTypingLabel] = useState<string | null>(null);
     const lastTypingPingRef = useRef(0);
+    const openedCreatorRef = useRef<string | null>(null);
+    const threadRef = useRef<HTMLDivElement | null>(null);
+    const [toolsOpen, setToolsOpen] = useState(false);
+    const [fanInfoOpen, setFanInfoOpen] = useState(false);
+
+    useEffect(() => {
+        threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
+    }, [messages.length, selectedConvId]);
 
     // Creator Broadcast & Top Fans panel state
     const [studioProfile, setStudioProfile] = useState<{
@@ -185,7 +193,8 @@ function MessagesContent() {
         if (convRes.ok) {
             const list = convRes.conversations ?? [];
             setConversations(list);
-            if (!selectedConvId && list[0]) setSelectedConvId(list[0].id);
+            // En el celular primero se ve la lista; en pantallas anchas caben las dos.
+            if (!selectedConvId && list[0] && window.matchMedia('(min-width: 768px)').matches) setSelectedConvId(list[0].id);
         }
         if (studioRes.ok) {
             if (studioRes.vaultItems) setVaultItems(studioRes.vaultItems);
@@ -196,7 +205,9 @@ function MessagesContent() {
     }, [user, selectedConvId]);
 
     useEffect(() => {
-        if (user && creatorParam) {
+        // La conversación del enlace se abre una sola vez: si no, volver a la lista la abriría de nuevo.
+        if (user && creatorParam && openedCreatorRef.current !== creatorParam) {
+            openedCreatorRef.current = creatorParam;
             void fansFetch<{ conversation: { id: string } }>('/api/fans/messages/conversations', {
                 method: 'POST',
                 body: JSON.stringify({ creatorProfileId: creatorParam }),
@@ -231,7 +242,7 @@ function MessagesContent() {
         if (up.ok && upJson.item?.id) {
             setVaultItems((prev) => [{ id: upJson.item.id, title: upJson.item.title, mediaType: upJson.item.mediaType }, ...prev]);
             setBroadcastVaultId(upJson.item.id);
-            setStatusNote('Archivo subido y listo para tu difusión masiva.');
+            setStatusNote('Archivo listo para enviar.');
         } else {
             setStatusNote(upJson.error || 'No se pudo subir el archivo.');
         }
@@ -554,618 +565,251 @@ function MessagesContent() {
         }
     }
 
+    const price = (amount: number, from: FansCurrencyCode = 'USD') => formatFansMoney(convertFansAmount(amount, from, currency), currency);
+    const chatCreator = (conv: ConversationSummary) => ({
+        ...conv.creator!,
+        category: 'chat',
+        countryCode: 'CL',
+        creatorKindBadge: conv.creator!.isAiProfile ? 'Perfil IA' : 'Creador',
+        verificationStatus: 'verified',
+        followersCount: 0,
+        subscribersCount: 0,
+    });
+    const nameOf = (conv: ConversationSummary) => (conv.isCreatorView ? conv.fan.name : conv.creator?.displayName ?? 'Creador');
+    const notice = statusNote ? (
+        <div className="simple-notice" role="status"><span>{statusNote}</span><button type="button" className="simple-link" onClick={() => setStatusNote(null)}>Cerrar</button></div>
+    ) : null;
+
+    if (!authLoading && !user) {
         return (
+            <FansShell currency={currency} onCurrencyChange={setCurrency}>
+                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Mensajes" description="Entra para conversar con tus creadores." onCtaClick={() => openAuth('login')} /></div>
+            </FansShell>
+        );
+    }
+
+    return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`mx-auto py-4 space-y-3 ${activeConv?.isCreatorView ? 'max-w-6xl' : 'max-w-4xl'}`}>
-                {!authLoading && !user ? (
-                    <GuestAccessCard
-                        badge="Mensajes directos"
-                        title="Inicia sesión para ver tus mensajes"
-                        description="Conversa directo con creadores y perfiles IA, envía propinas o accede a contenido exclusivo."
-                        onCtaClick={() => openAuth('login')}
-                    />
-                ) : (
-                    <>
-                        {statusNote && !activeConv ? (
-                            <div className="rounded-2xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)">
-                                <span>{statusNote}</span>
-                                <button type="button" onClick={() => setStatusNote(null)}>Cerrar</button>
-                            </div>
-                        ) : null}
-                        {canManageBroadcast && studioProfile ? (
-                            <div className="rounded-3xl border p-3.5 space-y-3 bg-(--surface) border-(--border)">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="text-xs font-bold flex items-center gap-1.5">
-                                        <span>Herramientas de creador</span>
-                                        <span className="text-(--fg-muted)">· @{studioProfile.handle}</span>
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => setCreatorToolsOpen((cur) => (cur === 'broadcast' ? 'none' : 'broadcast'))}
-                                            className={`h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition ${creatorToolsOpen === 'broadcast' ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                        >
-                                            <IconSend size={13} /> Difusión masiva
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setCreatorToolsOpen((cur) => (cur === 'top_fans' ? 'none' : 'top_fans'))}
-                                            className={`h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition ${creatorToolsOpen === 'top_fans' ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                        >
-                                            <IconUsers size={13} /> Fans destacados ({crmFans.length})
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {creatorToolsOpen === 'broadcast' ? (
-                                    <form onSubmit={handleSendBroadcast} className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2.5">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <select aria-label="Destinatarios del mensaje masivo"
-                                                value={broadcastSegment}
-                                                onChange={(e) => setBroadcastSegment(e.target.value as typeof broadcastSegment)}
-                                                className="form-select form-input--sm min-w-0"
-                                            >
-                                                <option value="all_followers">Toda tu audiencia</option>
-                                                <option value="active_subs">Suscriptores activos</option>
-                                                <option value="vip_ltv">Fans con mayor gasto</option>
-                                                <option value="free_followers">Seguidores gratis</option>
-                                                <option value="expiring_subs">Suscripciones por vencer</option>
-                                            </select>
-                                            <div className="flex min-w-0 gap-1.5">
-                                                <select aria-label="Archivo adjunto del mensaje masivo"
-                                                    value={broadcastVaultId}
-                                                    onChange={(e) => setBroadcastVaultId(e.target.value)}
-                                                    className="form-select form-input--sm flex-1 min-w-0 truncate"
-                                                >
-                                                    <option value="">Sin media adjunta</option>
-                                                    {vaultItems.map((vi) => (
-                                                        <option key={vi.id} value={vi.id}>{vi.title}</option>
-                                                    ))}
-                                                </select>
-                                                <label
-                                                    className="h-8 shrink-0 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--surface) border-(--accent)"
-                                                    title="Subir archivo directo"
-                                                >
-                                                    <IconUpload size={12} /> {uploadingBroadcastMedia ? 'Subiendo…' : 'Subir'}
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*,video/*,audio/*"
-                                                        className="hidden"
-                                                        disabled={uploadingBroadcastMedia}
-                                                        onChange={(e) => void handleUploadBroadcastMedia(e)}
-                                                    />
-                                                </label>
-                                                {broadcastVaultId ? (
-                                                    <div className="relative w-24 shrink-0">
-                                                        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
-                                                        <input
-                                                            type="number"
-                                                            min={0}
-                                                            value={broadcastPpvPrice}
-                                                            onChange={(e) => setBroadcastPpvPrice(e.target.value)}
-                                                            aria-label="Precio PPV en USD"
-                                                            className="form-input form-input--sm pl-8"
-                                                        />
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <input
-                                                value={broadcastText}
-                                                onChange={(e) => setBroadcastText(e.target.value)}
-                                                placeholder="Escribe el mensaje que recibirán tus fans…"
-                                                className="form-input form-input--sm flex-1 min-w-0"
-                                            />
-                                            <button
-                                                type="submit"
-                                                disabled={sendingBroadcast || !broadcastText.trim()}
-                                                className="h-9 shrink-0 rounded-button px-4 text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                            >
-                                                <IconSend size={14} /> {sendingBroadcast ? 'Enviando…' : 'Enviar difusión'}
-                                            </button>
-                                        </div>
-                                    </form>
-                                ) : null}
-
-                                {creatorToolsOpen === 'top_fans' ? (
-                                    <div className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2">
-                                        {crmFans.length === 0 ? (
-                                            <p className="text-xs py-2 text-(--fg-muted)">Aún no hay seguidores o compras registradas.</p>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-52 overflow-y-auto">
-                                                {crmFans.slice(0, 12).map((f) => (
-                                                    <div key={f.userId} className="rounded-xl p-2.5 text-xs flex items-center justify-between gap-2 bg-(--surface)">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <CreatorAvatar name={f.name} size="sm" />
-                                                            <div className="min-w-0">
-                                                                <div className="font-bold truncate">{f.name}</div>
-                                                                <div className="text-2xs truncate text-(--fg-muted)">
-                                                                    {f.isActiveSub ? `${f.tierName ?? 'Suscriptor exclusivo'}${f.isExpiringSoon ? ' · Por vencer' : ''}` : 'Seguidor'} · {f.unlocksCount} compras
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div className="font-bold shrink-0 text-(--accent-ink)">
-                                                            {formatApproximateCurrency(f.ltvAmount, studioProfile.currency || 'USD', currency)}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : null}
-                            </div>
-                        ) : null}
-
-                        <div
-                        className={`grid grid-cols-1 md:grid-cols-12 rounded-card border border-(--border) overflow-hidden md:min-h-[72vh] bg-(--surface) ${activeConv ? 'min-h-[72vh]' : ''}`}
-                    >
-                        {/* Conversations Sidebar */}
-                        <div className="md:col-span-3 border-b md:border-b-0 md:border-r p-3 space-y-2 border-(--border)">
-                            <div className="text-xs font-bold uppercase tracking-wider px-1 text-(--fg-muted)">
-                                Mensajes ({conversations.length})
-                            </div>
-                            {conversations.length === 0 ? (
-                                <p className="text-xs px-1 py-4 text-(--fg-muted)">
-                                    Aún no tienes chats. Abre el perfil de cualquier creador y toca Mensaje.
-                                </p>
-                            ) : conversations.map((conv) => {
-                                const selected = conv.id === selectedConvId;
-                                const title = conv.isCreatorView ? conv.fan.name : (conv.creator?.displayName ?? 'Creador');
-                                return (
-                                    <button
-                                        key={conv.id}
-                                        type="button"
-                                        onClick={() => setSelectedConvId(conv.id)}
-                                        className={`relative w-full text-left rounded-2xl p-2.5 transition flex items-center justify-between gap-2 hover:bg-(--bg-subtle) ${selected ? 'bg-(--bg-subtle)' : 'bg-transparent'}`}
-                                    >
-                                        {selected ? (
-                                            <span
-                                                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-(--accent)"
-                                                aria-hidden="true"
-                                            />
-                                        ) : null}
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <CreatorAvatar
-                                                src={conv.isCreatorView ? null : conv.creator?.avatarUrl}
-                                                name={title}
-                                                size="sm"
-                                                isAi={Boolean(!conv.isCreatorView && conv.creator?.isAiProfile)}
-                                            />
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-bold truncate flex items-center gap-1">
-                                                    {title}
-                                                    {conv.creator?.isAiProfile && !conv.isCreatorView ? (
-                                                        <IconRobot size={13} className="text-(--fans-ai)" />
-                                                    ) : null}
-                                                </div>
-                                                <div className="text-2xs truncate text-(--fg-muted)">
-                                                    {conv.lastMessagePreview || 'Sin mensajes'}
-                                                </div>
-                                                {conv.isCreatorView ? (
-                                                    <div className="text-2xs font-semibold mt-0.5 text-(--accent-ink)">
-                                                        Total: {formatApproximateCurrency(conv.fanLtvAmount, conv.creator?.currency ?? 'USD', currency)}
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                        {conv.unreadCount > 0 ? (
-                                            <span className="rounded-full px-1.5 py-0.5 text-2xs font-bold text-(--accent-contrast) shrink-0 bg-(--button-primary-bg)">
-                                                {conv.unreadCount}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
+            <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:py-8">
+                <div className={`flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
+                    <h1 className="type-page-title">Mensajes</h1>
+                    {canManageBroadcast && studioProfile ? (
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'broadcast'} onClick={() => setCreatorToolsOpen((current) => (current === 'broadcast' ? 'none' : 'broadcast'))}>Escribir a todos</button>
+                            {crmFans.length > 0 ? <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'top_fans'} onClick={() => setCreatorToolsOpen((current) => (current === 'top_fans' ? 'none' : 'top_fans'))}>Mejores fans</button> : null}
                         </div>
+                    ) : null}
+                </div>
 
-                        {/* Active Thread */}
-                        <div className={`${activeConv?.isCreatorView ? 'md:col-span-6' : 'md:col-span-9'} ${activeConv ? 'flex' : 'hidden md:flex'} flex-col justify-between`}>
-                            {!activeConv ? (
-                                <div className="p-8 text-center text-xs my-auto text-(--fg-muted)">
-                                    Selecciona una conversación para chatear.
-                                </div>
+                {!activeConv ? notice : null}
+
+                {canManageBroadcast && studioProfile && creatorToolsOpen === 'broadcast' ? (
+                    <form onSubmit={handleSendBroadcast} className={`simple-card animate-slide-down grid gap-4 p-5 ${activeConv ? 'max-md:hidden' : ''}`}>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <PanelField label="Para quién">
+                                <select value={broadcastSegment} onChange={(e) => setBroadcastSegment(e.target.value as typeof broadcastSegment)} className="form-select">
+                                    <option value="all_followers">Todos</option>
+                                    <option value="active_subs">Suscriptores</option>
+                                    <option value="vip_ltv">Los que más compran</option>
+                                    <option value="free_followers">Seguidores sin suscripción</option>
+                                    <option value="expiring_subs">Suscripciones por vencer</option>
+                                </select>
+                            </PanelField>
+                            <PanelField label="Foto, video o audio">
+                                <select value={broadcastVaultId} onChange={(e) => setBroadcastVaultId(e.target.value)} className="form-select">
+                                    <option value="">Ninguno</option>
+                                    {vaultItems.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                                </select>
+                            </PanelField>
+                            {broadcastVaultId ? (
+                                <PanelField label="Precio en dólares, 0 es gratis"><input type="number" min={0} inputMode="numeric" value={broadcastPpvPrice} onChange={(e) => setBroadcastPpvPrice(e.target.value)} className="form-input" /></PanelField>
                             ) : (
-                                <>
-                                    <div className="p-3.5 border-b flex flex-wrap items-center justify-between gap-2 border-(--border)">
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <CreatorAvatar
-                                                src={activeConv.isCreatorView ? null : activeConv.creator?.avatarUrl}
-                                                name={activeConv.isCreatorView ? activeConv.fan.name : activeConv.creator?.displayName}
-                                                size="sm"
-                                                isAi={Boolean(!activeConv.isCreatorView && activeConv.creator?.isAiProfile)}
-                                            />
-                                            <div className="min-w-0">
-                                                <div className="font-bold text-sm flex items-center gap-1.5">
-                                                    {activeConv.isCreatorView ? activeConv.fan.name : activeConv.creator?.displayName}
-                                                    {!activeConv.isCreatorView && activeConv.creator?.isAiProfile ? (
-                                                        <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--fans-ai-subtle) text-(--fans-ai)">
-                                                            Perfil IA
-                                                        </span>
-                                                    ) : null}
-                                                    {typingLabel ? (
-                                                        <span className="text-2xs font-semibold animate-pulse text-(--accent-ink)">
-                                                            · {typingLabel}
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                                <div className="text-2xs truncate text-(--fg-muted)">
-                                                    {activeConv.isCreatorView
-                                                        ? `Total comprado: ${formatApproximateCurrency(activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)} · ${activeConv.unlockedVaultIds.length} archivos`
-                                                        : `@${activeConv.creator?.handle} · Mensaje directo`}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {activeConv.isCreatorView ? (
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="rounded-full px-2.5 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
-                                                    Total: {formatApproximateCurrency(activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
-                                                </span>
-                                                <span className="rounded-full border border-(--border) px-2.5 py-1 text-2xs font-semibold">
-                                                    {activeConv.unlockedVaultIds.length} compras
-                                                </span>
-                                            </div>
-                                        ) : null}
-                                    </div>
-
-                                    <div className="flex-1 p-3.5 space-y-2.5 overflow-y-auto max-h-[52vh]">
-                                        {messages.map((m) => {
-                                            const mine = (activeConv.isCreatorView && m.senderKind !== 'fan')
-                                                || (!activeConv.isCreatorView && m.senderKind === 'fan');
-                                            return (
-                                                <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                                                    <div
-                                                        className={`max-w-[85%] rounded-2xl p-3 text-xs space-y-2 ${mine ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--bg-subtle) text-(--fg)'}`}
-                                                    >
-                                                        {m.isAiGenerated ? (
-                                                            <div className="text-2xs font-semibold opacity-85 flex items-center gap-1">
-                                                                <IconSparkles size={11} /> Generado por Asistente IA
-                                                            </div>
-                                                        ) : activeConv.isCreatorView && mine && (m as any).sentByName ? (
-                                                            <div className="text-2xs font-semibold opacity-80">
-                                                                Enviado por {(m as any).sentByName}
-                                                            </div>
-                                                        ) : null}
-                                                        {m.media ? (
-                                                            <div className="rounded-xl overflow-hidden bg-black/20">
-                                                                {m.media.mediaType === 'audio' && m.isUnlocked && m.media.url ? (
-                                                                    <div className="p-2.5 bg-media/80 text-white">
-                                                                        <div className="text-2xs font-semibold mb-1">{m.media.title}</div>
-                                                                        <audio src={m.media.url} controls className="w-56 h-8" />
-                                                                    </div>
-                                                                ) : m.media.mediaType === 'video' && m.isUnlocked && m.media.url ? (
-                                                                    <video src={m.media.url} controls playsInline className="w-56 max-h-60 object-cover" />
-                                                                ) : (
-                                                                    <img
-                                                                        src={m.isUnlocked ? (m.media.url || m.media.previewUrl) : m.media.previewUrl}
-                                                                        alt={m.media.title}
-                                                                        className={`w-56 max-h-60 object-cover ${!m.isUnlocked ? 'blur-lg opacity-80' : ''}`}
-                                                                    />
-                                                                )}
-                                                                {!m.isUnlocked && m.ppvPriceAmount > 0 && activeConv.creator ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => setCheckoutTarget({
-                                                                            kind: 'ppv_dm',
-                                                                            creator: {
-                                                                                ...activeConv.creator!,
-                                                                                category: 'chat',
-                                                                                countryCode: 'CL',
-                                                                                creatorKindBadge: 'Creador',
-                                                                                verificationStatus: 'verified',
-                                                                                followersCount: 0,
-                                                                                subscribersCount: 0,
-                                                                            },
-                                                                            conversationId: activeConv.id,
-                                                                            messageId: m.id,
-                                                                            amount: m.ppvPriceAmount,
-                                                                            currency: m.currency,
-                                                                        })}
-                                                                        className="w-full py-2 px-3 bg-media text-white font-bold flex items-center justify-center gap-1"
-                                                                    >
-                                                                        <IconLock size={13} /> Desbloquear por {formatFansMoney(m.ppvPriceAmount, m.currency)}
-                                                                    </button>
-                                                                ) : null}
-                                                            </div>
-                                                        ) : null}
-                                                        <p className="whitespace-pre-line">{m.body}</p>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {statusNote ? (
-                                        <div className="mx-3.5 mb-2 rounded-xl px-3 py-1.5 text-2xs font-medium flex items-center gap-1.5 bg-(--accent-soft) text-(--accent-ink)">
-                                            <IconAlertTriangle size={13} /> {statusNote}
-                                        </div>
-                                    ) : null}
-
-                                    <form onSubmit={handleSend} className="p-3 border-t space-y-2 border-(--border)">
-                                        {activeConv.isCreatorView ? (
-                                            <>
-                                                {/* Quick Replies Bar */}
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    {quickReplies.map((qr) => (
-                                                        <span
-                                                            key={qr.id}
-                                                            className="inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1.5 py-1 text-2xs font-semibold bg-(--bg) border-(--border)"
-                                                        >
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    const firstName = activeConv.fan.name.split(' ')[0] || 'hola';
-                                                                    const filled = qr.body.replace(/\{nombre\}/gi, firstName);
-                                                                    setDraft((prev) => (prev ? `${prev} ${filled}` : filled));
-                                                                }}
-                                                                className="hover:opacity-80"
-                                                            >
-                                                                {qr.title}
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Eliminar ${qr.title}`}
-                                                                onClick={async () => {
-                                                                    await fansFetch(`/api/fans/studio/profiles/${activeConv.creatorProfileId}/quick-replies/${qr.id}`, {
-                                                                        method: 'DELETE',
-                                                                    });
-                                                                    setQuickReplies((prev) => prev.filter((item) => item.id !== qr.id));
-                                                                }}
-                                                                className="text-2xs opacity-60 hover:opacity-100"
-                                                            >
-                                                                <IconX size={11} />
-                                                            </button>
-                                                        </span>
-                                                    ))}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowReplyBuilder((v) => !v)}
-                                                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-2xs font-semibold text-(--accent-ink) border-(--accent)"
-                                                    >
-                                                        <IconPlus size={11} /> Respuesta rápida
-                                                    </button>
-                                                </div>
-
-                                                {showReplyBuilder ? (
-                                                    <div className="rounded-2xl border p-2.5 space-y-2 text-xs bg-(--bg) border-(--border)">
-                                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                                                            <input
-                                                                type="text"
-                                                                value={newReplyTitle}
-                                                                onChange={(e) => setNewReplyTitle(e.target.value)}
-                                                                placeholder="Etiqueta (ej: Bienvenida)"
-                                                                className="form-input form-input--sm"
-                                                            />
-                                                            <input
-                                                                type="text"
-                                                                value={newReplyBody}
-                                                                onChange={(e) => setNewReplyBody(e.target.value)}
-                                                                placeholder="Texto (usa {nombre} para personalizar)"
-                                                                className="form-input form-input--sm sm:col-span-2"
-                                                            />
-                                                        </div>
-                                                        <div className="flex justify-end gap-1.5">
-                                                            <button type="button" onClick={() => setShowReplyBuilder(false)} className="h-7 rounded-lg px-2.5 text-2xs border border-(--border)">
-                                                                Cancelar
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={(ev) => void handleCreateQuickReply(ev)}
-                                                                className="h-7 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                            >
-                                                                Guardar plantilla
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                ) : null}
-
-                                                {recordedAudioUrl ? (
-                                                    <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2 bg-(--accent-subtle) border-(--accent)">
-                                                        <audio src={recordedAudioUrl} controls className="h-8 max-w-[220px]" />
-                                                        <div className="flex items-center gap-1.5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={discardRecordedAudio}
-                                                                className="h-8 rounded-button border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 text-error bg-(--surface) border-(--border)"
-                                                            >
-                                                                <IconTrash size={12} /> Descartar
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                disabled={sendingAudio}
-                                                                onClick={() => void handleSendRecordedAudio()}
-                                                                className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                            >
-                                                                {sendingAudio ? 'Subiendo…' : 'Enviar audio'}
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                ) : null}
-
-                                                <div className="flex flex-wrap gap-2 items-center">
-                                                    <select aria-label="Reutilizar un archivo"
-                                                        value={selectedVaultId}
-                                                        onChange={(e) => setSelectedVaultId(e.target.value)}
-                                                        className="form-select form-input--sm flex-1 min-w-[140px]"
-                                                    >
-                                                        <option value="">Reutilizar media (opcional)</option>
-                                                        {vaultItems.map((vi) => {
-                                                            const alreadyBought = activeConv.unlockedVaultIds.includes(vi.id);
-                                                            return (
-                                                                <option key={vi.id} value={vi.id}>
-                                                                    {vi.title} {alreadyBought ? '⚠️ Ya comprado por este fan' : ''}
-                                                                </option>
-                                                            );
-                                                        })}
-                                                    </select>
-                                                    <label
-                                                        className="h-8 rounded-xl border px-2.5 text-2xs font-bold inline-flex items-center gap-1 cursor-pointer text-(--accent-ink) bg-(--bg) border-(--accent)"
-                                                        title="Subir foto o video directo"
-                                                    >
-                                                        <IconUpload size={13} /> {uploadingDmMedia ? 'Subiendo…' : 'Subir'}
-                                                        <input
-                                                            type="file"
-                                                            accept="image/*,video/*,audio/*"
-                                                            disabled={uploadingDmMedia}
-                                                            onChange={(e) => void handleUploadDmMedia(e)}
-                                                            className="hidden"
-                                                        />
-                                                    </label>
-                                                    {selectedVaultId ? (
-                                                        <div className="relative w-24 shrink-0">
-                                                            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
-                                                            <input
-                                                                type="number"
-                                                                min={0}
-                                                                value={ppvPriceDraft}
-                                                                onChange={(e) => setPpvPriceDraft(e.target.value)}
-                                                                aria-label="Precio PPV en USD"
-                                                                className="form-input form-input--sm pl-8"
-                                                            />
-                                                        </div>
-                                                    ) : null}
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleCopilotSuggest}
-                                                        className="h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--fans-ai-subtle) text-(--fans-ai)"
-                                                    >
-                                                        <IconSparkles size={13} /> Sugerir respuesta
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => void handleToggleVoiceRecording()}
-                                                        className={`h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 border ${isRecordingAudio ? 'bg-live text-white border-live animate-pulse' : 'border-(--border)'}`}
-                                                    >
-                                                        {isRecordingAudio ? (
-                                                            <>
-                                                                <IconPlayerStop size={13} /> Detener ({Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, '0')})
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <IconMicrophone size={13} /> Grabar audio
-                                                            </>
-                                                        )}
-                                                    </button>
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <div className="flex items-center gap-2">
-                                                <input
-                                                    type="number"
-                                                    value={tipDraft}
-                                                    onChange={(e) => setTipDraft(e.target.value)}
-                                                    placeholder={`Aporte opcional (${activeConv.creator?.currency ?? 'CLP'})`}
-                                                    className="form-input form-input--sm w-48"
-                                                />
-                                                {Number(tipDraft) > 0 && activeConv.creator ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setCheckoutTarget({
-                                                            kind: 'tip',
-                                                            creator: {
-                                                                ...activeConv.creator!,
-                                                                category: 'chat',
-                                                                countryCode: 'CL',
-                                                                creatorKindBadge: activeConv.creator!.isAiProfile ? 'Perfil IA' : 'Creador',
-                                                                verificationStatus: 'verified',
-                                                                followersCount: 0,
-                                                                subscribersCount: 0,
-                                                            },
-                                                            amount: Number(tipDraft),
-                                                            currency: activeConv.creator!.currency,
-                                                            conversationId: activeConv.id,
-                                                            title: `Aporte directo para @${activeConv.creator!.handle}`,
-                                                            returnPath: `/mensajes?conv=${activeConv.id}`,
-                                                        })}
-                                                        className="h-8 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                    >
-                                                        Pagar aporte
-                                                    </button>
-                                                ) : null}
-                                            </div>
-                                        )}
-
-                                        <div className="flex gap-2">
-                                            <input
-                                                type="text"
-                                                value={draft}
-                                                onChange={(e) => {
-                                                    setDraft(e.target.value);
-                                                    const now = Date.now();
-                                                    if (activeConv && now - lastTypingPingRef.current > 2200) {
-                                                        lastTypingPingRef.current = now;
-                                                        void fansFetch(`/api/fans/messages/conversations/${activeConv.id}/typing`, { method: 'POST' });
-                                                    }
-                                                }}
-                                                placeholder="Escribe un mensaje directo…"
-                                                className="form-input flex-1"
-                                            />
-                                            <button
-                                                type="submit"
-                                                className="h-10 w-11 rounded-button flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                aria-label="Enviar mensaje"
-                                            >
-                                                <IconSend size={17} />
-                                            </button>
-                                        </div>
-                                    </form>
-                                </>
+                                <label className="simple-chip simple-chip--soft cursor-pointer self-end justify-self-start"><IconUpload size={18} aria-hidden /> {uploadingBroadcastMedia ? 'Subiendo…' : 'Subir uno nuevo'}<input type="file" accept="image/*,video/*,audio/*" className="sr-only" disabled={uploadingBroadcastMedia} onChange={(e) => void handleUploadBroadcastMedia(e)} /></label>
                             )}
                         </div>
+                        <textarea rows={3} value={broadcastText} onChange={(e) => setBroadcastText(e.target.value)} aria-label="Mensaje para todos" placeholder="Escribe tu mensaje" className="form-textarea" />
+                        <button type="submit" disabled={sendingBroadcast || !broadcastText.trim()} className="simple-chip simple-chip--ink justify-self-start">{sendingBroadcast ? 'Enviando…' : 'Enviar'}</button>
+                    </form>
+                ) : null}
 
-                        {/* Creator Side-Panel CRM */}
-                        {activeConv?.isCreatorView ? (
-                            <aside className="md:col-span-3 border-t md:border-t-0 md:border-l p-3.5 space-y-3 border-(--border) bg-(--bg)">
-                                <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg-muted)">
-                                    <IconUserCheck size={14} className="text-(--accent-ink)" /> Ficha del fan
-                                </div>
-                                <div className="rounded-2xl border p-3 space-y-2 text-xs bg-(--surface) border-(--border)">
-                                    <div className="font-bold text-sm truncate">{activeConv.fan.name}</div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-(--fg-muted)">Estado</span>
-                                        <span
-                                            className={`rounded-full px-2 py-0.5 text-2xs font-bold ${fanCrm?.isActiveSub ? 'bg-[rgba(16,185,129,0.15)] text-[#10B981]' : 'bg-(--bg) text-(--fg-muted)'}`}
-                                        >
-                                            {fanCrm?.isActiveSub
-                                                ? `${fanCrm.tierName || 'Suscriptor exclusivo'}${fanCrm.daysLeft != null ? ` · ${fanCrm.daysLeft}d` : ''}`
-                                                : 'Seguidor'}
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                        <span className="text-(--fg-muted)">Total gastado</span>
-                                        <span className="font-bold text-(--accent-ink)">
-                                            {formatApproximateCurrency(fanCrm?.ltvAmount ?? activeConv.fanLtvAmount, activeConv.creator?.currency ?? 'USD', currency)}
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                        <span className="text-(--fg-muted)">Compras</span>
-                                        <span className="font-bold">{fanCrm?.unlocksCount ?? activeConv.unlockedVaultIds.length} archivo(s)</span>
-                                    </div>
-                                </div>
+                {canManageBroadcast && studioProfile && creatorToolsOpen === 'top_fans' ? (
+                    <ul className={`simple-card animate-slide-down max-h-96 overflow-y-auto px-5 py-2 ${activeConv ? 'max-md:hidden' : ''}`}>
+                        {crmFans.slice(0, 12).map((fan) => (
+                            <li key={fan.userId} className="simple-row">
+                                <CreatorAvatar name={fan.name} />
+                                <span className="min-w-0 flex-1"><span className="simple-row__title">{fan.name}</span><span className="simple-row__detail">{fan.isActiveSub ? `${fan.tierName ?? 'Suscriptor'}${fan.isExpiringSoon ? ', por vencer' : ''}` : 'Seguidor'}, {fan.unlocksCount} {fan.unlocksCount === 1 ? 'compra' : 'compras'}</span></span>
+                                <span className="simple-row__end font-semibold">{price(fan.ltvAmount, studioProfile.currency)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                ) : null}
 
-                                <div className="space-y-1.5">
-                                    <label htmlFor="fans-mensajes-notas-privadas-del-creador" className="text-2xs font-bold block">Notas privadas del creador</label>
-                                    <textarea id="fans-mensajes-notas-privadas-del-creador"
-                                        rows={5}
-                                        value={fanNoteDraft}
-                                        onChange={(e) => setFanNoteDraft(e.target.value)}
-                                        placeholder="Gustos, pedidos frecuentes, fecha especial, recordatorios…"
-                                        className="form-textarea min-h-0"
-                                    />
-                                    <button
-                                        type="button"
-                                        disabled={savingNote}
-                                        onClick={() => void handleSaveFanNote()}
-                                        className="w-full h-8 rounded-button text-2xs font-bold inline-flex items-center justify-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        <IconCheck size={13} /> {savingNote ? 'Guardando…' : 'Guardar nota'}
-                                    </button>
-                                </div>
-                            </aside>
-                        ) : null}
+                <div className={`grid grid-cols-[minmax(0,1fr)] gap-5 md:h-[calc(100dvh-13rem)] md:min-h-[32rem] md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] ${activeConv?.isCreatorView ? 'xl:grid-cols-[20rem_minmax(0,1fr)_18rem]' : ''}`}>
+                    <div className={`md:overflow-y-auto ${activeConv ? 'max-md:hidden' : ''}`}>
+                        {conversations.length === 0 ? (
+                            <div className="grid justify-items-start gap-4">
+                                <p className="text-(--fg-muted)">Abre la página de un creador y toca Mensaje para empezar.</p>
+                                <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>
+                            </div>
+                        ) : (
+                            <ul className="simple-card px-5 py-2">
+                                {conversations.map((conv) => (
+                                    <li key={conv.id} className="simple-row">
+                                        <button type="button" onClick={() => setSelectedConvId(conv.id)} className="simple-row__main" aria-current={conv.id === selectedConvId ? 'true' : undefined}>
+                                            <CreatorAvatar src={conv.isCreatorView ? null : conv.creator?.avatarUrl} name={nameOf(conv)} className={conv.id === selectedConvId ? 'md:outline-2 md:outline-offset-2 md:outline-(--fg)' : ''} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="simple-row__title">{nameOf(conv)}</span>
+                                                <span className={`simple-row__detail ${conv.unreadCount > 0 ? 'font-semibold text-(--fg)!' : ''}`}>{conv.lastMessagePreview || 'Sin mensajes'}</span>
+                                            </span>
+                                            {conv.unreadCount > 0 ? <span className="simple-count" aria-label={`${conv.unreadCount} sin leer`}>{conv.unreadCount}</span> : null}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
-                    </>
-                )}
+
+                    {activeConv ? (
+                        <section className="simple-card flex h-[calc(100dvh-12.5rem)] min-h-96 flex-col overflow-hidden md:h-auto md:min-h-0" aria-label={`Conversación con ${nameOf(activeConv)}`}>
+                            <header className="flex items-center gap-3 border-b border-(--border) p-4">
+                                <button type="button" onClick={() => setSelectedConvId(null)} className="simple-round simple-round--muted md:hidden" aria-label="Volver a los mensajes"><IconChevronLeft size={20} /></button>
+                                <CreatorAvatar src={activeConv.isCreatorView ? null : activeConv.creator?.avatarUrl} name={nameOf(activeConv)} />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-semibold">{activeConv.isCreatorView ? nameOf(activeConv) : <Link href={`/creador/${activeConv.creator?.handle ?? ''}`}>{nameOf(activeConv)}</Link>}</p>
+                                    <p className="truncate text-sm text-(--fg-muted)">{typingLabel ?? (activeConv.isCreatorView ? `Ha gastado ${price(activeConv.fanLtvAmount, activeConv.creator?.currency)}` : activeConv.creator?.isAiProfile ? 'Personaje hecho con IA' : `@${activeConv.creator?.handle}`)}</p>
+                                </div>
+                                {activeConv.isCreatorView ? <button type="button" className="simple-round simple-round--muted xl:hidden" aria-pressed={fanInfoOpen} onClick={() => setFanInfoOpen((open) => !open)} aria-label="Datos del fan"><IconUser size={20} /></button> : null}
+                            </header>
+
+                            {activeConv.isCreatorView && fanInfoOpen ? <div className="overflow-y-auto border-b border-(--border) p-4 xl:hidden">{fanInfo(activeConv)}</div> : null}
+
+                            <div ref={threadRef} className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+                                {messages.map((message) => {
+                                    const mine = activeConv.isCreatorView ? message.senderKind !== 'fan' : message.senderKind === 'fan';
+                                    const sentBy = activeConv.isCreatorView && mine ? (message as { sentByName?: string }).sentByName : undefined;
+                                    return (
+                                        <div key={message.id} className={`grid max-w-[85%] gap-1 ${mine ? 'justify-items-end self-end' : 'justify-items-start self-start'}`}>
+                                            {message.media ? (
+                                                <div className="w-60 max-w-full overflow-hidden rounded-[1.25rem] bg-(--bg-subtle)">
+                                                    {message.media.mediaType === 'audio' && message.isUnlocked && message.media.url ? <audio src={message.media.url} controls className="w-full p-2" />
+                                                        : message.media.mediaType === 'video' && message.isUnlocked && message.media.url ? <video src={message.media.url} controls playsInline className="max-h-80 w-full object-cover" />
+                                                        : <div className="overflow-hidden"><img src={message.isUnlocked ? (message.media.url || message.media.previewUrl) : message.media.previewUrl} alt={message.media.title} className={`max-h-80 w-full object-cover ${message.isUnlocked ? '' : 'scale-110 blur-lg'}`} /></div>}
+                                                    {!message.isUnlocked && message.ppvPriceAmount > 0 && activeConv.creator ? (
+                                                        <div className="relative p-3">
+                                                            <button type="button" onClick={() => setCheckoutTarget({ kind: 'ppv_dm', creator: chatCreator(activeConv), conversationId: activeConv.id, messageId: message.id, amount: message.ppvPriceAmount, currency: message.currency })} className="simple-chip simple-chip--ink w-full"><IconLock size={18} aria-hidden /> Ver por {price(message.ppvPriceAmount, message.currency)}</button>
+                                                        </div>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                            {message.body ? <p className={`rounded-[1.25rem] px-4 py-2.5 break-words whitespace-pre-line ${mine ? 'bg-(--fg) text-(--bg)' : 'bg-(--bg-subtle)'}`}>{message.body}</p> : null}
+                                            <p className="px-2 text-xs text-(--fg-muted)">{[message.isAiGenerated ? 'Escrito con IA' : sentBy ? `Enviado por ${sentBy}` : null, new Date(message.createdAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(', ')}</p>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="grid gap-3 border-t border-(--border) p-4">
+                                {statusNote ? <p className="flex items-center justify-between gap-3 text-sm" role="status">{statusNote}<button type="button" className="simple-link" onClick={() => setStatusNote(null)}>Cerrar</button></p> : null}
+
+                                {activeConv.isCreatorView && toolsOpen ? (
+                                    <div className="animate-slide-down grid max-h-72 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto">
+                                        <div className="flex flex-wrap gap-2">
+                                            {quickReplies.map((reply) => (
+                                                <span key={reply.id} className="simple-chip simple-chip--soft gap-1! pr-1.5!">
+                                                    <button type="button" className="min-h-11" onClick={() => {
+                                                        const filled = reply.body.replace(/\{nombre\}/gi, activeConv.fan.name.split(' ')[0] || 'hola');
+                                                        setDraft((previous) => (previous ? `${previous} ${filled}` : filled));
+                                                    }}>{reply.title}</button>
+                                                    <button type="button" className="grid size-9 place-items-center" aria-label={`Eliminar ${reply.title}`} onClick={async () => {
+                                                        const res = await fansFetch(`/api/fans/studio/profiles/${activeConv.creatorProfileId}/quick-replies/${reply.id}`, { method: 'DELETE' });
+                                                        if (res.ok) setQuickReplies((previous) => previous.filter((item) => item.id !== reply.id));
+                                                        else setStatusNote(res.error || 'No pudimos eliminarla.');
+                                                    }}><IconX size={16} /></button>
+                                                </span>
+                                            ))}
+                                            <button type="button" onClick={() => setShowReplyBuilder((open) => !open)} className="simple-chip simple-chip--soft"><IconPlus size={18} aria-hidden /> Respuesta lista</button>
+                                            <button type="button" onClick={() => void handleCopilotSuggest()} className="simple-chip simple-chip--soft"><IconSparkles size={18} aria-hidden /> Sugerir con IA</button>
+                                        </div>
+                                        {showReplyBuilder ? (
+                                            <div className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
+                                                <input type="text" value={newReplyTitle} onChange={(e) => setNewReplyTitle(e.target.value)} aria-label="Nombre de la respuesta" placeholder="Bienvenida" className="form-input" />
+                                                <input type="text" value={newReplyBody} onChange={(e) => setNewReplyBody(e.target.value)} aria-label="Texto de la respuesta" placeholder="Hola {nombre}, gracias por suscribirte" className="form-input" />
+                                                <button type="button" onClick={(event) => void handleCreateQuickReply(event)} className="simple-chip simple-chip--ink">Guardar</button>
+                                            </div>
+                                        ) : null}
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <select aria-label="Foto, video o audio" value={selectedVaultId} onChange={(e) => setSelectedVaultId(e.target.value)} className="form-select min-w-44 flex-1">
+                                                <option value="">Sin archivo</option>
+                                                {vaultItems.map((item) => <option key={item.id} value={item.id}>{item.title}{activeConv.unlockedVaultIds.includes(item.id) ? ', ya lo compró' : ''}</option>)}
+                                            </select>
+                                            {selectedVaultId ? <input type="number" min={0} inputMode="numeric" value={ppvPriceDraft} onChange={(e) => setPpvPriceDraft(e.target.value)} aria-label="Precio en dólares, 0 es gratis" className="form-input w-28" /> : null}
+                                            <label className="simple-chip simple-chip--soft cursor-pointer"><IconUpload size={18} aria-hidden /> {uploadingDmMedia ? 'Subiendo…' : 'Subir'}<input type="file" accept="image/*,video/*,audio/*" disabled={uploadingDmMedia} onChange={(e) => void handleUploadDmMedia(e)} className="sr-only" /></label>
+                                            <button type="button" onClick={() => void handleToggleVoiceRecording()} aria-pressed={isRecordingAudio} className="simple-chip simple-chip--soft">
+                                                {isRecordingAudio ? <><IconPlayerStop size={18} aria-hidden /> Parar {Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, '0')}</> : <><IconMicrophone size={18} aria-hidden /> Audio</>}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                {activeConv.isCreatorView && recordedAudioUrl ? (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <audio src={recordedAudioUrl} controls className="h-11 min-w-48 flex-1" />
+                                        <button type="button" onClick={discardRecordedAudio} className="simple-round simple-round--muted" aria-label="Descartar audio"><IconTrash size={20} /></button>
+                                        <button type="button" disabled={sendingAudio} onClick={() => void handleSendRecordedAudio()} className="simple-chip simple-chip--ink">{sendingAudio ? 'Enviando…' : 'Enviar audio'}</button>
+                                    </div>
+                                ) : null}
+
+                                {!activeConv.isCreatorView && toolsOpen && activeConv.creator ? (
+                                    <div className="animate-slide-down flex gap-2">
+                                        <input type="number" min={1} inputMode="numeric" value={tipDraft} onChange={(e) => setTipDraft(e.target.value)} aria-label={`Propina en ${activeConv.creator.currency}`} placeholder={`Propina en ${activeConv.creator.currency}`} className="form-input min-w-0 flex-1" />
+                                        <button
+                                            type="button"
+                                            disabled={!(Number(tipDraft) > 0)}
+                                            onClick={() => setCheckoutTarget({
+                                                kind: 'tip',
+                                                creator: chatCreator(activeConv),
+                                                amount: Number(tipDraft),
+                                                currency: activeConv.creator!.currency,
+                                                conversationId: activeConv.id,
+                                                title: `Propina para @${activeConv.creator!.handle}`,
+                                                returnPath: `/mensajes?conv=${activeConv.id}`,
+                                            })}
+                                            className="simple-chip simple-chip--ink"
+                                        >
+                                            Pagar
+                                        </button>
+                                    </div>
+                                ) : null}
+
+                                <form onSubmit={handleSend} className="flex gap-2">
+                                    <button type="button" className="simple-round simple-round--muted" aria-expanded={toolsOpen} onClick={() => { setToolsOpen((open) => !open); setTipDraft(''); }} aria-label={activeConv.isCreatorView ? 'Adjuntar y respuestas' : 'Dar una propina'}>
+                                        {activeConv.isCreatorView ? <IconPlus size={20} /> : <IconCoin size={20} />}
+                                    </button>
+                                    <input
+                                        type="text"
+                                        value={draft}
+                                        onChange={(e) => {
+                                            setDraft(e.target.value);
+                                            const now = Date.now();
+                                            if (now - lastTypingPingRef.current > 2200) {
+                                                lastTypingPingRef.current = now;
+                                                void fansFetch(`/api/fans/messages/conversations/${activeConv.id}/typing`, { method: 'POST' });
+                                            }
+                                        }}
+                                        aria-label="Tu mensaje"
+                                        placeholder="Mensaje"
+                                        className="form-input min-w-0 flex-1"
+                                    />
+                                    <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
+                                </form>
+                            </div>
+                        </section>
+                    ) : conversations.length > 0 ? (
+                        <div className="simple-card hidden place-items-center p-8 text-(--fg-muted) md:grid">Elige una conversación.</div>
+                    ) : null}
+
+                    {activeConv?.isCreatorView ? <aside className="simple-card hidden content-start overflow-y-auto p-5 xl:grid">{fanInfo(activeConv)}</aside> : null}
+                </div>
             </div>
 
             <CheckoutBottomSheet
@@ -1174,17 +818,34 @@ function MessagesContent() {
                 onSuccess={(msg) => {
                     setCheckoutTarget(null);
                     setTipDraft('');
+                    setToolsOpen(false);
                     setStatusNote(msg);
                     void loadInbox();
                 }}
             />
         </FansShell>
     );
+
+    function fanInfo(conv: ConversationSummary) {
+        const rows = [
+            ['Suscripción', fanCrm?.isActiveSub ? `${fanCrm.tierName || 'Activa'}${fanCrm.daysLeft != null ? `, quedan ${fanCrm.daysLeft} días` : ''}` : 'No tiene'],
+            ['Ha gastado', price(fanCrm?.ltvAmount ?? conv.fanLtvAmount, conv.creator?.currency)],
+            ['Compras', String(fanCrm?.unlocksCount ?? conv.unlockedVaultIds.length)],
+        ];
+        return (
+            <div className="grid gap-4">
+                <h2 className="text-xl font-semibold tracking-tight">{conv.fan.name}</h2>
+                <dl>{rows.map(([label, value]) => <div key={label} className="simple-row justify-between"><dt className="text-(--fg-muted)">{label}</dt><dd className="text-right font-semibold">{value}</dd></div>)}</dl>
+                <PanelField label="Nota, solo la ves tú"><textarea rows={4} value={fanNoteDraft} onChange={(e) => setFanNoteDraft(e.target.value)} placeholder="Su cumpleaños es en mayo" className="form-textarea" /></PanelField>
+                <button type="button" disabled={savingNote} onClick={() => void handleSaveFanNote()} className="simple-chip simple-chip--ink">{savingNote ? 'Guardando…' : 'Guardar nota'}</button>
+            </div>
+        );
+    }
 }
 
 export default function MessagesPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando mensajes…</div>}>
+        <Suspense fallback={null}>
             <MessagesContent />
         </Suspense>
     );

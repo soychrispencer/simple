@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { SimpleLoading } from '@simple/ui/layout';
+import { SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { PanelEmptyState, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
 import { dateKey, todayKey } from '@simple/utils';
 import { SellerOrderCard, type OrderAction } from '@/components/orders/seller-order-card';
@@ -116,11 +116,7 @@ export default function SellerOrdersPage() {
                 ) : undefined}
             />
 
-            <div className="simple-scroll-row" role="group" aria-label="Estado">
-                {TABS.map((item) => (
-                    <button key={item.id} type="button" className="simple-chip" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
-                ))}
-            </div>
+            <SimpleTabs filter bleed={false} label="Estado" items={TABS} value={tab} onChange={setTab} />
 
             {notice ? <PanelNotice tone="error">{notice}</PanelNotice> : null}
 

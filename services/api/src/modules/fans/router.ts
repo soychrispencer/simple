@@ -1892,8 +1892,8 @@ export function createFansRouter(deps: FansRouterDeps) {
                 ok: false,
                 code: 'PROFILE_LIMIT_REACHED',
                 error: studioCoverage.active
-                    ? `Tu Estudio / Agencia alcanzó el límite de ${studioCoverage.maxProfiles} perfil(es). Suma un perfil adicional (+US$15/mes) en Mi cuenta → Mi plan.`
-                    : 'Los planes individuales permiten 1 perfil creador. Activa Estudio / Agencia para operar múltiples perfiles.',
+                    ? `Tu Estudio llegó al límite de ${studioCoverage.maxProfiles} páginas. Suma otra (+US$15/mes) en Mi cuenta → Mi plan.`
+                    : 'Los planes individuales permiten 1 página. Con Estudio manejas varias.',
             }, 402);
         }
 
@@ -3345,7 +3345,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3410,7 +3410,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3506,7 +3506,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const access = await getCreatorProfileAccess(db, profileId, user.id);
         if (!access || !access.isOwnerOrOperator) return c.json({ ok: false, error: 'No autorizado.' }, 403);
         if (normalizeFansSaasPlanId(access.profile.saasPlan) !== 'studio') {
-            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio / Agencia activo.' }, 422);
+            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio activo.' }, 422);
         }
         const body = await c.req.json().catch(() => null) as { paymentMethodId?: string; returnPath?: string } | null;
         const provider = resolvePlatformProvider(body?.paymentMethodId);

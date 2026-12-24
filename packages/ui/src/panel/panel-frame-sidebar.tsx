@@ -24,11 +24,17 @@ type PanelFrameSidebarProps = {
     siteHref?: string | null;
     siteLabel?: string;
     onLogout?: () => void;
+    /** Si se entrega, el logo abre esta dirección en vez del cambio de app. */
+    brandHref?: string;
+    /** Reemplaza la tarjeta de la cuenta (p. ej. ingreso para visitas). */
+    accountSlot?: ReactNode;
+    /** Controles propios de la app, junto a los botones de abajo. */
+    tools?: ReactNode;
 };
 
 /** Menú de computador: va sobre el marco negro que rodea el contenido. */
 export function PanelFrameSidebar({
-    appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout,
+    appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout, brandHref, accountSlot, tools,
 }: PanelFrameSidebarProps) {
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const navRef = useRef<HTMLElement>(null);
@@ -51,9 +57,13 @@ export function PanelFrameSidebar({
     return (
         <aside className="simple-side" aria-label="Menú del panel">
             <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => setSwitcherOpen(true)} aria-label="Cambiar de app" aria-haspopup="dialog">
-                    <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
-                </button>
+                {brandHref ? (
+                    <Link href={brandHref}><BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" /></Link>
+                ) : (
+                    <button type="button" onClick={() => setSwitcherOpen(true)} aria-label="Cambiar de app" aria-haspopup="dialog">
+                        <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
+                    </button>
+                )}
                 {notificationSlot}
             </div>
             {switcherOpen ? <AppSwitcher currentAppId={appId} onClose={() => setSwitcherOpen(false)} /> : null}
@@ -88,9 +98,9 @@ export function PanelFrameSidebar({
             </nav>
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-                {accountHref
+                {accountSlot ?? (accountHref
                     ? <Link href={accountHref} className="simple-side__account">{account}</Link>
-                    : <div className="simple-side__account">{account}</div>}
+                    : <div className="simple-side__account">{account}</div>)}
                 <div className="flex gap-2">
                     <ThemeToggleButton variant="plain" className="simple-round" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={18} />
                     {siteHref ? (
@@ -103,6 +113,7 @@ export function PanelFrameSidebar({
                             <IconLogout size={18} aria-hidden />
                         </button>
                     ) : null}
+                    {tools}
                 </div>
             </div>
         </aside>
