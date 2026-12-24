@@ -2,10 +2,9 @@
 /**
  * Idempotent seed script: creates/updates the 5 platform admin accounts.
  *
- * Run:  pnpm --filter=@simple/api exec tsx scripts/seed-admin-users.ts
- *   or  pnpm seed:admins  (after adding to package.json)
+ * Run:  ADMIN_SEED_PASSWORD=... pnpm --filter=@simple/api run db:seed
  *
- * Safe to run multiple times — uses UPSERT by email.
+ * Uses UPSERT by email: every run sets ADMIN_SEED_PASSWORD on the existing admin accounts.
  * Does NOT touch existing listings or publications.
  */
 
@@ -21,7 +20,11 @@ if (!process.env.DATABASE_URL) {
     process.exit(1);
 }
 
-const PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? 'Pik@0819';
+const PASSWORD = process.env.ADMIN_SEED_PASSWORD?.trim() ?? '';
+if (PASSWORD.length < 12) {
+    console.error('❌  Define ADMIN_SEED_PASSWORD con al menos 12 caracteres. Este script cambia la contraseña de las cuentas de administrador.');
+    process.exit(1);
+}
 
 type AdminDef = {
     email: string;
@@ -152,7 +155,6 @@ async function seedAdminUsers(): Promise<void> {
     ADMIN_ACCOUNTS.forEach((a) => {
         console.log(`  ${a.email} → ${a.role}${a.primaryVertical ? ` (${a.primaryVertical})` : ''}`);
     });
-    console.log(`\nPassword for all: ${PASSWORD}`);
 }
 
 seedAdminUsers().then(() => process.exit(0)).catch((err) => {
