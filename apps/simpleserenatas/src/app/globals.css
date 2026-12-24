@@ -20,26 +20,9 @@
     --accent-contrast: #ffffff;
 }
 
-/* Textura hero â€” glow rose sutil */
+/* Textura hero — glow rose sutil */
 .vertical-hero-texture::before {
     background: radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in oklab, var(--accent) 5%, transparent), transparent);
-}
-
-.leaflet-container {
-    background: var(--bg-subtle);
-    color: var(--fg);
-    font-family: inherit;
-}
-
-.leaflet-control-zoom a {
-    background: var(--surface) !important;
-    border-color: var(--border) !important;
-    color: var(--fg) !important;
-}
-
-.leaflet-control-attribution {
-    background: color-mix(in srgb, var(--surface) 86%, transparent) !important;
-    color: var(--fg-muted) !important;
 }
 
 @keyframes solicitud-wait-breathe {
@@ -147,23 +130,11 @@
     box-shadow: 0 0 0 1px color-mix(in srgb, #ef4444 24%, transparent);
 }
 
-.leaflet-control-attribution a {
-    color: var(--fg-secondary);
-}
-
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-    background: var(--surface) !important;
-    color: var(--fg) !important;
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-md);
-}
-
 .text-balance {
     text-wrap: balance;
 }
 
-/* Panel â€” utilidades de texto (bordes/superficies en @simple/ui theme-base.css) */
+/* Panel — utilidades de texto (bordes/superficies en @simple/ui theme-base.css) */
 
 .panel-text-muted {
     color: var(--fg-muted);
@@ -177,35 +148,7 @@
     color: var(--fg);
 }
 
-.panel-accent-soft {
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-}
-
-.panel-accent-btn {
-    background: var(--accent);
-    color: var(--accent-contrast);
-}
-
-.panel-accent-btn:disabled {
-    opacity: 0.5;
-}
-
-/* Auth â€” overlays y superficies tokenizados (sin rgba hardcoded) */
-.auth-overlay {
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
-    backdrop-filter: blur(4px);
-}
-
-.dark .auth-overlay,
-[data-theme="dark"] .auth-overlay {
-    background: color-mix(in srgb, var(--bg) 48%, transparent);
-}
-
-.auth-surface {
-    background: var(--surface);
-    border: 1px solid var(--border);
-}
+/* Auth — overlays y superficies tokenizados (sin rgba hardcoded) */
 
 .auth-title {
     color: var(--fg);
@@ -215,23 +158,9 @@
     color: var(--fg-muted);
 }
 
-.auth-spinner {
-    border-color: var(--accent);
-}
-
-.auth-icon-accent {
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-}
-
 .auth-icon-muted {
     background: var(--bg-muted);
     color: var(--fg-muted);
-}
-
-.auth-icon-success {
-    background: color-mix(in oklab, var(--accent) 14%, transparent);
-    color: var(--accent-ink);
 }
 
 .auth-icon-error {
@@ -239,15 +168,7 @@
     color: var(--danger);
 }
 
-.auth-text-danger {
-    color: var(--danger);
-}
-
-.auth-text-success {
-    color: var(--success);
-}
-
-/* Panel sheet â€” bottom sheet mÃ³vil / modal desktop */
+/* Panel sheet — bottom sheet móvil / modal desktop */
 .panel-sheet-scrim {
     background: color-mix(in srgb, var(--bg) 55%, transparent);
     backdrop-filter: blur(4px);
@@ -262,7 +183,7 @@
     background: var(--surface);
 }
 
-/* Panel â€” evitar scroll horizontal en mÃ³vil */
+/* Panel — evitar scroll horizontal en móvil */
 @media (max-width: 1023px) {
     .panel-content-frame {
         min-width: 0;

@@ -13,9 +13,6 @@
     "test:e2e:team-scale": "playwright test --config=playwright.team-scale.config.ts"
   },
   "dependencies": {
-    "@dnd-kit/core": "catalog:",
-    "@dnd-kit/sortable": "catalog:",
-    "@dnd-kit/utilities": "catalog:",
     "@simple/auth": "workspace:*",
     "@simple/config": "workspace:*",
     "@simple/marketplace-header": "workspace:*",
@@ -27,13 +24,11 @@
     "leaflet": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "react-leaflet": "catalog:"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@tailwindcss/postcss": "catalog:",
-    "@types/leaflet": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

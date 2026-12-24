@@ -340,7 +340,7 @@ export function GroupsView({
                                                         type="button"
                                                         variant="secondary"
                                                         size="sm"
-                                                        aria-label={`Editar ${group.name}`}
+                                                        ariaLabel={`Editar ${group.name}`}
                                                         onClick={() => setEditGroup(group)}
                                                     >
                                                         <IconEdit size={14} aria-hidden />
@@ -351,7 +351,7 @@ export function GroupsView({
                                                         variant="danger"
                                                         size="sm"
                                                         disabled={deleting}
-                                                        aria-label={`Eliminar ${group.name}`}
+                                                        ariaLabel={`Eliminar ${group.name}`}
                                                         onClick={() => void deleteMusicianGroup(group)}
                                                     >
                                                         {deleting ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}

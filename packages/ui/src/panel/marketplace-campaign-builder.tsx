@@ -127,10 +127,6 @@ const FORMAT_META: Record<
     },
 };
 
-function getThemePrefix(vertical: AdvertisingVertical): 'autos' | 'prop' {
-    return vertical === 'propiedades' ? 'prop' : 'autos';
-}
-
 function toIsoDateToday() {
     const d = new Date();
     return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`;
@@ -290,7 +286,6 @@ export function MarketplaceCampaignBuilder({
     const fmt = useMemo(() => createPanelFormatters(), []);
     const searchParams = useSearchParams();
     const config = getVerticalAdvertisingConfig(vertical);
-    const theme = getThemePrefix(vertical);
     const listingCopy = getListingDestinationCopy(vertical);
     const defaultInlineSection = (config.adInlinePlacements[0]?.id ?? 'ventas') as AdPlacementSection;
 
@@ -802,24 +797,24 @@ export function MarketplaceCampaignBuilder({
     return (
         <>
             <div className={`grid grid-cols-2 ${paidPromotionsEnabled ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3 mb-6`}>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Vigentes</p>
                     <p className="text-xl font-semibold">
                         {counters.totalNotEnded}/{MAX_CAMPAIGNS_TOTAL}
                     </p>
                 </div>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Hero activas</p>
                     <p className="text-xl font-semibold">
                         {counters.activeHero}/{MAX_ACTIVE_HERO_CAMPAIGNS}
                     </p>
                 </div>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Programadas</p>
                     <p className="text-xl font-semibold">{counters.scheduled}</p>
                 </div>
                 {paidPromotionsEnabled ? (
-                    <div className={`${theme}-stat-tile`}>
+                    <div className="campaign-stat-tile">
                         <p className="type-caption text-[var(--fg-muted)]">Costo referencial</p>
                         <p className="text-xl font-semibold">${selected.price[duration].toLocaleString('es-CL')}</p>
                     </div>
@@ -842,7 +837,7 @@ export function MarketplaceCampaignBuilder({
                 </PanelNotice>
             ) : null}
             {isEditing && editingCampaign ? (
-                <div className={`mb-4 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 ${theme}-subtle-card`}>
+                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 campaign-subtle-card">
                     <p className="text-sm text-[var(--fg-secondary)]">
                         Editando: <span className="font-medium text-[var(--fg)]">{editingCampaign.name}</span>
                     </p>
@@ -883,7 +878,7 @@ export function MarketplaceCampaignBuilder({
                                     disabled={lockCommercialFields}
                                     selected={format === item.id}
                                 >
-                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 ${theme}-icon-tile`}>
+                                    <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-3 campaign-icon-tile">
                                         {item.id === 'hero' ? (
                                             <IconLayoutBoard size={18} />
                                         ) : item.id === 'card' ? (
@@ -925,7 +920,7 @@ export function MarketplaceCampaignBuilder({
                                                 if (!lockCommercialFields) setDuration(days);
                                             }}
                                             disabled={lockCommercialFields}
-                                            className={`rounded-button border py-2 text-sm disabled:cursor-not-allowed ${theme}-duration-btn ${duration === days ? `${theme}-duration-btn--active` : ''}`}
+                                            className={`rounded-button border py-2 text-sm disabled:cursor-not-allowed campaign-duration-btn ${duration === days ? `campaign-duration-btn--active` : ''}`}
                                             style={{ opacity: lockCommercialFields && duration !== days ? 0.6 : 1 }}
                                         >
                                             {days} días
@@ -941,7 +936,7 @@ export function MarketplaceCampaignBuilder({
                             </p>
                         ) : null}
 
-                        <div className={`${theme}-stat-tile`}>
+                        <div className="campaign-stat-tile">
                             <p className="text-sm font-medium">Destino (opcional)</p>
                             <p className="type-caption mt-1 mb-3">
                                 Define qué ocurre cuando alguien hace clic en tu publicidad.
@@ -959,25 +954,25 @@ export function MarketplaceCampaignBuilder({
                                         >
                                             <div className="flex items-start gap-3">
                                                 <span
-                                                    className={`mt-0.5 w-4 h-4 rounded-full border inline-flex items-center justify-center ${theme}-radio-ring ${active ? `${theme}-radio-ring--active` : ''}`}
+                                                    className={`mt-0.5 w-4 h-4 rounded-full border inline-flex items-center justify-center campaign-radio-ring ${active ? `campaign-radio-ring--active` : ''}`}
                                                     aria-hidden
                                                 >
                                                     {active ? (
-                                                        <span className={`w-2 h-2 rounded-full ${theme}-radio-dot`} />
+                                                        <span className="w-2 h-2 rounded-full campaign-radio-dot" />
                                                     ) : null}
                                                 </span>
                                                 <span className="min-w-0">
-                                                    <span className={`text-sm font-medium block ${theme}-text-fg`}>
+                                                    <span className="text-sm font-medium block campaign-text-fg">
                                                         {option.label}
                                                     </span>
-                                                    <span className={`type-caption block mt-0.5 ${theme}-text-muted`}>
+                                                    <span className="type-caption block mt-0.5 campaign-text-muted">
                                                         {option.hint}
                                                     </span>
                                                 </span>
                                             </div>
                                             {option.badge ? (
                                                 <span
-                                                    className={`inline-flex mt-2 rounded-full border px-2 py-0.5 text-[11px] font-medium ${theme}-dest-badge`}
+                                                    className="inline-flex mt-2 rounded-full border px-2 py-0.5 text-[11px] font-medium campaign-dest-badge"
                                                 >
                                                     {option.badge}
                                                 </span>
@@ -987,7 +982,7 @@ export function MarketplaceCampaignBuilder({
                                 })}
                             </div>
 
-                            <div className={`mt-3 rounded-lg border px-3 py-2 ${theme}-subtle-box`}>
+                            <div className="mt-3 rounded-lg border px-3 py-2 campaign-subtle-box">
                                 <p className="type-caption text-[var(--fg-muted)]">Seleccionado</p>
                                 <p className="text-sm font-medium">{selectedDestination.label}</p>
                                 <p className="type-caption">{selectedDestination.hint}</p>
@@ -1042,7 +1037,7 @@ export function MarketplaceCampaignBuilder({
                         </div>
 
                         {format === 'inline' ? (
-                            <div className={`${theme}-stat-tile`}>
+                            <div className="campaign-stat-tile">
                                 <p className="text-sm font-medium">Sección objetivo del inline</p>
                                 <p className="type-caption mt-1 mb-3">
                                     El banner inline solo se mostrará en la sección seleccionada.
@@ -1057,7 +1052,7 @@ export function MarketplaceCampaignBuilder({
                                                     if (!lockCommercialFields) setInlinePlacementSection(sectionOption.id);
                                                 }}
                                                 disabled={lockCommercialFields}
-                                                className={`rounded-lg border p-2 text-sm disabled:cursor-not-allowed ${theme}-inline-pick ${active ? `${theme}-inline-pick--active` : ''}`}
+                                                className={`rounded-lg border p-2 text-sm disabled:cursor-not-allowed campaign-inline-pick ${active ? `campaign-inline-pick--active` : ''}`}
                                                 style={{ opacity: lockCommercialFields && !active ? 0.6 : 1 }}
                                             >
                                                 {sectionOption.label}
@@ -1073,7 +1068,7 @@ export function MarketplaceCampaignBuilder({
                 {step === 1 ? (
                     <div className="space-y-5">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                            <div className={`${theme}-stat-tile`}>
+                            <div className="campaign-stat-tile">
                                 <p className="text-sm font-medium mb-2">
                                     Imagen desktop ({selected.desktop[0]}x{selected.desktop[1]})
                                 </p>
@@ -1084,12 +1079,12 @@ export function MarketplaceCampaignBuilder({
                                     className="form-input h-auto py-2"
                                 />
                                 {desktopAsset ? (
-                                    <p className={`type-caption mt-2 ${theme}-text-muted`}>
+                                    <p className="type-caption mt-2 campaign-text-muted">
                                         {desktopAsset.name} · {desktopAsset.width}x{desktopAsset.height}
                                     </p>
                                 ) : null}
                             </div>
-                            <div className={`${theme}-stat-tile`}>
+                            <div className="campaign-stat-tile">
                                 <p className="text-sm font-medium mb-2">
                                     Imagen móvil opcional ({selected.mobile[0]}x{selected.mobile[1]})
                                 </p>
@@ -1107,7 +1102,7 @@ export function MarketplaceCampaignBuilder({
                             </div>
                         </div>
 
-                        <div className={`${theme}-stat-tile`}>
+                        <div className="campaign-stat-tile">
                             <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                                 <p className="text-sm font-medium">Overlay opcional</p>
                                 <PanelSegmentedToggle
@@ -1155,7 +1150,7 @@ export function MarketplaceCampaignBuilder({
                             ) : null}
                         </div>
 
-                        <div className={`rounded-xl border p-3 ${theme}-subtle-box`}>
+                        <div className="rounded-xl border p-3 campaign-subtle-box">
                             <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                                 <p className="text-sm font-medium">Preview visual</p>
                                 <PanelSegmentedToggle
@@ -1169,7 +1164,7 @@ export function MarketplaceCampaignBuilder({
                                 />
                             </div>
                             <div
-                                className={`rounded-lg border overflow-hidden ${theme}-preview-frame`}
+                                className="rounded-lg border overflow-hidden campaign-preview-frame"
                                 style={{
                                     aspectRatio: `${previewSpec[0]} / ${previewSpec[1]}`,
                                     background: previewImage
@@ -1205,7 +1200,7 @@ export function MarketplaceCampaignBuilder({
 
                 {step === 2 ? (
                     <div className="space-y-4">
-                        <div className={`${theme}-stat-tile p-4`}>
+                        <div className="campaign-stat-tile p-4">
                             <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
                                 Fecha inicio
                             </label>
@@ -1295,7 +1290,7 @@ export function MarketplaceCampaignBuilder({
                                 return (
                                     <div
                                         key={campaign.id}
-                                        className={`rounded-xl border p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:justify-between ${theme}-border-card`}
+                                        className="rounded-xl border p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:justify-between campaign-border-card"
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
@@ -1311,7 +1306,7 @@ export function MarketplaceCampaignBuilder({
                                                     />
                                                 ) : null}
                                             </div>
-                                            <p className={`type-caption mt-1 ${theme}-text-secondary`}>
+                                            <p className="type-caption mt-1 campaign-text-secondary">
                                                 {campaign.format.toUpperCase()} · {campaign.durationDays} días ·{' '}
                                                 {fmt.dateMedium(campaign.startAt)} - {fmt.dateMedium(campaign.endAt)}
                                             </p>
@@ -1336,7 +1331,7 @@ export function MarketplaceCampaignBuilder({
                                                     href={href}
                                                     target={isExternal ? '_blank' : undefined}
                                                     rel={isExternal ? 'noopener noreferrer' : undefined}
-                                                    className={`inline-flex mt-2 text-xs font-medium ${theme}-text-secondary`}
+                                                    className="inline-flex mt-2 text-xs font-medium campaign-text-secondary"
                                                 >
                                                     Abrir destino
                                                 </Link>

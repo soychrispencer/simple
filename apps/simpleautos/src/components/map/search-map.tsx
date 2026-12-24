@@ -1,9 +1,8 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import { useEffect, useState, useMemo } from 'react';
-import 'leaflet/dist/leaflet.css';
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapTiles, createMapPin } from '@simple/ui/maps';
 
 interface Publication {
     id: string | number;
@@ -19,7 +18,6 @@ interface Publication {
 interface SearchMapProps {
     showMap: boolean;
     publications?: Publication[];
-    brandColor?: string;
 }
 
 // Caché de geocoding para evitar requests duplicadas
@@ -88,47 +86,6 @@ function processQueue() {
     processNext();
 }
 
-// Crear icono personalizado con branding configurable
-const createCustomIcon = (brandColor: string = 'var(--accent)') => {
-    return L.divIcon({
-        className: 'custom-marker',
-        html: `
-            <div style="
-                background: ${brandColor};
-                border: 3px solid white;
-                border-radius: 50%;
-                width: 32px;
-                height: 32px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-                position: relative;
-            ">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
-                    <circle cx="7" cy="17" r="2"/>
-                    <circle cx="17" cy="17" r="2"/>
-                </svg>
-                <div style="
-                    position: absolute;
-                    bottom: -6px;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    width: 0;
-                    height: 0;
-                    border-left: 6px solid transparent;
-                    border-right: 6px solid transparent;
-                    border-top: 6px solid white;
-                "></div>
-            </div>
-        `,
-        iconSize: [32, 38],
-        iconAnchor: [16, 38],
-        popupAnchor: [0, -38]
-    });
-};
-
 function MapView({ center }: { center: [number, number] }) {
     const map = useMap();
 
@@ -144,13 +101,12 @@ function MapView({ center }: { center: [number, number] }) {
 
 const SANTIAGO_COORDS: [number, number] = [-33.4489, -70.6693];
 
-export default function SearchMap({ showMap, publications = [], brandColor = 'var(--accent)' }: SearchMapProps) {
-    const [isDarkMode, setIsDarkMode] = useState(false);
+export default function SearchMap({ showMap, publications = [] }: SearchMapProps) {
     const [geocodedPublications, setGeocodedPublications] = useState<Publication[]>([]);
     const [isGeocoding, setIsGeocoding] = useState(false);
 
     // Memoizar icono personalizado
-    const customIcon = useMemo(() => createCustomIcon(brandColor), [brandColor]);
+    const customIcon = useMemo(() => createMapPin('car'), []);
 
     // Calcular centro del mapa basado en publicaciones geocodificadas
     const mapCenter = useMemo(() => {
@@ -160,26 +116,6 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
         return SANTIAGO_COORDS;
     }, [geocodedPublications]);
 
-    useEffect(() => {
-        // Detectar dark/light mode del documento
-        const checkDarkMode = () => {
-            const isDark = document.documentElement.classList.contains('dark') || 
-                          document.documentElement.getAttribute('data-theme') === 'dark';
-            setIsDarkMode(isDark);
-        };
-
-        checkDarkMode();
-
-        // Escuchar cambios en el tema
-        const observer = new MutationObserver(checkDarkMode);
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['class', 'data-theme']
-        });
-
-        return () => observer.disconnect();
-    }, []);
-
     // Geocoding de publicaciones cuando cambian
     useEffect(() => {
         if (!showMap || publications.length === 0) {
@@ -188,6 +124,8 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
             return;
         }
 
+        // Si cambian los filtros a mitad de camino, los resultados anteriores se descartan.
+        let cancelled = false;
         const geocodePublications = async () => {
             setIsGeocoding(true);
             
@@ -197,6 +135,7 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
             const geocoded: Publication[] = [];
             
             for (const pub of publicationsToGeocode) {
+                if (cancelled) return;
                 // Si ya tiene coords, agregar directamente
                 if (pub.coords) {
                     geocoded.push(pub);
@@ -209,21 +148,16 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
                 }
             }
             
+            if (cancelled) return;
             setGeocodedPublications(geocoded);
             setIsGeocoding(false);
         };
 
-        geocodePublications();
+        void geocodePublications();
+        return () => { cancelled = true; };
     }, [publications, showMap]);
 
     if (!showMap) return null;
-
-    // Tiles según el tema
-    const tileUrl = isDarkMode
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-
-    const tileAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
     const handleViewDetails = (href?: string) => {
         if (href) {
@@ -232,21 +166,18 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
     };
 
     return (
-        <div className="w-full h-96 rounded-xl overflow-hidden border relative autos-map-border">
+        <div className="w-full h-96 rounded-xl overflow-hidden border border-(--border) relative">
             {isGeocoding && (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-10">
+                <div className="absolute inset-0 flex items-center justify-center bg-(--surface)/80 backdrop-blur-sm z-10">
                     <div className="text-sm text-(--fg)">Cargando ubicaciones…</div>
                 </div>
             )}
             <MapContainer
                 center={mapCenter}
                 zoom={12}
-                style={{ height: '100%', width: '100%' }}
+                className="h-full w-full"
             >
-                <TileLayer
-                    attribution={tileAttribution}
-                    url={tileUrl}
-                />
+                <MapTiles />
                 
                 {geocodedPublications.length > 0 ? (
                     geocodedPublications.map((pub) => (
@@ -258,12 +189,11 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
                                 >
                                     <div className="p-0">
                                         <div className="relative">
-                                            <img 
-                                                src={pub.image || 'https://via.placeholder.com/280x180/888888/ffffff?text=Auto'} 
-                                                alt={pub.title}
-                                                className="w-full h-32 object-cover rounded-t-lg"
-                                                style={{ borderTopLeftRadius: '8px', borderTopRightRadius: '8px' }}
-                                            />
+                                            {pub.image ? (
+                                                <img src={pub.image} alt={pub.title} className="w-full h-32 object-cover rounded-t-lg" />
+                                            ) : (
+                                                <div className="h-32 w-full rounded-t-lg bg-(--bg-muted)" />
+                                            )}
                                             <div 
                                                 className="absolute top-2 right-2 px-2 py-1 rounded text-xs font-bold text-white autos-map-popup-price"
                                             >

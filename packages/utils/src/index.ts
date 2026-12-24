@@ -78,6 +78,7 @@ export * from './agenda-preconsult.js';
 export * from './agenda-promotion-display.js';
 export * from './business-service-modality.js';
 export * from './geocoding.js';
+export * from './map-tiles.js';
 export * from './valuation.js';
 export * from './valuation-fields.js';
 export * from './advertising.js';

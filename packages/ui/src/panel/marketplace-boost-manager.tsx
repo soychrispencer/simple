@@ -96,10 +96,6 @@ function freeBoostButtonLabel(quota: FreeBoostQuota): string {
     return `Usar boost gratis (${quota.remaining} restante${quota.remaining === 1 ? '' : 's'})`;
 }
 
-function getThemePrefix(vertical: AdvertisingVertical): 'autos' | 'prop' {
-    return vertical === 'propiedades' ? 'prop' : 'autos';
-}
-
 export function MarketplaceBoostManager({
     vertical,
     paidBoostsEnabled = true,
@@ -109,7 +105,6 @@ export function MarketplaceBoostManager({
     confirmCheckout,
 }: MarketplaceBoostManagerProps) {
     const config = getVerticalAdvertisingConfig(vertical);
-    const theme = getThemePrefix(vertical);
     const isOperatorVertical = vertical === 'agenda' || vertical === 'serenatas';
     const operatorSectionOptions = config.boostSections;
     const searchParams = useSearchParams();
@@ -321,25 +316,25 @@ export function MarketplaceBoostManager({
     return (
         <div className="space-y-6">
             <div className={`grid grid-cols-2 ${canManagePaidPromotion ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3`}>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Boosts activos</p>
                     <p className="text-xl font-semibold">{orders.filter((item) => item.status === 'active').length}</p>
                 </div>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Gratis este mes</p>
                     <p className="text-xl font-semibold">{formatFreeBoostQuotaLabel(freeBoostQuota)}</p>
                     {freeBoostQuota.planName ? (
                         <p className="type-caption mt-1 text-[var(--fg-muted)]">Plan {freeBoostQuota.planName}</p>
                     ) : null}
                 </div>
-                <div className={`${theme}-stat-tile`}>
+                <div className="campaign-stat-tile">
                     <p className="type-caption text-[var(--fg-muted)]">Cupos {sectionMeta[section]?.label ?? 'sección'}</p>
                     <p className="text-xl font-semibold">
                         {sectionSlots ? `${sectionSlots.used}/${sectionSlots.max}` : '—'}
                     </p>
                 </div>
                 {canManagePaidPromotion ? (
-                    <div className={`${theme}-stat-tile`}>
+                    <div className="campaign-stat-tile">
                         <p className="type-caption text-[var(--fg-muted)]">Boost de pago</p>
                         <p className="text-xl font-semibold">{selectedPlan ? formatClCurrency(selectedPlan.price) : '—'}</p>
                     </div>
@@ -435,7 +430,7 @@ export function MarketplaceBoostManager({
                                         onClick={() => setSelectedPlanId(plan.id)}
                                     >
                                         <div className="flex items-center gap-2 mb-2">
-                                            <span className={`w-8 h-8 rounded-lg inline-flex items-center justify-center ${theme}-icon-tile`}>
+                                            <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center campaign-icon-tile">
                                                 <IconRocket size={16} />
                                             </span>
                                             <p className="text-sm font-semibold">{plan.name}</p>
@@ -498,7 +493,7 @@ export function MarketplaceBoostManager({
                             return (
                                 <div
                                     key={order.id}
-                                    className={`rounded-xl border p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:justify-between ${theme}-border-card`}
+                                    className="rounded-xl border p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:justify-between campaign-border-card"
                                 >
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">

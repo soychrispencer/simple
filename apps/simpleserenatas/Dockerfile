@@ -33,6 +33,9 @@ FROM deps AS builder
 # API URL inyectada en Coolify para que next.config.ts la lea durante `next build`.
 ARG API_INTERNAL_URL=http://localhost:4000
 ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+# Analítica: Next la deja escrita en el código durante el build.
+ARG NEXT_PUBLIC_META_PIXEL_ID=
+ENV NEXT_PUBLIC_META_PIXEL_ID=${NEXT_PUBLIC_META_PIXEL_ID}
 ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
 ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
 

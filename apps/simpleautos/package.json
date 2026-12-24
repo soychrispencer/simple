@@ -13,9 +13,6 @@
     "seed:catalog:excel": "powershell -ExecutionPolicy Bypass -File scripts/merge-excel-catalog.ps1 -SourceXlsxPath \"$env:CATALOGO_XLSX_PATH\""
   },
   "dependencies": {
-    "@dnd-kit/core": "catalog:",
-    "@dnd-kit/sortable": "catalog:",
-    "@dnd-kit/utilities": "catalog:",
     "@simple/auth": "workspace:*",
     "@simple/config": "workspace:*",
     "@simple/marketplace-header": "workspace:*",

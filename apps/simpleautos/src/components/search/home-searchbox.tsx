@@ -1071,7 +1071,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                 size="sm"
                                 className="h-11 px-3 shrink-0"
                                 onClick={() => setShowMap((current) => !current)}
-                                aria-label="Ver mapa"
+                                ariaLabel="Ver mapa"
                             >
                                 <IconMap size={15} />
                             </PanelButton>

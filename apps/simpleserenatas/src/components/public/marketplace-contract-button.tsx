@@ -54,7 +54,7 @@ export function MarketplaceContractButton({
                 {showInlineNotice ? (
                     <PanelNotice tone="warning">{block.reason}</PanelNotice>
                 ) : null}
-                <PanelButton type="button" variant="secondary" className={className} disabled aria-label={block.reason}>
+                <PanelButton type="button" variant="secondary" className={className} disabled ariaLabel={block.reason}>
                     {label}
                 </PanelButton>
             </div>

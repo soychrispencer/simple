@@ -56,6 +56,10 @@
       "types": "./dist/location/index.d.ts",
       "default": "./dist/location/index.js"
     },
+    "./maps": {
+      "types": "./dist/maps/index.d.ts",
+      "default": "./dist/maps/index.js"
+    },
     "./panel": {
       "types": "./dist/panel/index.d.ts",
       "default": "./dist/panel/index.js"
@@ -117,7 +121,9 @@
     "@simple/utils": "workspace:*",
     "@teispace/next-themes": "^2.0.4",
     "clsx": "^2.1.1",
+    "leaflet": "catalog:",
     "react-easy-crop": "^6.3.0",
+    "react-leaflet": "catalog:",
     "swiper": "^14.5.0"
   },
   "peerDependencies": {
@@ -128,6 +134,7 @@
   },
   "devDependencies": {
     "@tabler/icons-react": "catalog:",
+    "@types/leaflet": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

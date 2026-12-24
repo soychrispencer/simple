@@ -46,7 +46,7 @@ import { useGoogleMapsBrowserKey } from '@simple/ui/address-book';
 import { AUTOS_PUBLISH_STEPS } from '@/components/panel/publish/publish-steps';
 import dynamic from 'next/dynamic';
 
-const PublishLocationMap = dynamic(() => import('@/components/map/publish-location-map'), {
+const LocationPinMap = dynamic(() => import('@simple/ui/maps').then((module) => module.LocationPinMap), {
     ssr: false,
     loading: () => <div className="mt-3 h-52 animate-pulse rounded-xl border bg-(--bg-subtle)" />,
 });
@@ -2720,7 +2720,8 @@ function StepAutosLocation({
                 && location.geoPoint.longitude != null
                 && location.geoPoint.provider !== 'catalog_seed' ? (
                 <div className="mt-3 space-y-2">
-                    <PublishLocationMap
+                    <LocationPinMap
+                        pin="car"
                         latitude={location.geoPoint.latitude}
                         longitude={location.geoPoint.longitude}
                     />

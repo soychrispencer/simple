@@ -116,7 +116,7 @@ export function FieldDate({ value, onChange, min, max, disabled, className, 'ari
             max={max}
             disabled={disabled}
             className={className}
-            aria-label={ariaLabel}
+            ariaLabel={ariaLabel}
         />
     );
 }

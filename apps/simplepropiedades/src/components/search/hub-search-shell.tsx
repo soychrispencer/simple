@@ -100,7 +100,7 @@ function HubSearchShellContent() {
                             size="sm"
                             className="h-8 w-8 shrink-0 justify-center px-0 sm:h-9 sm:w-auto sm:px-3"
                             onClick={() => setShowAdvanced((current) => !current)}
-                            aria-label="Mostrar filtros avanzados"
+                            ariaLabel="Mostrar filtros avanzados"
                         >
                             <IconAdjustmentsHorizontal size={15} />
                             <span className="hidden sm:inline">Más filtros</span>

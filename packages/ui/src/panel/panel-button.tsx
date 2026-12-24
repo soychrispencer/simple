@@ -15,6 +15,8 @@ export type PanelButtonProps = {
     size?: PanelButtonSize;
     variant?: PanelButtonVariant;
     ariaLabel?: string;
+    /** Usar `ariaLabel`: así el compilador avisa en vez de descartarlo en silencio. */
+    'aria-label'?: never;
 };
 
 type PanelButtonSize = 'sm' | 'md';

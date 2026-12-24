@@ -67,7 +67,7 @@ import { useGoogleMapsBrowserKey } from '@simple/ui/address-book';
 import { PROPERTY_PUBLISH_STEPS } from '@/components/panel/publish/publish-steps';
 import dynamic from 'next/dynamic';
 
-const PublishLocationMap = dynamic(() => import('@/components/map/publish-location-map'), {
+const LocationPinMap = dynamic(() => import('@simple/ui/maps').then((module) => module.LocationPinMap), {
     ssr: false,
     loading: () => <div className="mt-3 h-52 animate-pulse rounded-xl border bg-(--bg-subtle)" />,
 });
@@ -2154,7 +2154,8 @@ function StepBasic(props: {
                 && data.location.geoPoint.longitude != null
                 && data.location.geoPoint.provider !== 'catalog_seed' ? (
                 <div className="mt-3 space-y-2">
-                    <PublishLocationMap
+                    <LocationPinMap
+                        pin="home"
                         latitude={data.location.geoPoint.latitude}
                         longitude={data.location.geoPoint.longitude}
                     />
