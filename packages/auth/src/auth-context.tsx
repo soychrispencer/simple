@@ -69,7 +69,7 @@ type AuthContextType = {
     authLoading: boolean;
     refreshSession: () => Promise<User>;
     login: (email: string, password: string) => Promise<AuthActionResult>;
-    register: (input: { name: string; phone: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }) => Promise<AuthActionResult>;
+    register: (input: { name: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }) => Promise<AuthActionResult>;
     activatePlatform: (app?: SimplePlatformApp) => Promise<AuthActionResult>;
     logout: () => Promise<void>;
     requireAuth: (callback?: () => void) => boolean;
@@ -240,7 +240,7 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
     );
 
     const register = useCallback(
-        async (input: { name: string; phone: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }): Promise<AuthActionResult> => {
+        async (input: { name: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }): Promise<AuthActionResult> => {
             const requestId = ++sessionRequestId.current;
             const attribution = readSignupAttribution();
             const { status, data } = await authRequest('/api/auth/register', {

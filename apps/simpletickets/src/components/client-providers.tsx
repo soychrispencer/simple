@@ -19,7 +19,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                     </div>
                     <AuthModal
                         registerSubtitle="Compra entradas o crea tus eventos con la misma cuenta."
-                        registerPhoneHint="Para avisos de tus eventos. Puedes agregarlo después."
                     />
                 </ToastProvider>
             </NavigationProvider>

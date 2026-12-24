@@ -12,7 +12,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 </div>
                 <AuthModal
                     allowRegister
-                    hideRegisterPhone
                     registerSubtitle="Gratis y en un minuto. Con la misma cuenta sigues a tus creadores o abres tu propio Estudio."
                     registerMinAge={18}
                     registerTerms={

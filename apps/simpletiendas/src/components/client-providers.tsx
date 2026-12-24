@@ -16,7 +16,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                         </div>
                         <AuthModal
                             allowRegister
-                            registerPhoneHint="Para coordinar tus compras y ventas. Puedes agregarlo después."
                             registerSubtitle="Por seguridad antifraude, todas las compras y ventas en SimpleTiendas requieren cuenta verificada."
                         />
                     </CartProvider>

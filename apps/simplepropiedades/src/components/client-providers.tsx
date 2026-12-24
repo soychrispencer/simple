@@ -27,7 +27,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 {pathname !== '/alianzas-inmobiliarias' ? <MobileNav /> : null}
                 <AuthModal
                     registerSubtitle="Publica tu propiedad, guarda favoritos y sigue tus publicaciones."
-                    registerPhoneHint="Los interesados te contactarán ahí cuando publiques."
                 />
                 <ScrollTopButton />
             </NavigationProvider>

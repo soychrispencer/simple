@@ -30,7 +30,7 @@ import { useAuth } from '@simple/auth';
 import { mapPanelListingToPublishForm } from '@/lib/map-listing-to-publish-form';
 import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
 import { PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
-import { MarketplaceOperatorPublishHint, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
+import { MarketplaceOperatorPublishHint, MarketplacePublishContactSection, useMarketplacePublishContact, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishPriceBlock, SimplePublishRequiredMark, formatClPriceInput, parseDigits, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { generateAutosListingDescription, generateAutosListingTitle, isSupportedExternalVideoUrl, validatePublishVideoFile, fetchSubscriptionCatalog, type DraftMediaUploadProgress, estimateVehicleValue, buildVehicleFeatureCodes, getVehicleEquipmentLabels, vehicleAppearanceOptionsForType, vehicleTechEquipmentOptionsForType, DEFAULT_VEHICLE_CONDITION, vehicleConditionsForPublisher, type VehicleConditionValue, buildVehicleCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, type PublishType } from '@simple/utils';
 import type { AutosOperatorPublishContext } from '@simple/utils';
@@ -578,7 +578,8 @@ export default function PublicarPage() {
     const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { requireAuth } = useAuth();
+    const { requireAuth, user } = useAuth();
+    const contact = useMarketplacePublishContact('autos', user);
     
     const editingId = searchParams.get('edit');
     const isEditing = Boolean(editingId);
@@ -885,6 +886,11 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                     scrollToFirstPublishError({ delayMs: 80 });
                     return;
                 }
+            }
+
+            if (!(await contact.save())) {
+                scrollToFirstPublishError({ delayMs: 80 });
+                return;
             }
 
             if (isCatalogPublishType(form.listingType)) {
@@ -1463,6 +1469,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                             />
                             )
                         )}
+                        {step === 4 ? <MarketplacePublishContactSection contact={contact} disabled={loading} /> : null}
                         <SimplePublishCtaCard
                             label={step === 4
                                 ? (isEditing ? 'Guardar en Simple' : 'Publicar en Simple')

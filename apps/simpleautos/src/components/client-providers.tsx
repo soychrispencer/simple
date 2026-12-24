@@ -27,7 +27,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 <MobileNav />
                 <AuthModal
                     registerSubtitle="Publica tu vehículo, guarda favoritos y sigue tus publicaciones."
-                    registerPhoneHint="Los interesados te contactarán ahí cuando publiques."
                 />
                 <ScrollTopButton />
             </NavigationProvider>

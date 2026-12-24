@@ -25,7 +25,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                     <SerenataRequestModal />
                     <AuthModal
                         registerSubtitle="Pide una serenata o administra tu grupo con la misma cuenta."
-                        registerPhoneHint="Para coordinar tus serenatas. Puedes agregarlo después."
                     />
                 </SerenataRequestModalProvider>
                 </ToastProvider>

@@ -2,7 +2,7 @@
 
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { IconX, IconBrandGoogle, IconMail, IconUser, IconMailCheck, IconPhone, IconShieldCheck } from '@tabler/icons-react';
+import { IconX, IconBrandGoogle, IconMail, IconUser, IconMailCheck, IconShieldCheck } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelNotice } from '@simple/ui/panel';
@@ -31,10 +31,6 @@ type AuthModalProps = {
     registerTerms?: ReactNode;
     /** Edad mínima que se declara al crear la cuenta. */
     registerMinAge?: number;
-    /** Oculta el WhatsApp (+569) del registro: para apps que no lo usan o que no son solo de Chile. */
-    hideRegisterPhone?: boolean;
-    /** Para qué sirve el WhatsApp en esta app. */
-    registerPhoneHint?: string;
     /** Reemplaza el texto bajo «Crear tu cuenta». */
     registerSubtitle?: ReactNode;
 };
@@ -134,8 +130,6 @@ export function AuthModal({
     registerDisabledMessage = 'Completa los datos requeridos para crear tu cuenta.',
     registerTerms,
     registerMinAge,
-    hideRegisterPhone = false,
-    registerPhoneHint = 'Para avisos de tu cuenta. Puedes agregarlo después.',
     registerSubtitle,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
@@ -148,7 +142,6 @@ export function AuthModal({
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [name, setName] = useState('');
-    const [phone, setPhone] = useState('');
     const [termsAccepted, setTermsAccepted] = useState(false);
     const [rememberEmail, setRememberEmail] = useState(false);
     const [error, setError] = useState('');
@@ -164,7 +157,6 @@ export function AuthModal({
         setEmail('');
         setPassword('');
         setName('');
-        setPhone('');
         setTermsAccepted(false);
         setError('');
         setSuccess('');
@@ -287,15 +279,6 @@ export function AuthModal({
         return 'Fuerte';
     }, [password]);
 
-    const phoneDigits = useMemo(() => phone.replace(/\D/g, '').slice(0, 8), [phone]);
-    const normalizedPhone = useMemo(() => (phoneDigits.length === 8 ? `+569${phoneDigits}` : ''), [phoneDigits]);
-
-    const handlePhoneChange = (value: string) => {
-        const digits = value.replace(/\D/g, '');
-        const withoutPrefix = digits.startsWith('569') ? digits.slice(3) : digits;
-        setPhone(withoutPrefix.slice(0, 8));
-    };
-
     const getCaptchaToken = async () => {
         const siteKey = recaptchaSiteKey || (await resolveRecaptchaSiteKey()) || '';
         if (!siteKey) return null;
@@ -385,10 +368,6 @@ export function AuthModal({
             setError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
-        if (!hideRegisterPhone && phoneDigits && !normalizedPhone) {
-            setError('Completa los 8 dígitos de tu WhatsApp o deja el campo vacío.');
-            return;
-        }
         if (!termsAccepted) {
             setError('Debes aceptar los términos y condiciones para registrarte.');
             return;
@@ -400,7 +379,6 @@ export function AuthModal({
             const captchaToken = await getCaptchaToken();
             result = await register({
                 name,
-                phone: hideRegisterPhone ? '' : normalizedPhone,
                 email,
                 password,
                 termsAccepted,
@@ -426,7 +404,6 @@ export function AuthModal({
             setEmail('');
             setPassword('');
             setName('');
-            setPhone('');
             setTermsAccepted(false);
         }
     };
@@ -685,35 +662,6 @@ export function AuthModal({
                                     </p>
                                 ) : null}
                             </div>
-                            {hideRegisterPhone ? null : (
-                            <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-phone" className={LABEL_CLASS}>
-                                    WhatsApp <span className="font-normal">(opcional)</span>
-                                </label>
-                                <div className="relative flex items-center">
-                                    <span className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 text-(--fg-muted)">
-                                        <IconPhone size={16} />
-                                    </span>
-                                    <span className="pointer-events-none absolute text-sm font-medium text-(--fg) left-10.5">
-                                        +569
-                                    </span>
-                                    <input
-                                        id="auth-register-phone"
-                                        type="tel"
-                                        inputMode="numeric"
-                                        value={phoneDigits}
-                                        onChange={(e) => handlePhoneChange(e.target.value)}
-                                        className="form-input auth-input auth-input--phone"
-                                        placeholder="12345678"
-                                        pattern="[0-9]{8}"
-                                        maxLength={8}
-                                        autoComplete="tel-national"
-                                        aria-describedby={registerPhoneHint ? 'auth-register-phone-hint' : undefined}
-                                    />
-                                </div>
-                                {registerPhoneHint ? <p id="auth-register-phone-hint" className="text-xs text-(--fg-muted)">{registerPhoneHint}</p> : null}
-                            </div>
-                            )}
                             <label className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer text-(--fg-muted)">
                                 <input
                                     type="checkbox"

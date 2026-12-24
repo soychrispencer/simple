@@ -510,7 +510,11 @@ if (!SESSION_SECRET) {
 async function getUserById(id: string): Promise<AppUser | null> {
     const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
     if (result.length === 0) return null;
-    return mapUserRowToAppUser(result[0]);
+    // Los avisos y mensajes leen a la persona desde memoria: sin esto, quien se registra o cambia
+    // su teléfono no aparecería hasta reiniciar el servidor.
+    const user = mapUserRowToAppUser(result[0]);
+    usersById.set(user.id, user);
+    return user;
 }
 
 async function getListingById(id: string): Promise<ListingRecord | null> {
@@ -1097,6 +1101,9 @@ const {
             displayName: profile.displayName,
             slug: profile.slug,
             avatarImageUrl: profile.avatarImageUrl ?? null,
+            publicEmail: profile.publicEmail,
+            publicPhone: profile.publicPhone,
+            publicWhatsapp: profile.publicWhatsapp,
         };
     },
 });
@@ -2397,11 +2404,16 @@ const ensureMarketplaceDraftProfileForUser = async (user: AppUser, vertical: Ver
                 ? 'company'
                 : workspace?.accountKind ?? editable.accountKind;
             const hasMatchingWorkspace = workspace?.accountKind === accountKind;
+            // El enlace sale del nombre: dos personas que se llaman igual necesitan enlaces distintos.
+            const [sameSlug] = await tx.select({ id: publicProfiles.id }).from(publicProfiles)
+                .where(and(eq(publicProfiles.vertical, vertical), eq(publicProfiles.slug, editable.slug)))
+                .limit(1);
+            const slug = sameSlug ? `${editable.slug}-${accountId.slice(0, 8)}` : editable.slug;
             const [profile] = await tx.insert(publicProfiles).values({
                 accountId,
                 userId: user.id,
                 vertical,
-                slug: editable.slug,
+                slug,
                 isPublished: false,
                 accountKind,
                 operatorSubtype: hasMatchingWorkspace ? workspace?.operatorSubtype ?? null : account?.isPersonal === false ? null : editable.operatorSubtype,

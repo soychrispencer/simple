@@ -13,6 +13,7 @@ import { PanelField } from './panel-display.js';
 import { PanelPersonalDataList, PanelPersonalDataRow } from './panel-personal-data-list.js';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives.js';
 import { PanelScrollModal } from './panel-scroll-modal.js';
+import { isValidPhoneForMode, normalizePhoneInput } from './phone-input.js';
 
 export type PanelAccountPersonalDataUser = {
     name?: string | null;
@@ -102,25 +103,6 @@ type NoticeState = { tone: 'success' | 'warning' | 'error'; text: string } | nul
 function splitDisplayName(name: string) {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
-}
-
-function normalizePhoneInput(phone: string, mode: 'cl' | 'international') {
-    const cleaned = phone.replace(/[^\d+]/g, '');
-    if (!cleaned) return '';
-    if (mode === 'international') {
-        const digits = cleaned.replace(/\+/g, '');
-        return digits ? `+${digits}` : '';
-    }
-    if (cleaned.startsWith('+')) return cleaned;
-    if (cleaned.startsWith('569')) return `+${cleaned}`;
-    if (cleaned.startsWith('9')) return `+56${cleaned}`;
-    return cleaned;
-}
-
-function isValidPhoneForMode(phone: string, mode: 'cl' | 'international') {
-    if (phone === '') return true;
-    if (mode === 'international') return /^\+\d{7,15}$/.test(phone);
-    return /^\+569\d{8}$/.test(phone);
 }
 
 function isValidEmail(email: string) {
