@@ -11,12 +11,12 @@ const DOCUMENT_KIND_META: Record<DocumentKind, { label: string; defaultTitle: st
     indicaciones: {
         label: 'Indicaciones',
         defaultTitle: 'Indicaciones de sesión',
-        placeholder: 'Escribe las indicaciones, ejercicios, recomendaciones o próximos pasos para el paciente...',
+        placeholder: 'Escribe las indicaciones, ejercicios, recomendaciones o próximos pasos para el paciente…',
     },
     resumen: {
         label: 'Resumen de atención',
         defaultTitle: 'Resumen de atención',
-        placeholder: 'Resumen clínico o de avances para compartir con el paciente o derivación...',
+        placeholder: 'Resumen clínico o de avances para compartir con el paciente o derivación…',
     },
 };
 

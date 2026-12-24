@@ -808,7 +808,7 @@ function LiveCoStreamContent() {
                                             onClick={() => void handleEndLive(activeRoom.id)}
                                             className="rounded-full bg-white/15 hover:bg-rose-600 px-3 py-1 text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
                                         >
-                                            {endingRoom ? 'Cerrando...' : 'Finalizar sala'}
+                                            {endingRoom ? 'Cerrando…' : 'Finalizar sala'}
                                         </button>
                                     ) : null}
                                 </div>
@@ -849,7 +849,7 @@ function LiveCoStreamContent() {
                                                     onClick={() => void startBroadcast('camera')}
                                                     className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                                                 >
-                                                    <IconVideo size={15} /> {startingMedia ? 'Conectando...' : 'Encender cámara y audio'}
+                                                    <IconVideo size={15} /> {startingMedia ? 'Conectando…' : 'Encender cámara y audio'}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -952,7 +952,7 @@ function LiveCoStreamContent() {
                                 <input
                                     value={chatDraft}
                                     onChange={(e) => setChatDraft(e.target.value)}
-                                    placeholder="Comentar en vivo..."
+                                    placeholder="Comentar en vivo…"
                                     className="min-w-0 flex-1 h-9 rounded-full border border-(--border) bg-(--bg) px-3.5 text-xs outline-none"
                                 />
                                 <button type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-(--accent) text-(--accent-contrast)">
@@ -1201,7 +1201,7 @@ function LiveCoStreamContent() {
                                 disabled={startingRoom || !liveTitle.trim()}
                                 className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                             >
-                                {startingRoom ? 'Creando sala...' : 'Crear sala y entrar'}
+                                {startingRoom ? 'Creando sala…' : 'Crear sala y entrar'}
                             </button>
                         </div>
                     </form>

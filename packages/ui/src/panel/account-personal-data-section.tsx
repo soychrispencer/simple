@@ -570,7 +570,7 @@ export function PanelAccountPersonalDataSection({
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <PanelButton variant="accent" onClick={() => void saveProfile()} disabled={saving || !canSavePersonal}>
-                        {saving ? 'Guardando...' : canSavePersonal ? 'Guardar datos personales' : 'Datos guardados'}
+                        {saving ? 'Guardando…' : canSavePersonal ? 'Guardar datos personales' : 'Datos guardados'}
                     </PanelButton>
                     {!canSavePersonal && !notice ? (
                         <p className="text-sm text-(--fg-muted)" role="status">
@@ -723,7 +723,7 @@ export function PanelAccountPersonalDataSection({
                                             onClick={() => void handleActivatePlatform(platform.app)}
                                             disabled={Boolean(busyAction)}
                                         >
-                                            {busyAction === `platform-${platform.app}` ? 'Activando...' : 'Activar aquí'}
+                                            {busyAction === `platform-${platform.app}` ? 'Activando…' : 'Activar aquí'}
                                         </PanelButton>
                                     ) : null}
                                 </div>
@@ -775,7 +775,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitEmailChange()}
                         disabled={busyAction === 'email-change'}
                     >
-                        {busyAction === 'email-change' ? 'Enviando...' : 'Enviar confirmación'}
+                        {busyAction === 'email-change' ? 'Enviando…' : 'Enviar confirmación'}
                     </PanelButton>
                 </AccountModal>
             ) : null}
@@ -819,7 +819,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitPasswordChange()}
                         disabled={busyAction === 'password'}
                     >
-                        {busyAction === 'password' ? 'Guardando...' : hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
+                        {busyAction === 'password' ? 'Guardando…' : hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
                     </PanelButton>
                 </AccountModal>
             ) : null}
@@ -858,7 +858,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitDeleteAccount()}
                         disabled={busyAction === 'delete'}
                     >
-                        {busyAction === 'delete' ? 'Eliminando...' : 'Eliminar definitivamente'}
+                        {busyAction === 'delete' ? 'Eliminando…' : 'Eliminar definitivamente'}
                     </PanelButton>
                 </AccountModal>
             ) : null}

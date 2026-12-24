@@ -225,7 +225,7 @@ export function ManualPaymentMethodsCard({
                 onClick={handleSave}
                 className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
             >
-                {saving ? 'Guardando...' : 'Guardar medios de cobro'}
+                {saving ? 'Guardando…' : 'Guardar medios de cobro'}
             </button>
         </div>
     );
@@ -343,7 +343,7 @@ export function PendingManualPaymentsCard({
                         className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--accent) text-(--accent-contrast)"
                     >
                         <IconCheck size={14} />
-                        {bulkBusy ? 'Confirmando...' : `Confirmar seleccionados (${selected.size})`}
+                        {bulkBusy ? 'Confirmando…' : `Confirmar seleccionados (${selected.size})`}
                     </button>
                 </div>
             ) : null}
@@ -452,7 +452,7 @@ export function PendingManualPaymentsCard({
                                         className="h-10 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         <IconCheck size={15} />
-                                        {busyId === o.id ? 'Confirmando...' : 'Confirmar pago'}
+                                        {busyId === o.id ? 'Confirmando…' : 'Confirmar pago'}
                                     </button>
                                     <button
                                         type="button"

@@ -505,7 +505,7 @@ export function BusinessPaymentMethodsEditor({
                 <div>
                     <PanelButton variant="accent" onClick={() => void handleSave()} disabled={saving}>
                         {saving ? <IconLoader2 size={14} className="animate-spin" /> : saved ? <IconCheck size={14} /> : null}
-                        {saving ? 'Guardando...' : saved ? 'Guardado' : 'Guardar cambios'}
+                        {saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}
                     </PanelButton>
                 </div>
             )}

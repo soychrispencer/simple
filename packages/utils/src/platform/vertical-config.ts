@@ -39,38 +39,10 @@ export const VERTICAL_CONFIGS: Record<'autos' | 'propiedades', VerticalConfig> =
     },
 };
 
-/** Norte (aún no cableado en apps): */
-export const VERTICAL_CONFIG_NORTH: Record<'agenda' | 'serenatas', VerticalConfig> = {
-    agenda: {
-        id: 'agenda',
-        name: 'SimpleAgenda',
-        publishTypes: ['service'],
-        capabilities: ['publications', 'calendar', 'booking', 'crm', 'payments', 'messages'],
-    },
-    serenatas: {
-        id: 'serenatas',
-        name: 'SimpleSerenatas',
-        publishTypes: ['service', 'product'],
-        capabilities: ['publications', 'calendar', 'payments', 'messages', 'availability', 'portal'],
-    },
-};
-
 export function getVerticalConfig(verticalId: 'autos' | 'propiedades'): VerticalConfig {
     return VERTICAL_CONFIGS[verticalId];
 }
 
-export function verticalSupportsPublishType(verticalId: 'autos' | 'propiedades', type: PublishType): boolean {
-    return getVerticalConfig(verticalId).publishTypes.includes(type);
-}
-
-export function verticalHasCapability(verticalId: 'autos' | 'propiedades', capability: PlatformCapability): boolean {
-    return getVerticalConfig(verticalId).capabilities.includes(capability);
-}
-
 export function isCatalogPublishType(type: PublishType): boolean {
     return type === 'service' || type === 'product';
-}
-
-export function isListingPublishType(type: PublishType): boolean {
-    return type === 'sale' || type === 'rent' || type === 'auction' || type === 'project';
 }

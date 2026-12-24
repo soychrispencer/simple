@@ -102,8 +102,8 @@ import {
 import {
     createMapListingRowToRecord,
     listingDefaultHref,
-    parseNumberFromString,
 } from './modules/listings/row-mapper.js';
+import { parseNumberFromString } from './modules/shared/helpers.js';
 import { getPortalCoverage } from './modules/listings/portal-coverage.js';
 import {
     getPortalSyncView,

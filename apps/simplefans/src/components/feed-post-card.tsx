@@ -806,7 +806,7 @@ export function FeedPostCard({
                                 type="text"
                                 value={commentDraft}
                                 onChange={(e) => setCommentDraft(e.target.value)}
-                                placeholder={replyTo ? `Responder a ${replyTo.authorName}...` : 'Escribe un comentario...'}
+                                placeholder={replyTo ? `Responder a ${replyTo.authorName}...` : 'Escribe un comentario…'}
                                 className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs outline-none"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                             />

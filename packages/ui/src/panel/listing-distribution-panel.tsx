@@ -100,7 +100,7 @@ export function ListingDistributionPanel({
             ) : null}
 
             {loading ? (
-                <p className="text-xs text-[var(--fg-muted)]">Cargando canales...</p>
+                <p className="text-xs text-[var(--fg-muted)]">Cargando canales…</p>
             ) : (
                 <ul className="space-y-2">
                     {channels.map((channel) => {

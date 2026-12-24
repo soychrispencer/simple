@@ -1,0 +1,136 @@
+'use client';
+
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { IconAddressBook, IconArrowLeft, IconFileText, IconLayoutDashboard, IconPlus } from '@tabler/icons-react';
+import { fetchSubscriptionCatalog } from '@simple/utils';
+import { applyBottomNavPrimaryHighlight } from '../layout';
+import { PanelAccountSwitcher } from './account-switcher';
+import { applyMarketplaceMiNegocioNavBadge } from './marketplace-mi-negocio-access';
+import { getMarketplacePanelNavItems, isMarketplacePanelNavActive } from './marketplace-panel-nav';
+import { PanelBottomNav } from './panel-navigation';
+import { openPanelMobileMenu, PanelShell } from './panel-shell';
+import { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
+import { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
+import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-navigation';
+
+const PRIMARY_HREF = '/panel/publicar';
+
+const BOTTOM_NAV_ITEMS = [
+    { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
+    { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconFileText },
+    { href: PRIMARY_HREF, label: 'Publicar', icon: IconPlus },
+    { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
+];
+
+function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean }) {
+    const pathname = usePathname() ?? '';
+    const visibleItems = workspaceReady
+        ? BOTTOM_NAV_ITEMS
+        : BOTTOM_NAV_ITEMS.filter((item) => ['/panel', PRIMARY_HREF].includes(item.href));
+
+    const navItems = applyBottomNavPrimaryHighlight(
+        visibleItems.map((item) => ({
+            ...item,
+            active: isMarketplacePanelNavActive(pathname, item.href),
+        })),
+        PRIMARY_HREF,
+    );
+
+    const moreActive = !BOTTOM_NAV_ITEMS.some((item) => isMarketplacePanelNavActive(pathname, item.href));
+
+    return (
+        <PanelBottomNav
+            items={navItems}
+            LinkComponent={Link}
+            onMoreClick={() => openPanelMobileMenu()}
+            moreActive={moreActive}
+        />
+    );
+}
+
+const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
+const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuenta']);
+
+/** Estructura del panel de Autos y Propiedades: menú según tu rol, barra inferior y selector de cuenta. */
+export function MarketplacePanelShell({ vertical, user, children }: {
+    vertical: 'autos' | 'propiedades';
+    user: { id: string; name?: string | null; avatar?: string | null; status?: string } | null | undefined;
+    children: ReactNode;
+}) {
+    const appId = `simple${vertical}`;
+    const fetchCatalog = useCallback(() => fetchSubscriptionCatalog(vertical), [vertical]);
+    const [accountContext, setAccountContext] = useState<{
+        userId: string;
+        role: string | null;
+        isPersonal: boolean;
+    } | null>(null);
+    const accountContextIsCurrent = Boolean(user?.id && accountContext?.userId === user.id);
+    const accountRole = accountContextIsCurrent ? accountContext?.role ?? null : null;
+    const isPersonalAccount = accountContextIsCurrent ? accountContext?.isPersonal ?? true : true;
+    const pathname = usePathname() ?? '';
+    const anonymousTeamRoute = pathname === '/panel/equipo' && !user;
+    const hidePanelBottomNav = pathname.startsWith('/panel/publicar');
+    const workspaceSetupReady = useMarketplaceWorkspaceNavigation(vertical, `${appId}:workspace-setup-dismissed-session`, user?.id);
+    const { billing } = useMarketplacePanelBilling(SUBSCRIPTION_HREF, fetchCatalog, user?.id);
+    const { logoUrl, displayName } = useMarketplaceBusinessBrand(vertical, user?.id);
+
+    const handleAccountContext = useCallback((context: {
+        account: { isPersonal: boolean } | null;
+        memberships: Array<{ role: string; isDefault: boolean }>;
+    }) => {
+        if (!user?.id) return;
+        const activeMembership = context.memberships.find((membership) => membership.isDefault);
+        setAccountContext({
+            userId: user.id,
+            role: activeMembership?.role ?? null,
+            isPersonal: context.account?.isPersonal ?? true,
+        });
+    }, [user?.id]);
+
+    const navItems = useMemo(() => {
+        const items = applyMarketplaceMiNegocioNavBadge(
+            getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section }) => ({ href, label, icon, badge, section })),
+            billing,
+            vertical,
+        );
+        return workspaceSetupReady ? items : items.filter((item) => SETUP_NAV_HREFS.has(item.href));
+    }, [accountRole, billing, isPersonalAccount, vertical, workspaceSetupReady]);
+    const activeHref = useMemo(
+        () => navItems.find((item) => isMarketplacePanelNavActive(pathname, item.href))?.href ?? null,
+        [navItems, pathname],
+    );
+
+    const userName = displayName || user?.name?.trim() || 'Usuario';
+    const roleLabel = isPersonalAccount
+        ? 'Cuenta personal'
+        : accountRole === 'owner'
+            ? 'Dueño del espacio'
+            : accountRole === 'admin'
+                ? 'Administrador'
+                : accountRole === 'agent'
+                    ? 'Agente'
+                    : 'Integrante';
+
+    return (
+        <PanelShell
+            navItems={anonymousTeamRoute ? [] : navItems}
+            user={{ name: userName, role: roleLabel, avatar: logoUrl ?? user?.avatar ?? undefined }}
+            roleLabel={roleLabel}
+            collapsedStorageKey={`${appId}:panel:collapsed`}
+            footerHref="/ventas"
+            footerLabel="Ir al marketplace"
+            footerIcon={IconArrowLeft}
+            accountHref="/panel/mi-cuenta"
+            bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <MarketplacePanelBottomNav workspaceReady={workspaceSetupReady} />}
+            isVerified={!user || user.status === 'verified'}
+            activeHref={activeHref}
+        >
+            <>
+                <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
+                {children}
+            </>
+        </PanelShell>
+    );
+}

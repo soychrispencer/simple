@@ -1,3 +1,4 @@
+import { monthStart } from '@simple/utils';
 import { randomUUID } from 'node:crypto';
 import { boostOrdersByUser } from '../cache/domain-maps.js';
 import type { BoostOrder as DomainBoostOrder } from '../../lib/domain-types.js';
@@ -154,8 +155,7 @@ export function countFreeBoostsUsedThisMonth(
     accountId?: string | null,
     legacyPersonalOwnerUserId?: string,
 ): number {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const currentMonthStart = monthStart(new Date()).getTime();
     const orders = accountId
         ? getAllBoostOrdersNormalized().filter((order) => (
             order.vertical === vertical
@@ -166,7 +166,7 @@ export function countFreeBoostsUsedThisMonth(
             ))
         ))
         : getBoostOrdersForUser(userId, vertical);
-    return orders.filter((order) => order.createdAt >= monthStart && order.price === 0).length;
+    return orders.filter((order) => order.createdAt >= currentMonthStart && order.price === 0).length;
 }
 
 export function createBoostOrderRecord(input: {

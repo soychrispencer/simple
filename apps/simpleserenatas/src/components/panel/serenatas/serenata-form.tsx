@@ -1,12 +1,13 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ListingLocationEditor } from '@simple/ui/location';
 import { PanelBlockHeader } from '@simple/ui/panel';
 import { PanelCard, PanelField, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
 import type { ListingLocation } from '@simple/types';
-import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
+import { getCommunesForRegion, LOCATION_REGIONS, todayKey } from '@simple/utils';
 import { IconCheck, IconLoader2, IconPlus } from '@tabler/icons-react';
 import {
     type ProviderGroupService,
@@ -46,8 +47,6 @@ import {
     ownerCanViewClientPhone,
     serenataStatusLabel,
     serenataStatusTone,
-    today,
-    toInputDate,
     type FormStatus,
 } from '../shared';
 
@@ -81,7 +80,7 @@ export function SerenataForm({
     const [servicesLoading, setServicesLoading] = useState(true);
     const [recipientName, setRecipientName] = useState(item?.recipientName ?? '');
     const [clientPhone, setClientPhone] = useState(item?.clientPhone ?? '');
-    const [eventDate, setEventDate] = useState(toInputDate(item?.eventDate) ?? today);
+    const [eventDate, setEventDate] = useState(eventDateYmd(item?.eventDate) ?? todayKey());
     const [eventTime, setEventTime] = useState(item?.eventTime ?? '21:00');
     const [selectedServiceId, setSelectedServiceId] = useState(item?.selectedServiceId ?? '');
     const [duration, setDuration] = useState(item?.duration ?? 45);
@@ -370,7 +369,7 @@ export function SerenataForm({
             <div className="grid gap-4 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
-                        min={today}
+                        min={todayKey()}
                         value={eventDate}
                         onChange={setEventDate}
                     />

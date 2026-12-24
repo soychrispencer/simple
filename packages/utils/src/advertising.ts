@@ -154,15 +154,6 @@ export function getCampaignDestinationHref(campaign: AdCampaign): string {
     return '#';
 }
 
-export function getActiveHeroCampaignsForPlacement(
-    campaigns: AdCampaign[],
-    placementSection?: AdPlacementSection,
-): AdCampaign[] {
-    const heroes = getActiveHeroCampaigns(campaigns);
-    if (!placementSection) return heroes;
-    return heroes.filter((campaign) => !campaign.placementSection || campaign.placementSection === placementSection);
-}
-
 export function isValidHttpUrl(url: string): boolean {
     try { return new URL(url).protocol === 'http:' || new URL(url).protocol === 'https:'; } catch { return false; }
 }

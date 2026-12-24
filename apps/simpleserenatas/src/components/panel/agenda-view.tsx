@@ -1,5 +1,6 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelFilterChip } from '@simple/ui/panel';
@@ -10,7 +11,7 @@ import { useMyMariachi } from '@/hooks/use-my-mariachi';
 import { useSerenata } from '@/context/serenata-context';
 import { type Profiles, type Serenata, type SerenataGroup, type SerenataPackage } from '@/lib/serenatas-api';
 import type { AppMode } from '@/lib/app-mode';
-import { EmptyBlock, FieldDate, FieldInput, money, SerenataAgendaCard, toInputDate } from './shared';
+import { EmptyBlock, FieldDate, FieldInput, money, SerenataAgendaCard } from './shared';
 import { SerenataClosureActions, SerenataPastDateNotice } from './serenata-closure-actions';
 import { SerenataSetlistPanel } from './serenata-setlist-panel';
 import { SerenataCreateModal, SerenataForm } from './serenatas-view';
@@ -67,7 +68,7 @@ export function AgendaView({
     }, [action, clearAction, ownerFeatures]);
 
     async function handleSerenataSaved(item: Serenata) {
-        const eventYmd = toInputDate(item.eventDate);
+        const eventYmd = eventDateYmd(item.eventDate);
         if (eventYmd) setDate(eventYmd);
         await refresh();
         await refreshAgenda?.();
@@ -115,7 +116,7 @@ export function AgendaView({
                         />
                         <div className="relative">
                             <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" size={18} />
-                            <FieldInput className="pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar serenata..." />
+                            <FieldInput className="pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar serenata…" />
                         </div>
                     </div>
                 </div>

@@ -168,7 +168,7 @@ export function FacebookMarketplaceAssistCard({
                         ) : pending ? (
                             <IconCheck size={14} />
                         ) : null}
-                        {busy ? 'Guardando...' : pending ? 'Listo' : 'Publicar'}
+                        {busy ? 'Guardando…' : pending ? 'Listo' : 'Publicar'}
                     </PanelButton>
                 )}
             </div>

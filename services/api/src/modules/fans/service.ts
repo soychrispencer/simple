@@ -1,3 +1,4 @@
+import { monthStart, addDaysToKey, todayKey, dateKey } from '@simple/utils';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import type { DrizzleDb } from '../../db/index.js';
@@ -1746,7 +1747,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
             sql`coalesce((${fansCheckoutOrders.metadataJson}->>'isPlatformOrder')::boolean, false) = false`,
         )),
     ]);
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const currentMonthStart = monthStart(now);
     let monthNet = 0;
 
     const byType = { subscription: 0, ppv: 0, tip: 0, custom_request: 0 };
@@ -1754,12 +1755,11 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
     const dailyMap30d = new Map<string, { dateIso: string; dayLabel: string; gross: number; net: number }>();
 
     for (let i = 29; i >= 0; i -= 1) {
-        const d = new Date(now.getTime() - i * 86_400_000);
-        const dateIso = d.toISOString().slice(0, 10);
-        const label30 = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const dateIso = addDaysToKey(todayKey(), -i);
+        const label30 = `${dateIso.slice(8)}/${dateIso.slice(5, 7)}`;
         dailyMap30d.set(dateIso, { dateIso, dayLabel: label30, gross: 0, net: 0 });
         if (i <= 6) {
-            const dayLabel = d.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '');
+            const dayLabel = new Date(`${dateIso}T12:00:00Z`).toLocaleDateString('es-CL', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
             dailyMap.set(dateIso, { dateIso, dayLabel, gross: 0, net: 0 });
         }
     }
@@ -1771,9 +1771,9 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         else if (e.entryType === 'ppv_post' || e.entryType === 'ppv_dm' || e.entryType === 'collection') byType.ppv += e.netAmount;
         else if (e.entryType === 'tip' || e.entryType === 'tip_menu') byType.tip += e.netAmount;
         else if (e.entryType === 'custom_request') byType.custom_request += e.netAmount;
-        if (e.createdAt >= monthStart) monthNet += e.netAmount;
+        if (e.createdAt >= currentMonthStart) monthNet += e.netAmount;
 
-        const key = e.createdAt.toISOString().slice(0, 10);
+        const key = dateKey(e.createdAt);
         const bucket = dailyMap.get(key);
         if (bucket) {
             bucket.gross += e.grossAmount;
@@ -1810,7 +1810,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         dailySeries30d: Array.from(dailyMap30d.values()),
         activeSubscribers: activeSubs.length,
         monthNet,
-        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= monthStart).length,
+        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= currentMonthStart).length,
         pendingManualPayments: Number(pendingProofRow?.count ?? 0),
         renewalRatePct,
         topPosts,

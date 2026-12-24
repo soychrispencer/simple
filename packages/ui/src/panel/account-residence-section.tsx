@@ -149,7 +149,7 @@ export function PanelAccountResidenceSection({
                     onClick={() => void saveResidence()}
                     disabled={saving || !residenceDirty}
                 >
-                    {saving ? 'Guardando...' : 'Guardar residencia'}
+                    {saving ? 'Guardando…' : 'Guardar residencia'}
                 </PanelButton>
                 {notice ? (
                     <PanelNotice tone={notice.tone} className="sm:max-w-md">

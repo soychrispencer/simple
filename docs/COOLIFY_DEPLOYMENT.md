@@ -80,7 +80,7 @@ GOOGLE_CLIENT_SECRET=                # ver .env local → GOOGLE_CLIENT_SECRET
 # Google Calendar OAuth de SimpleAgenda (callback API, distinto del acceso con Google):
 #   https://api.simpleplataforma.app/api/agenda/google-calendar/callback
 
-# Storage: ver docs/STORAGE_SETUP.md (fuente única). Producción: cloudflare-r2.
+# Storage: variables descritas en services/api/.env.example. Producción: cloudflare-r2.
 STORAGE_PROVIDER=cloudflare-r2
 CLOUDFLARE_R2_ACCOUNT_ID=            # ver .env local → CLOUDFLARE_R2_ACCOUNT_ID
 CLOUDFLARE_R2_ACCESS_KEY_ID=         # ver .env local → CLOUDFLARE_R2_ACCESS_KEY_ID
@@ -587,7 +587,7 @@ SimpleResto no aparece en las variables activas mientras su dominio siga diferid
 - [ ] Verificar `https://api.simpleplataforma.app/api/resto/v1/health` responde 200
 - [ ] Confirmar que `simpleserenatas` usa Dockerfile multi-stage y puerto interno `3000`
 - [ ] Verificar login con Google en cada app
-- [ ] Verificar subida de imágenes (según [STORAGE_SETUP.md](./STORAGE_SETUP.md))
+- [ ] Verificar subida de imágenes (variables `CLOUDFLARE_R2_*` de `services/api/.env.example`)
 - [ ] Verificar flujo OAuth de Instagram en panel de un usuario Pro
 
 ---

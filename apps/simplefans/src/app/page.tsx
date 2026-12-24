@@ -566,7 +566,7 @@ function SimpleFansFeedContent() {
                                 autoFocus={searchOpen && !searchInput}
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Buscar @creador, tema o #etiqueta..."
+                                placeholder="Buscar @creador, tema o #etiqueta…"
                                 className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
                             />
                         </div>

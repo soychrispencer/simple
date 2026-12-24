@@ -4,7 +4,7 @@ import { pgTable, primaryKey, uuid } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
-import { resolveBookingModality, AGENDA_PRICING, addChileVat, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
+import { resolveBookingModality, AGENDA_PRICING, addChileVat, calculateAgendaTeamsMonthlyNetClp, monthStart } from '@simple/utils';
 import { findAccountBusinessSubscription, syncAgendaBusinessCharge } from './business-upgrade.js';
 import type { db as database } from '../../db/index.js';
 import {
@@ -194,7 +194,7 @@ export function createAgendaTeamRouter({
         }
 
         const now = new Date();
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const currentMonthStart = monthStart(now);
         const rows = await db.select({
             id: agendaAppointments.id,
             professionalId: agendaAppointments.professionalId,
@@ -206,7 +206,7 @@ export function createAgendaTeamRouter({
         }).from(agendaAppointments)
             .where(and(
                 inArray(agendaAppointments.professionalId, agendaIds),
-                gte(agendaAppointments.startsAt, monthStart),
+                gte(agendaAppointments.startsAt, currentMonthStart),
             ))
             .orderBy(asc(agendaAppointments.startsAt))
             .limit(400);

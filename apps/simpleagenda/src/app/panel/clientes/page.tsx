@@ -354,7 +354,7 @@ export default function ClientesPage() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar por nombre, correo o teléfono..."
+                    placeholder="Buscar por nombre, correo o teléfono…"
                     className="field-input field-input-with-leading-icon"
                 />
             </div>
@@ -439,7 +439,7 @@ export default function ClientesPage() {
                                 className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {saving && <IconLoader2 size={14} className="animate-spin" />}
-                                {saving ? 'Guardando...' : `Crear ${vocab.client}`}
+                                {saving ? 'Guardando…' : `Crear ${vocab.client}`}
                             </button>
                             <button
                                 onClick={() => setShowForm(false)}
@@ -582,7 +582,7 @@ export default function ClientesPage() {
                         <div className="flex gap-3">
                             <button onClick={() => void handleEditSave()} disabled={editSaving} className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium">
                                 {editSaving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
+                                {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
                             <button onClick={() => setEditClient(null)} className="px-4 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline inline-flex items-center justify-center h-10 rounded-button text-sm font-medium">Cancelar</button>
                         </div>

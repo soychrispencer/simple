@@ -18,19 +18,21 @@ export function asObject<T extends Record<string, unknown>>(value: unknown): T {
     return {} as T;
 }
 
+/** Número escrito a la chilena: «$15.000.000», «UF 4.200,5», «45.000 km». Vacío o ilegible → null. */
+export function parseNumberFromString(value: unknown): number | null {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string') return null;
+    // Solo el primer número del texto: en «100 m2» el 2 es parte de la unidad.
+    const first = value.match(/-?\d[\d.,]*/)?.[0];
+    if (!first) return null;
+    const parsed = Number(first.replace(/\.(?=\d{3}(?!\d))/g, '').replace(/[.,]+$/, '').replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function asArray<T>(value: unknown): T[] {
     if (Array.isArray(value)) return value as T[];
     if (value === null || value === undefined) return [];
     return [value as T];
-}
-
-export function slugify(text: string): string {
-    return text
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
 }
 
 // Date utilities

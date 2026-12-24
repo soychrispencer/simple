@@ -182,7 +182,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
                             type="search"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Buscar por título, slug, titular o correo..."
+                            placeholder="Buscar por título, slug, titular o correo…"
                             className="form-input pl-9"
                         />
                     </div>
@@ -208,7 +208,7 @@ export function AdminListingsDashboard({ currentUser }: { currentUser: AdminSess
             <PanelList>
                 <PanelListHeader className="grid-cols-[minmax(220px,1.5fr)_130px_110px_minmax(180px,1.2fr)_180px]">
                     <span>Publicación</span>
-                    <span>Vertical</span>
+                    <span>App</span>
                     <span>Estado</span>
                     <span>Titular</span>
                     <span className="text-right">Moderación</span>

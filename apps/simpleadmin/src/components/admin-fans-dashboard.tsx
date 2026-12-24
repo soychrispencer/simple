@@ -14,7 +14,7 @@ import {
     type AdminFansOverviewResponse,
     type AdminFansPlatformPayment,
 } from '@/lib/api';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, usePanelConfirm } from '@simple/ui/panel';
 import { KycAutoChecksPanel } from './kyc-auto-checks-panel';
 
 const REPORT_REASON_LABELS: Record<string, string> = {
@@ -34,6 +34,7 @@ function formatPlatformAmount(amount: number, currency: string): string {
 
 /** Pagos de planes SimpleFans por transferencia a la cuenta de Artestudio. */
 function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string) => void; onError: (msg: string) => void }) {
+    const { prompt } = usePanelConfirm();
     const [orders, setOrders] = useState<AdminFansPlatformPayment[] | null>(null);
     const [openProofId, setOpenProofId] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
@@ -54,7 +55,14 @@ function PlatformPaymentsSection({ onNotice, onError }: { onNotice: (msg: string
     async function review(order: AdminFansPlatformPayment, decision: 'approve' | 'reject') {
         let reason: string | undefined;
         if (decision === 'reject') {
-            const input = window.prompt('Motivo del rechazo (lo verá el creador):', 'No encontramos la transferencia.');
+            const input = await prompt({
+                title: 'Rechazar pago',
+                message: 'El creador verá el motivo.',
+                inputLabel: 'Motivo del rechazo',
+                defaultValue: 'No encontramos la transferencia.',
+                confirmLabel: 'Rechazar',
+                tone: 'danger',
+            });
             if (input === null) return;
             reason = input.trim() || undefined;
         }
@@ -545,7 +553,7 @@ export function AdminFansDashboard() {
                                                 disabled={savingPlanId === pl.id}
                                                 onClick={() => void handleSavePlan(pl.id)}
                                             >
-                                                {savingPlanId === pl.id ? 'Guardando...' : 'Guardar plan'}
+                                                {savingPlanId === pl.id ? 'Guardando…' : 'Guardar plan'}
                                             </PanelButton>
                                         </div>
                                     );

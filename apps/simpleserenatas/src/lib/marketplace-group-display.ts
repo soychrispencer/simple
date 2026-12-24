@@ -13,14 +13,6 @@ export function profileLocation(group: ProviderGroup) {
     return [group.comunaBase, group.region].filter(Boolean).join(', ') || 'Zona por confirmar';
 }
 
-export function zonesLabel(group: ProviderGroup, maxVisible = 3) {
-    if (group.serviceComunas.length === 0) return 'Zonas por publicar';
-    const visible = group.serviceComunas.slice(0, maxVisible).join(', ');
-    return group.serviceComunas.length > maxVisible
-        ? `${visible} +${group.serviceComunas.length - maxVisible}`
-        : visible;
-}
-
 /** Cobertura en tarjetas (texto corto + tooltip con detalle). */
 export function zonesCoverageChip(group: ProviderGroup): { label: string; title: string } | null {
     const comunas = group.serviceComunas ?? [];

@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconEdit, IconExternalLink, IconFileImport, IconPlus, IconRocket, IconSparkles, IconUpload } from '@tabler/icons-react';
@@ -116,7 +117,7 @@ export default function SellerProductsPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `catalogo-simpletiendas-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `catalogo-simpletiendas-${todayKey()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     };

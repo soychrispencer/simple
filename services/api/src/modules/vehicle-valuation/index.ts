@@ -1,4 +1,4 @@
-import { asString } from '../shared/helpers.js';
+import { asString, parseNumberFromString } from '../shared/helpers.js';
 import type { VehicleValuationFeedRecord } from '../shared/types.js';
 import { createPartnerFeeds } from '../valuation/partner-feeds.js';
 
@@ -11,15 +11,6 @@ function hashString(str: string): string {
         hash = hash & hash; // Convert to 32-bit integer
     }
     return Math.abs(hash).toString(36);
-}
-
-function parseNumberFromString(value: unknown): number | null {
-    if (typeof value === 'number') return value;
-    if (typeof value === 'string') {
-        const parsed = parseFloat(value.replace(/[^\d.,]/g, '').replace(',', '.'));
-        return isNaN(parsed) ? null : parsed;
-    }
-    return null;
 }
 
 export function normalizeVehicleType(raw: unknown): string {

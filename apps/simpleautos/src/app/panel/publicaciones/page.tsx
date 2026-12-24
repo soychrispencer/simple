@@ -30,7 +30,7 @@ import {
     type PortalKey,
 } from '@/lib/panel-listings';
 import { useAuth } from '@simple/auth';
-import { PanelNotice, PanelPillNav, PanelSegmentedToggle, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelNotice, PanelPillNav, PanelSegmentedToggle, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle, usePanelConfirm } from '@simple/ui/panel';
 import type { CatalogPublicationKind } from '@simple/ui/panel';
 import { OwnerListingCard, orderVehicleCardTags } from '@simple/ui/listings';
 import type { OwnerListingAction, OwnerListingStatus, ListingVariant } from '@simple/ui/listings';
@@ -103,6 +103,7 @@ function getListingTags(listing: PanelListing): string[] {
 }
 
 export default function PublicacionesPage() {
+    const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { user, authLoading, requireAuth } = useAuth();
@@ -297,7 +298,12 @@ export default function PublicacionesPage() {
     };
 
     const onDeleteListing = async (listing: PanelListing) => {
-        const confirmed = window.confirm('¿Estás seguro que deseas eliminar esta publicación? Esta acción no se puede deshacer.');
+        const confirmed = await confirm({
+            title: 'Eliminar publicación',
+            message: `¿Eliminar «${listing.title}»? Esta acción no se puede deshacer.`,
+            confirmLabel: 'Eliminar',
+            tone: 'danger',
+        });
         if (!confirmed) return;
 
         if (!user) {
@@ -378,7 +384,7 @@ export default function PublicacionesPage() {
                 const { duplicatePanelListing } = await import('@/lib/panel-listings');
                 const result = await duplicatePanelListing(listing.id);
                 if (result.ok && result.item) {
-                    setNotice(`Publicación duplicada: "${result.item.title}". Recargando...`);
+                    setNotice(`Publicación duplicada: "${result.item.title}". Recargando…`);
                     await loadListings();
                 } else {
                     setNotice(result.error ?? 'No se pudo duplicar la publicación');
@@ -571,7 +577,7 @@ export default function PublicacionesPage() {
                 </div>
             </div>
 
-            {loading ? <PanelNotice tone="neutral">Cargando publicaciones...</PanelNotice> : null}
+            {loading ? <PanelNotice tone="neutral">Cargando publicaciones…</PanelNotice> : null}
             {!loading && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
 
             {!loading && filtered.length > 0 ? (

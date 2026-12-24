@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import type { ComponentType } from 'react';
 import {
@@ -12,25 +12,26 @@ import {
     IconAddressBook,
 } from '@tabler/icons-react';
 import { isMarketplaceLaunchMode } from '@simple/utils';
-import type { PanelAccountKind } from '@simple/ui/panel';
+import type { PanelAccountKind } from './business-setup';
+import { cleanPanelPath } from './resolve-active-nav';
 
-export type PanelVisibility = 'all' | 'admin_plus' | 'professional_plus';
+type MarketplacePanelVisibility = 'all' | 'admin_plus' | 'professional_plus';
 
-export type PanelNavItem = {
+export type MarketplacePanelNavItem = {
     href: string;
     label: string;
     icon: ComponentType<{ size?: number; stroke?: number }>;
-    visibility?: PanelVisibility;
+    visibility?: MarketplacePanelVisibility;
     badge?: string;
     section?: string;
 };
 
 const BUSINESS = 'Negocio';
 
-/** Mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
-const PANEL_NAV_ITEMS: PanelNavItem[] = [
+/** Menú del panel de Autos y Propiedades: mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
+const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
     { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
-    { href: '/panel/publicaciones', label: 'Mis publicaciones', icon: IconListDetails },
+    { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
     { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
     { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
     { href: '/panel/finanzas', label: 'Finanzas', icon: IconCash, visibility: 'admin_plus' },
@@ -40,7 +41,7 @@ const PANEL_NAV_ITEMS: PanelNavItem[] = [
 ];
 
 function canSee(
-    itemVisibility: PanelVisibility | undefined,
+    itemVisibility: MarketplacePanelVisibility | undefined,
     accountRole: string | null,
     isPersonalAccount: boolean,
     accountKind: PanelAccountKind | null,
@@ -58,11 +59,11 @@ function canSee(
         || (!isPersonalAccount && (accountRole === 'owner' || accountRole === 'admin'));
 }
 
-export function getPanelNavItems(
+export function getMarketplacePanelNavItems(
     accountRole: string | null = null,
     isPersonalAccount = true,
     accountKind: PanelAccountKind | null = null,
-): PanelNavItem[] {
+): MarketplacePanelNavItem[] {
     const isCompanyAgent = !isPersonalAccount && accountRole === 'agent';
     const agentWorkItems = new Set([
         '/panel',
@@ -82,18 +83,8 @@ export function getPanelNavItems(
     ));
 }
 
-function cleanPanelHref(href: string): string {
-    return href.split('#')[0]?.split('?')[0] ?? href;
-}
-
-export function isPanelNavActive(pathname: string, href: string): boolean {
-    const normalized = cleanPanelHref(href);
-    if (normalized === '/panel') return pathname === '/panel';
-    if (normalized === '/panel/mi-cuenta') {
-        return pathname === normalized || pathname.startsWith('/panel/mi-cuenta/');
-    }
-    if (normalized === '/panel/mi-negocio') {
-        return pathname === normalized || pathname.startsWith('/panel/mi-negocio/');
-    }
-    return pathname === normalized || pathname.startsWith(`${normalized}/`);
+export function isMarketplacePanelNavActive(pathname: string, href: string): boolean {
+    const path = cleanPanelPath(href);
+    if (path === '/panel') return pathname === '/panel';
+    return pathname === path || pathname.startsWith(`${path}/`);
 }

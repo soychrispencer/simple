@@ -41,7 +41,7 @@ function BillingPlansContent() {
                         toast('Tu plan SimpleTickets fue activado correctamente.', 'success');
                     }
                 })
-                .catch(() => {})
+                .catch(() => toast('No pudimos confirmar tu pago todavía. Si ya pagaste, el plan se activará solo en unos minutos.', 'error'))
                 .finally(() => {
                     void load();
                 });

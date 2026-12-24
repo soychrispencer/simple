@@ -1108,7 +1108,7 @@ function CuentaContent() {
                                                 className="w-full h-9 rounded-xl text-xs font-bold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                             >
                                                 {verifSubmitting
-                                                    ? 'Enviando...'
+                                                    ? 'Enviando…'
                                                     : isPendingReview
                                                         ? 'Actualizar solicitud en revisión'
                                                         : 'Enviar verificación'}

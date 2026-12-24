@@ -12,6 +12,7 @@ import {
     agendaPayments,
     agendaProfessionalProfiles,
 } from '../../db/schema.js';
+import { zonedDayStart, zonedParts } from '@simple/utils';
 import { isFreePlan } from './plan-limits.js';
 
 type Profile = typeof agendaProfessionalProfiles.$inferSelect;
@@ -26,40 +27,8 @@ const SUMMARY_MIN_GAP_MS = 5 * 86_400_000;
 
 // ── Fechas en la zona del profesional ────────────────────────────────────────
 
-type LocalParts = { year: number; month: number; day: number; hour: number; weekday: number };
-const WEEKDAYS: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
-
-export function localParts(date: Date, timezone: string | null | undefined): LocalParts {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone || 'America/Santiago',
-        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short', hourCycle: 'h23',
-    }).formatToParts(date);
-    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-    return { year: Number(get('year')), month: Number(get('month')), day: Number(get('day')), hour: Number(get('hour')), weekday: WEEKDAYS[get('weekday')] ?? 1 };
-}
-
-function offsetMs(date: Date, timezone: string): number {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-    }).formatToParts(date);
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-    const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
-    return asUtc - Math.floor(date.getTime() / 1000) * 1000;
-}
-
-/** Medianoche local del día indicado (acepta días o meses fuera de rango: 0, 32, 13…). */
-export function zonedDayStart(year: number, month: number, day: number, timezone: string | null | undefined): Date {
-    const tz = timezone || 'America/Santiago';
-    const guess = Date.UTC(year, month - 1, day);
-    const first = offsetMs(new Date(guess), tz);
-    let result = guess - first;
-    const second = offsetMs(new Date(result), tz);
-    if (second !== first) result = guess - second;
-    return new Date(result);
-}
-
 export function monthRange(now: Date, timezone: string | null | undefined) {
-    const { year, month, day } = localParts(now, timezone);
+    const { year, month, day } = zonedParts(now, timezone);
     const start = zonedDayStart(year, month, 1, timezone);
     const end = zonedDayStart(year, month + 1, 1, timezone);
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -71,7 +40,7 @@ export function monthRange(now: Date, timezone: string | null | undefined) {
  * El lunes (cuando sale el resumen) es justo la semana pasada y la que empieza.
  */
 export function weekRanges(now: Date, timezone: string | null | undefined) {
-    const { year, month, day } = localParts(now, timezone);
+    const { year, month, day } = zonedParts(now, timezone);
     return {
         lastWeekStart: zonedDayStart(year, month, day - 7, timezone),
         thisWeekStart: zonedDayStart(year, month, day, timezone),
@@ -244,7 +213,7 @@ export async function sendDueWeeklySummaries(send: WeeklySummarySender, now = ne
     ));
     let sent = 0;
     for (const profile of profiles) {
-        const local = localParts(now, profile.timezone);
+        const local = zonedParts(now, profile.timezone);
         if (local.weekday !== 1 || local.hour < SUMMARY_LOCAL_HOURS.from || local.hour >= SUMMARY_LOCAL_HOURS.until) continue;
         const previous = profile.weeklySummarySentAt;
         const [claimed] = await db.update(agendaProfessionalProfiles)

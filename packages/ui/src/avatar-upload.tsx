@@ -374,7 +374,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                                     opacity: isUploading ? 0.5 : 1,
                                 }}
                             >
-                                {isUploading ? 'Guardando...' : 'Guardar'}
+                                {isUploading ? 'Guardando…' : 'Guardar'}
                             </button>
                         </div>
                     </div>

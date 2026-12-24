@@ -1,5 +1,6 @@
 'use client';
 
+export { JsonLd } from './json-ld';
 export {
     SiteInfoPage,
     type SiteInfoPageData,

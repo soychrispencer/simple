@@ -113,6 +113,7 @@ export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promis
                 code,
                 redirect_uri: getMercadoPagoOperatorOAuthCallbackUrl(),
             }),
+            signal: AbortSignal.timeout(15_000),
         });
     } catch {
         throw new MercadoPagoOperatorOAuthError('No pudimos comunicarnos con Mercado Pago. Revisa tu conexión e inténtalo nuevamente.');

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconCar, IconChevronRight, IconShoppingBag } from '@tabler/icons-react';
 import { fetchMyPanelListings, type PanelListing } from '@/lib/panel-listings';
-import { getListingCoverUrl } from '@simple/utils';
+import { fmtTimeAgo, getListingCoverUrl } from '@simple/utils';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
 import {
     fetchAccountWorkspace,
@@ -29,13 +29,6 @@ const OPERATOR_PANEL_DESCRIPTIONS: Record<string, string> = {
     consignment: 'Organiza los vehículos en consignación y sigue sus contactos desde el panel.',
     workshop: 'Presenta tus servicios automotrices y atiende las consultas desde el panel.',
 };
-
-function formatAgo(updatedAt: number): string {
-    const diffMs = Date.now() - updatedAt;
-    const diffHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
-    if (diffHours < 24) return `Hace ${diffHours}h`;
-    return `Hace ${Math.floor(diffHours / 24)}d`;
-}
 
 export default function PanelHomePage() {
     const [items, setItems] = useState<PanelListing[]>([]);
@@ -238,7 +231,7 @@ export default function PanelHomePage() {
                                                         <p className="text-sm text-(--fg-secondary)">
                                                             {item.title} quedó con estado <strong>{item.status}</strong>.
                                                         </p>
-                                                        <p className="text-xs text-(--fg-muted)">{formatAgo(item.updatedAt)}</p>
+                                                        <p className="text-xs text-(--fg-muted)">{fmtTimeAgo(item.updatedAt)}</p>
                                                     </div>
                                                 </PanelListRow>
                                             ))}

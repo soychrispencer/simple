@@ -85,10 +85,6 @@ export const AGENDA_OPERATOR_SUBTYPES: Record<AgendaOperatorTier, AgendaProfessi
     company: AGENDA_PROFESSION_GROUPS.find((g) => g.id === 'company')!.options,
 };
 
-export function flattenAgendaProfessionOptions(): string[] {
-    return AGENDA_PROFESSION_GROUPS.flatMap((group) => group.options.map((option) => option.label));
-}
-
 export function resolveAgendaOperatorFields(input: {
     accountKind?: string | null;
     operatorSubtype?: string | null;

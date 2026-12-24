@@ -644,7 +644,7 @@ export function StudioPageEditor({
                     rows={2}
                     value={editBio}
                     onChange={(e) => setEditBio(e.target.value)}
-                    placeholder="Biografía y propuesta para tus fans..."
+                    placeholder="Biografía y propuesta para tus fans…"
                     className="w-full rounded-xl border p-2.5 text-xs outline-none"
                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                 />

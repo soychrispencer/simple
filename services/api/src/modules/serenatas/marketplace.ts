@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm';
 import { z } from 'zod';
-import { inferTimezoneFromStructuredLocation, normalizeCountryCode, normalizeStructuredLocation, businessPaymentMethodsFromRecord, getBusinessPaymentMethodsSaveError, type BankTransferData } from '@simple/utils';
+import { inferTimezoneFromStructuredLocation, normalizeCountryCode, normalizeStructuredLocation, businessPaymentMethodsFromRecord, getBusinessPaymentMethodsSaveError, type BankTransferData, slugify, todayKey } from '@simple/utils';
 import { scheduleSerenataMessageThread } from '../messages/platform-context-threads.js';
 import { db } from '../../db/index.js';
 import {
@@ -25,7 +25,7 @@ import {
     MARKETPLACE_MIN_LEAD_HOURS,
 } from './availability.js';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
-import { eventDateYmd, todayYmdInChile } from './lifecycle.js';
+import { eventDateYmd, SERENATA_TIMEZONE } from './lifecycle.js';
 import {
     emitSerenataTimelineAsync,
     maybeEmitSerenataRelationshipCreated,
@@ -434,18 +434,8 @@ export const marketplaceSerenataSchema = z.object({
     }
 });
 
-function slugify(value: string) {
-    return value
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 150);
-}
-
 async function uniqueSlug(base: string, excludeId?: string) {
-    const slug = slugify(base) || 'grupo';
+    const slug = slugify(base).slice(0, 150) || 'grupo';
     let suffix = 0;
     while (true) {
         const candidate = suffix === 0 ? slug : `${slug}-${suffix}`;
@@ -823,7 +813,7 @@ export function parseMarketplaceCatalogDate(raw?: string): string | null {
     if (!raw?.trim()) return null;
     const value = raw.trim();
     const ymd = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : eventDateYmd(new Date(value));
-    if (!ymd || ymd < todayYmdInChile()) return null;
+    if (!ymd || ymd < todayKey(SERENATA_TIMEZONE)) return null;
     return ymd;
 }
 

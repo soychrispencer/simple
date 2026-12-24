@@ -103,7 +103,7 @@ export function InstagramPublishPersonalizeModal({
                         disabled={saving || templatesLoading || !activeTemplate}
                         onClick={() => void onSave()}
                     >
-                        {saving ? 'Guardando...' : 'Guardar estilo'}
+                        {saving ? 'Guardando…' : 'Guardar estilo'}
                     </PanelButton>
                 </div>
             )}
@@ -158,7 +158,7 @@ export function InstagramPublishPersonalizeModal({
                             <div className="text-sm font-semibold text-(--fg)">Diseño de {brandLabel}</div>
                             <div className="text-[11px] text-(--fg-secondary)">
                                 {templatesLoading
-                                    ? 'Cargando plantillas...'
+                                    ? 'Cargando plantillas…'
                                     : activeTemplate
                                         ? `3:4 · ${activeTemplate.score}/100`
                                         : 'Sin plantilla'}
@@ -201,7 +201,7 @@ export function InstagramPublishPersonalizeModal({
                         value={caption}
                         onChange={(event) => onCaptionChange(event.target.value)}
                         className="mb-2 min-h-[180px] w-full flex-1 resize-none rounded-xl border border-(--border) bg-(--surface-sunken) p-4 text-sm text-(--fg) focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        placeholder="Escribe el pie de foto que quieres reutilizar..."
+                        placeholder="Escribe el pie de foto que quieres reutilizar…"
                     />
                     {error ? (
                         <p className="mb-2 text-sm text-(--color-error)">{error}</p>

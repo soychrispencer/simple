@@ -266,7 +266,7 @@ export function ProviderSettingsView({ refresh }: { refresh: () => Promise<void>
                     footer={loadingEligibility || !autoAcceptEligible ? (
                         <p className="text-sm leading-relaxed text-fg-muted">
                             {loadingEligibility
-                                ? 'Verificando tu calendario y solicitudes activas...'
+                                ? 'Verificando tu calendario y solicitudes activas…'
                                 : blockingCount > 0
                                     ? `La aceptación automática no está disponible: tienes ${blockingCount} serenata${blockingCount === 1 ? '' : 's'} confirmada${blockingCount === 1 ? '' : 's'} o pendiente${blockingCount === 1 ? '' : 's'} de asignar. Completa o cancela esas solicitudes antes de activarla.`
                                     : 'La aceptación automática no está disponible en este momento.'}

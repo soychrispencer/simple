@@ -207,7 +207,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                         />
                     )) : (
                         <div className="rounded-card border p-5 text-sm md:col-span-2 bg-(--bg) text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>
-                            <p>{loading ? 'Cargando direcciones...' : 'Todavía no tienes direcciones guardadas.'}</p>
+                            <p>{loading ? 'Cargando direcciones…' : 'Todavía no tienes direcciones guardadas.'}</p>
                         </div>
                     )}
                 </div>
@@ -275,7 +275,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
 
                                 <div className="flex flex-wrap gap-2 pt-1">
                                     <PanelButton type="button" variant="accent" onClick={() => void handleSave()} disabled={saving || submitDisabled}>
-                                        {saving ? 'Guardando...' : editingId ? 'Guardar dirección' : 'Agregar dirección'}
+                                        {saving ? 'Guardando…' : editingId ? 'Guardar dirección' : 'Agregar dirección'}
                                     </PanelButton>
                                 </div>
                             </div>

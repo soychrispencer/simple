@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { PanelBlockHeader } from '@simple/ui/panel';
 import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, type PanelConfirmOptions } from '@simple/ui/panel';
@@ -1283,7 +1284,7 @@ function CreateMusicianGroupModal({
             providerGroupId: mariachi.id,
             requiredInstruments,
             maxMusicians: requiredInstruments.length,
-            date: new Date().toISOString().slice(0, 10),
+            date: todayKey(),
         });
         if (!response.ok || !response.item) {
             setStatus({ loading: false, error: response.error ?? 'No pudimos crear el grupo.', ok: null });

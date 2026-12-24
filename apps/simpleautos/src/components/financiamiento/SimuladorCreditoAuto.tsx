@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IconBrandWhatsapp,
@@ -456,7 +457,7 @@ export default function SimuladorCreditoAuto({
                 advertencias: resultado.advertencias,
                 disclaimer:
                     'Estimación orientativa. No constituye oferta ni aprobación de crédito. Tasas, pie y plazos varían por financiera y evaluación comercial (incluye antecedentes CMF/DICOM). SimpleAutos no es entidad financiera.',
-                nombreArchivo: `simulacion-automotriz-${new Date().toISOString().slice(0, 10)}.pdf`,
+                nombreArchivo: `simulacion-automotriz-${todayKey()}.pdf`,
             });
         } finally {
             setDescargandoPdf(false);

@@ -151,7 +151,7 @@ export function MarketplacePublishSharePanel({
             </div>
 
             {loading ? (
-                <p className="text-xs text-(--fg-muted)">Cargando integraciones...</p>
+                <p className="text-xs text-(--fg-muted)">Cargando integraciones…</p>
             ) : connectedChannels.length > 0 ? (
                 <div className="space-y-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted)">

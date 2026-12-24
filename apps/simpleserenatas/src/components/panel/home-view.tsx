@@ -1,5 +1,6 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useState } from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import { PanelBlockHeader } from '@simple/ui/panel';
@@ -15,7 +16,6 @@ import { isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } fr
 import {
     money,
     SerenataRow,
-    toInputDate,
 } from './shared';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
 import { MusicianAvailabilityToggle } from './musician-availability-toggle';
@@ -43,8 +43,8 @@ export function HomeView(props: {
 }
 
 function sortSerenatasByEvent(a: Serenata, b: Serenata) {
-    const dateA = toInputDate(a.eventDate) ?? '';
-    const dateB = toInputDate(b.eventDate) ?? '';
+    const dateA = eventDateYmd(a.eventDate) ?? '';
+    const dateB = eventDateYmd(b.eventDate) ?? '';
     if (dateA !== dateB) return dateA.localeCompare(dateB);
     return (a.eventTime ?? '').localeCompare(b.eventTime ?? '');
 }

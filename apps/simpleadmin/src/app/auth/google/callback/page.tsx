@@ -39,7 +39,7 @@ export default function GoogleCallbackPage() {
     return (
         <AdminAuthFrame>
             {status === 'loading' ? <CallbackState title="Conectando con Google" description="Estamos verificando tu cuenta." /> : null}
-            {status === 'success' ? <CallbackState title="Conexión exitosa" description="Redirigiendo..." icon={<IconCheck size={22} />} /> : null}
+            {status === 'success' ? <CallbackState title="Conexión exitosa" description="Redirigiendo…" icon={<IconCheck size={22} />} /> : null}
             {status === 'error' ? (
                 <div className="text-center">
                     <StateIcon><IconX size={22} /></StateIcon>

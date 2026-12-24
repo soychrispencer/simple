@@ -20,7 +20,7 @@ import {
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { AGENDA_PRICING, formatClp, fmtTodayLabel } from '@simple/utils';
+import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelPageHeader, usePanelUndo } from '@simple/ui/panel';
@@ -33,21 +33,6 @@ import { MonthGoalCard } from '@/components/panel/month-goal-card';
 function pctChange(current: number, prev: number): number | null {
     if (prev === 0) return current > 0 ? 100 : null;
     return Math.round(((current - prev) / prev) * 100);
-}
-
-function dateKeyInTimezone(value: Date, timeZone: string): string {
-    try {
-        const parts = new Intl.DateTimeFormat('en-CA', {
-            timeZone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-        }).formatToParts(value);
-        const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
-        return `${part('year')}-${part('month')}-${part('day')}`;
-    } catch {
-        return value.toISOString().slice(0, 10);
-    }
 }
 
 // ── Revenue sparkline ─────────────────────────────────────────────────────────
@@ -237,9 +222,9 @@ export default function PanelHomePage() {
     const attentionIcon = { confirm: IconCalendarCheck, transfer: IconBuildingBank, review: IconStar, unpaid: IconCash } as const;
 
     // ── Tu día ──
-    const todayKey = dateKeyInTimezone(new Date(), activeTimezone);
+    const todayDate = todayKey(activeTimezone);
     const today = (appointments ?? [])
-        .filter((appt) => appt.status !== 'cancelled' && dateKeyInTimezone(new Date(appt.startsAt), activeTimezone) === todayKey)
+        .filter((appt) => appt.status !== 'cancelled' && dateKey(new Date(appt.startsAt), activeTimezone) === todayDate)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const nextTodayAppt = today.find((appt) => (appt.status === 'pending' || appt.status === 'confirmed') && new Date(appt.endsAt).getTime() > now) ?? null;
     const restOfToday = nextTodayAppt ? today.filter((appt) => appt.id !== nextTodayAppt.id) : today;
@@ -258,7 +243,7 @@ export default function PanelHomePage() {
         .filter((appt) => {
             const start = new Date(appt.startsAt).getTime();
             return ['pending', 'confirmed'].includes(appt.status) && start > now && start < now + 7 * DAY_MS
-                && dateKeyInTimezone(new Date(appt.startsAt), activeTimezone) !== todayKey;
+                && dateKey(new Date(appt.startsAt), activeTimezone) !== todayDate;
         })
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const upcomingWeek = upcomingAppts.length;

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { IconBell, IconCalendar, IconCalendarCancel } from '@tabler/icons-react';
+import { fmtTimeAgo } from '@simple/utils';
 import { fetchNotifications, markNotificationsSeen, type AgendaNotification } from '@/lib/agenda-api';
 
 const POLL_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
@@ -15,17 +16,6 @@ function notifColor(type: string): string {
     if (type === 'cancellation') return 'var(--color-error)';
     if (type === 'today') return 'var(--accent-ink)';
     return 'var(--fg-secondary)';
-}
-
-function timeAgo(ts: number): string {
-    const diff = Date.now() - ts;
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'ahora';
-    if (mins < 60) return `hace ${mins} min`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `hace ${hours}h`;
-    const days = Math.floor(hours / 24);
-    return `hace ${days}d`;
 }
 
 export function NotificationBell() {
@@ -136,7 +126,7 @@ export function NotificationBell() {
                                             {item.body}
                                         </p>
                                         <p className="text-[11px] mt-1 text-(--fg-muted)">
-                                            {timeAgo(item.createdAt)}
+                                            {fmtTimeAgo(item.createdAt)}
                                         </p>
                                     </div>
                                 </div>

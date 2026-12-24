@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronRight, IconHome, IconShoppingBag, IconUsers } from '@tabler/icons-react';
 import { fetchMyPanelListings, type PanelListing } from '@/lib/panel-listings';
-import { getListingCoverUrl } from '@simple/utils';
+import { fmtTimeAgo, getListingCoverUrl } from '@simple/utils';
 import { PanelRoleWorkspace } from '@/components/panel/panel-role-workspace';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
 import {
@@ -21,13 +21,6 @@ import {
 
 const WORKSPACE_SETUP_DISMISSED_PREFIX = 'simplepropiedades:workspace-setup-dismissed-session';
 const WORKSPACE_INTENT_DISMISSED_PREFIX = 'simplepropiedades-panel-intent-dismissed-v1';
-
-function formatAgo(updatedAt: number): string {
-    const diffMs = Date.now() - updatedAt;
-    const diffHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
-    if (diffHours < 24) return `Hace ${diffHours}h`;
-    return `Hace ${Math.floor(diffHours / 24)}d`;
-}
 
 export default function PanelHomePage() {
     const [items, setItems] = useState<PanelListing[]>([]);
@@ -261,7 +254,7 @@ export default function PanelHomePage() {
                                                         <p className="text-sm text-(--fg-secondary)">
                                                             {item.title} quedó con estado <strong>{item.status}</strong>.
                                                         </p>
-                                                        <p className="text-xs text-(--fg-muted)">{formatAgo(item.updatedAt)}</p>
+                                                        <p className="text-xs text-(--fg-muted)">{fmtTimeAgo(item.updatedAt)}</p>
                                                     </div>
                                                 </PanelListRow>
                                             ))}

@@ -1,3 +1,4 @@
+import { todayKey } from '@simple/utils';
 import { and, asc, desc, eq, gte, ilike, inArray, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -340,7 +341,7 @@ export async function exportOrganizerSalesCsv(
         }),
     );
 
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = todayKey();
     return {
         filename: `simpletickets-ventas-${stamp}.csv`,
         csv,

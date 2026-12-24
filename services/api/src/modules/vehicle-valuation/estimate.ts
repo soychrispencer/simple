@@ -5,7 +5,7 @@ import type {
     ValuationConfidenceBreakdown,
     ValuationSourceBreakdown,
 } from '@simple/types';
-import { asString, asObject } from '../shared/helpers.js';
+import { asString, asObject, parseNumberFromString } from '../shared/helpers.js';
 type InternalListingForValuation = {
     id: string;
     vertical: string;
@@ -46,14 +46,6 @@ export function configureVehicleValuationEstimate(deps: {
     getInternalListings: () => Iterable<InternalListingForValuation>;
 }): void {
     internalListingsSource = deps.getInternalListings;
-}
-
-function parseNumberFromString(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value !== 'string') return null;
-    const normalized = value.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.');
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
 }
 
 function extractVehicleComparable(

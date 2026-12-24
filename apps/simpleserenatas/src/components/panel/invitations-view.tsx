@@ -1,12 +1,13 @@
 ﻿'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { IconCheck, IconClock, IconMapPin, IconX } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelStatusBadge } from '@simple/ui/panel';
 import type { Invitation, Profiles } from '@/lib/serenatas-api';
 import type { SerenataRole } from '@/lib/app-mode';
 import { serenatasApi } from '@/lib/serenatas-api';
-import { EmptyBlock, toInputDate } from './shared';
+import { EmptyBlock } from './shared';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
 import { ProfileIncompleteNotice } from './profile-incomplete-notice';
 import { OWNER_FIELD_LABEL } from '@/lib/serenatas-terminology';
@@ -120,7 +121,7 @@ export function InvitationsView({
                                         <PanelButton onClick={() => void respond(item.id, 'accepted')}><IconCheck size={16} /> Aceptar</PanelButton>
                                         <PanelButton variant="secondary" onClick={() => void respond(item.id, 'rejected')}><IconX size={16} /> Rechazar</PanelButton>
                                     </div>
-                                ) : (item.status === 'accepted' || item.status === 'active') && item.serenataId && toInputDate(eventDate) ? (
+                                ) : (item.status === 'accepted' || item.status === 'active') && item.serenataId && eventDateYmd(eventDate) ? (
                                     <p className="mt-3 text-xs text-(--fg-muted)">
                                         Quedó en tu agenda para el {fmt.formatDate(eventDate ?? '')}.
                                     </p>

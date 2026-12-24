@@ -37,6 +37,7 @@ import {
     type UpdateAdCampaignContentInput,
 } from '@simple/utils';
 import { ModernSelect } from '../modern-select.js';
+import { estimateDataUrlBytes, fileToDataUrl, loadImage } from './client-image-optimize.js';
 import { PanelActions, PanelSummaryCard } from './panel-display.js';
 import { PanelButton, getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
@@ -163,15 +164,6 @@ function paymentStatusTone(status: AdCampaign['paymentStatus']): 'success' | 'wa
     return 'info';
 }
 
-async function fileToDataUrl(file: File): Promise<string> {
-    return await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result ?? ''));
-        reader.onerror = () => reject(new Error('error'));
-        reader.readAsDataURL(file);
-    });
-}
-
 async function readSize(dataUrl: string): Promise<{ width: number; height: number }> {
     return await new Promise((resolve, reject) => {
         const image = new Image();
@@ -192,21 +184,6 @@ function toDateInputValue(iso: string): string {
     if (Number.isNaN(value.getTime())) return toIsoDateToday();
     const withOffset = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
     return withOffset.toISOString().slice(0, 10);
-}
-
-function estimateDataUrlBytes(dataUrl: string): number {
-    const commaIndex = dataUrl.indexOf(',');
-    const payload = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
-    return Math.ceil((payload.length * 3) / 4);
-}
-
-async function loadImage(dataUrl: string): Promise<HTMLImageElement> {
-    return await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('error'));
-        image.src = dataUrl;
-    });
 }
 
 function renderImageToDataUrl(image: HTMLImageElement, width: number, height: number, quality: number): string {

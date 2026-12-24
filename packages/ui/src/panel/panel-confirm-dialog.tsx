@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelButton } from './panel-button';
@@ -15,6 +15,7 @@ export type PanelConfirmDialogProps = {
     busy?: boolean;
     onConfirm: () => void;
     onClose: () => void;
+    children?: ReactNode;
 };
 
 export function PanelConfirmDialog({
@@ -27,6 +28,7 @@ export function PanelConfirmDialog({
     busy = false,
     onConfirm,
     onClose,
+    children,
 }: PanelConfirmDialogProps) {
     useEffect(() => {
         if (!open) return;
@@ -83,6 +85,7 @@ export function PanelConfirmDialog({
                         </p>
                     </div>
                 </div>
+                {children ? <div className="mb-5">{children}</div> : null}
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <PanelButton variant="secondary" size="sm" disabled={busy} onClick={onClose}>
                         {cancelLabel}

@@ -389,7 +389,7 @@ function CancelPage() {
                                             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {confirming ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
-                                            {confirming ? 'Confirmando...' : 'Confirmar asistencia'}
+                                            {confirming ? 'Confirmando…' : 'Confirmar asistencia'}
                                         </button>
                                         {confirmError ? (
                                             <p className="mt-1.5 text-xs text-(--color-error)" role="alert">{confirmError}</p>
@@ -477,7 +477,7 @@ function CancelPage() {
                                             className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {notifyingTransfer ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
-                                            {notifyingTransfer ? 'Avisando...' : 'Ya transferí — avisar al profesional'}
+                                            {notifyingTransfer ? 'Avisando…' : 'Ya transferí — avisar al profesional'}
                                         </button>
                                     )}
                                     {transferNotifyError ? (
@@ -545,7 +545,7 @@ function CancelPage() {
                         style={{ borderColor: 'var(--color-error-border)' }}
                     >
                         {state === 'loading' && <IconLoader2 size={16} className="animate-spin" />}
-                        {state === 'loading' ? 'Cancelando...' : 'Cancelar definitivamente'}
+                        {state === 'loading' ? 'Cancelando…' : 'Cancelar definitivamente'}
                     </button>
                 </div>
 

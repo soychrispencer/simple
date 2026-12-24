@@ -185,5 +185,13 @@ export function fmtDateTimeLong(iso: string | Date, tz: string): string {
     return `${fmtDateTz(iso, tz)} a las ${fmtTime(iso, tz)}`;
 }
 
+/** Tiempo transcurrido corto: «Hace 5 min», «Hace 3 h», «Hace 2 d». */
+export function fmtTimeAgo(timestamp: number, now = Date.now()): string {
+    const minutes = Math.max(1, Math.floor((now - timestamp) / 60_000));
+    if (minutes < 60) return `Hace ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return hours < 24 ? `Hace ${hours} h` : `Hace ${Math.floor(hours / 24)} d`;
+}
+
 /** Alias para compatibilidad con el frontend */
-export { fmtDateMedium as formatDate, formatClp as formatCurrency };
+export { fmtDateMedium as formatDate, formatClp as formatCurrency };

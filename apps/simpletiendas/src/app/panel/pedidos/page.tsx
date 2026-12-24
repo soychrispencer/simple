@@ -1,5 +1,6 @@
 'use client';
 
+import { dateKey, todayKey } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconDownload, IconFileInvoice, IconMapPin, IconMessage, IconPrinter, IconTruck, IconX } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
@@ -87,7 +88,7 @@ export default function SellerOrdersPage() {
         const lines = orders.map((o) =>
             [
                 escCell(o.orderNumber),
-                escCell(new Date(o.createdAt).toISOString().slice(0, 10)),
+                escCell(dateKey(new Date(o.createdAt))),
                 escCell(o.buyerName),
                 escCell(o.buyerEmail),
                 escCell(o.status),
@@ -102,7 +103,7 @@ export default function SellerOrdersPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ventas-simpletiendas-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `ventas-simpletiendas-${todayKey()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     };

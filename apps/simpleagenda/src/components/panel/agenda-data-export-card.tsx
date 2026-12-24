@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useState } from 'react';
 import { IconDownload, IconLoader2 } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
@@ -26,7 +27,7 @@ export function AgendaDataExportCard() {
             const blob = await res.blob();
             const disposition = res.headers.get('Content-Disposition') ?? '';
             const filename = /filename="([^"]+)"/.exec(disposition)?.[1]
-                ?? `simpleagenda-datos-${new Date().toISOString().slice(0, 10)}.json`;
+                ?? `simpleagenda-datos-${todayKey()}.json`;
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;

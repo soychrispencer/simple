@@ -137,7 +137,3 @@ export const MARKETPLACE_ADVERTISING_CONFIG: Record<AdvertisingVertical, Vertica
 export function getVerticalAdvertisingConfig(vertical: AdvertisingVertical): VerticalAdvertisingConfig {
     return MARKETPLACE_ADVERTISING_CONFIG[vertical];
 }
-
-export function isAdvertisingVertical(value: string): value is AdvertisingVertical {
-    return value === 'autos' || value === 'propiedades' || value === 'agenda' || value === 'serenatas';
-}

@@ -574,7 +574,7 @@ export function PublishComposerForm({
                             void submitPost();
                         }
                     }}
-                    placeholder="¿Qué quieres compartir hoy? Arrastra o pega tus fotos y videos aquí..."
+                    placeholder="¿Qué quieres compartir hoy? Arrastra o pega tus fotos y videos aquí…"
                     className="w-full resize-y min-h-[88px] rounded-2xl border p-3.5 text-sm outline-none transition"
                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                 />
@@ -1292,7 +1292,7 @@ export function StudioPostsManager({
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Buscar publicación..."
+                            placeholder="Buscar publicación…"
                             className="h-8 w-44 rounded-(--radius-button) border px-2.5 text-[11px] outline-none"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />

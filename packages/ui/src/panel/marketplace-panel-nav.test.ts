@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getPanelNavItems } from './panel-nav-config.js';
+import { getMarketplacePanelNavItems } from './marketplace-panel-nav.js';
 
-function routes(...args: Parameters<typeof getPanelNavItems>): string[] {
-    return getPanelNavItems(...args).map((item) => item.href);
+function routes(...args: Parameters<typeof getMarketplacePanelNavItems>): string[] {
+    return getMarketplacePanelNavItems(...args).map((item) => item.href);
 }
 
 afterEach(() => {
     vi.unstubAllEnvs();
 });
 
-describe('SimplePropiedades panel navigation by account context', () => {
+describe('marketplace panel navigation by account context', () => {
     it('keeps the personal plan focused on basic work', () => {
         vi.stubEnv('MARKETPLACE_LAUNCH_MODE', 'false');
         const visibleRoutes = routes(null, true, 'individual');

@@ -1,12 +1,13 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useMemo, useState } from 'react';
 import { IconArrowLeft, IconCheck, IconClock, IconCreditCard } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelField, PanelNotice } from '@simple/ui/panel';
 import { ListingLocationEditor } from '@simple/ui/location';
 import type { AddressBookEntry, ListingLocation } from '@simple/types';
-import { bookingTermsFromRecord, createAddressBookEntry, fetchAddressBook, getCommunesForRegion, LOCATION_REGIONS, maxBookingInputDate } from '@simple/utils';
+import { bookingTermsFromRecord, createAddressBookEntry, fetchAddressBook, getCommunesForRegion, LOCATION_REGIONS, maxBookingInputDate, todayKey } from '@simple/utils';
 import { serenatasApi, type ProviderGroup, type ProviderGroupService } from '@/lib/serenatas-api';
 import {
     CollapsibleRepertoireSection,
@@ -31,8 +32,6 @@ import {
     FormFeedback,
     money,
     serenataLocation,
-    today,
-    toInputDate,
     type FormStatus,
 } from './shared';
 
@@ -188,7 +187,7 @@ export function MarketplaceRequestView({
             setSlotsLoading(false);
             return;
         }
-        const day = toInputDate(eventDate);
+        const day = eventDateYmd(eventDate);
         if (!day) {
             setAvailableSlots([]);
             setEventTime('');
@@ -281,7 +280,7 @@ export function MarketplaceRequestView({
             region: regionName,
             lat,
             lng,
-            eventDate: toInputDate(eventDate) ?? eventDate,
+            eventDate: eventDateYmd(eventDate) ?? eventDate,
             eventTime: flexibleSchedule ? null : eventTime,
             flexibleSchedule,
             message: message.trim() || null,
@@ -315,7 +314,7 @@ export function MarketplaceRequestView({
             });
             return;
         }
-        setStatus({ loading: true, error: null, ok: 'Redirigiendo al pago...' });
+        setStatus({ loading: true, error: null, ok: 'Redirigiendo al pago…' });
         window.location.assign(checkout.checkoutUrl);
     }
 
@@ -364,8 +363,8 @@ export function MarketplaceRequestView({
             <div className="grid gap-3 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
-                        value={toInputDate(eventDate) ?? ''}
-                        min={toInputDate(today) ?? undefined}
+                        value={eventDateYmd(eventDate) ?? ''}
+                        min={todayKey()}
                         max={maxEventDate}
                         onChange={setEventDate}
                     />
@@ -503,7 +502,7 @@ export function MarketplaceRequestView({
             onSubmit={() => void submit()}
             continueDisabled={slotsLoading}
             submitDisabled={status.loading || slotsLoading || pendingCreated || (requiresPolicyAcceptance && !policyAgreed)}
-            submitLabel={status.loading ? 'Procesando...' : 'Pagar y solicitar'}
+            submitLabel={status.loading ? 'Procesando…' : 'Pagar y solicitar'}
             submitIcon={<IconCreditCard size={16} />}
         />
     );
@@ -594,7 +593,8 @@ export function MarketplaceRequestView({
 }
 
 function initialRequestDate(value?: string) {
-    const inputDate = toInputDate(value);
+    const inputDate = eventDateYmd(value);
+    const today = todayKey();
     if (!inputDate) return today;
     return inputDate < today ? today : inputDate;
 }

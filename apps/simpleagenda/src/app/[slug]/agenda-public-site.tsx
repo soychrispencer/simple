@@ -14,6 +14,7 @@ import {
     resolveOperatorTierLabel,
     type OperatorSiteColorMode,
     type OperatorSiteLayout,
+    localDateKey,
 } from '@simple/utils';
 import {
     AgendaOperatorSite,
@@ -28,13 +29,6 @@ import { fetchPublicAvailableDays, type PublicAvailableDay } from '@/lib/agenda-
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
 const NEXT_AVAILABLE_LOOKAHEAD_DAYS = 21;
-
-function localDateKey(date: Date): string {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
 
 /** «Hoy · 09:00», «Mañana · 09:00» o «Martes 8 de diciembre · 09:00» (y su versión corta). */
 function formatNextAvailable(startsAt: string): { label: string; shortLabel: string } {

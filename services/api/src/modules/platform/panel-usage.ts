@@ -1,3 +1,4 @@
+import { dateKey } from '@simple/utils';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/index.js';
@@ -13,7 +14,7 @@ export const panelUsageVisitSchema = z.object({
 
 /** Día calendario en Chile, para que «hoy» cuadre con el uso real. */
 export function panelUsageDay(now = new Date()): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    return dateKey(now);
 }
 
 export async function recordPanelVisit(userId: string, visit: z.infer<typeof panelUsageVisitSchema>, now = new Date()) {

@@ -1381,7 +1381,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                 <>
                     <MarketplacePublishPlanLimitNotice vertical="autos" isEditing={isEditing} planLimit={planLimit} />
                     {!isEditing ? <MarketplaceOperatorPublishHint message={operatorHint} /> : null}
-                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar...</PanelNotice> : null}
+                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar…</PanelNotice> : null}
                     {publishError ? <MarketplacePublishMessageNotice message={publishError} /> : null}
                     {storageError ? <PanelNotice tone="error">{storageError}</PanelNotice> : null}
                     <SimplePublishMediaUploadNotice progress={mediaUploadProgress} />
@@ -1472,8 +1472,8 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                             loadingLabel={processingPhotos
                                 ? 'Optimizando fotos…'
                                 : step === 4
-                                    ? (isEditing ? 'Guardando...' : 'Publicando...')
-                                    : 'Avanzando...'}
+                                    ? (isEditing ? 'Guardando…' : 'Publicando…')
+                                    : 'Avanzando…'}
                             onClick={() => {
                                 if (step === 4) void handlePublish();
                                 else void goNext();

@@ -114,7 +114,7 @@ function ExploreDirectoryContent() {
                                 type="search"
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Buscar creadores por nombre, @usuario o especialidad..."
+                                placeholder="Buscar creadores por nombre, @usuario o especialidad…"
                                 className="w-full h-9 rounded-xl border border-(--border) bg-(--bg) pl-8 pr-3 text-xs outline-none"
                             />
                         </div>

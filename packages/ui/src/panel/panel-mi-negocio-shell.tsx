@@ -51,7 +51,7 @@ export function PanelMiNegocioLoading({
     tabs,
     title,
     description,
-    message = 'Cargando...',
+    message = 'Cargando…',
     publishToggle,
     headerActions,
     subsectionBack,

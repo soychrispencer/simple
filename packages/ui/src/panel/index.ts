@@ -115,6 +115,8 @@ export {
     marketplaceMiNegocioNavBadge,
 } from './marketplace-mi-negocio-access';
 export { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
+export { MarketplacePanelShell } from './marketplace-panel-shell';
+export { getMarketplacePanelNavItems, isMarketplacePanelNavActive, type MarketplacePanelNavItem } from './marketplace-panel-nav';
 export {
     MarketplaceOperatorAnalyticsView,
     type MarketplaceOperatorAnalyticsViewProps,

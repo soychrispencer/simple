@@ -6,75 +6,40 @@ function lowerJsonText(pathSql: SQL): SQL {
     return sql`lower(trim(coalesce(${pathSql}, '')))`;
 }
 
-/**
- * Precio numérico para filtros SQL (misma prioridad que memoria / Instagram).
- * Paths: `listings.price_label`, `raw_data.commercial.price`, `raw_data.price`.
- */
-function listingPriceNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(
-            coalesce(
-                ${listings.priceLabel},
-                ${listings.rawData}->'commercial'->>'price',
-                ${listings.rawData}->>'price',
-                ''
-            ),
-            '[^0-9]',
-            '',
-            'g'
-        ),
-        ''
-    )::numeric`;
+/** Parte entera de un número escrito a la chilena («UF 4.200,5» → 4200), igual que `parseNumberFromString`. */
+function chileanNumberSql(value: SQL): SQL {
+    return sql`substring(regexp_replace(${value}, '[.]([0-9]{3})(?![0-9])', '\\1', 'g') from '[0-9]+')::numeric`;
 }
 
-/**
- * Año numérico para filtros SQL.
- * Paths: `raw_data.basic.year`, `raw_data.year`.
- */
+/** Precio: `price_label`, `raw_data.commercial.price`, `raw_data.price`. */
+function listingPriceNumericSql(): SQL {
+    return chileanNumberSql(sql`coalesce(${listings.priceLabel}, ${listings.rawData}->'commercial'->>'price', ${listings.rawData}->>'price')`);
+}
+
+/** Año: `raw_data.basic.year`, `raw_data.year`. */
 function listingYearNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(
-            coalesce(
-                ${listings.rawData}->'basic'->>'year',
-                ${listings.rawData}->>'year',
-                ''
-            ),
-            '[^0-9]',
-            '',
-            'g'
-        ),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`coalesce(${listings.rawData}->'basic'->>'year', ${listings.rawData}->>'year')`);
 }
 
 function listingAreaNumericSql(): SQL {
     return sql`GREATEST(
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'totalArea', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'usableArea', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'basic'->>'surface', ''), '[^0-9]', '', 'g'), '')::numeric, 0),
-        COALESCE(NULLIF(regexp_replace(coalesce(${listings.rawData}->'project'->>'usableAreaFrom', ''), '[^0-9]', '', 'g'), '')::numeric, 0)
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'totalArea'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'usableArea'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'basic'->>'surface'`)}, 0),
+        COALESCE(${chileanNumberSql(sql`${listings.rawData}->'project'->>'usableAreaFrom'`)}, 0)
     )`;
 }
 
 function listingRoomsNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'rooms', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'rooms'`);
 }
 
 function listingBathroomsNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'bathrooms', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'bathrooms'`);
 }
 
 function listingParkingNumericSql(): SQL {
-    return sql`NULLIF(
-        regexp_replace(coalesce(${listings.rawData}->'basic'->>'parkingSpaces', ''), '[^0-9]', '', 'g'),
-        ''
-    )::numeric`;
+    return chileanNumberSql(sql`${listings.rawData}->'basic'->>'parkingSpaces'`);
 }
 
 /** Condiciones PostgreSQL para filtros de marketplace (vehículos y propiedades). */

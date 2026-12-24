@@ -15,7 +15,8 @@ import { PublicListingContactCard } from '@simple/ui/listings';
 import { buildSimuladorHipotecarioHrefFromListing } from '@/lib/hipotecario/listing-href';
 import { VALOR_UF_REFERENCIAL } from '@/lib/hipotecario/tasas-referenciales';
 import { type PublicListing } from '@/lib/public-listings';
-import { buildPropertyJsonLd, JsonLd } from '@/lib/schema';
+import { JsonLd } from '@simple/ui/content';
+import { buildPropertyJsonLd } from '@/lib/schema';
 import {
     PublicListingDetailGallery,
     PublicListingDetailHeader,

@@ -1,3 +1,5 @@
+import { localDateKey } from '@simple/utils';
+import { eventDateYmd } from './serenata-dates';
 import type { MusicianPayout, Serenata, SerenataMePlan } from '@/lib/serenatas-api';
 import { computeSerenataAppDeduction } from './serenata-deduction';
 import { formatSerenataCollectionMethod } from '@/lib/owner-collection-method';
@@ -9,22 +11,13 @@ export function currentMonthRange(): FinancePeriodRange {
     const from = new Date(now.getFullYear(), now.getMonth(), 1);
     const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     return {
-        from: from.toISOString().slice(0, 10),
-        to: to.toISOString().slice(0, 10),
+        from: localDateKey(from),
+        to: localDateKey(to),
     };
 }
 
-function eventYmd(item: Serenata): string | null {
-    const raw = item.eventDate;
-    if (!raw) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toISOString().slice(0, 10);
-}
-
 function inRange(item: Serenata, range: FinancePeriodRange): boolean {
-    const ymd = eventYmd(item);
+    const ymd = eventDateYmd(item.eventDate);
     if (!ymd) return false;
     return ymd >= range.from && ymd <= range.to;
 }
@@ -124,7 +117,7 @@ export function buildFinanceMovements(
     return serenatas
         .filter((item) => inRange(item, range))
         .sort((a, b) => {
-            const dateDiff = (eventYmd(b) ?? '').localeCompare(eventYmd(a) ?? '');
+            const dateDiff = (eventDateYmd(b.eventDate) ?? '').localeCompare(eventDateYmd(a.eventDate) ?? '');
             if (dateDiff !== 0) return dateDiff;
             return (b.eventTime ?? '').localeCompare(a.eventTime ?? '');
         })
@@ -139,7 +132,7 @@ export function buildFinanceMovements(
             }
             return {
                 id: item.id,
-                eventDate: eventYmd(item) ?? item.eventDate,
+                eventDate: eventDateYmd(item.eventDate) ?? item.eventDate,
                 eventTime: item.eventTime,
                 recipientName: item.recipientName,
                 source: item.source,

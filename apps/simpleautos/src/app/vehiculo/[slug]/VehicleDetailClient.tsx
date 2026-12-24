@@ -16,7 +16,8 @@ import { PublicListingContactCard } from '@simple/ui/listings';
 import { SellerProductsCrossSell } from '@/components/listings/seller-products-cross-sell';
 import { buildSimuladorCreditoHrefFromListing } from '@/lib/financiamiento/listing-href';
 import { type PublicListing } from '@/lib/public-listings';
-import { buildVehicleJsonLd, JsonLd } from '@/lib/schema';
+import { JsonLd } from '@simple/ui/content';
+import { buildVehicleJsonLd } from '@/lib/schema';
 import {
     PublicListingDetailGallery,
     PublicListingDetailHeader,

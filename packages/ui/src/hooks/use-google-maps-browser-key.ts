@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
+import { sleep } from '../shared/sleep';
 import {
     resolveGoogleMapsBrowserKey,
     resolveGoogleMapsBrowserKeyFromEnv,
@@ -10,12 +11,6 @@ import {
 /** Solo se cachea una clave obtenida con éxito; los fallos de red se reintentan. */
 let cachedKeySuccess: string | undefined;
 let inflightFetch: Promise<string | undefined> | null = null;
-
-function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => {
-        window.setTimeout(resolve, ms);
-    });
-}
 
 function mapsBrowserKeyUrls(): string[] {
     const urls: string[] = [];

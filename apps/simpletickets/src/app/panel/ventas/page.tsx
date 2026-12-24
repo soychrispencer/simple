@@ -150,7 +150,7 @@ export default function OrganizerSalesPage() {
                         type="search"
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder="Buscar por orden (ORD-...), comprador o correo..."
+                        placeholder="Buscar por orden (ORD-...), comprador o correo…"
                         className="form-input h-10 w-full rounded-[10px] border border-(--border) bg-(--surface) pl-9 pr-3 text-sm"
                     />
                 </div>

@@ -87,6 +87,13 @@ import {
     type OperatorSiteLandingContent,
     type OperatorSiteProfileDraft,
     OPERATOR_SITE_PROFILE_DRAFT_KEYS,
+    normalizeTimezone,
+    dateKey,
+    addDaysToKey,
+    zonedParts,
+    dayStart,
+    monthStart,
+    todayKey,
 } from '@simple/utils';
 import {
     agendaBusiness,
@@ -4366,14 +4373,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             if (!resolved) return c.json({ ok: false, error: 'Modalidad no disponible para este servicio.' }, 400);
             bookingModality = resolved;
         }
-        const addOffset = (base: Date, idx: number, freq: string|null): Date => {
-            if (!freq || idx === 0) return new Date(base.getTime());
-            const d = new Date(base.getTime());
-            if (freq === 'weekly') d.setDate(d.getDate() + idx * 7);
-            else if (freq === 'biweekly') d.setDate(d.getDate() + idx * 14);
-            else if (freq === 'monthly') d.setMonth(d.getMonth() + idx);
-            return d;
-        };
+        // Conserva la hora local aunque la serie cruce el cambio de hora.
+        const occurrenceStarts = Array.from({ length: totalOccurrences }, (_, index) => (
+            recurringBookingStart(startsAt, index, effectiveFrequency, normalizeTimezone(profile.timezone))
+        ));
+        if (occurrenceStarts.some((start) => !start)) {
+            return c.json({ ok: false, error: 'Una sesión coincide con un cambio de hora. Elige otro horario.' }, 409);
+        }
         const rawClientEmail = typeof body.clientEmail === 'string' ? body.clientEmail.trim() : '';
         if (rawClientEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawClientEmail)) {
             return c.json({ ok: false, error: 'Ingresa un correo electrónico válido.' }, 400);
@@ -4485,8 +4491,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
 
             const appointments: any[] = [];
             for (let i = 0; i < totalOccurrences; i++) {
-                const occStart = addOffset(startsAt, i, effectiveFrequency);
-                const occEnd = addOffset(endsAt, i, effectiveFrequency);
+                const occStart = occurrenceStarts[i]!;
+                const occEnd = new Date(occStart.getTime() + endsAt.getTime() - startsAt.getTime());
                 const [appointment] = await tx.insert(agendaAppointments).values({
                     professionalId: current.id,
                     serviceId: panelServiceId,
@@ -5139,32 +5145,35 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, stats: { todayCount: 0, activeClients: 0, pendingPayments: 0, nextAppointment: null, weeklyData: [], thisMonthRevenue: 0, lastMonthRevenue: 0, thisMonthAppointments: 0, hasServices: false, hasRules: false, hasLocations: false } });
         const now = new Date();
-        const todayStart = new Date(now); todayStart.setHours(0,0,0,0);
-        const todayEnd = new Date(now); todayEnd.setHours(23,59,59,999);
-        const dow = now.getDay(); const dtm = dow === 0 ? -6 : 1-dow;
-        const weekStart = new Date(now); weekStart.setDate(now.getDate()+dtm); weekStart.setHours(0,0,0,0);
-        const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate()+6); weekEnd.setHours(23,59,59,999);
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-        const monthEnd = new Date(now.getFullYear(), now.getMonth()+1, 0, 23,59,59,999);
-        const lastMonthStart = new Date(now.getFullYear(), now.getMonth()-1, 1);
-        const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23,59,59,999);
+        // Los límites van en la zona del profesional: el servidor corre en hora universal.
+        const timezone = normalizeTimezone(profile.timezone);
+        const justBefore = (date: Date) => new Date(date.getTime() - 1);
+        const today = dateKey(now, timezone);
+        const weekDays = Array.from({ length: 7 }, (_, index) => addDaysToKey(today, 1 - zonedParts(now, timezone).weekday + index));
+        const todayStart = dayStart(today, timezone);
+        const todayEnd = justBefore(dayStart(addDaysToKey(today, 1), timezone));
+        const weekStart = dayStart(weekDays[0]!, timezone);
+        const weekEnd = justBefore(dayStart(addDaysToKey(weekDays[6]!, 1), timezone));
+        const currentMonthStart = monthStart(now, timezone);
+        const currentMonthEnd = justBefore(monthStart(now, timezone, 1));
+        const lastMonthStart = monthStart(now, timezone, -1);
+        const lastMonthEnd = justBefore(currentMonthStart);
         const [todayAppts,activeClientsResult,pendingPaymentsResult,nextAppt,weeklyAppts,thisMonthPaid,lastMonthPaid,thisMonthApptCount,servicesCount,rulesCount,locationsCount] = await Promise.all([
             db.select({ count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,todayStart),lte(agendaAppointments.startsAt,todayEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)),
             db.select({ count: sql<number>`count(*)` }).from(agendaClients).where(and(eq(agendaClients.professionalId,profile.id),eq(agendaClients.status,'active'))),
             db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'pending'))),
             db.select().from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,now),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).orderBy(asc(agendaAppointments.startsAt)).limit(1),
-            db.select({ day: sql<string>`DATE(${agendaAppointments.startsAt})`, count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,weekStart),lte(agendaAppointments.startsAt,weekEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(sql`DATE(${agendaAppointments.startsAt})`),
-            db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,monthStart),lte(agendaPayments.paidAt,monthEnd))),
+            db.select({ day: sql<string>`to_char(${agendaAppointments.startsAt} at time zone 'UTC' at time zone ${timezone}, 'YYYY-MM-DD')`, count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,weekStart),lte(agendaAppointments.startsAt,weekEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(sql`1`),
+            db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,currentMonthStart),lte(agendaPayments.paidAt,currentMonthEnd))),
             db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,lastMonthStart),lte(agendaPayments.paidAt,lastMonthEnd))),
-            db.select({ count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,monthStart),lte(agendaAppointments.startsAt,monthEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)),
+            db.select({ count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,currentMonthStart),lte(agendaAppointments.startsAt,currentMonthEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)),
             db.select({ count: sql<number>`count(*)` }).from(agendaServices).where(and(eq(agendaServices.professionalId,profile.id),eq(agendaServices.isActive,true))),
             db.select({ count: sql<number>`count(*)` }).from(agendaAvailabilityRules).where(and(eq(agendaAvailabilityRules.professionalId,profile.id),eq(agendaAvailabilityRules.isActive,true))),
             db.select({ count: sql<number>`count(*)` }).from(agendaLocations).where(and(eq(agendaLocations.professionalId,profile.id),eq(agendaLocations.isActive,true))),
         ]);
         const DAY_LABELS = ['L','M','X','J','V','S','D'];
         const weeklyMap = new Map(weeklyAppts.map((r:any)=>[r.day,Number(r.count)]));
-        const todayStr = todayStart.toISOString().slice(0,10);
-        const weeklyData = Array.from({length:7},(_,i)=>{ const d=new Date(weekStart); d.setDate(weekStart.getDate()+i); const ds=d.toISOString().slice(0,10); return {label:DAY_LABELS[i],date:ds,count:weeklyMap.get(ds)??0,isToday:ds===todayStr}; });
+        const weeklyData = weekDays.map((date, index) => ({ label: DAY_LABELS[index], date, count: weeklyMap.get(date) ?? 0, isToday: date === today }));
         const hasProAccess = !isFreePlan(profile);
         return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0, monthGoal: await monthGoalProgress(profile, now) } });
     });
@@ -5175,9 +5184,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const profile = await getCurrentAgendaProfile(user.id);
         if (profile && proGateError(profile)) return c.json({ ok: false, error: proGateError(profile) }, 403);
         if (!profile) return c.json({ ok: true, analytics: { monthly:[], byService:[], topClients:[], noShowRate:0, totalCompleted:0, totalCancelled:0, totalNoShow:0, nps:{avg:null,promoters:0,passives:0,detractors:0,count:0,score:null} } });
-        const now = new Date(); const twelveMonthsAgo = new Date(now.getFullYear(),now.getMonth()-11,1);
+        const now = new Date();
+        const timezone = normalizeTimezone(profile.timezone);
+        const twelveMonthsAgo = monthStart(now, timezone, -11);
         const [monthlyRows,serviceRows,topClientsRows,statusCountsRows,npsRows] = await Promise.all([
-            db.select({ month: sql<string>`to_char(${agendaPayments.paidAt},'YYYY-MM')`, revenue: sql<string>`coalesce(sum(${agendaPayments.amount}),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,twelveMonthsAgo))).groupBy(sql`to_char(${agendaPayments.paidAt},'YYYY-MM')`).orderBy(sql`to_char(${agendaPayments.paidAt},'YYYY-MM')`),
+            db.select({ month: sql<string>`to_char(${agendaPayments.paidAt} at time zone 'UTC' at time zone ${timezone}, 'YYYY-MM')`, revenue: sql<string>`coalesce(sum(${agendaPayments.amount}),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,twelveMonthsAgo))).groupBy(sql`1`).orderBy(sql`1`),
             db.select({ serviceId:agendaServices.id, serviceName:agendaServices.name, count:sql<number>`count(${agendaAppointments.id})`, revenue:sql<string>`coalesce(sum(${agendaAppointments.price}),0)` }).from(agendaAppointments).leftJoin(agendaServices,eq(agendaAppointments.serviceId,agendaServices.id)).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,twelveMonthsAgo),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(agendaServices.id,agendaServices.name).orderBy(sql`count(${agendaAppointments.id}) DESC`).limit(10),
             db.select({ clientId:agendaAppointments.clientId, clientName:agendaAppointments.clientName, count:sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,twelveMonthsAgo),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(agendaAppointments.clientId,agendaAppointments.clientName).orderBy(sql`count(*) DESC`).limit(10),
             db.select({ status:agendaAppointments.status, count:sql<number>`count(*)` }).from(agendaAppointments).where(eq(agendaAppointments.professionalId,profile.id)).groupBy(agendaAppointments.status),
@@ -5186,7 +5197,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const monthlyMap = new Map<string, number>(monthlyRows.map((r:any)=>[String(r.month),Number(r.revenue)]));
         const MONTH_LABELS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
         const monthly: any[] = [];
-        for (let i=11;i>=0;i--) { const d=new Date(now.getFullYear(),now.getMonth()-i,1); const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; monthly.push({month:key,label:MONTH_LABELS[d.getMonth()],revenue:monthlyMap.get(key)??0}); }
+        for (let offset = -11; offset <= 0; offset++) {
+            const key = dateKey(monthStart(now, timezone, offset), timezone).slice(0, 7);
+            monthly.push({ month: key, label: MONTH_LABELS[Number(key.slice(5)) - 1], revenue: monthlyMap.get(key) ?? 0 });
+        }
         const statusMap = new Map<string, number>(statusCountsRows.map((r:any)=>[String(r.status),Number(r.count)]));
         const totalCompleted=statusMap.get('completed')??0; const totalCancelled=statusMap.get('cancelled')??0; const totalNoShow=statusMap.get('no_show')??0;
         let promoters=0,passives=0,detractors=0,sum=0;
@@ -5954,7 +5968,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             Object.entries(profile).filter(([key]) => !/token|secret|password|refresh/i.test(key)),
         );
         await logAudit({ professionalId: profile.id, userId: user.id, entityType: 'profile', entityId: profile.id, action: 'export', ctx: c });
-        const stamp = new Date().toISOString().slice(0, 10);
+        const stamp = todayKey();
         c.header('Content-Disposition', `attachment; filename="simpleagenda-${profile.slug ?? 'datos'}-${stamp}.json"`);
         c.header('Cache-Control', 'no-store');
         return c.json({
@@ -6631,7 +6645,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             const appId = process.env.MP_AGENDA_APP_ID; const appSecret = process.env.MP_AGENDA_APP_SECRET;
             if (!appId || !appSecret) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`);
             const redirectUri = `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/agenda/mercadopago/callback`;
-            const tokenRes = await fetch('https://api.mercadopago.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ client_id: appId, client_secret: appSecret, grant_type: 'authorization_code', code, redirect_uri: redirectUri }) });
+            const tokenRes = await fetch('https://api.mercadopago.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ client_id: appId, client_secret: appSecret, grant_type: 'authorization_code', code, redirect_uri: redirectUri }), signal: AbortSignal.timeout(15_000) });
             if (!tokenRes.ok) throw new Error('MP token exchange failed');
             const tokens = await tokenRes.json() as { access_token: string; public_key: string; refresh_token?: string; user_id?: number };
             const saved = await saveAgendaOAuthProfileTokens(oauthContext, {
@@ -7209,57 +7223,9 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
     const { db, sql, generateSlots, dbHelpers: { eq, and, lt } } = deps;
     const { agendaAvailabilityRules, agendaBlockedSlots, agendaAppointments, agendaServices } = deps.tables;
 
-    function localDateKey(date: Date, timezone: string): string {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-        }).formatToParts(date);
-        const value = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
-        return `${value('year')}-${value('month')}-${value('day')}`;
-    }
-
-    function zonedLocalMidnight(dateStr: string, timezone: string): Date {
-        const [year, month, day] = dateStr.split('-').map(Number);
-        const targetWallTime = Date.UTC(year, month - 1, day, 0, 0, 0);
-        const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23',
-        });
-        const wallTimeAt = (instant: Date) => {
-            const parts = formatter.formatToParts(instant);
-            const value = (type: string) => Number.parseInt(parts.find((part) => part.type === type)?.value ?? '0', 10);
-            return Date.UTC(value('year'), value('month') - 1, value('day'), value('hour'), value('minute'), value('second'));
-        };
-
-        let candidate = targetWallTime;
-        for (let attempt = 0; attempt < 4; attempt++) {
-            const correction = targetWallTime - wallTimeAt(new Date(candidate));
-            if (correction === 0) return new Date(candidate);
-            candidate += correction;
-        }
-
-        // Some zones skip midnight when daylight saving time begins. Use the
-        // first instant that belongs to the requested local date in that case.
-        const searchStart = candidate - 6 * 60 * 60 * 1000;
-        for (let minute = 0; minute <= 12 * 60; minute++) {
-            const instant = new Date(searchStart + minute * 60_000);
-            if (localDateKey(instant, timezone) === dateStr) return instant;
-        }
-        throw new Error(`No pudimos resolver la medianoche local para ${dateStr}.`);
-    }
-
-    function nextLocalDateKey(dateStr: string): string {
-        const [year, month, day] = dateStr.split('-').map(Number);
-        return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
-    }
+    const localDateKey = dateKey;
+    const zonedLocalMidnight = dayStart;
+    const nextLocalDateKey = (date: string) => addDaysToKey(date, 1);
 
     async function getPublicBookingSlots(
         profile: any,

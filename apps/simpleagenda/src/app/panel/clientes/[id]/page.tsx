@@ -783,7 +783,7 @@ export default function ClienteFichaPage() {
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={10}
-                        placeholder="Notas clínicas, observaciones, contexto relevante..."
+                        placeholder="Notas clínicas, observaciones, contexto relevante…"
                         className="w-full text-sm resize-none outline-none bg-transparent"
                         style={{ color: 'var(--fg)' }}
                     />
@@ -825,7 +825,7 @@ export default function ClienteFichaPage() {
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                         >
                             {uploading ? <IconLoader2 size={11} className="animate-spin" /> : <IconUpload size={11} />}
-                            {uploading ? 'Subiendo...' : 'Subir archivo'}
+                            {uploading ? 'Subiendo…' : 'Subir archivo'}
                         </button>
                         <input
                             ref={fileInputRef}

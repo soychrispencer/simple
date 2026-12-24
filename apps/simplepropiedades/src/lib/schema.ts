@@ -72,14 +72,3 @@ export function buildPropertyJsonLd(item: PublicListing): object {
         '@graph': [listing, breadcrumb],
     };
 }
-
-// ─── JsonLd component ────────────────────────────────────────────────────────
-
-import { createElement } from 'react';
-
-export function JsonLd({ data }: { data: object }) {
-    return createElement('script', {
-        type: 'application/ld+json',
-        dangerouslySetInnerHTML: { __html: JSON.stringify(data) },
-    });
-}

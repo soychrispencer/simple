@@ -14,14 +14,6 @@ export function listingDefaultHref(vertical: VerticalType, listingId: string): s
     return vertical === 'autos' ? `/vehiculo/${listingId}` : `/propiedad/${listingId}`;
 }
 
-export function parseNumberFromString(value: unknown): number | null {
-    if (typeof value !== 'string') return null;
-    const normalized = value.trim().replace(/\./g, '').replace(',', '.');
-    if (!normalized) return null;
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
 export function createMapListingRowToRecord(getLeadCount: (listingId: string) => number) {
     return function mapListingRowToRecord(listing: ListingRow): ListingRecord {
         const integrations = extractStoredListingIntegrations(listing.rawData);

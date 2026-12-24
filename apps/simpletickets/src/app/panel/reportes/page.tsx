@@ -19,8 +19,8 @@ export default function OrganizerReportsPage() {
     useEffect(() => {
         void fetchOrganizerEvents()
             .then(setEvents)
-            .catch(() => {});
-    }, []);
+            .catch(() => toast('No pudimos cargar tus eventos para filtrar. Actualiza la página.', 'error'));
+    }, [toast]);
 
     const load = useCallback(async () => {
         setLoading(true);

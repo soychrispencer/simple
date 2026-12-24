@@ -78,7 +78,7 @@ import {
 } from '../platform/notifications-service.js';
 import { isMercadoPagoConfigured } from '../mercadopago/service.js';
 import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS, SERENATA_FREE_MONTHLY_SERENATAS, SERENATA_TRIAL_DAYS } from './plan-config.js';
-import { isPlatformLaunchActive } from '@simple/utils';
+import { isPlatformLaunchActive, todayKey } from '@simple/utils';
 import { SERENATA_TIMEZONE } from './lifecycle.js';
 import { listSerenataBillingHistory } from './billing-history.js';
 import {
@@ -2561,7 +2561,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
     app.get('/agenda', async (c) => {
         const user = await deps.authUser(c);
         if (!user) return jsonError(c, 'No autenticado', 401);
-        const date = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
+        const date = c.req.query('date') ?? todayKey(SERENATA_TIMEZONE);
         const range = toDateRange(date);
         if (!range) return jsonError(c, 'Fecha inválida');
         const profiles = await getProfiles(user.id);
@@ -2595,7 +2595,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         if (!user) return jsonError(c, 'No autenticado', 401);
         const required = await requireOwner(c, user.id);
         if (!required.ok) return required.response;
-        const range = toDateRange(c.req.query('date') ?? new Date().toISOString().slice(0, 10));
+        const range = toDateRange(c.req.query('date') ?? todayKey(SERENATA_TIMEZONE));
         if (!range) return jsonError(c, 'Fecha inválida');
         const rows = await db.select().from(serenatas)
             .where(and(eq(serenatas.ownerId, required.owner.id), eq(serenatas.status, 'scheduled'), gte(serenatas.eventDate, range.start), lte(serenatas.eventDate, range.end)))

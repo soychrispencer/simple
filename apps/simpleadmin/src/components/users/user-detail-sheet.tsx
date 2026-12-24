@@ -1,5 +1,6 @@
 'use client';
 
+import { localDateKey, todayKey } from '@simple/utils';
 import { useEffect, useState } from 'react';
 import {
     IconBrandWhatsapp,
@@ -68,13 +69,13 @@ type SubscriptionForm = {
 function addMonthsIsoDate(months: number): string {
     const d = new Date();
     d.setMonth(d.getMonth() + months);
-    return d.toISOString().slice(0, 10);
+    return localDateKey(d);
 }
 
 function addDaysIsoDate(days: number): string {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
+    return localDateKey(d);
 }
 
 function billingSourceLabel(status?: string | null, providerStatus?: string | null, cycle?: string | null) {
@@ -379,7 +380,7 @@ export function UserDetailSheet({
                 if (vertical === 'agenda') {
                     const origin = agendaPlanOrigin(selectedAccountSubs?.agenda ?? {});
                     const isGift = subForm.agenda.plan !== 'free' && origin !== 'mercadopago' && origin !== 'ending';
-                    if (isGift && (!subForm.agenda.expiresAt || subForm.agenda.expiresAt <= new Date().toISOString().slice(0, 10))) {
+                    if (isGift && (!subForm.agenda.expiresAt || subForm.agenda.expiresAt <= todayKey())) {
                         setSubFeedback({ type: 'error', message: 'Para regalar un plan indica hasta qué fecha dura (una fecha futura).' });
                         return;
                     }

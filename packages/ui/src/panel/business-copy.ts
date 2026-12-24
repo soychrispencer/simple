@@ -440,7 +440,7 @@ export const SERENATAS_BUSINESS_CONFIGURACIONES_PAGE = {
 
 export const SERENATAS_BUSINESS_APARIENCIA_PAGE = {
     title: 'Apariencia',
-    description: 'Personaliza el diseño y colores de tu página pública.',
+    description: 'Logo, portada y enlace de tu página pública.',
 } as const;
 
 export type SerenatasBusinessTabKey =

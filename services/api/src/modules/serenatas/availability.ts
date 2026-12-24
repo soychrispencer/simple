@@ -9,8 +9,8 @@ import {
     serenataProviderGroups,
     serenatas,
 } from '../../db/schema.js';
-import { eventDateYmd, SERENATA_TIMEZONE, todayYmdInTimezone } from './lifecycle.js';
-import { expandWeeklyRulesToDaySegments, BUSINESS_SCHEDULE_ALWAYS_OPEN_RULES, BUSINESS_SCHEDULE_TYPICAL_WEEK_SAVE, normalizeBookingWindowDays, normalizeCancellationHours, validateBookingWindowDate } from '@simple/utils';
+import { eventDateYmd, SERENATA_TIMEZONE } from './lifecycle.js';
+import { expandWeeklyRulesToDaySegments, BUSINESS_SCHEDULE_ALWAYS_OPEN_RULES, BUSINESS_SCHEDULE_TYPICAL_WEEK_SAVE, normalizeBookingWindowDays, normalizeCancellationHours, validateBookingWindowDate, todayKey } from '@simple/utils';
 
 export const DEFAULT_SLA_HOURS = 24;
 /** Plazo único de respuesta del dueño en solicitudes marketplace pagadas (expiración + cronómetro). */
@@ -284,7 +284,7 @@ export function validateMarketplaceEventLead(
     if (!ymd) return 'Fecha inválida.';
 
     if (maxBookingWindowDays != null) {
-        const windowError = validateBookingWindowDate(eventDate, maxBookingWindowDays);
+        const windowError = validateBookingWindowDate(eventDate, maxBookingWindowDays, new Date(), timezone);
         if (windowError) return windowError;
     }
 
@@ -527,7 +527,7 @@ function generateMarketplaceTimeSlotsForSegment(
     if (dayEnd <= dayStart || step <= 0) return [];
 
     const slots: string[] = [];
-    const today = todayYmdInTimezone(tz);
+    const today = todayKey(tz);
     const nowParts = timePartsInTimezone(new Date(), tz);
 
     for (let cursor = dayStart; cursor + durationMinutes <= dayEnd; cursor += step) {

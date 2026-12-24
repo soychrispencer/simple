@@ -1,5 +1,6 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { Children, isValidElement, useMemo, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import {
     ModernDateInput,
@@ -20,8 +21,6 @@ export type FormStatus = {
     error: string | null;
     ok: string | null;
 };
-
-export const today = new Date().toISOString().slice(0, 10);
 
 export const SERENATA_INSTRUMENTS = [
     'Voz principal',
@@ -216,17 +215,9 @@ export function InstrumentSelect({ value, onChange, placeholder = 'Seleccionar i
 }
 
 export function formatDate(value: string) {
-    const inputDate = toInputDate(value);
+    const inputDate = eventDateYmd(value);
     const date = inputDate ? new Date(`${inputDate}T12:00:00`) : new Date(value);
     return new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: '2-digit', month: 'short' }).format(date);
-}
-
-export function toInputDate(value?: string | null) {
-    if (!value) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toISOString().slice(0, 10);
 }
 
 export function formatShortSerenataDate(item: Serenata) {

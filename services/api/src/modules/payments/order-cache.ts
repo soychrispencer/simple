@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { logger } from '@simple/logger';
 import type { HydratedPaymentOrder } from './queries.js';
 import { persistPaymentOrderToDb, type PaymentOrderPersistInput } from './persist.js';
@@ -10,7 +11,7 @@ export type PaymentOrderStoreDeps = {
 };
 
 export function makePaymentOrderId(kind: string): string {
-    return `${kind}-${Date.now()}-${Math.floor(Math.random() * 100_000)}`;
+    return `${kind}-${Date.now()}-${randomUUID().slice(0, 8)}`;
 }
 
 export function createPaymentOrderStore(deps: PaymentOrderStoreDeps) {

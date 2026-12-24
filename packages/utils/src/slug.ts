@@ -1,9 +1,9 @@
+/** Texto para URLs: sin tildes ni signos («Ñuñoa Centro» → «nunoa-centro»). */
 export function slugify(text: string): string {
     return text
-        .toString()
         .toLowerCase()
-        .trim()
-        .replace(/\s+/g, '-')
-        .replace(/[^\w-]+/g, '')
-        .replace(/--+/g, '-');
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
 }

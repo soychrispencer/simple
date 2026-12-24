@@ -1,14 +1,6 @@
-import { asString, asObject } from '../shared/helpers.js';
+import { asString, asObject, parseNumberFromString } from '../shared/helpers.js';
 import type { ValuationFeedRecord } from '../shared/types.js';
 import { createPartnerFeeds } from './partner-feeds.js';
-
-function parseNumberFromString(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value !== 'string') return null;
-    const normalized = value.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.');
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
-}
 
 function normalizePropertyType(raw: unknown): string {
     const value = asString(raw).toLowerCase();

@@ -2,11 +2,12 @@
 
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Header } from '@/components/layout/header';
-import { PanelShell } from '@/components/panel/panel-shell';
-import { PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { MarketplacePanelShell, PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { useAuth } from '@simple/auth';
 import { usePathname } from 'next/navigation';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
+    const { user } = useAuth();
     const pathname = usePathname() ?? '';
     const isPublishFlow = pathname.startsWith('/panel/publicar');
     const isInvitationRoute = pathname === '/panel/equipo';
@@ -25,9 +26,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                             <div className="shrink-0">
                                 <Header />
                             </div>
-                            <PanelShell>
+                            <MarketplacePanelShell vertical="autos" user={user}>
                                 {children}
-                            </PanelShell>
+                            </MarketplacePanelShell>
                         </div>
                     </PostRegistrationRoleWizardGate>
                 )}

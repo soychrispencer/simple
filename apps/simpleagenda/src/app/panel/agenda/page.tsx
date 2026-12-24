@@ -73,7 +73,7 @@ import { AppointmentMeetingLink } from '@/components/panel/appointment-meeting-l
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
 import { usePanelUndo } from '@simple/ui/panel';
-import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone } from '@simple/utils';
+import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone, localDateKey, dateKey } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
@@ -216,8 +216,7 @@ function splitDateTimeParts(isoOrLocal: string) {
 }
 
 function mergeDateTimeParts(date: string, time: string) {
-    const today = new Date().toISOString().slice(0, 10);
-    const d = date || today;
+    const d = date || localDateKey();
     const t = time || '10:00';
     return `${d}T${t}`;
 }
@@ -565,14 +564,8 @@ export default function AgendaPage() {
     const activeTz = profile?.timezone ?? 'America/Santiago';
 
     // Helper: YYYY-MM-DD key from any Date in local calendar grid or target timezone
-    const localKey = (d: Date) => {
-        const p = (n: number) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-    };
-    const tzDateKey = (isoOrDate: string | Date) => {
-        const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
-        return new Intl.DateTimeFormat('en-CA', { timeZone: activeTz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-    };
+    const localKey = localDateKey;
+    const tzDateKey = (isoOrDate: string | Date) => dateKey(new Date(isoOrDate), activeTz);
     const tzMinutes = (isoOrDate: string | Date) => {
         const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
         const parts = new Intl.DateTimeFormat('en-US', { timeZone: activeTz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
@@ -1334,7 +1327,7 @@ export default function AgendaPage() {
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={`Buscar por ${vocab.client}, email, teléfono o servicio...`}
+                            placeholder={`Buscar por ${vocab.client}, email, teléfono o servicio…`}
                             className="field-input field-input-with-leading-icon field-input-with-trailing-icon"
                             autoFocus
                         />
@@ -2214,7 +2207,7 @@ export default function AgendaPage() {
                                         className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                                     >
                                         {resendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
-                                        {resendingEmail ? 'Enviando...' : hasPendingPaymentAction ? 'Enviar cobro por correo' : 'Reenviar por correo'}
+                                        {resendingEmail ? 'Enviando…' : hasPendingPaymentAction ? 'Enviar cobro por correo' : 'Reenviar por correo'}
                                     </button>
                                     <a
                                         href={reminderWaUrl}
@@ -2304,14 +2297,14 @@ export default function AgendaPage() {
                             </div>
                             {noteLoading ? (
                                 <div className="flex items-center gap-1.5 py-2 text-xs">
-                                    <IconLoader2 size={12} className="animate-spin" /> Cargando...
+                                    <IconLoader2 size={12} className="animate-spin" /> Cargando…
                                 </div>
                             ) : (
                                 <textarea
                                     value={noteContent}
                                     onChange={(e) => setNoteContent(e.target.value)}
                                     rows={Math.min(14, Math.max(3, noteContent.split('\n').length + 1))}
-                                    placeholder="Observaciones clínicas, evolución, temas tratados..."
+                                    placeholder="Observaciones clínicas, evolución, temas tratados…"
                                     className="field-input resize-none"
                                 />
                             )}
@@ -2622,7 +2615,7 @@ export default function AgendaPage() {
                                 className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
+                                {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
                             <button
                                 onClick={() => setShowEdit(false)}
@@ -2679,7 +2672,7 @@ export default function AgendaPage() {
                             className="flex-1 inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button text-sm font-medium"
                         >
                             {creating && <IconLoader2 size={14} className="animate-spin" />}
-                            {creating ? 'Guardando...' : 'Crear cita'}
+                            {creating ? 'Guardando…' : 'Crear cita'}
                         </button>
                         <button
                             type="button"
@@ -2767,7 +2760,7 @@ export default function AgendaPage() {
                                                 value={clientSearch}
                                                 onChange={(e) => { setClientSearch(e.target.value); setClientDropOpen(true); }}
                                                 onFocus={() => setClientDropOpen(true)}
-                                                placeholder={`Buscar ${vocab.client} por nombre, correo o teléfono...`}
+                                                placeholder={`Buscar ${vocab.client} por nombre, correo o teléfono…`}
                                                 className="field-input field-input-with-leading-icon"
                                                 autoComplete="off"
                                             />

@@ -338,7 +338,7 @@ export function StudioWalletPricing({
                                 style={{ borderColor: 'var(--border)' }}
                             >
                                 <IconLinkOff size={14} />
-                                {disconnectingMp ? 'Desconectando...' : 'Desconectar cuenta'}
+                                {disconnectingMp ? 'Desconectando…' : 'Desconectar cuenta'}
                             </button>
                         ) : (
                             <a
@@ -432,7 +432,7 @@ export function StudioWalletPricing({
                                 type="text"
                                 value={usdcAddress}
                                 onChange={(e) => setUsdcAddress(e.target.value)}
-                                placeholder={usdcNetwork === 'solana' ? 'Dirección Solana...' : '0x... dirección de tu billetera'}
+                                placeholder={usdcNetwork === 'solana' ? 'Dirección Solana…' : '0x... dirección de tu billetera'}
                                 className="sm:col-span-2 h-9 rounded-(--radius-button) border px-3 font-mono text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                             />
@@ -448,7 +448,7 @@ export function StudioWalletPricing({
                                 }}
                                 className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                             >
-                                {savingUsdc ? 'Guardando...' : 'Guardar billetera USDC'}
+                                {savingUsdc ? 'Guardando…' : 'Guardar billetera USDC'}
                             </button>
                             {profile.usdcConnected ? (
                                 <>
@@ -804,7 +804,7 @@ export function StudioWalletPricing({
                             type="search"
                             value={ledgerSearch}
                             onChange={(e) => setLedgerSearch(e.target.value)}
-                            placeholder="Buscar por concepto, método o referencia..."
+                            placeholder="Buscar por concepto, método o referencia…"
                             className="w-full h-8 rounded-(--radius-button) border px-3 text-xs outline-none"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />

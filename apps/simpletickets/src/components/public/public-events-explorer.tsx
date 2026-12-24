@@ -178,7 +178,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                         type="search"
                                         value={q}
                                         onChange={(e) => setQ(e.target.value)}
-                                        placeholder="Buscar concierto, banda, recinto o comuna..."
+                                        placeholder="Buscar concierto, banda, recinto o comuna…"
                                         className="form-input form-input-has-leading-icon h-12 rounded-[12px]"
                                     />
                                 </div>

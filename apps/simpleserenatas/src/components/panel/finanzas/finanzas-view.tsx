@@ -1,5 +1,6 @@
 'use client';
 
+import { localDateKey } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -57,14 +58,14 @@ function periodPresets(): Array<{ key: string; label: string; range: FinancePeri
             key: 'last-month',
             label: 'Mes anterior',
             range: {
-                from: lastMonthStart.toISOString().slice(0, 10),
-                to: lastMonthEnd.toISOString().slice(0, 10),
+                from: localDateKey(lastMonthStart),
+                to: localDateKey(lastMonthEnd),
             },
         },
         {
             key: '90d',
             label: 'Últimos 90 días',
-            range: { from: last90.toISOString().slice(0, 10), to: month.to },
+            range: { from: localDateKey(last90), to: month.to },
         },
     ];
 }

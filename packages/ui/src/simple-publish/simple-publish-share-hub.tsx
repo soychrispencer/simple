@@ -248,7 +248,7 @@ function ManualIntegrationRow({
                     ) : pending ? (
                         <IconCheck size={14} />
                     ) : null}
-                    {item.busy ? 'Guardando...' : pending ? 'Listo' : 'Publicar'}
+                    {item.busy ? 'Guardando…' : pending ? 'Listo' : 'Publicar'}
                 </PanelButton>
             )}
         />
@@ -322,7 +322,7 @@ function IntegrationRow({
                         {item.busy ? (
                             <IconLoader2 size={14} className="animate-spin" />
                         ) : null}
-                        {item.busy ? 'Publicando...' : 'Publicar'}
+                        {item.busy ? 'Publicando…' : 'Publicar'}
                     </PanelButton>
                 )
             ) : (
@@ -444,7 +444,7 @@ export function SimplePublishShareHub({
                                     <IconLoader2 size={14} className="animate-spin" />
                                 ) : null}
                                 {publishAllAction.busy
-                                    ? 'Publicando...'
+                                    ? 'Publicando…'
                                     : (publishAllAction.label ?? 'Publicar en todas')}
                             </PanelButton>
                         ) : null}

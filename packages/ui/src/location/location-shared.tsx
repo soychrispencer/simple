@@ -8,6 +8,7 @@ import {
     useFloatingPortalDismiss,
     useFloatingPortalPosition,
 } from '../floating-portal.js';
+import { sleep } from '../shared/sleep.js';
 import type { AddressBookEntry, AddressBookKind, ListingLocation, ListingLocationKind, ListingLocationVisibilityMode } from '@simple/types';
 import { patchListingLocation } from '@simple/types';
 
@@ -411,12 +412,6 @@ type PlaceAutocompleteElementLike = HTMLElement & {
     placeholder?: string;
     includedRegionCodes?: string[];
 };
-
-function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => {
-        window.setTimeout(resolve, ms);
-    });
-}
 
 function getGoogleMaps(): any | null {
     return (window as typeof window & { google?: { maps?: any } }).google?.maps ?? null;

@@ -1,3 +1,5 @@
+import { addDaysToKey, dateKey } from './calendar-date.js';
+import { DEFAULT_TIMEZONE } from './timezones.js';
 export const DEFAULT_BOOKING_WINDOW_DAYS = 30;
 export const DEFAULT_CANCELLATION_HOURS = 24;
 export const MIN_BOOKING_WINDOW_DAYS = 1;
@@ -63,24 +65,20 @@ export function businessBookingRulesEqual(
     return true;
 }
 
-export function maxBookingInputDate(bookingWindowDays: number, from = new Date()): string {
-    const max = new Date(from);
-    max.setDate(max.getDate() + normalizeBookingWindowDays(bookingWindowDays));
-    return max.toISOString().slice(0, 10);
+export function maxBookingInputDate(bookingWindowDays: number, from = new Date(), timezone = DEFAULT_TIMEZONE): string {
+    return addDaysToKey(dateKey(from, timezone), normalizeBookingWindowDays(bookingWindowDays));
 }
 
 export function validateBookingWindowDate(
     eventDate: Date,
     bookingWindowDays: number,
     from = new Date(),
+    timezone = DEFAULT_TIMEZONE,
 ): string | null {
     const windowDays = normalizeBookingWindowDays(bookingWindowDays);
-    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-    const max = new Date(start);
-    max.setDate(max.getDate() + windowDays);
-    const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
-    if (eventDay < start) return 'La fecha del evento debe ser futura.';
-    if (eventDay > max) return `Solo puedes reservar hasta ${windowDays} días de anticipación.`;
+    const eventDay = dateKey(eventDate, timezone);
+    if (eventDay < dateKey(from, timezone)) return 'La fecha del evento debe ser futura.';
+    if (eventDay > maxBookingInputDate(windowDays, from, timezone)) return `Solo puedes reservar hasta ${windowDays} días de anticipación.`;
     return null;
 }
 

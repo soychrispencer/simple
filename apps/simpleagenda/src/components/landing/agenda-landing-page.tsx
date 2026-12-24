@@ -1,3 +1,4 @@
+import { JsonLd } from '@simple/ui/content';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -215,18 +216,15 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             </section>
             <MobileStickyCTA />
             {/* Preguntas frecuentes para Google (resultado enriquecido). */}
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                    __html: JSON.stringify({
-                        '@context': 'https://schema.org',
-                        '@type': 'FAQPage',
-                        mainEntity: allQuestions.map(([question, answer]) => ({
-                            '@type': 'Question',
-                            name: question,
-                            acceptedAnswer: { '@type': 'Answer', text: answer },
-                        })),
-                    }).replace(/</g, '\\u003c'),
+            <JsonLd
+                data={{
+                    '@context': 'https://schema.org',
+                    '@type': 'FAQPage',
+                    mainEntity: allQuestions.map(([question, answer]) => ({
+                        '@type': 'Question',
+                        name: question,
+                        acceptedAnswer: { '@type': 'Answer', text: answer },
+                    })),
                 }}
             />
         </div>

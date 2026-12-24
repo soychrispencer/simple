@@ -34,7 +34,7 @@ import {
     type AgendaClient,
     type AgendaAppointment,
 } from '@/lib/agenda-api';
-import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate } from '@simple/utils';
+import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
@@ -381,7 +381,7 @@ export default function PagadosPage() {
             const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
             return Number.isNaN(d.getTime())
                 ? String(isoOrDate).slice(0, 10)
-                : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+                : dateKey(d);
         };
         const header = ['Fecha', vocab.Client, 'Monto', 'Moneda', 'Método', 'Estado', 'Notas', 'Boleta'];
         const rows = payments.map((p) => [
@@ -794,7 +794,7 @@ export default function PagadosPage() {
                                 className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                             >
                                 {creating && <IconLoader2 size={14} className="animate-spin" />}
-                                {creating ? 'Guardando...' : 'Registrar'}
+                                {creating ? 'Guardando…' : 'Registrar'}
                             </button>
                             <button
                                 onClick={() => setShowCreate(false)}
@@ -946,7 +946,7 @@ export default function PagadosPage() {
                                 className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                             >
                                 {editSaving && <IconLoader2 size={14} className="animate-spin" />}
-                                {editSaving ? 'Guardando...' : 'Guardar cambios'}
+                                {editSaving ? 'Guardando…' : 'Guardar cambios'}
                             </button>
                             <button
                                 onClick={() => setEditingPayment(null)}

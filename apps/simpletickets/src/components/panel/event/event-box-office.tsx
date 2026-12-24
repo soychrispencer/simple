@@ -26,7 +26,7 @@ export function EventBoxOffice({ event, onSold }: { event: TicketEventView; onSo
     const [sale, setSale] = useState<TicketBoxOfficeResponse | null>(null);
     // La misma clave se reutiliza si se reintenta: nunca se vende dos veces.
     const key = useRef(crypto.randomUUID());
-    useEffect(() => { void fetchAddons(event.id).then((list) => setAddons(list.filter((a) => a.isActive))).catch(() => {}); }, [event.id]);
+    useEffect(() => { void fetchAddons(event.id).then((list) => setAddons(list.filter((a) => a.isActive))).catch(() => toast('No pudimos cargar los extras. Actualiza la página para venderlos.', 'error')); }, [event.id, toast]);
 
     const types = event.ticketTypes.filter((t) => t.isActive !== false);
     const seats = event.seatMap?.seats ?? [];

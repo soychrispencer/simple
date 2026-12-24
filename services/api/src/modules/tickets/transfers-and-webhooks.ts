@@ -1,3 +1,4 @@
+import { isPublicHttpsUrl } from '../../lib/public-url.js';
 import { createHmac } from 'node:crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -357,10 +358,7 @@ export async function createTicketWebhookEndpoint(
     if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
         throw new TicketDomainError('El endpoint webhook debe usar HTTP/HTTPS.', 'INVALID_WEBHOOK_PROTOCOL', 400);
     }
-    if (
-        process.env.NODE_ENV === 'production'
-        && (parsedUrl.protocol !== 'https:' || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(parsedUrl.hostname))
-    ) {
+    if (process.env.NODE_ENV === 'production' && !await isPublicHttpsUrl(parsedUrl.toString())) {
         throw new TicketDomainError('En producción el webhook debe apuntar a un dominio HTTPS público.', 'UNSAFE_WEBHOOK_URL', 400);
     }
 
@@ -459,7 +457,12 @@ export async function dispatchTicketWebhookEvent(input: {
         let ok = false;
         let errorMessage: string | null = null;
         try {
+            if (process.env.NODE_ENV === 'production' && !await isPublicHttpsUrl(ep.url)) {
+                throw new Error('La dirección no es pública o no responde.');
+            }
             const res = await fetch(ep.url, {
+                // Una redirección podría apuntar a la red interna.
+                redirect: 'manual',
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

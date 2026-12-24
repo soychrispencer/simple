@@ -1,5 +1,5 @@
 import type { BoostSection } from '../../lib/domain-types.js';
-import { asObject, asString } from '../shared/helpers.js';
+import { asObject, asString, parseNumberFromString } from '../shared/helpers.js';
 import {
     buildPropertyCardSummaryTags,
     buildVehicleCardSummaryTags,
@@ -55,14 +55,6 @@ export type ListingPublicPresentDeps = {
         publicWhatsapp?: string | null;
     } | null;
 };
-
-function parseNumberFromString(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    const raw = asString(value).replace(/[^\d]/g, '');
-    if (!raw) return null;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
-}
 
 /** Coerce JSON payload fields for card summary helpers (string | number | null). */
 function asCardScalar(value: unknown): string | number | null {

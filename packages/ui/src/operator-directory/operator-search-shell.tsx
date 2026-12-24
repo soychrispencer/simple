@@ -17,6 +17,7 @@ import {
     getLocalitiesForRegion,
     getRegionsForCountry,
     getSupportedCountries,
+    todayKey,
 } from '@simple/utils';
 import type { OperatorSearchFieldId, OperatorSearchShellCopy, OperatorSearchShellValue } from './types.js';
 
@@ -24,14 +25,6 @@ const CONTROL_CLASS = 'h-11 text-sm font-semibold';
 
 function regionIdFromName(country: string, name: string) {
     return getRegionsForCountry(country).find((region) => region.name === name)?.id ?? '';
-}
-
-function todayIsoDate(): string {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
 }
 
 export type OperatorSearchShellProps = {
@@ -200,7 +193,7 @@ export function OperatorSearchShell({
                     {show('date') ? (
                         <div className="min-w-0 xl:col-span-2">
                             <ModernDateInput
-                                min={todayIsoDate()}
+                                min={todayKey()}
                                 value={value.date ?? ''}
                                 onChange={(date) => update({ date })}
                                 placeholder="Fecha opcional"

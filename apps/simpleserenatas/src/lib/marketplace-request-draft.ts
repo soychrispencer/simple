@@ -30,14 +30,6 @@ export function readMarketplaceRequestDraftFromSearch(search: string): Marketpla
     }
 }
 
-export function marketplaceRequestDraftQuery(ref: MarketplaceRequestDraftRef): Record<string, string> {
-    return {
-        grupo: ref.groupSlug,
-        servicio: ref.serviceId,
-        ...(ref.date ? { fecha: ref.date } : {}),
-    };
-}
-
 /** Deep link en perfil público: `/{slug}?servicio={serviceId}`. */
 export function publicSerenataRequestQuery(serviceId: string, date?: string): Record<string, string> {
     return {

@@ -28,6 +28,7 @@ import { ACCOUNT_SUBSCRIPTION_BILLING_BUTTON } from './account-copy.js';
 import { SUBSCRIPTION_BILLING_HISTORY } from './finance-copy.js';
 import { PanelButton } from './panel-button';
 import { PanelCard } from './panel-card';
+import { usePanelConfirm } from './panel-confirm-provider';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives';
 import { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 
@@ -176,6 +177,7 @@ export function SubscriptionManager({
         canManage: boolean;
     } | null>(null);
     const [activatingTrial, setActivatingTrial] = useState(false);
+    const { confirm } = usePanelConfirm();
 
     const load = async () => {
         setLoading(true);
@@ -412,11 +414,15 @@ export function SubscriptionManager({
             || (currentPlanId !== 'enterprise' && !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free'))
             || cancelling
         ) return;
-        const confirmed = window.confirm(
-            agendaBilling
-                ? `¿Cancelar tu plan ${currentPlanName}? No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
-                : `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
-        );
+        const confirmed = await confirm({
+            title: `Cancelar tu plan ${currentPlanName}`,
+            message: agendaBilling
+                ? `No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
+                : `Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
+            confirmLabel: 'Cancelar plan',
+            cancelLabel: 'Mantener plan',
+            tone: 'danger',
+        });
         if (!confirmed) return;
 
         setCancelling(true);

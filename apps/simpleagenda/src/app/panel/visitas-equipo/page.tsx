@@ -11,6 +11,7 @@ import {
     type AgendaAccountVisit,
     type AgendaAccountVisitMember,
     type AgendaAccountVisitsState,
+    localDateKey,
 } from '@simple/utils';
 import { PanelButton, PanelCard, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
@@ -26,8 +27,7 @@ function splitDateTimeParts(isoOrLocal: string) {
 }
 
 function mergeDateTimeParts(date: string, time: string) {
-    const today = new Date().toISOString().slice(0, 10);
-    const d = date || today;
+    const d = date || localDateKey();
     const t = time || '10:00';
     return `${d}T${t}`;
 }

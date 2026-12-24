@@ -668,7 +668,7 @@ function MessagesContent() {
                                             <input
                                                 value={broadcastText}
                                                 onChange={(e) => setBroadcastText(e.target.value)}
-                                                placeholder="Escribe el mensaje que recibirán tus fans..."
+                                                placeholder="Escribe el mensaje que recibirán tus fans…"
                                                 className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs"
                                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                             />
@@ -1004,7 +1004,7 @@ function MessagesContent() {
                                                                 onClick={() => void handleSendRecordedAudio()}
                                                                 className="h-8 rounded-xl px-3 text-[11px] font-bold bg-(--accent) text-(--accent-contrast)"
                                                             >
-                                                                {sendingAudio ? 'Subiendo...' : 'Enviar audio'}
+                                                                {sendingAudio ? 'Subiendo…' : 'Enviar audio'}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -1129,7 +1129,7 @@ function MessagesContent() {
                                                         void fansFetch(`/api/fans/messages/conversations/${activeConv.id}/typing`, { method: 'POST' });
                                                     }
                                                 }}
-                                                placeholder="Escribe un mensaje directo..."
+                                                placeholder="Escribe un mensaje directo…"
                                                 className="flex-1 h-10 rounded-2xl border px-3.5 text-xs outline-none"
                                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                             />
@@ -1196,7 +1196,7 @@ function MessagesContent() {
                                         onClick={() => void handleSaveFanNote()}
                                         className="w-full h-8 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1 bg-(--accent) text-(--accent-contrast)"
                                     >
-                                        <IconCheck size={13} /> {savingNote ? 'Guardando...' : 'Guardar nota'}
+                                        <IconCheck size={13} /> {savingNote ? 'Guardando…' : 'Guardar nota'}
                                     </button>
                                 </div>
                             </aside>

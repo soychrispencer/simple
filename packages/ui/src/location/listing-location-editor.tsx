@@ -682,7 +682,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                 <Field label="Dirección guardada" error={fieldError(errors, 'sourceAddressId')}>
                     <StyledSelect
                         value={location.sourceAddressId || ''}
-                        placeholder={addressBookLoading ? 'Cargando...' : 'Seleccionar'}
+                        placeholder={addressBookLoading ? 'Cargando…' : 'Seleccionar'}
                         disabled={addressBookLoading || addressBook.length === 0}
                         options={buildSavedAddressSelectOptions(addressBook, publishVertical)}
                         onChange={(nextValue) => {
@@ -725,7 +725,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                         </div>
                     ) : <div />}
                     <div className="flex items-center gap-2 flex-wrap">
-                        {onGeocode ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onGeocode()} loading={geocoding}>{geocoding ? 'Actualizando mapa...' : 'Actualizar mapa'}</PanelButton> : null}
+                        {onGeocode ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onGeocode()} loading={geocoding}>{geocoding ? 'Actualizando mapa…' : 'Actualizar mapa'}</PanelButton> : null}
                         {showPublicPreviewCard ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => onChange(patchListingLocation(location, { publicMapEnabled: !location.publicMapEnabled }))} disabled={location.visibilityMode === 'hidden'}>{location.publicMapEnabled ? 'Ocultar mapa' : 'Mostrar mapa'}</PanelButton> : null}
                         {onSaveToAddressBook ? <PanelButton type="button" variant="secondary" size="sm" className="h-9 px-3 text-xs" onClick={() => void onSaveToAddressBook()}>Guardar en libreta</PanelButton> : null}
                     </div>

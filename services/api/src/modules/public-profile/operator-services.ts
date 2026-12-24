@@ -1,24 +1,10 @@
 import type { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
+import { asString, asNumber } from './request-values.js';
 import { runAccountManagerWrite } from '../accounts/write-access.js';
 
 type Vertical = 'autos' | 'propiedades';
-
-function asString(value: unknown): string | null {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-}
-
-function asNumber(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim()) {
-        const parsed = Number(value);
-        return Number.isFinite(parsed) ? parsed : null;
-    }
-    return null;
-}
 
 function mapServiceRow(row: Record<string, unknown>) {
     return {

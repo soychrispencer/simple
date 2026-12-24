@@ -153,16 +153,6 @@ export function getMobileBottomNavItems(
     );
 }
 
-/** @deprecated El footer ya no usa «Más»; secciones extra vía drawer del header. */
-export function getMobileOverflowNavItems(
-    mode: AppMode,
-    profiles: Profiles,
-    activeRole?: SerenataRole,
-): PanelNavItem[] {
-    const bottomIds = new Set(getMobileBottomNavItems(mode, profiles, activeRole).map((t) => t.id));
-    return getPanelNavItems(mode, profiles, activeRole).filter((t) => !bottomIds.has(t.id));
-}
-
 export function getMarketplaceNavItems(
     mode: AppMode,
     profiles: Profiles,

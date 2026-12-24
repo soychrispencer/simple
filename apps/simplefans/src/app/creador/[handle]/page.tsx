@@ -723,7 +723,7 @@ function CreatorProfileContent() {
                                     onClick={() => void handleRedeemVipPass(passCode)}
                                     className="h-8 rounded-full px-4 text-xs font-bold bg-(--accent) text-(--accent-contrast)"
                                 >
-                                    {redeemingPass ? 'Activando...' : 'Activar acceso exclusivo'}
+                                    {redeemingPass ? 'Activando…' : 'Activar acceso exclusivo'}
                                 </button>
                             </div>
                         ) : null}
@@ -1222,7 +1222,7 @@ function CreatorProfileContent() {
                                     rows={3}
                                     value={customPrompt}
                                     onChange={(e) => setCustomPrompt(e.target.value)}
-                                    placeholder="Describe el saludo, rutina o set personalizado que te gustaría..."
+                                    placeholder="Describe el saludo, rutina o set personalizado que te gustaría…"
                                     className="w-full rounded-2xl border p-3 text-xs outline-none"
                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                 />
@@ -1278,7 +1278,7 @@ function CreatorProfileContent() {
                             rows={3}
                             value={reportDetails}
                             onChange={(e) => setReportDetails(e.target.value)}
-                            placeholder="Detalla lo ocurrido..."
+                            placeholder="Detalla lo ocurrido…"
                             className="w-full rounded-xl border p-3 text-xs outline-none"
                             style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                         />

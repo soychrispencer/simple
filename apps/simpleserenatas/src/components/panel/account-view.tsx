@@ -500,7 +500,7 @@ export function ProfileView({
                         onClick={() => void handleSaveMusicianProfile()}
                         disabled={saving || Boolean(experienceYearsError)}
                     >
-                        {saving ? 'Guardando...' : 'Guardar perfil público'}
+                        {saving ? 'Guardando…' : 'Guardar perfil público'}
                     </PanelButton>
                 </div>
             </PanelCard>

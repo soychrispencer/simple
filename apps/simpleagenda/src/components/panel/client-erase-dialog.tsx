@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useState } from 'react';
 import { IconAlertTriangle, IconDownload, IconLoader2, IconTrash } from '@tabler/icons-react';
 import { deleteAgendaClient, exportAgendaClientData, type AgendaClientEraseSummary } from '@/lib/agenda-api';
@@ -12,7 +13,7 @@ export async function downloadClientData(clientId: string, name: string): Promis
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `datos-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `datos-${slug}-${todayKey()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();

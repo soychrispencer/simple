@@ -1,3 +1,4 @@
+import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
@@ -48,10 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <ThemeProvider>
                     <ClientProviders>{children}</ClientProviders>
                 </ThemeProvider>
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(siteSchema) }}
-                />
+                <JsonLd data={siteSchema} />
             </body>
         </html>
     );

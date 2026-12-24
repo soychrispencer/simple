@@ -101,7 +101,7 @@ export function AddressBookEntryCard({
                     onClick={onDelete}
                     disabled={isDeleting}
                 >
-                    {isDeleting ? 'Eliminando...' : 'Eliminar'}
+                    {isDeleting ? 'Eliminando…' : 'Eliminar'}
                 </PanelButton>
             </div>
         </div>

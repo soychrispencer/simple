@@ -368,14 +368,14 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     className="form-textarea min-h-28 text-sm"
                                     value={contextDraft}
                                     onChange={(event) => setContextDraft(event.target.value)}
-                                    placeholder="Escribe tu mensaje..."
+                                    placeholder="Escribe tu mensaje…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={contextSending || !contextDraft.trim()}>
-                                        {contextSending ? 'Enviando...' : 'Enviar mensaje'}
+                                        {contextSending ? 'Enviando…' : 'Enviar mensaje'}
                                     </PanelButton>
                                 </div>
                             </form>
@@ -458,14 +458,14 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     className="form-textarea min-h-28 text-sm"
                                     value={draft}
                                     onChange={(event) => setDraft(event.target.value)}
-                                    placeholder="Escribe tu respuesta..."
+                                    placeholder="Escribe tu respuesta…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={sending || !draft.trim()}>
-                                        {sending ? 'Enviando...' : 'Enviar mensaje'}
+                                        {sending ? 'Enviando…' : 'Enviar mensaje'}
                                     </PanelButton>
                                 </div>
                             </form>

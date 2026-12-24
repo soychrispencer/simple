@@ -114,7 +114,7 @@ export function PublicListingContactCard(props: {
                 </label>
                 <div className="space-y-2">
                     <PanelButton type="submit" className="w-full" disabled={submitting || !message.trim() || !isLoggedIn}>
-                        {submitting ? 'Enviando...' : isLoggedIn ? 'Enviar mensaje' : 'Inicia sesión para enviar'}
+                        {submitting ? 'Enviando…' : isLoggedIn ? 'Enviar mensaje' : 'Inicia sesión para enviar'}
                     </PanelButton>
                     {whatsappNumber || phoneNumber || emailAddress ? (
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

@@ -26,7 +26,7 @@ import { track } from '@/lib/analytics';
 import { PublicWaitlistForm } from './public-waitlist-form';
 import { PanelScrollModal } from '@simple/ui/panel';
 import { ReservationTicket } from '@/components/agenda/reservation-ticket';
-import { detectBrowserTimezone, timezoneShortLabel, resolveBookingModality, bookingTermsFromRecord } from '@simple/utils';
+import { detectBrowserTimezone, timezoneShortLabel, resolveBookingModality, bookingTermsFromRecord, todayKey } from '@simple/utils';
 import {
     buildBookingShareWaMessage,
     buildWhatsAppClickUrl,
@@ -237,18 +237,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const [bookingModality, setBookingModality] = useState<'online' | 'presential'>('online');
 
     // Date picker state
-    const todayYmd = (() => {
-        try {
-            return new Intl.DateTimeFormat('en-CA', {
-                timeZone: professionalTz,
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-            }).format(new Date());
-        } catch {
-            return new Date().toISOString().slice(0, 10);
-        }
-    })();
+    const todayYmd = todayKey(professionalTz);
     const [todayY, todayM, todayD] = todayYmd.split('-').map(Number);
     const [viewYear, setViewYear] = useState(todayY);
     const [viewMonth, setViewMonth] = useState(todayM - 1);

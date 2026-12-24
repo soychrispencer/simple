@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -264,7 +265,7 @@ async function generateUniqueStoreSlug(baseName: string, excludeId?: string): Pr
 
 async function generateUniqueProductSlug(title: string, excludeId?: string): Promise<string> {
     const base = slugifyTiendaText(title, 'producto');
-    const suffix = Math.random().toString(36).slice(2, 6);
+    const suffix = randomUUID().slice(0, 4);
     const first = `${base}-${suffix}`;
     const existing = await db.query.tiendaProducts.findFirst({
         where: eq(tiendaProducts.slug, first),

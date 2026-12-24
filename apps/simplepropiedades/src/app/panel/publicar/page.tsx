@@ -24,7 +24,7 @@ import {
 import { MarketplaceOperatorPublishHint, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishField, SimplePublishPriceBlock, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, formatClPriceInput, parseDigits, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
-import { generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType } from '@simple/utils';
+import { generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType, todayKey, slugify } from '@simple/utils';
 import type { PropiedadesOperatorPublishContext } from '@simple/utils';
 import { ModernSelect } from '@simple/ui/forms';
 import { abbreviateListingSpecLabel, propertySpecIconForLabel } from '@simple/ui/listings';
@@ -783,15 +783,6 @@ function formatAmount(value: number, currency: Currency): string {
     return `$${formatted}`;
 }
 
-function slugify(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-}
-
 function mergeDraft(raw: unknown): { data: WizardData; valuationEstimate: PropertyValuationEstimate | null } | null {
     if (!raw || typeof raw !== 'object') return null;
     const parsed = raw as PersistedDraft;
@@ -1322,7 +1313,7 @@ function ProjectAvailabilityFields(props: {
                     <input
                         className="form-input"
                         type="date"
-                        max={new Date().toISOString().slice(0, 10)}
+                        max={todayKey()}
                         value={data.project.availabilityVerifiedAt}
                         onChange={(event) => setData((current) => ({
                             ...current,
@@ -4136,7 +4127,7 @@ export default function PublishWizardPage() {
                     {storageError ? <PanelNotice tone="error">{storageError}</PanelNotice> : null}
                     <SimplePublishMediaUploadNotice progress={mediaUploadProgress} />
                     {draftSavedNote ? <PanelNotice tone="success">{draftSavedNote}</PanelNotice> : null}
-                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar...</PanelNotice> : null}
+                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar…</PanelNotice> : null}
                 </>
             )}
         >
@@ -4210,7 +4201,7 @@ export default function PublishWizardPage() {
                     loadingLabel={processingPhotos
                         ? 'Optimizando fotos…'
                         : step === 'publish'
-                            ? (isEditing ? 'Guardando...' : 'Publicando...')
+                            ? (isEditing ? 'Guardando…' : 'Publicando…')
                             : undefined}
                     onClick={() => {
                         if (step === 'publish') void publishNow();

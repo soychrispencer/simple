@@ -5,7 +5,7 @@ import { joinClasses } from '../shared/join-classes';
 import { LISTING_SOCIAL_VERTICAL_ASPECT } from '../listing-card/shared/card-layout';
 import { PanelButton } from './panel-button.js';
 import { PanelNotice } from './panel-primitives.js';
-import { optimizeListingPhotoFile } from './client-image-optimize.js';
+import { fileToDataUrl, optimizeListingPhotoFile } from './client-image-optimize.js';
 
 export type PanelMediaAsset = {
     id: string;
@@ -88,15 +88,6 @@ export type PanelDocumentUploaderProps = {
 function createPanelMediaId() {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     return `media-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-async function fileToDataUrl(file: File): Promise<string> {
-    return await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result ?? ''));
-        reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
-        reader.readAsDataURL(file);
-    });
 }
 
 async function loadVideoMetadata(file: File): Promise<{ width: number; height: number; durationSeconds: number }> {
@@ -906,7 +897,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
 
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm font-semibold text-(--fg)">
-                                    {processing ? 'Procesando video...' : 'Subir clip vertical 9:16'}
+                                    {processing ? 'Procesando video…' : 'Subir clip vertical 9:16'}
                                 </p>
                                 <p className="mt-1 text-sm text-(--fg-muted)">
                                     Material promocional vertical para aparecer en el feed Descubre.
@@ -915,7 +906,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                             </div>
                             <div className="flex shrink-0 justify-start sm:ml-auto sm:justify-end">
                                 <PanelButton type="button" variant="secondary" disabled={processing} onClick={() => inputRef.current?.click()}>
-                                    {processing ? 'Procesando...' : 'Seleccionar video'}
+                                    {processing ? 'Procesando…' : 'Seleccionar video'}
                                 </PanelButton>
                             </div>
                         </div>

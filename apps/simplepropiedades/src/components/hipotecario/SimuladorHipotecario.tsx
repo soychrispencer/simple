@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IconBrandWhatsapp,
@@ -400,7 +401,7 @@ export default function SimuladorHipotecario({
                 advertencias: resultado.advertencias,
                 disclaimer:
                     'Estimación orientativa. No constituye oferta ni aprobación de crédito. SimplePropiedades no es entidad financiera.',
-                nombreArchivo: `simulacion-hipotecaria-${new Date().toISOString().slice(0, 10)}.pdf`,
+                nombreArchivo: `simulacion-hipotecaria-${todayKey()}.pdf`,
             });
         } finally {
             setDescargandoPdf(false);

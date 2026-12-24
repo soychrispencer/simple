@@ -235,7 +235,7 @@ export default function SearchMap({ showMap, publications = [], brandColor = 'va
         <div className="w-full h-96 rounded-xl overflow-hidden border relative autos-map-border">
             {isGeocoding && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-10">
-                    <div className="text-sm text-(--fg)">Cargando ubicaciones...</div>
+                    <div className="text-sm text-(--fg)">Cargando ubicaciones…</div>
                 </div>
             )}
             <MapContainer

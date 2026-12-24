@@ -709,7 +709,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 ) : redirectUrl ? (
                     <div className="mt-5 rounded-2xl border p-5 text-center bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                         <IconCircleCheck className="mx-auto h-9 w-9 text-(--accent-ink)" />
-                        <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago...</p>
+                        <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago…</p>
                         <p className="mt-1 text-xs text-(--fg-muted)">
                             Si no te redirige automáticamente en un segundo, haz clic abajo para completar tu pago.
                         </p>
@@ -792,7 +792,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             <input
                                 value={txHash}
                                 onChange={(e) => setTxHash(e.target.value)}
-                                placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana...' : '0x... (66 caracteres)'}
+                                placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana…' : '0x... (66 caracteres)'}
                                 className="mt-1.5 w-full rounded-xl border px-3 py-2.5 font-mono text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                             />
@@ -826,7 +826,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 onClick={handleVerifyUsdc}
                                 className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                             >
-                                {submitting ? 'Verificando en blockchain...' : 'Verificar transferencia'}
+                                {submitting ? 'Verificando en blockchain…' : 'Verificar transferencia'}
                                 <IconArrowRight className="h-4 w-4" />
                             </button>
                         </div>
@@ -960,7 +960,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 onClick={handleSubmitProof}
                                 className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                             >
-                                {submitting ? 'Enviando...' : 'Enviar comprobante'}
+                                {submitting ? 'Enviando…' : 'Enviar comprobante'}
                                 <IconArrowRight className="h-4 w-4" />
                             </button>
                         </div>
@@ -1260,7 +1260,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
                         >
                             {submitting
-                                ? 'Iniciando cobro...'
+                                ? 'Iniciando cobro…'
                                 : selectedMethod === 'usdc_direct'
                                     ? 'Ver datos de transferencia USDC'
                                     : selectedMethod === 'bank_transfer'

@@ -2,7 +2,7 @@
 
 import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { PanelButton, PanelNotice, usePanelConfirm } from '@simple/ui/panel';
 import {
     fetchAdminTicketsOverview,
     grantAdminTicketOrganizerLicense,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/api';
 
 export function AdminTicketsDashboard() {
+    const { prompt } = usePanelConfirm();
     const [data, setData] = useState<AdminTicketsOverview | null>(null);
     const [loading, setLoading] = useState(true);
     const [notice, setNotice] = useState<string | null>(null);
@@ -68,10 +69,18 @@ export function AdminTicketsDashboard() {
     }
 
     async function editPlanPrice(planId: string, currentPrice: number) {
-        const input = window.prompt('Nuevo precio CLP del plan:', String(currentPrice));
+        const input = await prompt({
+            title: 'Cambiar precio del plan',
+            message: 'El nuevo precio se aplica a las próximas compras.',
+            inputLabel: 'Precio en pesos',
+            inputType: 'number',
+            defaultValue: String(currentPrice),
+            confirmLabel: 'Guardar',
+        });
         if (input === null) return;
         const parsed = Math.max(0, Math.round(Number(input)));
-        if (Number.isNaN(parsed)) {
+        // Vacío no es gratis: Number('') daría 0.
+        if (!input.trim() || Number.isNaN(parsed)) {
             setError('Ingresa un monto numérico válido.');
             return;
         }

@@ -63,6 +63,8 @@ export * from './public-profile-booking-terms.js';
 export * from './panel-format.js';
 export * from './slug.js';
 export * from './timezones.js';
+export * from './calendar-date.js';
+export * from './json-ld.js';
 export * from './validate-rut.js';
 export * from './address-book.js';
 export * from './address-book-scope.js';

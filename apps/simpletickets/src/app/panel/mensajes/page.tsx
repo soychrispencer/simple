@@ -21,8 +21,8 @@ export default function CampaignsPage() {
     const load = useCallback(() => fetchCampaigns().then(setCampaigns).catch((err) => { setCampaigns([]); toast(messageOf(err), 'error'); }), [toast]);
     useEffect(() => {
         void load();
-        void fetchOrganizerEvents().then((list) => { const usable = list.filter((e) => e.status !== 'draft'); setEvents(usable); setForm((prev) => ({ ...prev, eventId: prev.eventId || usable[0]?.id || '' })); }).catch(() => {});
-    }, [load]);
+        void fetchOrganizerEvents().then((list) => { const usable = list.filter((e) => e.status !== 'draft'); setEvents(usable); setForm((prev) => ({ ...prev, eventId: prev.eventId || usable[0]?.id || '' })); }).catch((err) => toast(messageOf(err), 'error'));
+    }, [load, toast]);
     async function send(e: React.FormEvent) {
         e.preventDefault();
         if (!await confirm({ title: 'Enviar mensaje', message: `Se enviará por correo a: ${AUDIENCE[form.audience].toLowerCase()}. No se puede deshacer.`, confirmLabel: 'Enviar' })) return;

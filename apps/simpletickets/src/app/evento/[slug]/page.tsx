@@ -1,3 +1,4 @@
+import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { TicketEventView } from '@simple/types';
@@ -63,7 +64,7 @@ export default async function EventDetailPage({ params, searchParams }: Props) {
     return (
         <>
             {event.visibility === 'public' ? (
-                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd(event)).replace(/</g, '\\u003c') }} />
+                <JsonLd data={eventJsonLd(event)} />
             ) : null}
             <Header variant="site" />
             <main className="flex-1"><EventCheckoutClient event={event} params={checkout} /></main>
