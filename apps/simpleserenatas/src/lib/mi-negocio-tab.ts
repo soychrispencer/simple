@@ -11,12 +11,6 @@ const LEGACY_TAB_ALIASES: Record<string, MiNegocioTab> = {
     servicios: 'datos',
 };
 
-export function isMiNegocioTab(value: string | null | undefined): value is MiNegocioTab {
-    if (!value) return false;
-    if (MI_NEGOCIO_TABS.includes(value as MiNegocioTab)) return true;
-    return value in LEGACY_TAB_ALIASES;
-}
-
 export function normalizeMiNegocioTab(value: string | null | undefined): MiNegocioTab | null {
     if (!value) return null;
     if (MI_NEGOCIO_TABS.includes(value as MiNegocioTab)) return value as MiNegocioTab;
@@ -29,24 +23,5 @@ export function miNegocioTabFromSearch(search: string): MiNegocioTab {
         return normalizeMiNegocioTab(tab) ?? 'datos';
     } catch {
         return 'datos';
-    }
-}
-
-export function miNegocioTabLabel(tab: MiNegocioTab): string {
-    switch (tab) {
-        case 'datos':
-            return 'Datos del negocio';
-        case 'apariencia':
-            return 'Apariencia';
-        case 'direcciones':
-            return 'Direcciones';
-        case 'horarios':
-            return 'Horario';
-        case 'repertorio':
-            return 'Repertorio';
-        case 'grupos':
-            return 'Grupos';
-        case 'configuraciones':
-            return 'Configuraciones';
     }
 }

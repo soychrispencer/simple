@@ -1,31 +1,14 @@
 import type { ReactNode } from 'react';
 
-/** Métrica destacada: etiqueta, valor grande y una pista. `onClick` la vuelve filtro. */
-export function StatTile({ label, value, hint, icon, tone = 'default', active = false, onClick }: {
-    label: string;
-    value: ReactNode;
-    hint?: ReactNode;
-    icon?: ReactNode;
-    tone?: 'default' | 'accent' | 'warning';
-    active?: boolean;
-    onClick?: () => void;
-}) {
+/** Métrica: valor grande, qué es y una pista. `onClick` la vuelve filtro. */
+export function StatTile({ label, value, hint, active = false, onClick }: { label: string; value: ReactNode; hint?: ReactNode; active?: boolean; onClick?: () => void }) {
     const content = (
         <>
-            <span className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-fg-secondary">{label}</span>
-                {icon ? <span className="rp-stat-icon" data-tone={tone}>{icon}</span> : null}
-            </span>
-            <span className="rp-stat-value mt-1.5 block">{value}</span>
-            {hint ? <span className="mt-1 block text-xs text-fg-muted">{hint}</span> : null}
+            <span className="block text-2xl font-semibold tabular-nums">{value}</span>
+            <span className="mt-1 block text-sm text-(--fg-muted)">{label}</span>
+            {hint ? <span className="mt-1 block text-sm text-(--fg-muted)">{hint}</span> : null}
         </>
     );
-    if (onClick) {
-        return (
-            <button type="button" onClick={onClick} aria-pressed={active} className="rp-stat rp-stat-interactive text-left" data-active={active}>
-                {content}
-            </button>
-        );
-    }
-    return <div className="rp-stat">{content}</div>;
+    if (onClick) return <button type="button" onClick={onClick} aria-pressed={active} className="simple-option block! rounded-(--radius-small)! p-4!">{content}</button>;
+    return <div className="simple-card simple-card--small p-4">{content}</div>;
 }

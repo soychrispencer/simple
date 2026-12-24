@@ -35,8 +35,8 @@ export function ProductAdviceView({ location }: { location: RestoLocation }) {
         <ul className="rp-surface rp-list">
             {items.map((item) => (
                 <li key={item.productId} className="rp-row flex-row! items-center gap-4 px-4 py-3">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-[13px] text-fg-muted">{units(item.units)}{item.units > 0 ? ` · ${money(item.totalMinor)}` : ''}</span></span>
-                    {item.marginMinor === null ? null : <span className="shrink-0 text-right text-sm tabular-nums"><span className="block font-semibold">{money(item.marginMinor)}</span><span className="block text-[13px] text-fg-muted">deja {item.marginPercent}%</span></span>}
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-sm text-fg-muted">{units(item.units)}{item.units > 0 ? `, ${money(item.totalMinor)}` : ''}</span></span>
+                    {item.marginMinor === null ? null : <span className="shrink-0 text-right text-sm tabular-nums"><span className="block font-semibold">{money(item.marginMinor)}</span><span className="block text-sm text-fg-muted">deja {item.marginPercent}%</span></span>}
                 </li>
             ))}
         </ul>

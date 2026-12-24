@@ -3,24 +3,16 @@
  * Libera puertos de desarrollo antes de dev:all (API + apps Next).
  */
 import { execFileSync, execSync } from 'node:child_process';
-import path from 'node:path';
 import net from 'node:net';
+import { DEV_API_PORT, DEV_APPS } from './dev-apps.mjs';
 
 const host = process.env.SIMPLE_DEV_HOST ?? '127.0.0.1';
 
 const DEFAULT_PORTS = [
-    { port: 4000, label: 'api' },
-    { port: 3000, label: 'simpleadmin' },
-    { port: 3001, label: 'simpleplataforma' },
-    { port: 3002, label: 'simpleautos' },
-    { port: 3003, label: 'simplepropiedades' },
-    { port: 3004, label: 'simpleagenda' },
-    { port: 3005, label: 'simpleserenatas' },
-    { port: 3007, label: 'simpleresto' },
-    { port: 3008, label: 'simplefans' },
-    { port: 3009, label: 'simpletiendas' },
+    { port: DEV_API_PORT, label: 'api' },
+    ...DEV_APPS.map(({ port, name }) => ({ port, label: name })),
 ];
-const DEV_ALL_ARGUMENTS = '--names simpleadmin,simpleplataforma,simpleautos,simplepropiedades,simpleagenda,simpleserenatas,api';
+const DEV_ALL_SCRIPT = 'scripts/dev-all.mjs';
 
 function normalizedCommand(value) {
     return String(value ?? '').replaceAll('\\', '/').toLowerCase();
@@ -34,17 +26,13 @@ function existingDevAllPidsWindows() {
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     const parsed = output.trim() ? JSON.parse(output) : [];
     const processes = Array.isArray(parsed) ? parsed : [parsed];
-    const projectRoot = normalizedCommand(path.resolve(process.cwd()));
-    const expectedArguments = normalizedCommand(DEV_ALL_ARGUMENTS);
 
     return processes
         .filter((item) => String(item.Name ?? '').toLowerCase() === 'node.exe')
         .filter((item) => Number(item.ProcessId) !== process.pid)
         .filter((item) => {
             const command = normalizedCommand(item.CommandLine);
-            return command.includes(projectRoot)
-                && command.includes('concurrently')
-                && command.includes(expectedArguments);
+            return command.includes(DEV_ALL_SCRIPT);
         })
         .map((item) => String(item.ProcessId))
         .filter((pid) => /^\d+$/.test(pid));
@@ -52,15 +40,13 @@ function existingDevAllPidsWindows() {
 
 function existingDevAllPidsUnix() {
     const output = execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8' });
-    const projectRoot = normalizedCommand(path.resolve(process.cwd()));
-    const expectedArguments = normalizedCommand(DEV_ALL_ARGUMENTS);
     const pids = [];
 
     for (const line of output.split(/\r?\n/)) {
         const match = line.trim().match(/^(\d+)\s+(.+)$/);
         if (!match || Number(match[1]) === process.pid) continue;
         const command = normalizedCommand(match[2]);
-        if (command.includes(projectRoot) && command.includes('concurrently') && command.includes(expectedArguments)) {
+        if (command.includes(DEV_ALL_SCRIPT)) {
             pids.push(match[1]);
         }
     }

@@ -3,16 +3,18 @@ import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } fro
 
 /** Ventas y reportes comparten la vista operativa de ingresos. */
 export const salesTabs: PanelSectionTabItem[] = [
-    { key: 'ordenes', label: 'Órdenes y devoluciones', href: '/panel/ventas' },
-    { key: 'reportes', label: 'Reportes y CSV', href: '/panel/reportes' },
+    { key: 'ordenes', label: 'Órdenes', href: '/panel/ventas' },
+    { key: 'devoluciones', label: 'Devoluciones', href: '/panel/devoluciones' },
+    { key: 'tarjetas', label: 'Tarjetas de regalo', href: '/panel/tarjetas' },
+    { key: 'reportes', label: 'Reportes', href: '/panel/reportes' },
 ];
 
 /** Configuración de la productora (una sola puerta en menú). */
 export const settingsProducerTabs: PanelSectionTabItem[] = [
-    { key: 'organizador', label: 'Organizador y pagos', href: '/panel/configuracion' },
-    { key: 'equipo', label: 'Equipo y roles', href: '/panel/equipo' },
-    { key: 'planes', label: 'Plan y licencias', href: '/panel/planes' },
-    { key: 'desarrolladores', label: 'API y webhooks', href: '/panel/desarrolladores' },
+    { key: 'organizador', label: 'Marca y pagos', href: '/panel/configuracion' },
+    { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
+    { key: 'planes', label: 'Plan', href: '/panel/planes' },
+    { key: 'desarrolladores', label: 'Conexiones', href: '/panel/desarrolladores' },
 ];
 
 /** Tu cuenta personal compartida en el ecosistema Simple. */

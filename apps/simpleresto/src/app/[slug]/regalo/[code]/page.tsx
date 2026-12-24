@@ -22,11 +22,11 @@ export default async function GiftCardPage({ params }: { params: Promise<{ slug:
             </header>
             <div className="mx-auto w-full max-w-lg px-5 pb-16 pt-10 text-center sm:px-8">
                 <span className="rm-track-icon" data-status="received"><IconGift size={30} stroke={1.8} aria-hidden /></span>
-                <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight">{card.recipientName ? `Un regalo para ${card.recipientName}` : 'Un regalo para ti'}</h1>
-                {card.message ? <p className="mx-auto mt-2 max-w-sm text-[15px] text-fg-secondary">“{card.message}”</p> : null}
+                <h1 className="mt-5 text-3xl font-semibold tracking-tight">{card.recipientName ? `Un regalo para ${card.recipientName}` : 'Un regalo para ti'}</h1>
+                {card.message ? <p className="mx-auto mt-2 max-w-sm text-base text-fg-secondary">“{card.message}”</p> : null}
                 <section className="rm-ticket mt-8">
                     <p className="text-sm text-fg-secondary">Saldo en {card.location.name}</p>
-                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{amount(card.balanceMinor)}</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{amount(card.balanceMinor)}</p>
                     {card.balanceMinor < card.initialMinor ? <p className="text-sm text-fg-muted">de {amount(card.initialMinor)}</p> : null}
                     <div className="ro-qr-card mx-auto mt-5 w-full max-w-52"><TableQr value={card.code} label="Código de la tarjeta" /></div>
                     <p className="mt-4 font-mono text-lg font-semibold tracking-wider">{card.code}</p>

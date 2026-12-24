@@ -105,7 +105,7 @@ export function EntryModal({ location, members, userId, date, item, onClose, onS
                 <PanelField label="Pausa (minutos)"><FieldControl error={errors.breakMinutes}><input className="form-input tabular-nums" inputMode="numeric" maxLength={3} value={pause} disabled={busy} onChange={(event) => setPause(event.target.value.replace(/\D/g, ''))} /></FieldControl></PanelField>
                 <PanelField label="Nota (opcional)"><input className="form-input" value={note} maxLength={140} disabled={busy} placeholder="Ej.: olvidó marcar la salida" onChange={(event) => setNote(event.target.value)} /></PanelField>
                 {errors.form ? <PanelNotice tone="error">{errors.form}</PanelNotice> : null}
-                <p className="text-[13px] text-fg-muted">Queda señalado que lo escribió quien administra.</p>
+                <p className="text-sm text-fg-muted">Queda señalado que lo escribió quien administra.</p>
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={busy}>Guardar horas</PanelButton>
             </form>
         </PanelScrollModal>

@@ -372,8 +372,7 @@ export function PostRegistrationRoleWizard({
                 aria-describedby="role-onboarding-step-description"
                 tabIndex={-1}
                 onKeyDown={handleDialogKeyDown}
-                className="role-onboarding-gate fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-sm"
-                style={{ background: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
+                className="role-onboarding-gate fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-sm bg-(--bg)/92"
             >
                 <div ref={stepContentRef} className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
                     <div className="mb-4 flex items-center justify-between gap-3">
@@ -385,10 +384,10 @@ export function PostRegistrationRoleWizard({
 
                     <PanelCard size="lg" className="space-y-5 shadow-lg">
                         <div>
-                            <h1 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none sm:text-2xl" style={{ color: 'var(--fg)' }}>
+                            <h1 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="type-public-title focus:outline-none text-(--fg)">
                                 ¿A qué te dedicas?
                             </h1>
-                            <p id="role-onboarding-step-description" className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <p id="role-onboarding-step-description" className="mt-1 text-sm text-(--fg-muted)">
                                 Personalizamos tu agenda en un clic. Puedes cambiarlo luego.
                             </p>
                         </div>
@@ -409,9 +408,9 @@ export function PostRegistrationRoleWizard({
                                     }}
                                     className="transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                                 >
-                                    <span className="block text-sm font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
+                                    <span className="block text-sm font-semibold text-(--fg)">{option.label}</span>
                                     {option.description ? (
-                                        <span className="mt-0.5 block text-xs leading-4" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                        <span className="mt-0.5 block text-xs leading-4 text-(--fg-muted)">{option.description}</span>
                                     ) : null}
                                 </PanelChoiceCard>
                             ))}
@@ -426,8 +425,7 @@ export function PostRegistrationRoleWizard({
                                     autoFocus
                                     onChange={(event) => setSubtypeCustom(event.target.value)}
                                     placeholder="Ej. Nutrición deportiva"
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </PanelField>
                         ) : null}
@@ -478,16 +476,15 @@ export function PostRegistrationRoleWizard({
             aria-describedby="role-onboarding-step-description"
             tabIndex={-1}
             onKeyDown={handleDialogKeyDown}
-            className="role-onboarding-gate fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-6"
-            style={{ background: 'var(--bg)' }}
+            className="role-onboarding-gate fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 bg-(--bg)"
         >
             <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center">
                 <div className="mb-5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <BrandLogo appId={`simple${vertical}` as 'simplepropiedades' | 'simpleautos' | 'simpleagenda' | 'simpleserenatas'} size="sm" />
                         <div className="hidden sm:block">
-                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tu cuenta Simple</p>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{PRODUCT_LABEL[vertical]}</p>
+                            <p className="text-sm font-semibold text-(--fg)">Tu cuenta Simple</p>
+                            <p className="text-xs text-(--fg-muted)">{PRODUCT_LABEL[vertical]}</p>
                         </div>
                     </div>
                     <PanelButton type="button" variant="ghost" onClick={() => void defer()} disabled={saving}>
@@ -496,22 +493,22 @@ export function PostRegistrationRoleWizard({
                 </div>
 
                 <PanelCard size="lg" className="overflow-hidden p-0 lg:h-[min(46rem,calc(100dvh-3rem))]">
-                    <div className="grid lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
-                        <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10" style={{ background: 'color-mix(in srgb, var(--accent) 7%, var(--surface))' }}>
+                    <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
+                        <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10 bg-[color-mix(in_srgb,var(--accent)_7%,var(--surface))]">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
                                     Empecemos por lo que necesitas
                                 </p>
-                                <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl" style={{ color: 'var(--fg)' }}>
+                                <h1 className="type-public-title mt-3 text-(--fg)">
                                     Dejemos tu espacio a tu medida
                                 </h1>
-                                <p className="mt-3 max-w-md text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="mt-3 max-w-md text-sm leading-6 text-(--fg-muted)">
                                     Responde unas preguntas cortas y te mostraremos primero las herramientas que te sirven. Puedes cambiar tu actividad más adelante.
                                 </p>
                             </div>
-                            <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Tu forma de trabajar puede cambiar</p>
-                                <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>
+                            <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
+                                <p className="text-sm font-semibold text-(--fg)">Tu forma de trabajar puede cambiar</p>
+                                <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
                                     Esta orientación organiza tu punto de partida. No cambia permisos ya asignados ni activa un plan o cobro.
                                 </p>
                             </div>
@@ -519,17 +516,17 @@ export function PostRegistrationRoleWizard({
 
                         <div className="p-6 pb-28 sm:p-8 sm:pb-28 lg:flex lg:min-h-0 lg:flex-col lg:p-10 lg:pb-0">
                             <div className="mb-5 lg:hidden">
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
                                     Empecemos por lo que necesitas
                                 </p>
-                                <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="mt-1 text-sm font-semibold text-(--fg)">
                                     Dejemos tu espacio a tu medida
                                 </p>
                             </div>
                             <div className="mb-7 lg:shrink-0">
                                 <div className="mb-3 flex items-center justify-between gap-3">
-                                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Paso {step + 1} de {totalSteps}</p>
-                                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{activeStepLabel}</p>
+                                    <p className="text-sm font-semibold text-(--fg)">Paso {step + 1} de {totalSteps}</p>
+                                    <p className="text-xs text-(--fg-muted)">{activeStepLabel}</p>
                                 </div>
                                 <div
                                     className="flex gap-2"
@@ -541,7 +538,7 @@ export function PostRegistrationRoleWizard({
                                     aria-valuetext={`Paso ${step + 1} de ${totalSteps}: ${activeStepLabel}`}
                                 >
                                     {Array.from({ length: totalSteps }, (_, index) => (
-                                        <span aria-hidden="true" key={index} className="h-1.5 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none" style={{ background: index <= step ? 'var(--accent)' : 'var(--border)' }} />
+                                        <span aria-hidden="true" key={index} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none ${index <= step ? 'bg-(--accent)' : 'bg-(--border)'}`} />
                                     ))}
                                 </div>
                             </div>
@@ -549,14 +546,14 @@ export function PostRegistrationRoleWizard({
                             <div key={step} ref={stepContentRef} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4">
                                 {step === 0 ? (
                                     <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none" style={{ color: 'var(--fg)' }}>
+                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
                                             {vertical === 'serenatas'
                                                 ? '¿Qué quieres hacer en SimpleSerenatas?'
                                                 : isSharedBusiness
                                                     ? 'Estás configurando un espacio de empresa'
                                                     : ROLE_PROMPT[vertical]}
                                         </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
                                             {vertical === 'serenatas'
                                                 ? 'Puedes sumar otros perfiles más adelante con la misma cuenta.'
                                                 : isSharedBusiness
@@ -564,20 +561,20 @@ export function PostRegistrationRoleWizard({
                                                     : 'Elige la opción que más se parece a tu trabajo de hoy.'}
                                         </p>
                                         {savedSerenataRoleAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Tu respuesta guardada: {savedSerenataRoleAnswer}. Puedes confirmarla o elegir otra.
                                             </p>
                                         ) : null}
                                         {savedAccountKindAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Tu respuesta guardada: {savedAccountKindAnswer}. Puedes confirmarla o cambiarla.
                                             </p>
                                         ) : savedAccountKindSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Por la información guardada en tu espacio, te sugerimos {savedAccountKindSuggestion}. Puedes confirmarlo o elegir otra opción.
                                             </p>
                                         ) : null}
-                                        <p className="mt-1 text-xs leading-4 lg:hidden" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="mt-1 text-xs leading-4 lg:hidden text-(--fg-muted)">
                                             No cambia permisos ya asignados ni activa un plan o cobro.
                                         </p>
                                         <div className="mt-5 grid gap-3" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
@@ -595,14 +592,14 @@ export function PostRegistrationRoleWizard({
                                                         }}
                                                         className="w-full"
                                                     >
-                                                        <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                                        <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                                        <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                                        <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
                                                     </PanelChoiceCard>
                                                 );
                                             }) : isSharedBusiness ? (
-                                                <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                                                    <p className="font-semibold" style={{ color: 'var(--fg)' }}>{companyName || 'Empresa'}</p>
-                                                    <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>
+                                                <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
+                                                    <p className="font-semibold text-(--fg)">{companyName || 'Empresa'}</p>
+                                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
                                                         El equipo y los permisos asignados se mantienen tal como están.
                                                     </p>
                                                 </div>
@@ -621,28 +618,28 @@ export function PostRegistrationRoleWizard({
                                                     }}
                                                     className="w-full"
                                                 >
-                                                    <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                                    <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
                                                 </PanelChoiceCard>
                                             ))}
                                         </div>
                                         {!isSharedBusiness && accountKind === 'company' && isPersonalAccount === true ? (
-                                            <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                                            <div className="mt-4 rounded-2xl border p-4 bg-(--surface) border-(--border)">
                                                 {existingBusinessWorkspaceNames.length === 1 ? (
                                                     <>
-                                                        <p className="font-semibold" style={{ color: 'var(--fg)' }}>Usaremos {existingBusinessWorkspaceName}</p>
-                                                        <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>Tu espacio personal seguirá disponible para cambiar cuando quieras.</p>
+                                                        <p className="font-semibold text-(--fg)">Usaremos {existingBusinessWorkspaceName}</p>
+                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu espacio personal seguirá disponible para cambiar cuando quieras.</p>
                                                     </>
                                                 ) : existingBusinessWorkspaceNames.length > 1 ? (
                                                     <>
-                                                        <p className="font-semibold" style={{ color: 'var(--fg)' }}>Elige primero el espacio de empresa</p>
-                                                        <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>Pulsa “Ahora no”, cambia al espacio que quieres configurar y vuelve a continuar.</p>
+                                                        <p className="font-semibold text-(--fg)">Elige primero el espacio de empresa</p>
+                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Pulsa “Ahora no”, cambia al espacio que quieres configurar y vuelve a continuar.</p>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <p className="font-semibold" style={{ color: 'var(--fg)' }}>Tu cuenta personal se mantiene</p>
-                                                        <p className="mt-1 text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>Al terminar, abriremos un espacio de empresa separado. Podrás volver al personal desde el selector.</p>
-                                                        <p className="mt-2 text-xs leading-4" style={{ color: 'var(--fg-muted)' }}>Es un espacio de trabajo en Simple; no constituye ni registra legalmente una empresa.</p>
+                                                        <p className="font-semibold text-(--fg)">Tu cuenta personal se mantiene</p>
+                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Al terminar, abriremos un espacio de empresa separado. Podrás volver al personal desde el selector.</p>
+                                                        <p className="mt-2 text-xs leading-4 text-(--fg-muted)">Es un espacio de trabajo en Simple; no constituye ni registra legalmente una empresa.</p>
                                                     </>
                                                 )}
                                             </div>
@@ -650,22 +647,22 @@ export function PostRegistrationRoleWizard({
                                     </>
                                 ) : step === 1 && vertical !== 'serenatas' ? (
                                     <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none" style={{ color: 'var(--fg)' }}>
+                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
                                             ¿Qué describe mejor tu actividad?
                                         </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
                                             Con esto ordenamos las herramientas que verás primero. No es un permiso ni define quién puede administrar el espacio.
                                         </p>
                                         {savedSubtypeAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Tu respuesta guardada: {savedSubtypeAnswer}. Puedes confirmarla o cambiarla.
                                             </p>
                                         ) : savedSubtypeSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Según la actividad guardada, te sugerimos {savedSubtypeSuggestion}. Puedes mantenerla o elegir otra.
                                             </p>
                                         ) : null}
-                                        <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
                                             {subtypeOptions.map((option) => (
                                                 <PanelChoiceCard
                                                     key={option.id}
@@ -682,8 +679,8 @@ export function PostRegistrationRoleWizard({
                                                     }}
                                                     className="min-h-24"
                                                 >
-                                                    <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                                    {option.description ? <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span> : null}
+                                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                                    {option.description ? <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span> : null}
                                                 </PanelChoiceCard>
                                             ))}
                                         </div>
@@ -695,8 +692,7 @@ export function PostRegistrationRoleWizard({
                                                     disabled={saving || isPersonalAccount === false || Boolean(existingBusinessWorkspaceName)}
                                                     onChange={(event) => setCompanyName(event.target.value)}
                                                     placeholder={vertical === 'autos' ? 'Ej. Automotora del Valle' : 'Ej. Inmobiliaria del Valle'}
-                                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                                    className="form-input"
                                                 />
                                             </PanelField>
                                         ) : null}
@@ -708,22 +704,21 @@ export function PostRegistrationRoleWizard({
                                                     disabled={saving}
                                                     onChange={(event) => setSubtypeCustom(event.target.value)}
                                                     placeholder="Describe tu actividad"
-                                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                                    className="form-input"
                                                 />
                                             </PanelField>
                                         ) : null}
                                     </>
                                 ) : (
                                     <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none" style={{ color: 'var(--fg)' }}>
+                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
                                             ¿Qué te gustaría resolver primero?
                                         </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
                                             Elegiremos una primera vista útil. Después podrás acceder al resto de Simple.
                                         </p>
                                         {savedFirstTaskAnswer ? (
-                                            <p className="mt-2 text-sm leading-5" style={{ color: 'var(--accent)' }}>
+                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
                                                 Tu primera tarea guardada: {savedFirstTaskAnswer}. Puedes confirmarla o elegir otra.
                                             </p>
                                         ) : null}
@@ -738,8 +733,8 @@ export function PostRegistrationRoleWizard({
                                                     onClick={() => setFirstTask(task.id)}
                                                     className="w-full"
                                                 >
-                                                    <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{task.label}</span>
-                                                    <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{task.description}</span>
+                                                    <span className="block font-semibold text-(--fg)">{task.label}</span>
+                                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{task.description}</span>
                                                 </PanelChoiceCard>
                                             ))}
                                         </div>
@@ -749,7 +744,7 @@ export function PostRegistrationRoleWizard({
 
                             {error ? <div role="alert" className="lg:shrink-0"><PanelNotice tone="error" className="mt-5">{error}</PanelNotice></div> : null}
 
-                            <div className="fixed inset-x-0 bottom-0 z-20 mt-0 flex flex-wrap items-center justify-between gap-3 border-t px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:static lg:mt-auto lg:shrink-0 lg:border-t lg:px-0 lg:pt-5 lg:pb-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                            <div className="fixed inset-x-0 bottom-0 z-20 mt-0 flex flex-wrap items-center justify-between gap-3 border-t px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:static lg:mt-auto lg:shrink-0 lg:border-t lg:px-0 lg:pt-5 lg:pb-4 border-(--border) bg-(--surface)">
                                 <PanelButton type="button" variant="ghost" onClick={() => void goBack()} disabled={saving || step === 0}>
                                     Volver
                                 </PanelButton>

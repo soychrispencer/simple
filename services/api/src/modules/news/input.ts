@@ -11,7 +11,7 @@ const newsSchema = z.object({
     title: z.string().trim().min(3, 'Escribe un título.').max(120, 'El título admite hasta 120 caracteres.'),
     body: z.string().trim().min(3, 'Escribe el texto de la novedad.').max(600, 'El texto admite hasta 600 caracteres.'),
     // Solo rutas internas o https: el enlace se muestra como botón a los usuarios.
-    linkHref: optionalText(300).refine((value) => !value || /^\/(?![\/\\])|^https:\/\//.test(value), 'El enlace debe empezar con / o https://'),
+    linkHref: optionalText(300).refine((value) => !value || /^\/(?![/\\])|^https:\/\//.test(value), 'El enlace debe empezar con / o https://'),
     linkLabel: optionalText(40),
     published: z.boolean().default(false),
 });

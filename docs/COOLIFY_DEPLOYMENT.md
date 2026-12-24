@@ -60,7 +60,7 @@ API_BASE_URL=https://api.simpleplataforma.app
 
 DATABASE_URL=                        # ver .env local → DATABASE_URL
 
-CORS_ORIGINS=https://simpleautos.app,https://www.simpleautos.app,https://simplepropiedades.app,https://www.simplepropiedades.app,https://simpleplataforma.app,https://www.simpleplataforma.app,https://simpleagenda.app,https://www.simpleagenda.app,https://simpleserenatas.app,https://www.simpleserenatas.app,https://simpletickets.app,https://www.simpletickets.app,https://simplefans.app,https://www.simplefans.app,https://admin.simpleplataforma.app
+CORS_ORIGINS=https://simpleautos.app,https://www.simpleautos.app,https://simplepropiedades.app,https://www.simplepropiedades.app,https://simpleplataforma.app,https://www.simpleplataforma.app,https://simpleagenda.app,https://www.simpleagenda.app,https://simpleserenatas.app,https://www.simpleserenatas.app,https://simplefans.app,https://www.simplefans.app,https://admin.simpleplataforma.app
 
 SESSION_SECRET=                      # ver .env local → SESSION_SECRET
 AUTH_COOKIE_SAMESITE=none
@@ -80,7 +80,7 @@ GOOGLE_CLIENT_SECRET=                # ver .env local → GOOGLE_CLIENT_SECRET
 # Google Calendar OAuth de SimpleAgenda (callback API, distinto del acceso con Google):
 #   https://api.simpleplataforma.app/api/agenda/google-calendar/callback
 
-# Storage: ver docs/STORAGE_SETUP.md (fuente única). Producción: cloudflare-r2.
+# Storage: variables descritas en services/api/.env.example. Producción: cloudflare-r2.
 STORAGE_PROVIDER=cloudflare-r2
 CLOUDFLARE_R2_ACCOUNT_ID=            # ver .env local → CLOUDFLARE_R2_ACCOUNT_ID
 CLOUDFLARE_R2_ACCESS_KEY_ID=         # ver .env local → CLOUDFLARE_R2_ACCESS_KEY_ID
@@ -132,8 +132,6 @@ AGENDA_APP_URL=https://simpleagenda.app
 MP_OPERATOR_APP_ID=
 MP_OPERATOR_APP_SECRET=
 MP_OPERATOR_REDIRECT_URI=https://api.simpleplataforma.app/api/integrations/mercadopago/callback
-# Mantener registrada también la ruta antigua mientras existan conexiones que la usen:
-# https://api.simpleplataforma.app/api/agenda/mercadopago/callback
 
 INSTAGRAM_APP_ID=1220805133562499
 INSTAGRAM_APP_SECRET=                # ver .env local → INSTAGRAM_APP_SECRET
@@ -298,6 +296,8 @@ Desarrollo local: `http://localhost:3005` (incluido en `CORS_ORIGINS` de `servic
 
 ## 8. SimpleTickets (`simpletickets.app`)
 
+> **Atención:** `simpletickets.app` pertenece a un tercero. No lo agregues a `CORS_ORIGINS`, Google ni Mercado Pago; reemplázalo por el dominio propio cuando exista.
+
 ### Setup del servicio
 
 - **Build Pack**: `Dockerfile`
@@ -321,9 +321,7 @@ TICKETS_QR_SECRET=                  # secreto aleatorio estable y respaldado
 ```
 
 En la aplicación OAuth que usa el flujo nuevo (`MP_OPERATOR_APP_ID` / `MP_OPERATOR_APP_SECRET`, o `MP_AGENDA_*` si ambos overrides están vacíos), registra la URL nueva exactamente como aparece en el bloque compartido de la API. Configura `MP_OPERATOR_APP_ID` y `MP_OPERATOR_APP_SECRET` como un par: si se define uno, el código no completa el otro desde la app heredada. SimpleAgenda inicia el flujo nuevo en
-`/api/integrations/mercadopago/callback`; el callback anterior
-`https://api.simpleplataforma.app/api/agenda/mercadopago/callback` permanece activo para conexiones iniciadas desde el flujo antiguo.
-Si ambos flujos usan la misma aplicación OAuth, agrega la URL nueva sin reemplazar ni quitar la anterior. Si usan aplicaciones distintas, conserva la URL antigua en la aplicación heredada. Así no se afectan conexiones en curso ni clientes que todavía usan esa ruta.
+`/api/integrations/mercadopago/callback`. El callback anterior (`/api/agenda/mercadopago/callback`) ya no existe: ninguna pantalla lo inicia y las conexiones guardadas no lo necesitan.
 `MP_OPERATOR_REDIRECT_URI` en la configuración compartida de la API es opcional si `API_BASE_URL` ya genera la URL registrada; cuando se define, Simple utiliza exactamente el mismo valor al iniciar autorización y al intercambiar el código por tokens.
 
 Verifica el Client ID en la misma aplicación de Mercado Pago donde está guardada esa URL. Solo reutiliza el par existente si coincide. Cuando el panel usa el proxy del mismo dominio, el retorno en la API vuelve a `/api/integrations/mercadopago/complete` en el dominio del panel. Allí se comprueban la sesión y la membresía del espacio original antes de guardar la conexión.
@@ -585,7 +583,7 @@ SimpleResto no aparece en las variables activas mientras su dominio siga diferid
 - [ ] Verificar `https://api.simpleplataforma.app/api/resto/v1/health` responde 200
 - [ ] Confirmar que `simpleserenatas` usa Dockerfile multi-stage y puerto interno `3000`
 - [ ] Verificar login con Google en cada app
-- [ ] Verificar subida de imágenes (según [STORAGE_SETUP.md](./STORAGE_SETUP.md))
+- [ ] Verificar subida de imágenes (variables `CLOUDFLARE_R2_*` de `services/api/.env.example`)
 - [ ] Verificar flujo OAuth de Instagram en panel de un usuario Pro
 
 ---

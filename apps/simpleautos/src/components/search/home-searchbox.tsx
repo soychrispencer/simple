@@ -3,13 +3,10 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-    IconAdjustmentsHorizontal,
     IconCamera,
-    IconChevronDown,
     IconClock,
     IconFlame,
     IconMap,
-    IconMapPin,
     IconMicrophone,
     IconSearch,
     IconX,
@@ -24,7 +21,7 @@ const SearchMap = dynamic(() => import('../map/search-map'), {
     ssr: false,
 });
 
-import { fetchPublicListings, type PublicListing } from '../../lib/public-listings';
+import { fetchPublicListings } from '../../lib/public-listings';
 
 type AutosTab = 'comprar' | 'arrendar' | 'subastas';
 
@@ -65,19 +62,10 @@ type FilterChip = {
     type: 'brand' | 'model' | 'vehicleType' | 'fuel' | 'region' | 'commune' | 'price' | 'year';
 };
 
-type PreviewResult = {
-    id: string;
-    title: string;
-    price: string;
-    location: string;
-    image: string;
-    year: string;
-};
 
 const SEARCH_HISTORY_KEY = 'simpleautos:search-history';
 const MAX_HISTORY_ITEMS = 5;
 
-const STORAGE_KEY = 'simpleautos:home-searchbox-v2';
 
 const DEFAULT_FILTERS: AutosFilters = {
     tab: 'comprar',
@@ -158,15 +146,7 @@ const FUEL_OPTIONS = [
     { value: 'electrico', label: 'Eléctrico' },
 ];
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: 30 }, (_, i) => ({
-    value: (CURRENT_YEAR - i).toString(),
-    label: (CURRENT_YEAR - i).toString(),
-}));
 
-function isAutosTab(value: string): value is AutosTab {
-    return value === 'comprar' || value === 'arrendar' || value === 'subastas';
-}
 
 function normalizeText(value: string): string {
     return value
@@ -249,34 +229,6 @@ function buildSearchParams(filters: AutosFilters): URLSearchParams {
     if (filters.fuel) params.set('fuel', filters.fuel);
     if (filters.vehicleType) params.set('vehicle_type', filters.vehicleType);
     return params;
-}
-
-function readFiltersFromStorage(): AutosFilters {
-    if (typeof window === 'undefined') return DEFAULT_FILTERS;
-
-    try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return DEFAULT_FILTERS;
-        const parsed = JSON.parse(raw) as Partial<AutosFilters>;
-        const safeTab: AutosTab = typeof parsed.tab === 'string' && isAutosTab(parsed.tab) ? parsed.tab : DEFAULT_FILTERS.tab;
-        return {
-            ...DEFAULT_FILTERS,
-            ...parsed,
-            tab: safeTab,
-        };
-    } catch {
-        return DEFAULT_FILTERS;
-    }
-}
-
-function writeFiltersToStorage(filters: AutosFilters): void {
-    if (typeof window === 'undefined') return;
-
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-    } catch {
-        // Ignorar errores de storage en modo privado/cuota.
-    }
 }
 
 function readFiltersFromURL(searchParams: URLSearchParams): Partial<AutosFilters> {
@@ -496,20 +448,14 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [filters, setFilters] = useState<AutosFilters>(DEFAULT_FILTERS);
-    const [hydrated, setHydrated] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [activeSuggestion, setActiveSuggestion] = useState(-1);
     const [catalog, setCatalog] = useState<{ brands: CatalogBrand[]; models: CatalogModel[] } | null>(null);
-    const [catalogLoading, setCatalogLoading] = useState(true);
     const [searchHistory, setSearchHistory] = useState<string[]>([]);
-    const [previewResults, setPreviewResults] = useState<PreviewResult[]>([]);
-    const [showPreview, setShowPreview] = useState(false);
     const [showMap, setShowMap] = useState(false);
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isListening, setIsListening] = useState(false);
-    const [isInitialMount, setIsInitialMount] = useState(true);
     const [mapPublications, setMapPublications] = useState<any[]>([]);
-    const [loadingPublications, setLoadingPublications] = useState(false);
     const inputWrapRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -522,7 +468,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         // Si no hay parámetros de URL, usar filtros por defecto
         const mergedFilters = Object.keys(urlFilters).length > 0 ? { ...DEFAULT_FILTERS, ...urlFilters } : DEFAULT_FILTERS;
         setFilters(mergedFilters);
-        setHydrated(true);
         
         // Cargar historial de búsqueda
         setSearchHistory(getSearchHistory());
@@ -531,51 +476,14 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
             .then(setCatalog)
             .catch(() => {
                 // Error silencioso - el catálogo se mantendrá null
-            })
-            .finally(() => setCatalogLoading(false));
-        
-        // Marcar que ya no es el montaje inicial después de cargar
-        setTimeout(() => setIsInitialMount(false), 1000);
+            });
     }, [searchParams.toString()]);
 
     useEffect(() => {
         setFilters((current) => (current.tab === listingTab ? current : { ...current, tab: listingTab }));
     }, [listingTab]);
 
-    useEffect(() => {
-        if (!hydrated) return;
-        // Debounce para evitar escrituras excesivas a localStorage
-        // DESACTIVADO POR AHORA para evitar efectos secundarios
-        // const timer = setTimeout(() => {
-        //     writeFiltersToStorage(filters);
-        // }, 300);
-        // return () => clearTimeout(timer);
-    }, [filters, hydrated]);
-
     const tabMeta = TAB_META[filters.tab];
-
-    // Filtros en tiempo real - DESACTIVADO POR AHORA para evitar redirección automática
-    // TODO: Reactivar cuando se resuelva el problema de redirección
-    // useEffect(() => {
-    //     if (!hydrated || isInitialMount) return;
-    //     
-    //     // Solo actualizar si hay filtros activos que no sean query
-    //     const hasActiveFilters = filters.brand || filters.model || filters.vehicleType || filters.fuel || 
-    //                              filters.region || filters.commune || filters.priceFrom || filters.priceTo || 
-    //                              filters.yearFrom || filters.yearTo;
-    //     
-    //     if (!hasActiveFilters) return;
-    //     
-    //     const timer = setTimeout(() => {
-    //         const params = buildSearchParams(filters);
-    //         const queryString = params.toString();
-    //         router.replace(queryString ? `${tabMeta.href}?${queryString}` : tabMeta.href, { scroll: false });
-    //     }, 500); // 500ms debounce para filtros en tiempo real
-    //     
-    //     return () => clearTimeout(timer);
-    // }, [filters.brand, filters.model, filters.vehicleType, filters.fuel, 
-    //     filters.region, filters.commune, filters.priceFrom, filters.priceTo, 
-    //     filters.yearFrom, filters.yearTo, hydrated, isInitialMount, tabMeta.href, router]);
 
     useEffect(() => {
         const onPointerDown = (event: PointerEvent) => {
@@ -588,9 +496,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         return () => window.removeEventListener('pointerdown', onPointerDown);
     }, []);
 
-    const selectedVehicleType = filters.vehicleType || 'car';
-    const brandOptions = catalog?.brands.filter(b => b.vehicleTypes.includes(selectedVehicleType)).map(b => ({ value: b.id, label: b.name })) || [];
-    const modelOptions = catalog?.models.filter(m => m.brandId === filters.brand && m.vehicleTypes.includes(selectedVehicleType)).map(m => ({ value: m.id, label: m.name })) || [];
     const regionOptions = LOCATION_REGIONS.map(r => ({ value: r.id, label: r.name }));
     const communeOptions = getCommunesForRegion(filters.region).map(c => ({ value: c.id, label: c.name }));
 
@@ -733,7 +638,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         }
 
         const loadMapPublications = async () => {
-            setLoadingPublications(true);
             try {
                 const section = filters.tab === 'comprar' ? 'sale' : filters.tab === 'arrendar' ? 'rent' : 'auction';
                 const listings = await fetchPublicListings(section as any, {
@@ -750,7 +654,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                     vehicle_type: filters.vehicleType,
                 });
 
-                const mappedPublications = listings.map((listing: any) => ({
+                const mappedPublications = (listings ?? []).map((listing: any) => ({
                     id: listing.id,
                     title: listing.title,
                     price: listing.price,
@@ -764,8 +668,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
             } catch (error) {
                 console.error('Error loading publications for map:', error);
                 setMapPublications([]);
-            } finally {
-                setLoadingPublications(false);
             }
         };
 
@@ -872,7 +774,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         <form onSubmit={handleSubmit} className="p-3 sm:p-4 space-y-3">
                     <div className="flex flex-col md:flex-row gap-2.5 items-stretch">
                         <div className="flex-1 relative" ref={inputWrapRef}>
-                            <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
+                            <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                             <input
                                 ref={inputRef}
                                 type="text"
@@ -971,9 +873,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: historyItem }));
                                                         setShowSuggestions(false);
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{historyItem}</p>
+                                                    <p className="text-sm text-(--fg)">{historyItem}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -994,9 +896,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: suggestion }));
                                                         handleSubmit();
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{suggestion}</p>
+                                                    <p className="text-sm text-(--fg)">{suggestion}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -1017,9 +919,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                         setFilters((current) => ({ ...current, query: trendingItem }));
                                                         handleSubmit();
                                                     }}
-                                                    className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                    className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                 >
-                                                    <p className="text-sm text-[var(--fg)]">{trendingItem}</p>
+                                                    <p className="text-sm text-(--fg)">{trendingItem}</p>
                                                 </button>
                                             ))}
                                         </>
@@ -1031,8 +933,8 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                             {/* Corrección de typo */}
                                             {typoCorrection && (
                                                 <div className="autos-search-section-head border-b px-3 py-2">
-                                                    <p className="text-xs text-[var(--fg-muted)]">
-                                                        ¿Quisiste decir <span className="font-medium text-[var(--fg)]">{typoCorrection.correction}</span>?
+                                                    <p className="text-xs text-(--fg-muted)">
+                                                        ¿Quisiste decir <span className="font-medium text-(--fg)">{typoCorrection.correction}</span>?
                                                     </p>
                                                 </div>
                                             )}
@@ -1051,9 +953,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, brand: brand.id, model: '' }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{brand.name}</p>
+                                                            <p className="text-sm text-(--fg)">{brand.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1073,9 +975,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, model: model.id }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{model.name}</p>
+                                                            <p className="text-sm text-(--fg)">{model.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1095,9 +997,9 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                                 setFilters((current) => ({ ...current, vehicleType: vt.id as VehicleType, brand: '', model: '' }));
                                                                 setShowSuggestions(false);
                                                             }}
-                                                            className="w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
+                                                            className="w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle)"
                                                         >
-                                                            <p className="text-sm text-[var(--fg)]">{vt.name}</p>
+                                                            <p className="text-sm text-(--fg)">{vt.name}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1117,10 +1019,10 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                                             role="option"
                                                             aria-selected={index === activeSuggestion}
                                                             onClick={() => applySuggestion(suggestion)}
-                                                            className={`w-full border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)] ${index === activeSuggestion ? 'bg-[var(--bg-subtle)]' : ''}`}
+                                                            className={`w-full border-b border-(--border) px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-(--bg-subtle) ${index === activeSuggestion ? 'bg-(--bg-subtle)' : ''}`}
                                                         >
-                                                            <p className="text-sm font-medium text-[var(--fg)]">{suggestion.label}</p>
-                                                            <p className="text-xs text-[var(--fg-muted)]">{suggestion.hint}</p>
+                                                            <p className="text-sm font-medium text-(--fg)">{suggestion.label}</p>
+                                                            <p className="text-xs text-(--fg-muted)">{suggestion.hint}</p>
                                                         </button>
                                                     ))}
                                                 </>
@@ -1128,34 +1030,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                         </>
                                     )}
 
-                                    {/* Preview de resultados */}
-                                    {showPreview && previewResults.length > 0 && (
-                                        <>
-                                            <div className="autos-search-section-head border-b px-3 py-1.5 text-xs">
-                                                Resultados destacados
-                                            </div>
-                                            {previewResults.map((result) => (
-                                                <button
-                                                    key={result.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setFilters((current) => ({ ...current, query: result.title }));
-                                                        handleSubmit();
-                                                    }}
-                                                    className="flex w-full items-center gap-3 border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
-                                                >
-                                                    <div className="w-12 h-12 rounded-lg bg-[var(--bg-muted)] flex-shrink-0 flex items-center justify-center">
-                                                        <IconSearch size={16} className="text-[var(--fg-muted)]" />
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="truncate text-sm font-medium text-[var(--fg)]">{result.title}</p>
-                                                        <p className="text-xs text-[var(--fg-muted)]">{result.location} · {result.year}</p>
-                                                    </div>
-                                                    <p className="text-sm font-medium text-[var(--fg)]">{result.price}</p>
-                                                </button>
-                                            ))}
-                                        </>
-                                    )}
                                 </div>
                             ) : null}
                         </div>
@@ -1196,7 +1070,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                 size="sm"
                                 className="h-11 px-3 shrink-0"
                                 onClick={() => setShowMap((current) => !current)}
-                                aria-label="Ver mapa"
+                                ariaLabel="Ver mapa"
                             >
                                 <IconMap size={15} />
                             </PanelButton>
@@ -1211,7 +1085,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     key={chip.key}
                                     type="button"
                                     onClick={() => removeChip(chip)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-all hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-filter-chip"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition hover:border-(--border-strong) hover:text-(--fg) autos-filter-chip"
                                 >
                                     {chip.label}
                                     <IconX size={12} />
@@ -1220,7 +1094,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                             <button
                                 type="button"
                                 onClick={() => setFilters((current) => ({ ...current, brand: '', model: '', vehicleType: '', fuel: '', region: '', commune: '', priceFrom: '', priceTo: '', yearFrom: '', yearTo: '' }))}
-                                className="text-xs text-[var(--fg-muted)] underline"
+                                className="text-xs text-(--fg-muted) underline"
                             >
                                 Limpiar todos
                             </button>

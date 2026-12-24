@@ -66,8 +66,8 @@ export default function InventoryPage() {
                 {header}
                 <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
                     <span className="rp-empty-icon"><IconPackage size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Un inventario que se cuida solo</h2>
-                    <p className="max-w-md text-[15px] text-fg-secondary">Arma la receta de tus platos y cada venta descuenta sus ingredientes. Si algo ya no alcanza, el plato se marca agotado.</p>
+                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Un inventario que se cuida solo</h2>
+                    <p className="max-w-md text-base text-fg-secondary">Arma la receta de tus platos y cada venta descuenta sus ingredientes. Si algo ya no alcanza, el plato se marca agotado.</p>
                     {can('location:manage') ? <PanelButton variant="primary" className="mt-4 h-11 px-5" loading={enabling} onClick={() => void enable()}>Activar inventario</PanelButton> : <p className="text-sm text-fg-muted">El dueño puede activarlo en Ajustes.</p>}
                 </div>
             </PanelPageFrame>

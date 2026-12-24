@@ -263,7 +263,7 @@ function AjustesPage() {
                             <div><dt>Moneda</dt><dd>{location.currency}</dd></div>
                             <div><dt>Zona horaria</dt><dd className="truncate">{location.timezone.replace(/_/g, ' ')}</dd></div>
                         </dl>
-                        <p className="mt-3 text-xs text-fg-muted">La moneda no se puede cambiar una vez creado el local.</p>
+                        <p className="mt-3 text-sm text-fg-muted">La moneda no se puede cambiar una vez creado el local.</p>
                     </SettingsSection>
 
                     <SettingsSection

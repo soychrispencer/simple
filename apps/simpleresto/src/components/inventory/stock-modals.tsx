@@ -37,7 +37,7 @@ export function WasteModal({ locationId, ingredient, onClose, onSaved }: { locat
     }
 
     return (
-        <PanelScrollModal open onClose={() => (busy ? undefined : onClose())} title={`Merma · ${ingredient.name}`} size="sm">
+        <PanelScrollModal open onClose={() => (busy ? undefined : onClose())} title={`Merma: ${ingredient.name}`} size="sm">
             <form onSubmit={submit} noValidate className="grid gap-5">
                 <div>
                     <p className="mb-2 text-sm font-medium">¿Cuánto se perdió?</p>
@@ -99,7 +99,7 @@ export function CountModal({ locationId, ingredients, onClose, onSaved }: { loca
                         <li key={item.id} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold">{item.name}</p>
-                                <p className="text-[13px] text-fg-muted tabular-nums">Registrado: {formatQuantity(item.onHand, item.unit)}</p>
+                                <p className="text-sm text-fg-muted tabular-nums">Registrado: {formatQuantity(item.onHand, item.unit)}</p>
                             </div>
                             <QuantityInput value={draftOf(item)} unit={item.unit} label={`Contado de ${item.name}`} disabled={busy} onChange={(value) => setDrafts((current) => ({ ...current, [item.id]: value }))} />
                         </li>
@@ -130,7 +130,7 @@ export function MovementsModal({ locationId, timezone, ingredient, onClose }: { 
     const date = useMemo(() => new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone }), [timezone]);
 
     return (
-        <PanelScrollModal open onClose={onClose} title={`Movimientos · ${ingredient.name}`} size="md">
+        <PanelScrollModal open onClose={onClose} title={`Movimientos: ${ingredient.name}`} size="md">
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : !movements ? <SkeletonList /> : movements.length === 0 ? (
                 <p className="py-8 text-center text-sm text-fg-muted">Todavía no hay movimientos.</p>
             ) : (
@@ -138,12 +138,12 @@ export function MovementsModal({ locationId, timezone, ingredient, onClose }: { 
                     {movements.map((item) => (
                         <li key={item.id} className="flex items-center justify-between gap-4">
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-medium">{KIND[item.kind]}{item.orderNumber ? ` · Pedido #${item.orderNumber}` : item.supplier ? ` · ${item.supplier}` : item.reason ? ` · ${item.reason}` : ''}</p>
-                                <p className="text-[13px] text-fg-muted">{date.format(new Date(item.createdAt))}{item.by ? ` · ${item.by}` : ''}</p>
+                                <p className="truncate text-sm font-medium">{KIND[item.kind]}{item.orderNumber ? `, pedido #${item.orderNumber}` : item.supplier ? `, ${item.supplier}` : item.reason ? `, ${item.reason}` : ''}</p>
+                                <p className="text-sm text-fg-muted">{date.format(new Date(item.createdAt))}{item.by ? `, ${item.by}` : ''}</p>
                             </div>
                             <div className="shrink-0 text-right tabular-nums">
                                 <p className="text-sm font-semibold">{item.quantity > 0 ? '+' : '−'}{formatQuantity(Math.abs(item.quantity), ingredient.unit)}</p>
-                                <p className="text-[13px] text-fg-muted">Quedan {formatQuantity(item.balance, ingredient.unit)}</p>
+                                <p className="text-sm text-fg-muted">Quedan {formatQuantity(item.balance, ingredient.unit)}</p>
                             </div>
                         </li>
                     ))}

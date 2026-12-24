@@ -67,14 +67,11 @@ export function PanelBusinessPublishToggle({
 
     useFloatingPortalDismiss(menuOpen, () => setMenuOpen(false), rootRef, popoverRef);
 
-    const statusBadgeStyle = {
-        background: checked
-            ? 'color-mix(in oklab, var(--accent) 12%, var(--surface))'
-            : isWarning
-              ? 'var(--color-warning-bg)'
-              : 'var(--bg-subtle)',
-        color: checked ? 'var(--accent-ink)' : isWarning ? 'var(--color-warning-text)' : 'var(--fg-muted)',
-    } as const;
+    const statusBadgeClass = checked
+        ? 'bg-[color-mix(in_oklab,var(--accent)_12%,var(--surface))] text-(--accent-ink)'
+        : isWarning
+            ? 'bg-(--color-warning-bg) text-(--color-warning-text)'
+            : 'bg-(--bg-subtle) text-(--fg-muted)';
 
     const statusIcon = checked ? (
         <IconEye size={12} />
@@ -97,17 +94,8 @@ export function PanelBusinessPublishToggle({
             ref={popoverRef}
             role="dialog"
             aria-label="Requisitos para publicar"
-            className="rounded-xl border p-3 shadow-lg"
-            style={{
-                position: 'fixed',
-                top: position.top,
-                left: popoverLeft,
-                width: popoverWidth,
-                zIndex: FLOATING_POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 12px 40px color-mix(in oklab, var(--fg) 18%, transparent)',
-            }}
+            className="rounded-xl border p-3 bg-(--surface) fixed border-(--border) shadow-[0_12px_40px_color-mix(in_oklab,var(--fg)_18%,transparent)]"
+            style={{ top: position.top, left: popoverLeft, width: popoverWidth, zIndex: FLOATING_POPOVER_Z_INDEX }}
         >
             <PanelBusinessPublishRequirementsList items={requirements} />
         </div>
@@ -123,23 +111,20 @@ export function PanelBusinessPublishToggle({
                         aria-expanded={menuOpen}
                         aria-haspopup="dialog"
                         onClick={() => setMenuOpen((open) => !open)}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs"
-                        style={statusBadgeStyle}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs ${statusBadgeClass}`}
                     >
                         {statusIcon}
                         {label}
                         <span className="opacity-80">({pendingCount})</span>
                         <IconChevronDown
                             size={12}
-                            className="transition-transform"
-                            style={{ transform: menuOpen ? 'rotate(180deg)' : undefined }}
+                            className={`transition-transform ${menuOpen ? 'rotate-180' : ''}`}
                             aria-hidden
                         />
                     </button>
                 ) : (
                     <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs"
-                        style={statusBadgeStyle}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-semibold sm:px-2.5 sm:py-1 sm:text-xs ${statusBadgeClass}`}
                     >
                         {statusIcon}
                         {label}
@@ -159,7 +144,7 @@ export function PanelBusinessPublishToggle({
                 )}
                 <span className="text-xs font-medium text-fg sm:text-sm">Mostrar perfil público</span>
             </div>
-            {error ? <p className="mt-1 max-w-xs text-right text-xs text-rose-500 sm:text-sm">{error}</p> : null}
+            {error ? <p className="mt-1 max-w-xs text-right text-xs text-error sm:text-sm">{error}</p> : null}
             {typeof document !== 'undefined' && popover ? createPortal(popover, document.body) : null}
         </div>
     );

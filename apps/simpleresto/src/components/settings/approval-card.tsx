@@ -65,7 +65,7 @@ export function ApprovalCard() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0">
                         <p className="text-sm font-medium">{data?.mine ? 'Tu clave está activa' : 'Aún no tienes clave'}</p>
-                        <p className="mt-0.5 text-[13px] text-fg-muted">{others > 0 ? `${others === 1 ? 'Otra persona' : `Otras ${others} personas`} también ${others === 1 ? 'puede' : 'pueden'} autorizar.` : data?.mine ? 'Cada autorización queda en Finanzas › Auditoría.' : 'Sin una clave, solo quien administra puede anular y descontar desde su propia sesión.'}</p>
+                        <p className="mt-0.5 text-sm text-fg-muted">{others > 0 ? `${others === 1 ? 'Otra persona' : `Otras ${others} personas`} también ${others === 1 ? 'puede' : 'pueden'} autorizar.` : data?.mine ? 'Cada autorización queda en Finanzas › Auditoría.' : 'Sin una clave, solo quien administra puede anular y descontar desde su propia sesión.'}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {data?.mine ? <PanelButton variant="secondary" className="h-11 px-4" onClick={() => void remove()}>Quitar</PanelButton> : null}

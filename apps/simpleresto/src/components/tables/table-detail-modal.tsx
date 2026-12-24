@@ -236,7 +236,7 @@ export function TableDetailModal({
                     <div className="ro-qr-card">
                         <TableQr value={url || current.publicToken} label={`Código QR de ${current.name}`} />
                         <p className="mt-3 text-center text-sm font-semibold">{current.name}</p>
-                        <p className="text-center text-xs text-fg-muted">Escanea para ver el menú y pedir</p>
+                        <p className="text-center text-sm text-fg-muted">Escanea para ver el menú y pedir</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <PanelButton variant="secondary" className="h-10" onClick={() => void downloadTableQrPng(url, `qr-${slug}-${current.name.toLowerCase().replace(/\s+/g, '-')}.png`)} disabled={!url}>
@@ -254,16 +254,16 @@ export function TableDetailModal({
                 <div className="grid min-w-0 content-start gap-6">
                     {calls.length > 0 ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-(--accent-soft) px-4 py-3">
-                            <p className="flex items-center gap-2 text-sm font-semibold"><IconBellRinging size={18} stroke={1.8} aria-hidden /> {calls.map((call) => `${call.kind === 'bill' ? 'Pide la cuenta' : 'Llama al garzón'} desde las ${clockLabel(call.createdAt, timezone)}`).join(' · ')}</p>
+                            <p className="flex items-center gap-2 text-sm font-semibold"><IconBellRinging size={18} stroke={1.8} aria-hidden /> {calls.map((call) => `${call.kind === 'bill' ? 'Pide la cuenta' : 'Llama al garzón'} desde las ${clockLabel(call.createdAt, timezone)}`).join(', ')}</p>
                             {canOperate ? <PanelButton variant="secondary" className="h-10" onClick={() => onAttend(current.id)}>Atendido</PanelButton> : null}
                         </div>
                     ) : null}
-                    {current.nextReservation ? <p className="rounded-2xl bg-(--bg-muted) px-4 py-3 text-sm"><strong className="font-semibold">Reservada a las {clockLabel(current.nextReservation.startsAt, timezone)}</strong> · {current.nextReservation.name}, {current.nextReservation.partySize} {current.nextReservation.partySize === 1 ? 'persona' : 'personas'}</p> : null}
+                    {current.nextReservation ? <p className="rounded-2xl bg-(--bg-muted) px-4 py-3 text-sm"><strong className="font-semibold">Reservada a las {clockLabel(current.nextReservation.startsAt, timezone)}</strong>, {current.nextReservation.name}, {current.nextReservation.partySize} {current.nextReservation.partySize === 1 ? 'persona' : 'personas'}</p> : null}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <span className="ro-table-state" data-state={current.state}>{TABLE_STATE_LABEL[current.state]}</span>
                             {current.zone ? <span className="text-sm text-fg-muted">{current.zone}</span> : null}
-                            {current.capacity ? <span className="text-sm text-fg-muted">· {current.capacity} personas</span> : null}
+                            {current.capacity ? <span className="text-sm text-fg-muted">{current.capacity} personas</span> : null}
                         </div>
                         {owes && canCharge ? (
                             <PanelButton variant="primary" className="h-11 px-5" onClick={() => setCharging(true)} disabled={busy}>
@@ -271,7 +271,7 @@ export function TableDetailModal({
                             </PanelButton>
                         ) : canOperate && current.openOrders > 0 && !owes ? (
                             <PanelButton variant="primary" className="h-11 px-5" onClick={() => void freeTable()} disabled={busy}>
-                                {location.flags.settlement ? 'Liberar mesa' : `Liberar mesa · ${money(current.openTotalMinor)}`}
+                                {location.flags.settlement ? 'Liberar mesa' : `Liberar mesa, ${money(current.openTotalMinor)}`}
                             </PanelButton>
                         ) : null}
                     </div>
@@ -299,16 +299,16 @@ export function TableDetailModal({
                                                 #{order.number}
                                                 <span className="ro-status" data-tone={order.held ? 'muted' : ORDER_STATUS_TONE[order.status]}>{order.held ? `${courseLabel(order.course)} en espera` : ORDER_STATUS_LABEL[order.status]}</span>
                                                 {order.paidAt ? <span className="ro-status" data-tone="success">Pagado</span> : null}
-                                                <span className="text-xs font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
+                                                <span className="text-sm font-normal text-fg-muted">{clockLabel(order.placedAt, timezone)}</span>
                                             </p>
-                                            <p className="mt-0.5 truncate text-[13px] text-fg-secondary">
+                                            <p className="mt-0.5 truncate text-sm text-fg-secondary">
                                                 {order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}
                                             </p>
                                         </div>
                                         {order.held && canOperate ? <PanelButton variant="secondary" className="h-10" disabled={busy} onClick={() => void fire(order)}>Marchar</PanelButton> : null}
                                         <span className="text-right text-sm font-semibold tabular-nums">
                                             {money(order.totalMinor)}
-                                            {order.paidMinor > 0 && order.dueMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">faltan {money(order.dueMinor)}</span> : order.discountMinor > 0 ? <span className="block text-xs font-normal text-fg-muted">con descuento</span> : null}
+                                            {order.paidMinor > 0 && order.dueMinor > 0 ? <span className="block text-sm font-normal text-fg-muted">faltan {money(order.dueMinor)}</span> : order.discountMinor > 0 ? <span className="block text-sm font-normal text-fg-muted">con descuento</span> : null}
                                         </span>
                                     </li>
                                 ))}

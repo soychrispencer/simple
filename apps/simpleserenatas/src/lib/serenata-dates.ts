@@ -1,33 +1,21 @@
+import { todayKey } from '@simple/utils';
 import type { Serenata } from '@/lib/serenatas-api';
 
 export const DEFAULT_SERENATA_TIMEZONE = 'America/Santiago';
 
-/** Fecha calendario actual (YYYY-MM-DD) en la zona indicada. */
-export function todayYmdInTimezone(timezone = DEFAULT_SERENATA_TIMEZONE): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: timezone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-/** @deprecated Usar `todayYmdInTimezone`. */
-export function todayYmdInChile(): string {
-    return todayYmdInTimezone(DEFAULT_SERENATA_TIMEZONE);
-}
-
-function eventDateYmd(eventDate: string): string | null {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return eventDate;
-    const date = new Date(eventDate);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toISOString().slice(0, 10);
+/** Fecha (YYYY-MM-DD) de una serenata. El API la guarda a mediodía UTC, así que el día no cambia con la zona. */
+export function eventDateYmd(value: string | null | undefined): string | null {
+    const raw = value?.trim();
+    if (!raw) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const date = new Date(raw);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
 export function isEventOnOrAfterToday(
     eventDate: string,
     timezone = DEFAULT_SERENATA_TIMEZONE,
-    todayYmd = todayYmdInTimezone(timezone),
+    todayYmd = todayKey(timezone),
 ): boolean {
     const ymd = eventDateYmd(eventDate);
     if (!ymd) return false;
@@ -37,7 +25,7 @@ export function isEventOnOrAfterToday(
 export function isEventBeforeToday(
     eventDate: string,
     timezone = DEFAULT_SERENATA_TIMEZONE,
-    todayYmd = todayYmdInTimezone(timezone),
+    todayYmd = todayKey(timezone),
 ): boolean {
     const ymd = eventDateYmd(eventDate);
     if (!ymd) return false;

@@ -180,7 +180,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
                                 <>
                                     {alert}
                                     <button type="submit" className="rm-cta w-full justify-center" disabled={busy} aria-busy={busy}>{busy ? 'Calculando…' : 'Calcular despacho'}</button>
-                                    <p className="text-center text-xs text-fg-muted">Verás el costo antes de confirmar.</p>
+                                    <p className="text-center text-sm text-fg-muted">Verás el costo antes de confirmar.</p>
                                 </>
                             )}
                         >
@@ -194,7 +194,7 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
                                 <div className="mt-2 grid gap-4 border-t border-border pt-6">
                                     {field('name', 'Tu nombre', { maxLength: 60, autoComplete: 'name' })}
                                     {field('phone', 'Tu teléfono', { maxLength: 30, type: 'tel', autoComplete: 'tel' })}
-                                    <p className="-mt-2 text-[13px] text-fg-muted">El repartidor te llama ahí si no te encuentra.</p>
+                                    <p className="-mt-2 text-sm text-fg-muted">El repartidor te llama ahí si no te encuentra.</p>
                                 </div>
                             </div>
                         </SheetForm>
@@ -213,8 +213,8 @@ export function DeliveryOrder({ menu: original }: { menu: PublicMenu }) {
                             <div className="rm-place mt-6">
                                 <IconMapPin size={20} stroke={1.8} aria-hidden className="mt-0.5 shrink-0" />
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-[15px] font-semibold">{[form.street, form.unit].filter((part) => part.trim()).join(', ')}</p>
-                                    <p className="text-sm text-fg-secondary">{form.city} · {form.name}</p>
+                                    <p className="text-base font-semibold">{[form.street, form.unit].filter((part) => part.trim()).join(', ')}</p>
+                                    <p className="text-sm text-fg-secondary">{form.city}, {form.name}</p>
                                 </div>
                                 <button type="button" className="h-9 text-sm font-semibold underline underline-offset-4" disabled={busy} onClick={() => go('address')}>Cambiar</button>
                             </div>

@@ -22,8 +22,8 @@ export function SaleDone({ order, location, busy, canCharge, money, onCharge, on
     return (
         <div className="grid justify-items-center gap-1 text-center" role="status">
             <span className="rt-done" aria-hidden><IconCheck size={32} stroke={2.4} /></span>
-            <p className="mt-3 font-display text-3xl font-semibold tracking-tight tabular-nums">Pedido #{order.number}</p>
-            <p className="text-sm text-fg-secondary">{orderPlace(order)}{order.customerName ? ` · ${order.customerName}` : ''}</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">Pedido #{order.number}</p>
+            <p className="text-sm text-fg-secondary">{orderPlace(order)}{order.customerName ? `, ${order.customerName}` : ''}</p>
             <span className="ro-status mt-2" data-tone={owes ? 'accent' : 'success'}>{owes ? `Falta cobrar ${money(order.dueMinor)}` : 'Pagado'}</span>
             <div className="mt-6 grid w-full gap-2">
                 {owes && canCharge && order.channel !== 'table' ? <PanelButton variant="primary" className="h-12 w-full" disabled={busy} onClick={onCharge}>Cobrar {money(order.dueMinor)}</PanelButton> : null}

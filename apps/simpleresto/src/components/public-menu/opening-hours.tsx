@@ -10,7 +10,7 @@ export function OpeningHours({ hours }: { hours: PublicHours }) {
     return (
         <section aria-labelledby="horario" className="mx-auto w-full max-w-5xl px-5 pb-12 sm:px-8">
             <div className="rm-ticket max-w-md">
-                <h2 id="horario" className="text-lg font-semibold tracking-tight font-display">{t('Horario')}</h2>
+                <h2 id="horario" className="text-lg font-semibold tracking-tight">{t('Horario')}</h2>
                 <p className="mt-0.5 text-sm text-fg-secondary">{openingLabel(hours, t)}</p>
                 <dl className="mt-4 grid gap-2.5 text-sm">
                     {WEEKDAYS.map((day) => {

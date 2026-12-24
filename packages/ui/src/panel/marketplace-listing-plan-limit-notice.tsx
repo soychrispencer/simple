@@ -19,11 +19,11 @@ export function MarketplacePublishMessageNotice({
         return (
             <PanelNotice tone="warning">
                 {message}{' '}
-                <Link href={subscriptionHref} className="font-medium underline" style={{ color: 'var(--accent-ink)' }}>
+                <Link href={subscriptionHref} className="font-medium underline text-(--accent-ink)">
                     Ver planes
                 </Link>
                 {' · '}
-                <Link href={miNegocioHref} className="font-medium underline" style={{ color: 'var(--accent-ink)' }}>
+                <Link href={miNegocioHref} className="font-medium underline text-(--accent-ink)">
                     Mi negocio
                 </Link>
             </PanelNotice>

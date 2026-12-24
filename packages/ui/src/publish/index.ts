@@ -33,3 +33,4 @@ export {
     type MarketplaceAutosFleetRentFieldsProps,
     type MarketplaceAutosConsignmentFieldsProps,
 } from './marketplace-operator-publish-fields';
+export { MarketplacePublishContactSection, useMarketplacePublishContact } from './marketplace-publish-contact';

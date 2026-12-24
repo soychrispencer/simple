@@ -7,7 +7,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 export const revalidate = 600;
 
-const FALLBACK_ACCENT = '#B8DB3A';
+const FALLBACK_ACCENT = '#BFF230';
 
 function absoluteImageUrl(raw: string | null | undefined): string | null {
     const value = raw?.trim();

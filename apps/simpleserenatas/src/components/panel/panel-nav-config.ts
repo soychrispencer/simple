@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react';
 import {
     IconLayoutDashboard,
-    IconPlus,
     IconUsersGroup,
     IconMusic,
     IconBell,
@@ -30,6 +29,7 @@ import {
 import { type Section } from '@/context/serenata-context';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { type MarketplacePanelNavItem, type PanelNotification } from '@simple/marketplace-header';
+import { fetchPanelNotifications as fetchMessagePanelNotifications } from '@/lib/panel-notifications';
 import { toPanelNotification } from '@/lib/serenata-notifications';
 import { OWNER_ROLE_LABEL } from '@/lib/serenatas-terminology';
 
@@ -69,7 +69,7 @@ export function getPrimaryActionConfig(
     if (mode === 'client') {
         if (pathname && isClientMarketplaceHref(pathname)) {
             return {
-                label: 'Mis serenatas',
+                label: 'Serenatas',
                 href: panelSectionHref('serenatas'),
                 icon: IconMusic,
                 show: true,
@@ -97,7 +97,7 @@ export function getPanelNavItems(
 
     if (mode === 'client' || role === 'client') {
         items.push({ id: 'mariachis', href: CLIENT_MARKETPLACE_HREF, label: 'Explorar', icon: IconUsersGroup });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
+        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Serenatas', icon: IconMusic });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
         items.push({ id: 'guardados', href: panelSectionHref('guardados'), label: 'Guardados', icon: IconBookmark });
         items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
@@ -120,7 +120,7 @@ export function getPanelNavItems(
     } else if (profiles.musician) {
         items.push({ id: 'invitations', href: panelSectionHref('invitations'), label: 'Invitaciones', icon: IconUsersGroup });
         items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
+        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Serenatas', icon: IconMusic });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
     }
 
@@ -152,16 +152,6 @@ export function getMobileBottomNavItems(
     return getPanelNavItems(mode, profiles, role).filter((t) =>
         ['home', 'invitations', 'agenda', 'serenatas'].includes(t.id),
     );
-}
-
-/** @deprecated El footer ya no usa «Más»; secciones extra vía drawer del header. */
-export function getMobileOverflowNavItems(
-    mode: AppMode,
-    profiles: Profiles,
-    activeRole?: SerenataRole,
-): PanelNavItem[] {
-    const bottomIds = new Set(getMobileBottomNavItems(mode, profiles, activeRole).map((t) => t.id));
-    return getPanelNavItems(mode, profiles, activeRole).filter((t) => !bottomIds.has(t.id));
 }
 
 export function getMarketplaceNavItems(
@@ -203,7 +193,7 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
     return false;
 }
 
-export async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
+async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
     if (!inAppEnabled) return [];
     try {
         const response = await serenatasApi.notifications();
@@ -212,6 +202,12 @@ export async function fetchNotifications(inAppEnabled = true): Promise<PanelNoti
     } catch {
         return [];
     }
+}
+
+/** Avisos de la campana: mensajes y serenatas juntos, los más nuevos primero. */
+export async function fetchAllPanelNotifications(): Promise<PanelNotification[]> {
+    const lists = await Promise.all([fetchMessagePanelNotifications(), fetchNotifications()]);
+    return lists.flat().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
 }
 
 export function notifyPanelNotificationsChanged(): void {

@@ -226,7 +226,7 @@ export default function CajaPage() {
 
             {shift ? (
                 <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <StatTile label="Cobrado en el turno" value={<span className="text-[1.5rem]">{money(shift.salesMinor)}</span>} hint={`${shift.paymentCount} ${shift.paymentCount === 1 ? 'cobro' : 'cobros'}`} tone="accent" />
+                    <StatTile label="Cobrado en el turno" value={<span className="text-[1.5rem]">{money(shift.salesMinor)}</span>} hint={`${shift.paymentCount} ${shift.paymentCount === 1 ? 'cobro' : 'cobros'}`} />
                     <StatTile label="Efectivo en caja" value={<span className="text-[1.5rem]">{money(shift.expectedCashMinor)}</span>} hint="Lo que debería haber" />
                     <StatTile label="Mercado Pago" value={<span className="text-[1.5rem]">{money(shift.byMethod.mercadopago)}</span>} hint={waiting.length > 0 ? `${waiting.length} esperando pago` : 'Directo a tu cuenta'} />
                     <StatTile label="Tarjeta y otros" value={<span className="text-[1.5rem]">{money(shift.byMethod.card_manual + shift.byMethod.other)}</span>} hint={shift.byMethod.platform > 0 ? `Aparte, ${money(shift.byMethod.platform)} por apps` : 'Registrados a mano'} />
@@ -235,7 +235,7 @@ export default function CajaPage() {
                 <section className="rp-surface rt-open mt-8 grid overflow-hidden md:grid-cols-2">
                     <div className="rp-setup-hero flex flex-col justify-center gap-3 p-6 sm:p-8">
                         <span className="rp-empty-icon"><IconCashRegister size={28} stroke={1.6} /></span>
-                        <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">La caja está cerrada</h2>
+                        <h2 className="mt-2 text-2xl font-semibold tracking-tight">La caja está cerrada</h2>
                         <p className="max-w-sm text-sm text-fg-secondary">Ábrela para empezar a cobrar. Cada cobro queda en el turno y al cerrar sabes si el efectivo cuadra.</p>
                     </div>
                     <div className="p-6 sm:p-8">
@@ -250,13 +250,13 @@ export default function CajaPage() {
                 <section className="rp-surface mt-3 flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4 text-sm" aria-label="Propinas del turno">
                     <p className="font-semibold">Propinas <span className="ml-1 tabular-nums">{money(shift.tipsMinor)}</span></p>
                     {shift.tipsByPerson.map((person) => <p key={person.name ?? 'sin-persona'} className="text-fg-secondary">{person.name ?? 'Sin asignar'} <span className="tabular-nums">{money(person.totalMinor)}</span></p>)}
-                    <p className="text-[13px] text-fg-muted">No se suman a la venta.</p>
+                    <p className="text-sm text-fg-muted">No se suman a la venta.</p>
                 </section>
             ) : null}
 
             <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                 <section aria-labelledby="por-cobrar">
-                    <h2 id="por-cobrar" className="mb-3 flex items-baseline justify-between gap-3 font-display text-lg font-semibold tracking-tight">
+                    <h2 id="por-cobrar" className="mb-3 flex items-baseline justify-between gap-3 text-lg font-semibold tracking-tight">
                         Por cobrar
                         {owed > 0 ? <span className="text-sm tabular-nums text-fg-secondary">{money(owed)}</span> : null}
                     </h2>
@@ -270,11 +270,11 @@ export default function CajaPage() {
                                     <li key={account.key} className="rp-surface rt-account" data-ready={account.served}>
                                         <div className="min-w-0 flex-1">
                                             <p className="flex flex-wrap items-center gap-2">
-                                                <span className="font-display text-lg font-semibold tracking-tight">{account.title}</span>
+                                                <span className="text-lg font-semibold tracking-tight">{account.title}</span>
                                                 <span className="ro-status" data-tone={link ? 'info' : account.served ? 'accent' : 'muted'}>{link ? 'Esperando pago' : account.served ? 'Por cobrar' : 'En curso'}</span>
                                             </p>
-                                            <p className="mt-1 truncate text-[13px] text-fg-muted">
-                                                {account.orders.map((order) => `#${order.number}`).sort().join(', ')} · {elapsedLabel(account.since, now)}
+                                            <p className="mt-1 truncate text-sm text-fg-muted">
+                                                {account.orders.map((order) => `#${order.number}`).sort().join(', ')}, {elapsedLabel(account.since, now)}
                                             </p>
                                         </div>
                                         <span className="text-lg font-semibold tabular-nums">{money(account.total)}</span>
@@ -295,7 +295,7 @@ export default function CajaPage() {
                 </section>
 
                 <section aria-labelledby="movimientos" className="min-w-0">
-                    <h2 id="movimientos" className="mb-3 font-display text-lg font-semibold tracking-tight">Movimientos</h2>
+                    <h2 id="movimientos" className="mb-3 text-lg font-semibold tracking-tight">Movimientos</h2>
                     {entries.length === 0 ? (
                         <p className="rp-surface rp-dashed px-5 py-8 text-center text-sm text-fg-muted">{shift ? 'Aún no hay cobros en este turno.' : 'Aquí verás los cobros del turno.'}</p>
                     ) : (
@@ -308,7 +308,7 @@ export default function CajaPage() {
                                             <span className="rt-entry-icon"><Icon size={18} stroke={1.8} aria-hidden /></span>
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate text-sm font-semibold">{movement.reason}</p>
-                                                <p className="truncate text-[13px] text-fg-muted">{movement.kind === 'in' ? 'Entrada' : 'Retiro'} · {clockLabel(at, location.timezone)}</p>
+                                                <p className="truncate text-sm text-fg-muted">{movement.kind === 'in' ? 'Entrada' : 'Retiro'}, {clockLabel(at, location.timezone)}</p>
                                             </div>
                                             <span className="text-sm font-semibold tabular-nums">{movement.kind === 'in' ? '+' : '−'}{money(movement.amountMinor)}</span>
                                         </li>
@@ -324,10 +324,10 @@ export default function CajaPage() {
                                         <span className="rt-entry-icon"><Icon size={18} stroke={1.8} aria-hidden /></span>
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 text-sm font-semibold">
-                                                <span className="truncate">{payment.tableName ?? placeOf(payment)} · {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
+                                                <span className="truncate">{payment.tableName ?? placeOf(payment)}, {payment.orders.map(({ number }) => `#${number}`).join(', ')}</span>
                                                 {refunded ? <span className="ro-status" data-tone="danger">Anulado</span> : payment.needsReview ? <span className="ro-status" data-tone="accent">Revisar</span> : null}
                                             </p>
-                                            <p className="truncate text-[13px] text-fg-muted">{METHOD_LABEL[payment.method]} · {clockLabel(at, location.timezone)}{payment.createdBy ? ` · ${payment.createdBy}` : ''}{payment.tipMinor > 0 ? ` · propina ${money(payment.tipMinor)}` : ''}{receipt ? ` · ${receipt.label}` : ''}</p>
+                                            <p className="truncate text-sm text-fg-muted">{METHOD_LABEL[payment.method]}, {clockLabel(at, location.timezone)}{payment.createdBy ? `, ${payment.createdBy}` : ''}{payment.tipMinor > 0 ? `, propina ${money(payment.tipMinor)}` : ''}{receipt ? `, ${receipt.label}` : ''}</p>
                                         </div>
                                         <span className={`text-sm font-semibold tabular-nums ${refunded ? 'text-fg-muted line-through' : ''}`}>{money(payment.amountMinor)}</span>
                                         <RowMenu label={`Más acciones para el cobro de ${money(payment.amountMinor)}`} disabled={pendingId !== null} items={actions} />
@@ -341,13 +341,13 @@ export default function CajaPage() {
 
             {seesHistory && history.length > 0 ? (
                 <section className="mt-10" aria-labelledby="cierres">
-                    <h2 id="cierres" className="mb-3 font-display text-lg font-semibold tracking-tight">Cierres anteriores</h2>
+                    <h2 id="cierres" className="mb-3 text-lg font-semibold tracking-tight">Cierres anteriores</h2>
                     <ul className="rp-surface rp-list">
                         {history.map((item) => (
                             <li key={item.id} className="rp-row rt-row flex-wrap">
                                 <div className="min-w-0 flex-1 basis-48">
                                     <p className="text-sm font-semibold">{dayLabel(item.closedAt ?? item.openedAt, location.timezone)}</p>
-                                    <p className="truncate text-[13px] text-fg-muted">{item.closedBy ? `Cerró ${item.closedBy}` : 'Cerrada'}{item.closingNote ? ` · ${item.closingNote}` : ''}</p>
+                                    <p className="truncate text-sm text-fg-muted">{item.closedBy ? `Cerró ${item.closedBy}` : 'Cerrada'}{item.closingNote ? `, ${item.closingNote}` : ''}</p>
                                 </div>
                                 <span className="ro-status" data-tone={item.differenceMinor === 0 ? 'success' : 'danger'}>{differenceLabel(item.differenceMinor ?? 0, money)}</span>
                                 <span className="text-sm font-semibold tabular-nums">{money(item.salesMinor)}</span>

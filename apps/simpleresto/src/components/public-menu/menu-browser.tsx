@@ -24,7 +24,7 @@ export function money(amountMinor: number, currency: string): string {
 export function groupRule(group: PublicModifierGroup, t: Translate): string {
     if (group.minSelect > 0 && group.minSelect === group.maxSelect) return group.minSelect === 1 ? t('Elige 1') : t('Elige {n}', { n: group.minSelect });
     if (group.minSelect > 0) return t('Elige de {n} a {m}', { n: group.minSelect, m: group.maxSelect });
-    return group.maxSelect > 1 ? t('Opcional · hasta {n}', { n: group.maxSelect }) : t('Opcional');
+    return group.maxSelect > 1 ? t('Opcional, hasta {n}', { n: group.maxSelect }) : t('Opcional');
 }
 
 function normalize(value: string): string {
@@ -156,7 +156,7 @@ export function MenuBrowser({
                     filtered.map((section) => (
                         <section key={section.anchor} id={section.anchor} className="scroll-mt-36 pt-10">
                             <div className="mb-4 flex items-baseline justify-between gap-4">
-                                <h2 className="text-[1.375rem] font-semibold tracking-tight font-display">{section.name}</h2>
+                                <h2 className="text-[1.375rem] font-semibold tracking-tight">{section.name}</h2>
                                 <span className="text-sm tabular-nums text-fg-muted">
                                     {section.products.length === 1 ? t('1 producto') : t('{n} productos', { n: section.products.length })}
                                 </span>
@@ -203,14 +203,14 @@ function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct
         <button type="button" onClick={onOpen} className="rm-card group flex h-full w-full gap-4 rounded-3xl p-4 text-left" data-soldout={soldOut}>
             <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start gap-2">
-                    <h3 className="text-[15px] font-semibold leading-snug">{product.name}</h3>
+                    <h3 className="text-base font-semibold leading-snug">{product.name}</h3>
                     {quantity > 0 ? <span className="rm-count" aria-label={`${quantity} en tu pedido`}>{quantity}</span> : null}
                 </div>
                 {product.description ? (
                     <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-secondary">{product.description}</p>
                 ) : null}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-                    <span className="text-[15px] font-semibold tabular-nums">
+                    <span className="text-base font-semibold tabular-nums">
                         <ProductPrice product={product} />
                     </span>
                     {product.promo && !soldOut ? <span className="rm-tag">{product.promo}</span> : null}
@@ -240,14 +240,14 @@ function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct;
                         <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
                     ) : <div className="h-14" />}
                     <div className="px-6 pb-8 pt-5">
-                        <h2 className="pr-10 text-2xl font-semibold tracking-tight font-display">{product.name}</h2>
+                        <h2 className="pr-10 text-2xl font-semibold tracking-tight">{product.name}</h2>
                         <div className="mt-2 flex items-center gap-2">
                             <span className="text-lg font-semibold tabular-nums"><ProductPrice product={product} /></span>
                             {product.promo && !soldOut ? <span className="rm-tag">{product.promo}</span> : null}
                             {soldOut ? <span className="rm-tag rm-tag-muted">{t('Agotado hoy')}</span> : null}
                         </div>
                         {product.description ? (
-                            <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">{product.description}</p>
+                            <p className="mt-3 text-base leading-relaxed text-fg-secondary">{product.description}</p>
                         ) : null}
                         <ProductFacts product={product} />
                         {product.modifierGroups.map((group) => (
@@ -258,7 +258,7 @@ function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct;
                                 </div>
                                 <ul className="rm-options mt-2 overflow-hidden rounded-2xl">
                                     {group.options.map((option) => (
-                                        <li key={option.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[15px]">
+                                        <li key={option.id} className="flex items-center justify-between gap-3 px-4 py-3 text-base">
                                             <span>{option.name}</span>
                                             <span className="tabular-nums text-fg-secondary">
                                                 {option.priceDeltaMinor > 0 ? `+${money(option.priceDeltaMinor, product.price.currency)}` : t('Incluido')}
@@ -268,7 +268,7 @@ function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct;
                                 </ul>
                             </div>
                         ))}
-                        <p className="mt-8 text-center text-xs text-fg-muted">{hours?.open === false ? `${openingLabel(hours, t)}.` : t('Pide este producto directamente en el local.')}</p>
+                        <p className="mt-8 text-center text-sm text-fg-muted">{hours?.open === false ? `${openingLabel(hours, t)}.` : t('Pide este producto directamente en el local.')}</p>
                     </div>
                 </div>
         </SheetFrame>

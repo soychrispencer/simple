@@ -159,7 +159,7 @@ export function SerenataSetlistPanel({
                                 {mode === 'musician' && song.repertoireSongId && setlist.length > 0 ? (
                                     <button
                                         type="button"
-                                        className="ml-2 text-xs font-medium text-accent hover:underline"
+                                        className="ml-2 text-xs font-medium text-(--accent-ink) hover:underline"
                                         onClick={() => void openScore(song)}
                                     >
                                         Partitura

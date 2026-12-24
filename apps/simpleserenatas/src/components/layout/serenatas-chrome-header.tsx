@@ -11,8 +11,7 @@ import {
     resolveAppModeFromProfiles,
 } from '@/lib/app-mode';
 import { useLogoutAndGoHome } from '@/hooks/use-logout-and-go-home';
-import { fetchNotifications, getMarketplaceNavItems, getPrimaryActionConfig, isPanelNavActive, markAllPanelNotificationsRead, markNotificationReadAndRefresh } from '@/components/panel/panel-nav-config';
-import { fetchPanelNotifications as fetchMessagePanelNotifications } from '@/lib/panel-notifications';
+import { fetchAllPanelNotifications, getMarketplaceNavItems, getPrimaryActionConfig, isPanelNavActive, markAllPanelNotificationsRead, markNotificationReadAndRefresh } from '@/components/panel/panel-nav-config';
 import { useSerenataOptional } from '@/context/serenata-context';
 import { sectionFromPanelPath } from '@/lib/panel-routes';
 import { clearSavedMariachisCache, syncSavedMariachisFromApi } from '@/lib/saved-mariachis';
@@ -111,6 +110,8 @@ export function SerenatasChromeHeader({
         return (
             <MarketplaceHeader
                 brandAppId="simpleserenatas"
+                appSwitcher
+                desktopNavigationAt="lg"
                 homeHref={homeHref}
                 publicLinks={publicLinks}
                 getPanelNavItems={() => []}
@@ -129,20 +130,14 @@ export function SerenatasChromeHeader({
     return (
         <MarketplaceHeader
             brandAppId="simpleserenatas"
+            appSwitcher
+            desktopNavigationAt="lg"
             homeHref={homeHref}
             onLogout={logoutAndGoHome}
             publicLinks={publicLinks}
             getPanelNavItems={() => getMarketplaceNavItems(modeReady, resolvedProfiles, activeRoleReady)}
             isPanelNavActive={panelNavActive}
-            fetchPanelNotifications={async () => {
-                const [messageItems, serenataItems] = await Promise.all([
-                    fetchMessagePanelNotifications(),
-                    fetchNotifications(),
-                ]);
-                const merged = [...messageItems, ...serenataItems];
-                merged.sort((a, b) => b.createdAt - a.createdAt);
-                return merged.slice(0, 8);
-            }}
+            fetchPanelNotifications={fetchAllPanelNotifications}
             onNotificationOpened={(item) => markNotificationReadAndRefresh(item.id)}
             onMarkAllNotificationsRead={() => markAllPanelNotificationsRead()}
             panelLinkPrefetch={false}

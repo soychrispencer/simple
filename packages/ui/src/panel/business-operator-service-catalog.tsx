@@ -140,19 +140,19 @@ export function BusinessOperatorServiceCatalog({
             ) : null}
 
             {(!showTabs || activeTab === 'services') && services.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {services.map(serviceCard)}
                 </div>
             ) : null}
 
             {(!showTabs || activeTab === 'packs') && packs.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {packs.map(packCard)}
                 </div>
             ) : null}
 
             {(!showTabs || activeTab === 'promotions') && promotions.length > 0 ? (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {promotions.map(promotionBanner)}
                 </div>
             ) : null}

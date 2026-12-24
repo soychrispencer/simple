@@ -43,17 +43,5 @@ export function optionsFromSelectChildren(children: ReactNode): ModernSelectOpti
     return options;
 }
 
-export const PANEL_DROPDOWN_POPOVER_CLASS = 'max-h-64 overflow-auto rounded-xl border p-1.5';
+export const PANEL_DROPDOWN_POPOVER_CLASS = 'z-9999 max-h-64 overflow-auto rounded-xl border border-(--border) bg-(--surface) p-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.16)]';
 
-export const PANEL_DROPDOWN_POPOVER_STYLE = {
-    borderColor: 'var(--border)',
-    background: 'var(--surface)',
-    boxShadow: '0 18px 44px rgba(0,0,0,0.16)',
-} as const;
-
-export function panelDropdownItemStyle(selected = false, focused = false) {
-    return {
-        background: focused ? 'var(--bg-muted)' : selected ? 'var(--bg-subtle)' : 'transparent',
-        color: 'var(--fg)',
-    } as const;
-}

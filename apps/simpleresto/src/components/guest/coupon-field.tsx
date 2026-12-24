@@ -33,7 +33,7 @@ export function CouponField({ coupon, currency }: { coupon: ReturnType<typeof us
         return (
             <div className="rm-last-order mt-5">
                 <IconTicket size={18} stroke={1.8} aria-hidden />
-                <span className="min-w-0 flex-1"><strong>{coupon.rule.code}</strong> · {coupon.reached ? `−${money(coupon.discountMinor, currency)}` : t('Desde {amount} en productos', { amount: money(coupon.rule.minSubtotalMinor, currency) })}</span>
+                <span className="min-w-0 flex-1"><strong>{coupon.rule.code}</strong>, {coupon.reached ? `−${money(coupon.discountMinor, currency)}` : t('Desde {amount} en productos', { amount: money(coupon.rule.minSubtotalMinor, currency) })}</span>
                 <button type="button" className="h-9 font-semibold underline underline-offset-4" onClick={coupon.remove}>{t('Quitar')}</button>
             </div>
         );

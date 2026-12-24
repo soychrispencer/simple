@@ -1,11 +1,18 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { CookiePreferencesButton } from '@/components/analytics/cookie-preferences-button';
+
+export const metadata = buildSimplePageMetadata('simpleagenda', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleAgenda, para qué y cómo pedir que los borremos.',
+    image: '/hero/compartir-simpleagenda.jpg',
+});
 
 export default function PrivacidadPage() {
     return (
         <div className="container-app panel-page py-8 max-w-3xl">
-            <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--fg)' }}>Política de Privacidad</h1>
-            <div className="prose prose-sm" style={{ color: 'var(--fg)' }}>
-                <p className="mb-4">Última actualización: {new Date().toLocaleDateString('es-CL')}</p>
+            <h1 className="type-public-title mb-6 text-(--fg)">Política de Privacidad</h1>
+            <div className="prose prose-sm text-(--fg)">
+                <p className="mb-4">Última actualización: 9 de diciembre de 2026</p>
                 
                 <h2 className="text-lg font-semibold mt-6 mb-3">1. Información que recopilamos</h2>
                 <p className="mb-4">Simple Agenda recopila la siguiente información para proporcionar nuestros servicios:</p>
@@ -46,7 +53,7 @@ export default function PrivacidadPage() {
                 </ul>
 
                 <h2 id="cookies" className="text-lg font-semibold mt-6 mb-3 scroll-mt-24">6. Cookies de medición</h2>
-                <p className="mb-4">En la página principal de SimpleAgenda y en las páginas por rubro usamos, solo si las aceptas, cookies de Google Analytics y del píxel de Meta para saber qué anuncios y páginas funcionan. No las usamos en las páginas de reserva de los profesionales, así que nunca miden a los clientes que reservan una hora. Dentro del panel solo registran cuándo empiezas a contratar un plan.</p>
+                <p className="mb-4">En la página principal de SimpleAgenda y en las páginas por rubro usamos, solo si las aceptas, cookies de Google Analytics y del píxel de Meta para saber qué anuncios y páginas funcionan. No las usamos en las páginas de reserva de los profesionales, así que nunca miden a los clientes que reservan una hora. También registran que creaste tu cuenta. Dentro del panel solo registran cuándo empiezas a contratar un plan.</p>
                 <p className="mb-4"><CookiePreferencesButton /></p>
 
                 <h2 className="text-lg font-semibold mt-6 mb-3">7. Contacto</h2>

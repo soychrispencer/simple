@@ -25,8 +25,6 @@ export type OperatorDirectoryFilterChip = {
 
 export type OperatorSearchShellCopy = {
     queryPlaceholder: string;
-    queryAriaLabel: string;
-    footerHint: string;
     submitLabel?: string;
     localityPlaceholder?: string;
     professionPlaceholder?: string;

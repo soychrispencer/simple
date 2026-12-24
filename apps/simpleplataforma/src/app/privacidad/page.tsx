@@ -24,7 +24,7 @@ export default function PrivacidadPage() {
             <p>
                 El responsable del tratamiento de datos personales asociados a la plataforma Simple es el titular del
                 proyecto Simple Plataforma, con operación en Chile. Para ejercer derechos o consultas de privacidad:
-                <a href={`mailto:${email}`} className="ml-1 font-medium text-[var(--accent)] underline">
+                <a href={`mailto:${email}`} className="ml-1 font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
                 .
@@ -37,10 +37,10 @@ export default function PrivacidadPage() {
                     El sitio <strong>simpleplataforma.app</strong> (información institucional del ecosistema).
                 </li>
                 <li>
-                    Las verticales vinculadas: <strong>SimpleAutos</strong> (simpleautos.app),{' '}
+                    Las apps de Simple: <strong>SimpleAutos</strong> (simpleautos.app),{' '}
                     <strong>SimplePropiedades</strong> (simplepropiedades.app), <strong>SimpleAgenda</strong>{' '}
                     (simpleagenda.app), <strong>SimpleSerenatas</strong> (simpleserenatas.app),{' '}
-                    <strong>SimpleTickets</strong> (simpletickets.app), <strong>SimpleTiendas</strong> (simpletiendas.app) y herramientas de
+                    <strong>SimpleTickets</strong> (en desarrollo), <strong>SimpleTiendas</strong> (simpletiendas.app) y herramientas de
                     administración asociadas.
                 </li>
                 <li>
@@ -49,8 +49,8 @@ export default function PrivacidadPage() {
                 </li>
             </ul>
             <p>
-                Cada vertical puede publicar avisos complementarios; en caso de conflicto sobre datos tratados en esa
-                app, prevalecerá el aviso específico de la vertical respecto de funciones propias del rubro.
+                Cada app puede publicar avisos complementarios; en caso de conflicto sobre datos tratados en ella,
+                prevalecerá el aviso específico de esa app respecto de funciones propias del rubro.
             </p>
 
             <h2>3. Datos que podemos recopilar</h2>
@@ -65,7 +65,7 @@ export default function PrivacidadPage() {
                 </li>
                 <li>
                     <strong>Contenido publicado:</strong> textos, imágenes, videos, ubicaciones, precios y metadatos de
-                    avisos, agendas, servicios o perfiles profesionales, según la vertical utilizada.
+                    avisos, agendas, servicios o perfiles profesionales, según la app utilizada.
                 </li>
                 <li>
                     <strong>Datos de transacciones:</strong> historial de planes, órdenes de pago, identificadores de
@@ -89,7 +89,7 @@ export default function PrivacidadPage() {
             <h2>4. Finalidades del tratamiento</h2>
             <p>Utilizamos los datos personales para:</p>
             <ul>
-                <li>Crear y administrar cuentas de usuario en una o más verticales del ecosistema.</li>
+                <li>Crear y administrar cuentas de usuario en una o más apps de Simple.</li>
                 <li>Publicar, buscar, contactar y gestionar avisos, citas, servicios o reservas.</li>
                 <li>Procesar pagos, suscripciones y facturación de planes.</li>
                 <li>Enviar notificaciones operativas, recordatorios y mensajes solicitados por el usuario.</li>
@@ -129,7 +129,7 @@ export default function PrivacidadPage() {
             </ul>
             <p>
                 Para solicitar la eliminación de una cuenta o de datos asociados, revisa el{' '}
-                <Link href="/eliminacion-de-datos" className="font-medium text-[var(--accent)] underline">
+                <Link href="/eliminacion-de-datos" className="font-medium text-(--accent-ink) underline">
                     procedimiento de eliminación de datos
                 </Link>
                 .
@@ -182,7 +182,7 @@ export default function PrivacidadPage() {
             <h2>12. Contacto</h2>
             <p>
                 Consultas sobre privacidad:{' '}
-                <a href={`mailto:${email}`} className="font-medium text-[var(--accent)] underline">
+                <a href={`mailto:${email}`} className="font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
             </p>

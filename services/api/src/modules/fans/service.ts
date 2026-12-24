@@ -1,5 +1,6 @@
+import { monthStart, addDaysToKey, todayKey, dateKey } from '@simple/utils';
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import type { DrizzleDb } from '../../db/index.js';
 import { users } from '../../db/schema.js';
 import {
@@ -40,13 +41,13 @@ import {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
 } from '../../db/schema/fans.js';
 import { emitFansRealtime } from './realtime.js';
 import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
     FANS_PREPAID_PACKS,
-    FANS_SAAS_PLANS,
     FANS_STUDIO_EXTRA_PROFILE_ADDON,
     formatFansMoney,
     getFansSaasPlan,
@@ -855,7 +856,7 @@ export async function fulfillFansCheckoutOrder(
                     })
                     .where(eq(fansCreatorProfiles.id, creator.id));
 
-                // Account-level Estudio / Agencia coverage: sync all verified profiles under this owner/operator
+                // Account-level Estudio coverage: sync all verified profiles under this owner/operator
                 if (plan.id === 'studio') {
                     await tx
                         .update(fansCreatorProfiles)
@@ -1201,7 +1202,7 @@ export async function fulfillFansCheckoutOrder(
                     if (collection) {
                         await tx
                             .update(fansCollections)
-                            .set({ salesCount: collection.salesCount + 1 })
+                            .set({ salesCount: sql`${fansCollections.salesCount} + 1` })
                             .where(eq(fansCollections.id, collection.id));
                     }
                     await tx.insert(fansNotifications).values({
@@ -1473,21 +1474,12 @@ export async function loadEffectiveFansSaasPlans(
     }
 }
 
-export async function getDefaultSaasQuota(planId: FansSaasPlanId | string, db?: DrizzleDb) {
-    if (db) {
-        const plans = await loadEffectiveFansSaasPlans(db);
-        return getFansSaasPlan(planId, plans).storageQuotaBytes;
-    }
-    return getFansSaasPlan(planId).storageQuotaBytes;
-}
-
 export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) {
     const entries = await db
         .select()
         .from(fansLedgerEntries)
         .where(eq(fansLedgerEntries.creatorProfileId, profileId))
-        .orderBy(desc(fansLedgerEntries.createdAt))
-        .limit(100);
+        .orderBy(desc(fansLedgerEntries.createdAt));
 
     let grossTotal = 0;
     let simpleFeesTotal = 0;
@@ -1501,7 +1493,7 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
         directEntriesCount += 1;
         grossTotal += e.grossAmount;
         simpleFeesTotal += e.simpleFeeAmount;
-        if (e.paymentMethod === 'mercado_pago') mercadoPagoTotal += e.grossAmount;
+        if (e.paymentMethod === 'mercadopago') mercadoPagoTotal += e.grossAmount;
         else if (e.paymentMethod === 'usdc_direct') usdcTotal += e.grossAmount;
     }
 
@@ -1512,7 +1504,8 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
         mercadoPagoTotal,
         usdcTotal,
         directEntriesCount,
-        entries,
+        // Los totales cuentan todo; la lista muestra los últimos 100.
+        entries: entries.slice(0, 100),
     };
 }
 
@@ -1527,11 +1520,6 @@ export function validateAntiCatfishingOrThrow(
         headline: fields.headline,
         caption: fields.caption,
     });
-}
-
-export function resolveFansCurrencyMeta(code: string | undefined) {
-    const upper = (code ?? 'CLP').toUpperCase() as FansCurrencyCode;
-    return FANS_CURRENCY_META[upper] ?? FANS_CURRENCY_META.CLP;
 }
 
 export async function getFanLibrary(
@@ -1760,7 +1748,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
             sql`coalesce((${fansCheckoutOrders.metadataJson}->>'isPlatformOrder')::boolean, false) = false`,
         )),
     ]);
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const currentMonthStart = monthStart(now);
     let monthNet = 0;
 
     const byType = { subscription: 0, ppv: 0, tip: 0, custom_request: 0 };
@@ -1768,12 +1756,11 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
     const dailyMap30d = new Map<string, { dateIso: string; dayLabel: string; gross: number; net: number }>();
 
     for (let i = 29; i >= 0; i -= 1) {
-        const d = new Date(now.getTime() - i * 86_400_000);
-        const dateIso = d.toISOString().slice(0, 10);
-        const label30 = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const dateIso = addDaysToKey(todayKey(), -i);
+        const label30 = `${dateIso.slice(8)}/${dateIso.slice(5, 7)}`;
         dailyMap30d.set(dateIso, { dateIso, dayLabel: label30, gross: 0, net: 0 });
         if (i <= 6) {
-            const dayLabel = d.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '');
+            const dayLabel = new Date(`${dateIso}T12:00:00Z`).toLocaleDateString('es-CL', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
             dailyMap.set(dateIso, { dateIso, dayLabel, gross: 0, net: 0 });
         }
     }
@@ -1785,9 +1772,9 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         else if (e.entryType === 'ppv_post' || e.entryType === 'ppv_dm' || e.entryType === 'collection') byType.ppv += e.netAmount;
         else if (e.entryType === 'tip' || e.entryType === 'tip_menu') byType.tip += e.netAmount;
         else if (e.entryType === 'custom_request') byType.custom_request += e.netAmount;
-        if (e.createdAt >= monthStart) monthNet += e.netAmount;
+        if (e.createdAt >= currentMonthStart) monthNet += e.netAmount;
 
-        const key = e.createdAt.toISOString().slice(0, 10);
+        const key = dateKey(e.createdAt);
         const bucket = dailyMap.get(key);
         if (bucket) {
             bucket.gross += e.grossAmount;
@@ -1824,7 +1811,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         dailySeries30d: Array.from(dailyMap30d.values()),
         activeSubscribers: activeSubs.length,
         monthNet,
-        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= monthStart).length,
+        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= currentMonthStart).length,
         pendingManualPayments: Number(pendingProofRow?.count ?? 0),
         renewalRatePct,
         topPosts,
@@ -2183,4 +2170,5 @@ export {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
 };

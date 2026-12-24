@@ -67,7 +67,7 @@ export function SalesChart({ report }: { report: RestoSalesReport }) {
 
             {view === 'chart' ? (
                 <div className="mt-5 flex gap-3">
-                    <div className="flex h-56 flex-col justify-between text-right text-xs tabular-nums text-fg-muted" aria-hidden>
+                    <div className="flex h-56 flex-col justify-between text-right text-sm tabular-nums text-fg-muted" aria-hidden>
                         {[max, max / 2, 0].map((tick) => <span key={tick} className="-translate-y-1/2 leading-none last:translate-y-1/2 first:translate-y-0">{compact.format(tick / divisor)}</span>)}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ export function SalesChart({ report }: { report: RestoSalesReport }) {
                                 );
                             })}
                         </div>
-                        <div className="mt-2 flex text-xs text-fg-muted" aria-hidden>
+                        <div className="mt-2 flex text-sm text-fg-muted" aria-hidden>
                             {slots.map((slot, index) => (
                                 <span key={slot.key} className="relative h-4 min-w-0 flex-1">
                                     {index % labelEvery === 0 ? <span className={`absolute whitespace-nowrap ${slots.length > 31 ? 'left-0' : 'left-1/2 -translate-x-1/2'}`}>{slot.short}</span> : null}
@@ -106,7 +106,7 @@ export function SalesChart({ report }: { report: RestoSalesReport }) {
             ) : (
                 <div className="mt-4 max-h-72 overflow-y-auto">
                     <table className="w-full text-sm tabular-nums">
-                        <thead className="text-left text-xs text-fg-muted">
+                        <thead className="text-left text-sm text-fg-muted">
                             <tr><th className="pb-2 font-medium">{hourly ? 'Hora' : 'Día'}</th><th className="pb-2 text-right font-medium">Cobros</th><th className="pb-2 text-right font-medium">Ventas</th></tr>
                         </thead>
                         <tbody>

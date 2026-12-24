@@ -10,12 +10,12 @@ import BookingFlow from '../BookingFlow';
 import type { AgendaPublicProfile } from '../agenda-public-site';
 
 const AGENDA_ACCENT = {
-    light: 'var(--agenda-green, #002E32)',
-    dark: 'var(--agenda-lime, #B8DB3A)',
-    lightInk: 'var(--agenda-green, #002E32)',
-    darkInk: 'var(--agenda-lime, #B8DB3A)',
+    light: 'var(--agenda-green, #0B0B0C)',
+    dark: 'var(--agenda-white, #FFFFFF)',
+    lightInk: 'var(--agenda-green, #0B0B0C)',
+    darkInk: 'var(--agenda-white, #FFFFFF)',
     lightContrast: 'var(--agenda-white, #FFFFFF)',
-    darkContrast: 'var(--agenda-green, #002E32)',
+    darkContrast: 'var(--agenda-green, #0B0B0C)',
 };
 
 /** Solo el flujo de reserva, para insertarlo en la web del profesional. */
@@ -45,11 +45,11 @@ export function AgendaBookingEmbed({ profile }: { profile: AgendaPublicProfile }
             accentFallback={AGENDA_ACCENT}
         >
             <div ref={rootRef} className="mx-auto w-full max-w-xl px-4 py-5">
-                <p className="mb-4 text-base font-semibold" style={{ color: 'var(--os-fg, var(--fg))' }}>
+                <p className="mb-4 text-base font-semibold text-[color:var(--os-fg,var(--fg))]">
                     Reserva con {profile.displayName}
                 </p>
                 <BookingFlow profile={profile} hasCustomAccent={hasCustomAccent} />
-                <p className="mt-5 text-center text-xs" style={{ color: 'var(--os-muted, var(--fg-muted))' }}>
+                <p className="mt-5 text-center text-xs text-[color:var(--os-muted,var(--fg-muted))]">
                     <a href={`/${profile.slug}`} target="_blank" rel="noopener" className="underline underline-offset-2">
                         Ver página completa
                     </a>

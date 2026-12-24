@@ -14,20 +14,7 @@ export const serenatasPublicNavLinks: PublicLink[] = [
     { href: '/#para-duenos', label: 'Publica tu grupo' },
 ];
 
-/** @deprecated Usa serenatasPublicNavLinks */
-export const serenatasExploreNavLinks = serenatasPublicNavLinks;
-
-type LandingHeaderProps = {
-    /** @deprecated MarketplaceHeader usa openAuth de useAuth. */
-    onLogin?: () => void;
-    /** @deprecated MarketplaceHeader usa openAuth de useAuth. */
-    onRegister?: () => void;
-    publicLinks?: PublicLink[];
-};
-
-export function LandingHeader({
-    publicLinks = serenatasPublicNavLinks,
-}: LandingHeaderProps) {
+export function LandingHeader() {
     const copy = resolveOperatorLandingCopy('serenatas');
     const savedMariachis = useMemo(
         () => ({ clearCache: clearSavedMariachisCache, syncFromApi: syncSavedMariachisFromApi }),
@@ -37,7 +24,9 @@ export function LandingHeader({
     return (
         <MarketplaceHeader
             brandAppId="simpleserenatas"
-            publicLinks={publicLinks}
+            appSwitcher
+            desktopNavigationAt="lg"
+            publicLinks={serenatasPublicNavLinks}
             getPanelNavItems={() => []}
             isPanelNavActive={() => false}
             fetchPanelNotifications={async () => []}

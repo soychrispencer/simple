@@ -67,10 +67,6 @@ export function normalizeOperatorSiteColorMode(raw: unknown): OperatorSiteColorM
         : DEFAULT_OPERATOR_SITE_COLOR_MODE;
 }
 
-export function operatorSiteLayoutLabel(layout: OperatorSiteLayout): string {
-    return OPERATOR_SITE_LAYOUT_OPTIONS.find((item) => item.id === layout)?.label ?? layout;
-}
-
 export function operatorSiteVisitorColorMode(
     operatorDefault: OperatorSiteColorMode,
     visitorOverride: 'light' | 'dark' | null,
@@ -135,7 +131,7 @@ export const OPERATOR_SITE_ACCENT_OPTIONS: Array<{
 ];
 
 export const DEFAULT_OPERATOR_SITE_ACCENT: OperatorSiteAccentColor = 'teal';
-export const DEFAULT_OPERATOR_SITE_ACCENT_HEX = '#002E32';
+export const DEFAULT_OPERATOR_SITE_ACCENT_HEX = '#0B0B0C';
 
 /**
  * `auto` = sin color propio: la página usa el acento de la vertical
@@ -156,10 +152,6 @@ export function defaultOperatorSiteAccentEditorValue(): OperatorSiteAccentEditor
 }
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-
-export function isOperatorSiteAccentHex(value: string): boolean {
-    return HEX_COLOR_RE.test(value.trim());
-}
 
 /** Normaliza a `#RRGGBB` en mayúsculas, o `null` si no es válido. */
 export function normalizeOperatorSiteAccentHex(value: string): string | null {
@@ -206,15 +198,6 @@ export function isValidOperatorSiteAccentStorage(value: string): boolean {
     if (value === OPERATOR_SITE_ACCENT_AUTO) return true;
     if (normalizeOperatorSiteAccentHex(value)) return true;
     return OPERATOR_SITE_ACCENT_COLORS.includes(value as OperatorSiteAccentColor);
-}
-
-/** @deprecated Usar `parseOperatorSiteAccent` o `operatorSiteAccentCssValue`. */
-export function normalizeOperatorSiteAccent(raw: unknown): OperatorSiteAccentColor {
-    const parsed = parseOperatorSiteAccent(raw);
-    if (parsed.preset === 'custom' || parsed.preset === OPERATOR_SITE_ACCENT_AUTO) {
-        return DEFAULT_OPERATOR_SITE_ACCENT;
-    }
-    return parsed.preset;
 }
 
 export function operatorSiteAccentValue(accent: OperatorSiteAccentColor): string {

@@ -1,23 +1,12 @@
 import type { ReactNode } from 'react';
+import { PanelPageHeader } from '@simple/ui/panel';
 
-/**
- * Encabezado de página del panel: etiqueta pequeña con el contexto (local),
- * título grande en la tipografía display y acciones a la derecha.
- */
-export function RestoPageHeader({ eyebrow, title, description, actions }: {
-    eyebrow?: ReactNode;
-    title: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-}) {
+/** Encabezado de página del panel: el común de todas las apps, con un camino de vuelta opcional. */
+export function RestoPageHeader({ eyebrow, title, description, actions }: { eyebrow?: ReactNode; title: string; description?: ReactNode; actions?: ReactNode }) {
     return (
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-                {eyebrow ? <p className="rp-eyebrow mb-2">{eyebrow}</p> : null}
-                <h1 className="rp-title">{title}</h1>
-                {description ? <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-fg-secondary">{description}</p> : null}
-            </div>
-            {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+        <header className="resto-header">
+            {eyebrow ? <p className="mb-2 text-(--fg-muted)">{eyebrow}</p> : null}
+            <PanelPageHeader className="mb-0! lg:mb-0!" title={title} description={description} actions={actions} />
         </header>
     );
 }

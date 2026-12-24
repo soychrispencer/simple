@@ -89,11 +89,10 @@ export function PanelAccountSwitcher({
         if (!error) return null;
         return (
             <div className="container-app flex items-center justify-end gap-3 py-2" role="status" aria-live="polite">
-                <p className="text-xs" style={{ color: 'var(--danger, #b42318)' }}>{error}</p>
+                <p className="text-sm text-[color:var(--danger,#b42318)]">{error}</p>
                 <button
                     type="button"
-                    className="shrink-0 text-xs font-semibold underline underline-offset-2"
-                    style={{ color: 'var(--fg)' }}
+                    className="shrink-0 text-sm font-semibold underline underline-offset-2 text-(--fg)"
                     onClick={() => void load()}
                 >
                     Reintentar
@@ -127,15 +126,14 @@ export function PanelAccountSwitcher({
     return (
         <div className="container-app flex flex-col items-end gap-2 py-2">
             <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
-                <label className="flex max-w-full items-center gap-2 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                    <IconBuildingStore size={16} style={{ color: 'var(--fg-muted)' }} aria-hidden="true" />
+                <label className="flex max-w-full items-center gap-2 min-h-12 rounded-3xl border border-(--border) bg-(--surface) px-4">
+                    <IconBuildingStore size={16} className="text-(--fg-muted)" aria-hidden="true" />
                     <span className="sr-only">Espacio activo</span>
                     {canSwitch ? (
                         <>
                             <select
                                 aria-label="Espacio activo"
-                                className="max-w-[min(58vw,320px)] appearance-none bg-transparent text-sm font-medium outline-none"
-                                style={{ color: 'var(--fg)' }}
+                                className="max-w-[min(58vw,320px)] min-h-11 appearance-none bg-transparent font-medium outline-none text-(--fg)"
                                 value={account.id}
                                 disabled={saving}
                                 onChange={(event) => void handleChange(event.target.value)}
@@ -144,19 +142,19 @@ export function PanelAccountSwitcher({
                                     <option key={membership.accountId} value={membership.accountId}>
                                         {membership.account?.name ?? 'Espacio de trabajo'}
                                             {membership.account?.isPersonal
-                                                ? ' · Personal'
+                                                ? ', personal'
                                                 : membership.role === 'owner'
-                                                    ? ' · Dueño'
+                                                    ? ', dueño'
                                                     : membership.role === 'admin'
-                                                        ? ' · Administrador'
-                                                        : ' · Agente'}
+                                                        ? ', administrador'
+                                                        : ', agente'}
                                     </option>
                                 ))}
                             </select>
-                            <IconChevronDown size={14} style={{ color: 'var(--fg-muted)' }} aria-hidden="true" />
+                            <IconChevronDown size={14} className="text-(--fg-muted)" aria-hidden="true" />
                         </>
                     ) : (
-                        <span className="max-w-[min(58vw,320px)] truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                        <span className="max-w-[min(58vw,320px)] truncate font-medium text-(--fg)">
                             {account.name}
                         </span>
                     )}
@@ -170,21 +168,20 @@ export function PanelAccountSwitcher({
                             setShowCreateForm((open) => !open);
                             setError(null);
                         }}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-[var(--bg-muted)]"
-                        style={{ color: 'var(--fg-muted)' }}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-(--bg-muted) text-(--fg-muted)"
                     >
                         <IconPlus size={16} aria-hidden="true" /> Crear espacio
                     </button>
                 ) : null}
             </div>
             {showCreateForm ? (
-                <form onSubmit={(event) => void handleCreateWorkspace(event)} className="w-full max-w-md space-y-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                <form onSubmit={(event) => void handleCreateWorkspace(event)} className="w-full max-w-md space-y-3 rounded-2xl border p-4 bg-(--surface) border-(--border)">
                     <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Crear otro espacio</p>
-                        <p className="mt-1 text-xs leading-5" style={{ color: 'var(--fg-muted)' }}>Tu cuenta personal y los demás espacios se conservarán. Después podrás elegir su actividad.</p>
+                        <p className="text-sm font-semibold text-(--fg)">Crear otro espacio</p>
+                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu cuenta personal y los demás espacios se conservarán. Después podrás elegir su actividad.</p>
                     </div>
                     <label className="block space-y-1.5">
-                        <span className="text-xs font-medium" style={{ color: 'var(--fg)' }}>Nombre del espacio</span>
+                        <span className="text-sm font-medium text-(--fg)">Nombre del espacio</span>
                         <input
                             autoFocus
                             required
@@ -193,17 +190,16 @@ export function PanelAccountSwitcher({
                             disabled={saving}
                             onChange={(event) => setNewWorkspaceName(event.target.value)}
                             placeholder="Ej. Corredora del Valle"
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </label>
                     <div className="flex justify-end gap-2">
-                        <button type="button" disabled={saving} onClick={() => setShowCreateForm(false)} className="rounded-lg px-3 py-2 text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Cancelar</button>
-                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: 'var(--accent)', color: 'var(--on-accent, #fff)' }}>{saving ? 'Creando…' : 'Crear espacio'}</button>
+                        <button type="button" disabled={saving} onClick={() => setShowCreateForm(false)} className="rounded-lg px-3 py-2 text-sm font-medium text-(--fg-muted)">Cancelar</button>
+                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-button px-3 py-2 text-sm font-semibold bg-(--accent) text-[color:var(--on-accent,#fff)]">{saving ? 'Creando…' : 'Crear espacio'}</button>
                     </div>
                 </form>
             ) : null}
-            {error ? <p className="text-xs" style={{ color: 'var(--danger, #b42318)' }}>{error}</p> : null}
+            {error ? <p className="text-sm text-[color:var(--danger,#b42318)]">{error}</p> : null}
         </div>
     );
 }

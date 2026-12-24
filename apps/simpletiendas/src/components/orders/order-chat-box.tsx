@@ -1,9 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { IconMessage, IconSend, IconShieldCheck } from '@tabler/icons-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TiendaOrderMessageView } from '@simple/types';
-import { PanelButton } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export function OrderChatBox({
@@ -20,6 +18,12 @@ export function OrderChatBox({
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
+    const listRef = useRef<HTMLDivElement>(null);
+
+    // Siempre a la vista el último mensaje, sin mover la página.
+    useEffect(() => {
+        listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    }, [messages.length]);
 
     const loadMessages = useCallback(async () => {
         const res = await tiendasFetch<{ messages: TiendaOrderMessageView[] }>(
@@ -54,7 +58,7 @@ export function OrderChatBox({
         );
         setSending(false);
         if (!res.ok || !res.data?.message) {
-            setError(res.error || 'No se pudo enviar el mensaje.');
+            setError(res.error || 'No pudimos enviar el mensaje.');
             return;
         }
         setDraft('');
@@ -62,71 +66,24 @@ export function OrderChatBox({
     };
 
     return (
-        <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-(--border) pb-3">
-                <div className="flex items-center gap-2">
-                    <IconMessage size={18} className="text-(--accent)" />
-                    <h3 className="text-sm font-bold text-(--fg)">
-                        Canal directo con {counterpartName}
-                    </h3>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[11px] text-(--fg-muted)">
-                    <IconShieldCheck size={13} className="text-(--accent)" />
-                    Respaldo verificable del pedido
-                </span>
+        <section className="grid gap-3 rounded-[1.25rem] bg-(--bg-subtle) p-4" aria-label={`Mensajes con ${counterpartName}`}>
+            <div ref={listRef} className="grid max-h-72 gap-2 overflow-y-auto">
+                {loading ? <p className="text-(--fg-muted)">Cargando…</p> : messages.length === 0 ? (
+                    <p className="text-(--fg-muted)">Escríbele a {counterpartName} por este pedido.</p>
+                ) : messages.map((message) => {
+                    const mine = message.senderRole === viewerRole;
+                    return (
+                        <div key={message.id} className={`grid max-w-[85%] gap-1 ${mine ? 'justify-self-end' : 'justify-self-start'}`}>
+                            <p className={`rounded-[1.25rem] px-4 py-2.5 whitespace-pre-line ${mine ? 'bg-(--fg) text-(--bg)' : 'bg-(--surface)'}`}>{message.body}</p>
+                            <p className={`px-2 text-xs text-(--fg-muted) ${mine ? 'text-right' : ''}`}>{new Date(message.createdAt).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</p>
+                        </div>
+                    );
+                })}
             </div>
-
-            <div className="max-h-64 space-y-2.5 overflow-y-auto rounded-xl bg-(--bg-subtle)/60 p-3 text-xs">
-                {loading ? (
-                    <p className="py-4 text-center text-(--fg-muted)">Cargando conversación…</p>
-                ) : messages.length === 0 ? (
-                    <p className="py-4 text-center text-(--fg-muted)">
-                        Aún no hay mensajes en este pedido. Escribe aquí para coordinar horario de retiro, despacho o dudas.
-                    </p>
-                ) : (
-                    messages.map((msg) => {
-                        const mine = msg.senderRole === viewerRole;
-                        return (
-                            <div
-                                key={msg.id}
-                                className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
-                            >
-                                <div
-                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 ${
-                                        mine
-                                            ? 'bg-(--accent) text-white'
-                                            : 'border border-(--border) bg-(--surface) text-(--fg)'
-                                    }`}
-                                >
-                                    <p className="whitespace-pre-line leading-4.5">{msg.body}</p>
-                                </div>
-                                <span className="mt-0.5 px-1 text-[10px] text-(--fg-muted)">
-                                    {msg.senderName} ·{' '}
-                                    {new Date(msg.createdAt).toLocaleTimeString('es-CL', {
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    })}
-                                </span>
-                            </div>
-                        );
-                    })
-                )}
-            </div>
-
-            {error ? <p className="mt-2 text-xs text-red-500">{error}</p> : null}
-
-            <form onSubmit={handleSend} className="mt-3 flex gap-2">
-                <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder={`Escribe un mensaje a ${counterpartName}…`}
-                    className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
-                />
-                <PanelButton type="submit" variant="primary" disabled={sending || !draft.trim()} className="h-9 px-3.5 text-xs">
-                    <IconSend size={14} className="mr-1" />
-                    {sending ? 'Enviando…' : 'Enviar'}
-                </PanelButton>
+            {error ? <p className="text-(--color-error)" role="alert">{error}</p> : null}
+            <form onSubmit={handleSend} className="flex gap-2">
+                <input type="text" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Mensaje" aria-label={`Mensaje para ${counterpartName}`} className="form-input h-11 min-w-0 flex-1 bg-(--surface)!" />
+                <button type="submit" className="simple-chip simple-chip--ink" disabled={sending || !draft.trim()}>{sending ? 'Enviando…' : 'Enviar'}</button>
             </form>
         </section>
     );

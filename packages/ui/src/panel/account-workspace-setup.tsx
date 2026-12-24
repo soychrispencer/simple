@@ -79,8 +79,8 @@ export function AccountWorkspaceSetup({
             <PanelCard size="md" tone="subtle" className="border">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <p className="font-semibold" style={{ color: 'var(--fg)' }}>Tu espacio aún se está preparando</p>
-                        <p className="mt-1 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="font-semibold text-(--fg)">Tu espacio aún se está preparando</p>
+                        <p className="mt-1 text-sm leading-6 text-(--fg-muted)">
                             Quien administra el espacio configura su actividad. Puedes seguir con las tareas disponibles.
                         </p>
                     </div>
@@ -96,7 +96,7 @@ export function AccountWorkspaceSetup({
         return (
             <PanelCard size="md" tone="subtle" className="border">
                 <div className="space-y-3">
-                    <p className="font-semibold" style={{ color: 'var(--fg)' }}>No pudimos confirmar el espacio activo</p>
+                    <p className="font-semibold text-(--fg)">No pudimos confirmar el espacio activo</p>
                     <PanelNotice tone="warning">
                         Recarga para verificar si estás en tu espacio personal o en uno de empresa antes de configurar la actividad.
                     </PanelNotice>
@@ -132,13 +132,13 @@ export function AccountWorkspaceSetup({
     return (
         <PanelCard size="lg" className="space-y-5 overflow-hidden">
             <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--accent)' }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
                     Simple se adapta a ti
                 </p>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl" style={{ color: 'var(--fg)' }}>
+                <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl text-(--fg)">
                     Configura tu espacio de trabajo
                 </h2>
-                <p className="mt-2 text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                <p className="mt-2 text-sm leading-6 text-(--fg-muted)">
                     {preparingCompanySpace
                         ? 'Tu espacio de empresa se mantendrá separado. Tus publicaciones personales seguirán en tu cuenta personal y podrás cambiar entre espacios cuando quieras.'
                         : isPersonalAccount === false
@@ -153,8 +153,8 @@ export function AccountWorkspaceSetup({
                 </PanelNotice>
             ) : (
                 <div>
-                    <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg)' }}>¿Cómo trabajas?</p>
-                    <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
+                    <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
                         {tierOptions.map((option) => (
                             <PanelChoiceCard
                                 key={option.tier}
@@ -167,15 +167,15 @@ export function AccountWorkspaceSetup({
                                 }}
                                 className="min-h-24"
                             >
-                                <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
-                                <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
                             </PanelChoiceCard>
                         ))}
                     </div>
                 </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {accountKind === 'company' ? (
                     <PanelField label={`Nombre de tu ${businessNoun}`} hint="Así aparecerá el espacio para las personas que invites." required>
                         <input
@@ -184,14 +184,13 @@ export function AccountWorkspaceSetup({
                             disabled={saving}
                             onChange={(event) => setAccountName(event.target.value)}
                             placeholder={fieldPlaceholder}
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </PanelField>
                 ) : null}
                 <div className="sm:col-span-2">
-                    <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg)' }}>¿Qué describe mejor tu actividad?</p>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
+                    <p className="mb-2 text-sm font-medium text-(--fg)">¿Qué describe mejor tu actividad?</p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                         {subtypeOptions.map((option) => (
                             <PanelChoiceCard
                                 key={option.id}
@@ -204,14 +203,14 @@ export function AccountWorkspaceSetup({
                                 }}
                                 className="min-h-24"
                             >
-                                <span className="block font-semibold" style={{ color: 'var(--fg)' }}>{option.label}</span>
+                                <span className="block font-semibold text-(--fg)">{option.label}</span>
                                 {option.description ? (
-                                    <span className="mt-1 block text-sm leading-5" style={{ color: 'var(--fg-muted)' }}>{option.description}</span>
+                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
                                 ) : null}
                             </PanelChoiceCard>
                         ))}
                     </div>
-                    <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>Así enfocamos las herramientas que verás primero.</p>
+                    <p className="mt-2 text-xs text-(--fg-muted)">Así enfocamos las herramientas que verás primero.</p>
                 </div>
 
                 {showCustomSubtype ? (
@@ -222,8 +221,7 @@ export function AccountWorkspaceSetup({
                             disabled={saving}
                             onChange={(event) => setSubtypeCustom(event.target.value)}
                             placeholder="Describe tu actividad"
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </PanelField>
                 ) : null}
@@ -231,8 +229,8 @@ export function AccountWorkspaceSetup({
 
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-                <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Lo puedes cambiar después desde Mi negocio.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 border-(--border)">
+                <p className="text-xs text-(--fg-muted)">Lo puedes cambiar después desde Mi negocio.</p>
                 <div className="flex items-center gap-2">
                     <PanelButton type="button" variant="ghost" onClick={onDismiss} disabled={saving}>
                         Ahora no

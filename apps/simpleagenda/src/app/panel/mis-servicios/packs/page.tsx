@@ -1,5 +1,6 @@
 'use client';
 
+import { formatClp } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconArrowRight, IconCheck, IconLoader2 } from '@tabler/icons-react';
@@ -35,7 +36,6 @@ const AGENDA_EMPTY_PACK: CatalogPackFormValues = {
     kind: 'pack',
 };
 
-const formatCLP = (n: number) => n.toLocaleString('es-CL');
 
 function packToForm(pack: AgendaPack): CatalogPackFormValues {
     return {
@@ -140,7 +140,7 @@ function PacksPageContent() {
                     description: pack.description,
                     meta: [
                         'Membresía mensual',
-                        `$${formatCLP(price)} al mes`,
+                        `${formatClp(price)} al mes`,
                         `${pack.sessionsCount} sesiones al mes`,
                         pack.appliesTo === 'services' ? `${pack.serviceIds.length} servicio(s)` : null,
                     ].filter(Boolean).join(' · '),
@@ -149,9 +149,9 @@ function PacksPageContent() {
             return {
                 description: pack.description,
                 meta: [
-                    `$${formatCLP(price)}`,
+                    `${formatClp(price)}`,
                     `${pack.sessionsCount} sesiones`,
-                    pricePerSession > 0 ? `$${formatCLP(pricePerSession)} c/u` : null,
+                    pricePerSession > 0 ? `${formatClp(pricePerSession)} c/u` : null,
                     pack.validityDays ? `Vence a ${pack.validityDays} días` : null,
                     pack.appliesTo === 'services' ? `${pack.serviceIds.length} servicio(s)` : null,
                 ].filter(Boolean).join(' · '),

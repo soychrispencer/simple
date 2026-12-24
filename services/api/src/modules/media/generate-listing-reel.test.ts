@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { attachGeneratedVideoToListing, createListingReelTitleCard } from './generate-listing-reel.js';
+import { attachGeneratedVideoToListing, createListingReelTitleCard, wrapReelTitle } from './generate-listing-reel.js';
 
 describe('generate-listing-reel', () => {
     it('crea portada con título y precio', async () => {
-        const buffer = await createListingReelTitleCard('Toyota Corolla 2020', '$12.990.000');
+        const buffer = await createListingReelTitleCard('Toyota Corolla 2020', '$12.990.000', 'autos');
         expect(buffer.byteLength).toBeGreaterThan(1000);
+    });
+
+    it('reparte los títulos largos en líneas que caben', () => {
+        expect(wrapReelTitle('Toyota Corolla 2020')).toEqual(['Toyota Corolla 2020']);
+        const lines = wrapReelTitle('Casa familiar de cinco dormitorios con piscina, quincho y patio amplio en Lo Barnechea alto');
+        expect(lines).toHaveLength(3);
+        expect(lines.every((line) => line.length <= 28)).toBe(true);
     });
 
     it('adjunta video generado al listing', () => {

@@ -2,30 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import {
-    IconArrowRight,
-    IconCheck,
-    IconExternalLink,
-    IconPlus,
-    IconShieldCheck,
-    IconSparkles,
-} from '@tabler/icons-react';
-import {
-    PanelBlockHeader,
-    PanelButtonLink,
-    PanelCard,
-    PanelList,
-    PanelListRow,
-    PanelNotice,
-    PanelPageHeader,
-    PanelStatCard,
-    PanelStatusBadge,
-    SkeletonCard,
-} from '@simple/ui/panel';
+import { IconArrowRight, IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto, IconReceipt2 } from '@tabler/icons-react';
+import { SimpleAction, SimpleLoading, SimpleStatLink, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
-export default function SellerOverviewPage() {
+/** Inicio del panel: qué hay que atender, cuánto se ha vendido y qué falta para vender. */
+export default function SellerHomePage() {
     const [data, setData] = useState<SellerOverviewResponse | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -36,168 +20,59 @@ export default function SellerOverviewPage() {
         });
     }, []);
 
-    if (loading) {
-        return (
-            <div className="space-y-4">
-                <PanelPageHeader title="Inicio" description="Resumen de tu vitrina, ventas directas y acciones pendientes." />
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                </div>
-            </div>
-        );
-    }
+    if (loading) return <SimpleLoading />;
+    if (!data) return <p className="simple-notice simple-notice--error">No pudimos cargar tu tienda. Recarga la página en un momento.</p>;
 
-    if (!data) {
-        return (
-            <div className="space-y-4">
-                <PanelPageHeader title="Inicio" description="Resumen de tu vitrina, ventas directas y acciones pendientes." />
-                <PanelNotice tone="error">No pudimos cargar el resumen de tu tienda.</PanelNotice>
-            </div>
-        );
-    }
-
-    const { store, plan, metrics, lowStockProducts } = data;
+    const { store, metrics, lowStockProducts } = data;
     const hasPayments = store.mpConnected || store.acceptsBankTransfer || store.acceptsCashOnPickup;
     const hasProducts = metrics.activeProducts > 0;
+    const questions = metrics.unansweredQuestionsCount;
+    const orders = metrics.pendingActionCount;
+
+    const steps: SimpleTask[] = [
+        { icon: IconPhoto, title: 'Ponle cara a tu tienda', detail: 'Logo, portada y envíos', href: '/panel/mi-tienda', done: Boolean(store.logoUrl) },
+        { icon: IconCreditCard, title: 'Elige cómo cobras', detail: 'Mercado Pago, transferencia o al retirar', href: '/panel/mi-tienda', done: hasPayments },
+        { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', done: hasProducts },
+    ];
+    const pending = ([
+        orders > 0 ? { icon: IconReceipt2, title: orders === 1 ? '1 pedido por atender' : `${orders} pedidos por atender`, detail: 'Confirma, prepara o despacha', href: '/panel/pedidos' } : null,
+        questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas' } : null,
+        ...lowStockProducts.slice(0, 3).map((product) => ({ icon: IconPackage, title: product.title, detail: product.stock === 0 ? 'Sin stock' : product.stock === 1 ? 'Queda 1' : `Quedan ${product.stock}`, href: '/panel/productos' })),
+    ] as Array<SimpleTask | null>).filter((task): task is SimpleTask => task !== null);
+    const settingUp = !hasPayments || !hasProducts;
+    const headline = settingUp
+        ? 'Deja lista tu tienda'
+        : orders > 0 ? (orders === 1 ? 'Tienes 1 pedido por atender' : `Tienes ${orders} pedidos por atender`) : 'Todo al día';
 
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title={store.displayName}
-                description={(
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                        <PanelStatusBadge tone="accent" label={`Plan ${plan.name} · 0% comisión`} />
-                        {store.isVerified ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                                <IconShieldCheck size={14} /> Verificada
-                            </span>
-                        ) : null}
-                        <Link
-                            href={`/tienda/${store.slug}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline"
-                        >
-                            Ver vitrina /{store.slug} <IconExternalLink size={12} />
-                        </Link>
-                    </span>
-                )}
-                actions={(
-                    <PanelButtonLink href="/panel/publicar" variant="primary" size="sm">
-                        <IconPlus size={15} />
-                        Publicar producto
-                    </PanelButtonLink>
-                )}
-            />
+        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
+            <header className="mb-2 lg:col-span-3">
+                <h1 className="type-page-title">{headline}</h1>
+                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel(normalizeTimezone(null))}</p>
+            </header>
 
-            {/* Guía rápida de activación en 3 pasos */}
-            {(!hasPayments || !hasProducts) ? (
-                <PanelCard size="md" className="border-(--accent-border) bg-(--accent-soft)">
-                    <PanelBlockHeader title="Deja tu tienda lista para vender en 3 pasos simples" />
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Link href="/panel/mi-tienda" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                                <IconCheck size={13} />
-                            </span>
-                            <div>
-                                <p className="font-semibold text-(--fg)">1. Identidad y envíos</p>
-                                <p className="text-(--fg-muted)">Nombre, logo y tarifa de despacho o retiro.</p>
-                            </div>
-                        </Link>
-                        <Link href="/panel/mi-tienda" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${hasPayments ? 'bg-emerald-500 text-white' : 'bg-(--accent) text-white'}`}>
-                                {hasPayments ? <IconCheck size={13} /> : '2'}
-                            </span>
-                            <div>
-                                <p className="font-semibold text-(--fg)">2. Activa cómo cobras</p>
-                                <p className="text-(--fg-muted)">{hasPayments ? 'Cobros listos (0% comisión).' : 'Conecta Mercado Pago o transferencia.'}</p>
-                            </div>
-                        </Link>
-                        <Link href="/panel/publicar" className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5 text-xs transition-colors hover:border-(--accent-border)">
-                            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${hasProducts ? 'bg-emerald-500 text-white' : 'bg-(--accent) text-white'}`}>
-                                {hasProducts ? <IconCheck size={13} /> : '3'}
-                            </span>
-                            <div>
-                                <p className="font-semibold text-(--fg)">3. Sube tu primer producto</p>
-                                <p className="text-(--fg-muted)">{hasProducts ? `${metrics.activeProducts} publicado(s).` : 'Toma menos de 60 segundos.'}</p>
-                            </div>
-                        </Link>
-                    </div>
-                </PanelCard>
-            ) : null}
-
-            {/* Métricas estándar del ecosistema */}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <PanelStatCard
-                    label="Ventas directas"
-                    value={formatClp(metrics.revenueClp)}
-                    meta={`${metrics.paidOrdersCount} pedidos pagados`}
-                />
-                <PanelStatCard
-                    label="Comisión ahorrada"
-                    value={formatClp(metrics.platformCommissionSavedClp)}
-                    meta="vs. 16% marketplace tradicional"
-                    icon={<IconSparkles size={16} />}
-                    accent
-                />
-                <PanelStatCard
-                    label="Productos activos"
-                    value={metrics.maxActiveProducts != null ? `${metrics.activeProducts} / ${metrics.maxActiveProducts}` : String(metrics.activeProducts)}
-                    meta={`${metrics.totalViews} visitas totales`}
-                />
-                <PanelStatCard
-                    label="Por atender hoy"
-                    value={String(metrics.pendingActionCount)}
-                    meta={`${metrics.unansweredQuestionsCount} preguntas pendientes`}
-                />
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+                {settingUp ? (
+                    <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} />
+                ) : (
+                    <Link href="/panel/estadisticas" className="simple-card simple-card--signal block p-6">
+                        <span className="font-semibold">Has vendido</span>
+                        <span className="mt-2 block text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{formatClp(metrics.revenueClp)}</span>
+                        <span className="mt-3 block text-sm">{metrics.paidOrdersCount === 1 ? 'En 1 pedido pagado' : `En ${metrics.paidOrdersCount} pedidos pagados`}</span>
+                    </Link>
+                )}
+                {pending.length > 0 ? <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={pending} /> : null}
+                <SimpleAction href="/panel/publicar" LinkComponent={Link}>Publicar un producto</SimpleAction>
             </div>
 
-            {/* Accesos operativos alineados a SimpleAutos / SimpleTickets */}
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Link href="/panel/productos" className="block">
-                    <PanelCard size="md" className="flex items-center justify-between gap-4 transition-colors hover:border-(--accent-border)">
-                        <div>
-                            <p className="text-sm font-semibold text-(--fg)">Catálogo y migrador ML / Shopify</p>
-                            <p className="mt-0.5 text-xs text-(--fg-muted)">Edita precios, stock, impulsos o importa tu catálogo completo.</p>
-                        </div>
-                        <IconArrowRight size={16} className="shrink-0 text-(--fg-muted)" />
-                    </PanelCard>
-                </Link>
-                <Link href="/panel/difusion" className="block">
-                    <PanelCard size="md" className="flex items-center justify-between gap-4 transition-colors hover:border-(--accent-border)">
-                        <div>
-                            <p className="text-sm font-semibold text-(--fg)">Difusión social y cartel QR</p>
-                            <p className="mt-0.5 text-xs text-(--fg-muted)">Comparte en WhatsApp / Instagram e imprime tu QR oficial.</p>
-                        </div>
-                        <IconArrowRight size={16} className="shrink-0 text-(--fg-muted)" />
-                    </PanelCard>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <SimpleStatLink LinkComponent={Link} href="/panel/productos" value={metrics.activeProducts.toLocaleString('es-CL')} label={metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos'} />
+                <SimpleStatLink LinkComponent={Link} href="/panel/estadisticas" value={metrics.totalViews.toLocaleString('es-CL')} label="Visitas" />
+                <Link href={`/tienda/${store.slug}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
+                    <span className="min-w-0"><span className="block font-semibold">Ver mi tienda</span><span className="block truncate text-sm text-(--fg-muted)">{store.displayName}</span></span>
+                    <IconArrowRight size={20} className="shrink-0" aria-hidden />
                 </Link>
             </div>
-
-            {/* Alertas de stock bajo */}
-            {lowStockProducts.length > 0 ? (
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title="Productos con stock bajo"
-                        actions={(
-                            <Link href="/panel/productos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline">
-                                Editar stock <IconArrowRight size={13} />
-                            </Link>
-                        )}
-                    />
-                    <PanelList>
-                        {lowStockProducts.map((p, index) => (
-                            <PanelListRow key={p.id} divider={index > 0} className="flex items-center justify-between px-4 py-3 text-xs">
-                                <span className="font-medium text-(--fg)">{p.title}</span>
-                                <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 font-semibold text-amber-600">
-                                    Quedan {p.stock} u.
-                                </span>
-                            </PanelListRow>
-                        ))}
-                    </PanelList>
-                </PanelCard>
-            ) : null}
         </div>
     );
 }

@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getStorageProvider } from '../../storage-providers/index.js';
@@ -92,7 +93,7 @@ export async function deleteStoredMediaByUrl(url: string | null | undefined): Pr
     try {
         await getStorageProvider().delete(key);
     } catch (error) {
-        console.warn('[storage] No se pudo eliminar archivo:', key, error);
+        logger.warn(`[storage] No se pudo eliminar archivo: ${key}`, { error: error instanceof Error ? error.message : String(error) });
     }
 }
 

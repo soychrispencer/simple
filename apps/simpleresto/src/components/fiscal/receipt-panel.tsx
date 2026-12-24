@@ -87,7 +87,7 @@ export function ReceiptPanel({ location, payment, onChange }: { location: RestoL
                             {origin ? <TableQr value={`${origin}/${location.slug}/boleta/${receipt.publicToken}`} label={`Código QR de la boleta ${receipt.folio}`} /> : null}
                         </div>
                         <p className="mt-3 text-sm font-semibold">Boleta N.º {receipt.folio}</p>
-                        <p className="text-[13px] text-fg-muted">{receipt.testMode ? 'De prueba, sin validez' : receipt.status === 'accepted' ? 'Aceptada por el SII' : 'Enviada al SII'}{note?.folio ? ` · anulada con la nota de crédito ${note.folio}` : ''}</p>
+                        <p className="text-sm text-fg-muted">{receipt.testMode ? 'De prueba, sin validez' : receipt.status === 'accepted' ? 'Aceptada por el SII' : 'Enviada al SII'}{note?.folio ? `, anulada con la nota de crédito ${note.folio}` : ''}</p>
                     </div>
                     <form onSubmit={send} noValidate className="flex gap-2">
                         <input className="form-input min-w-0 flex-1" type="email" inputMode="email" autoComplete="off" placeholder="Correo del cliente" aria-label="Correo del cliente" value={email} disabled={busy !== null} onChange={(event) => setEmail(event.target.value)} />

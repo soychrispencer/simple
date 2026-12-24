@@ -10,7 +10,7 @@ import {
     serializeAgendaNoShowPolicy,
     type AgendaNoShowPolicyKind,
 } from '@simple/utils';
-import { fmtCLPExact as fmtCLP } from '@/lib/format';
+import { formatClp as formatClp } from '@/lib/format';
 
 const OPTIONS: Array<{ kind: AgendaNoShowPolicyKind; label: string }> = [
     { kind: 'refund', label: 'Se devuelve todo lo pagado' },
@@ -40,9 +40,9 @@ export function NoShowPolicyFields({
     const example = agendaNoShowSettlement(value, examplePrice);
 
     return (
-        <section className="space-y-3 rounded-2xl border p-4" style={{ borderColor: 'var(--border)' }}>
+        <section className="space-y-3 rounded-2xl border p-4 border-(--border)">
             <div>
-                <h3 className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                <h3 className="inline-flex items-center gap-1 text-sm font-semibold text-(--fg)">
                     Si no llega o cancela con menos de {cancellationHours} h de aviso
                     <PanelHelpTip label="Cómo funciona la regla de inasistencia">
                         Es la regla que tu {clientLabel} ve antes de pagar. SimpleAgenda no mueve el dinero por ti:
@@ -50,13 +50,13 @@ export function NoShowPolicyFields({
                         desde Mercado Pago o por transferencia.
                     </PanelHelpTip>
                 </h3>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                <p className="mt-0.5 text-xs text-(--fg-muted)">
                     Aplica a lo que se paga por adelantado, sea el total o un abono.
                 </p>
             </div>
 
             {!requiresAdvancePayment ? (
-                <p className="rounded-xl border px-3 py-2 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}>
+                <p className="rounded-xl border px-3 py-2 text-xs bg-(--bg-subtle) text-(--fg-secondary) border-(--border)">
                     Hoy no pides pago anticipado, así que esta regla no se muestra al reservar.{' '}
                     <Link href="/panel/cobros/como-te-pagan" className="font-semibold underline">Activarlo en Cobros</Link>
                 </p>
@@ -64,7 +64,7 @@ export function NoShowPolicyFields({
 
             <div className="flex flex-col gap-2" role="radiogroup" aria-label="Qué pasa con lo pagado si no llegan">
                 {OPTIONS.map((option) => (
-                    <label key={option.kind} className="flex cursor-pointer flex-wrap items-center gap-2 text-sm" style={{ color: 'var(--fg)' }}>
+                    <label key={option.kind} className="flex cursor-pointer flex-wrap items-center gap-2 text-sm text-(--fg)">
                         <input
                             type="radio"
                             name="no-show-policy"
@@ -88,20 +88,20 @@ export function NoShowPolicyFields({
                                     className="field-input w-20"
                                     aria-label="Porcentaje que conservas"
                                 />
-                                <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>%</span>
+                                <span className="text-sm text-(--fg-muted)">%</span>
                             </span>
                         ) : null}
                     </label>
                 ))}
             </div>
 
-            <div className="rounded-xl border px-3 py-2 text-xs leading-relaxed" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}>
+            <div className="rounded-xl border px-3 py-2 text-xs leading-relaxed bg-(--bg-subtle) text-(--fg-secondary) border-(--border)">
                 <p><span className="font-semibold">Tu {clientLabel} verá:</span> {agendaNoShowPolicySentence(value, cancellationHours)}</p>
-                <p className="mt-1" style={{ color: 'var(--fg-muted)' }}>
-                    Ejemplo con {fmtCLP(examplePrice)} pagados:{' '}
+                <p className="mt-1 text-(--fg-muted)">
+                    Ejemplo con {formatClp(examplePrice)} pagados:{' '}
                     {policy.kind === 'credit'
-                        ? `queda ${fmtCLP(example.credit)} a favor para otra cita.`
-                        : `conservas ${fmtCLP(example.kept)} y devuelves ${fmtCLP(example.refund)}.`}
+                        ? `queda ${formatClp(example.credit)} a favor para otra cita.`
+                        : `conservas ${formatClp(example.kept)} y devuelves ${formatClp(example.refund)}.`}
                 </p>
             </div>
         </section>

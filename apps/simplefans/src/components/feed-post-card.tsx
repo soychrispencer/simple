@@ -3,31 +3,31 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
+    IconArrowUp,
     IconBookmark,
-    IconInfoCircle,
     IconBookmarkFilled,
-    IconCalendar,
+    IconCheck,
     IconChevronLeft,
     IconChevronRight,
     IconCoin,
     IconDots,
-    IconFlag,
-    IconFlame,
     IconHeart,
     IconHeartFilled,
     IconLock,
     IconMessageCircle,
+    IconMicrophone,
     IconPhoto,
-    IconSend,
+    IconPlus,
     IconShare3,
-    IconSparkles,
-    IconUsers,
+    IconX,
 } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
 import { getCachedCreatorProfile } from '@/lib/publish-bus';
 import {
+    convertFansAmount,
     fansFetch,
-    formatApproximateCurrency,
+    formatFansMoney,
     trackFansPostView,
     type FansCurrencyCode,
     type FansFeedPost,
@@ -38,9 +38,9 @@ import { CreatorAvatar } from './fans-ui';
 
 const POST_REPORT_REASONS = [
     { id: 'minor_safety', label: 'Posible menor de edad' },
-    { id: 'non_consensual', label: 'Sin consentimiento de quien aparece' },
-    { id: 'impersonation', label: 'Suplantación de identidad' },
-    { id: 'undisclosed_ai', label: 'IA oculta / afirma ser real' },
+    { id: 'non_consensual', label: 'Se publicó sin permiso' },
+    { id: 'impersonation', label: 'Se hace pasar por otra persona' },
+    { id: 'undisclosed_ai', label: 'Usa IA y no lo dice' },
     { id: 'fraud_catfishing', label: 'Engaño o estafa' },
     { id: 'copyright', label: 'Contenido robado' },
 ] as const;
@@ -51,12 +51,18 @@ export function FeedPostCard({
     onOpenCheckout,
     onMutated,
     onTagClick,
+    onClose,
+    own = false,
 }: {
     post: FansFeedPost;
     displayCurrency: FansCurrencyCode;
     onOpenCheckout: (target: CheckoutTarget) => void;
     onMutated: () => void;
     onTagClick?: (tag: string) => void;
+    /** Abierta en una ventana: muestra el botón para cerrarla. */
+    onClose?: () => void;
+    /** La publicación es de quien la mira. */
+    own?: boolean;
 }) {
     const { user, openAuth } = useAuth();
     const [liked, setLiked] = useState(post.likedByMe);
@@ -68,15 +74,13 @@ export function FeedPostCard({
     // Si ya lo seguías al cargar, no mostramos el botón; si lo sigues aquí, se ve "Siguiendo".
     const [followedHere, setFollowedHere] = useState(false);
     // En tus propias publicaciones no tiene sentido «Seguir».
-    const isOwnPost = Boolean(post.creator.isOwner) || getCachedCreatorProfile()?.id === post.creator.id;
-    const [aiInfoOpen, setAiInfoOpen] = useState(false);
+    const isOwnPost = own || Boolean(post.creator.isOwner) || getCachedCreatorProfile()?.id === post.creator.id;
     const [commentsOpen, setCommentsOpen] = useState(false);
     const [comments, setComments] = useState(post.recentComments);
     const [commentDraft, setCommentDraft] = useState('');
     const [replyTo, setReplyTo] = useState<{ id: string; authorName: string } | null>(null);
     const [reporting, setReporting] = useState(false);
     const [reportNotice, setReportNotice] = useState<string | null>(null);
-    const [menuOpen, setMenuOpen] = useState(false);
     const [failedMediaSrc, setFailedMediaSrc] = useState<string | null>(null);
     const [slideIdx, setSlideIdx] = useState(0);
     const [videoHovered, setVideoHovered] = useState(false);
@@ -209,7 +213,7 @@ export function FeedPostCard({
 
     async function handleLikeComment(commentId: string) {
         if (!user) return openAuth('login');
-        setComments((prev) =>
+        const flip = () => setComments((prev) =>
             prev.map((cm) => {
                 if (cm.id !== commentId) return cm;
                 const nextLiked = !cm.likedByMe;
@@ -220,11 +224,12 @@ export function FeedPostCard({
                 };
             }),
         );
-        await fansFetch<{ liked: boolean }>(`/api/fans/comments/${commentId}/like`, { method: 'POST' });
+        flip();
+        const res = await fansFetch<{ liked: boolean }>(`/api/fans/comments/${commentId}/like`, { method: 'POST' });
+        if (!res.ok) flip();
     }
 
     async function handleReport(reason: (typeof POST_REPORT_REASONS)[number]['id']) {
-        setMenuOpen(false);
         if (!user) return openAuth('login');
         setReporting(true);
         const res = await fansFetch('/api/fans/reports', {
@@ -252,7 +257,7 @@ export function FeedPostCard({
                 postId: post.id,
                 amount: post.ppvPriceAmount,
                 currency: post.currency,
-                title: post.caption.slice(0, 70) || 'Publicación PPV',
+                title: post.caption.slice(0, 70) || 'Publicación de pago',
             });
             return;
         }
@@ -261,173 +266,61 @@ export function FeedPostCard({
             creator: post.creator,
             amount: 5,
             currency: post.creator.currency,
-            title: 'Aporte rápido / Desbloquear acceso',
+            title: 'Propina',
         });
     }
 
+    const price = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, displayCurrency), displayCurrency);
+    const plansHref = `/creador/${post.creator.handle}?ver=planes`;
+    const isVideoPost = post.postType === 'reel' || post.postType === 'video';
+    const contents = (() => {
+        const count = (type: string) => mediaList.filter((item) => item.mediaType === type).length;
+        const seconds = mediaList.reduce((total, item) => total + (item.mediaType === 'video' ? Math.max(0, item.durationSeconds ?? 0) : 0), 0);
+        const length = seconds > 0 ? ` de ${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}` : '';
+        return [
+            count('image') > 0 ? `${count('image')} ${count('image') === 1 ? 'foto' : 'fotos'}` : null,
+            count('video') > 0 ? `${count('video')} ${count('video') === 1 ? 'video' : 'videos'}${length}` : null,
+            count('audio') > 0 ? `${count('audio')} ${count('audio') === 1 ? 'audio' : 'audios'}` : null,
+        ].filter(Boolean).join(' y ');
+    })();
+    const tip = (amount: number, title: string, postId?: string) => {
+        if (!user) return openAuth('login');
+        onOpenCheckout({ kind: 'tip', creator: post.creator, amount, currency: post.creator.currency, postId, title });
+    };
+    // Marca con el usuario, para saber de quién salió una copia.
+    const watermark = user ? `ID ${user.id.slice(0, 8)}` : null;
+
     return (
-        <article
-            ref={cardRef}
-            className="rounded-3xl border overflow-hidden shadow-sm transition"
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-        >
-            {/* Header */}
-            <div className="flex items-center justify-between gap-2.5 p-3.5">
-                <Link href={`/creador/${post.creator.handle}`} className="flex items-center gap-2.5 min-w-0">
-                    <CreatorAvatar
-                        src={post.creator.avatarUrl}
-                        name={post.creator.displayName}
-                        size="md"
-                        isAi={post.creator.isAiProfile}
-                        className="h-11 w-11 border border-(--border)"
-                    />
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-sm truncate">{post.creator.displayName}</span>
-                            <CreatorTrustMarks
-                                creatorKind={post.creator.creatorKind}
-                                verificationStatus={post.creator.verificationStatus}
-                                lane={post.contentLane}
-                                size="sm"
-                            />
-                        </div>
-                        <div className="text-xs flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--fg-muted)' }}>
-                            <span>@{post.creator.handle}</span>
-                            {post.postType === 'reel' || post.postType === 'video' ? <span className="font-semibold">· Video</span> : null}
-                            {post.isPinned ? <span className="font-semibold" style={{ color: 'var(--accent)' }}>· Fijado</span> : null}
-                            {isScheduledFuture && post.scheduledFor ? (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 text-amber-600 px-2 py-0.5 text-[10px] font-bold">
-                                    <IconCalendar size={11} /> Programado {new Date(post.scheduledFor).toLocaleDateString('es-CL')}
-                                </span>
-                            ) : null}
-                        </div>
-                    </div>
-                </Link>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                    {!isOwnPost && (!following || followedHere) ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setFollowedHere(true);
-                                void handleFollow();
-                            }}
-                            className="h-8 rounded-full px-2 text-xs font-bold transition hover:opacity-80"
-                            style={{ color: following ? 'var(--fg-muted)' : 'var(--accent)' }}
-                        >
-                            {following ? 'Siguiendo' : 'Seguir'}
-                        </button>
-                    ) : null}
-                    <div className="relative">
-                        <button
-                            type="button"
-                            disabled={reporting}
-                            onClick={() => setMenuOpen((o) => !o)}
-                            aria-label="Más opciones"
-                            aria-expanded={menuOpen}
-                            className="h-8 w-8 rounded-full flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                            style={{ color: 'var(--fg-muted)' }}
-                        >
-                            <IconDots size={17} />
-                        </button>
-                        {menuOpen ? (
-                            <>
-                                <button
-                                    type="button"
-                                    aria-label="Cerrar menú"
-                                    className="fixed inset-0 z-30 cursor-default"
-                                    onClick={() => setMenuOpen(false)}
-                                />
-                                <div className="absolute right-0 mt-1.5 w-60 rounded-2xl border border-(--border) bg-(--surface) p-1.5 shadow-xl z-40 text-xs">
-                                    <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
-                                        Reportar publicación
-                                    </div>
-                                    {POST_REPORT_REASONS.map((r) => (
-                                        <button
-                                            key={r.id}
-                                            type="button"
-                                            onClick={() => void handleReport(r.id)}
-                                            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left font-medium hover:bg-(--bg-subtle) ${r.id === 'minor_safety' ? 'text-rose-500' : ''}`}
-                                        >
-                                            <IconFlag size={13} className="shrink-0" />
-                                            {r.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        ) : null}
-                    </div>
-                </div>
-            </div>
-
-            {/* AI Transparency Banner whenever AI */}
-            {post.creator.isAiProfile ? (
-                <div className="px-3.5 pb-2.5">
-                    {aiInfoOpen ? (
-                        <button type="button" onClick={() => setAiInfoOpen(false)} className="block w-full text-left fans-fade-in">
-                            <AiDisclosureBanner text={post.creator.aiDisclosureText} compact />
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={() => setAiInfoOpen(true)}
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                            style={{ background: 'var(--fans-ai-subtle)', color: 'var(--fans-ai)' }}
-                        >
-                            <IconInfoCircle size={12} /> Contenido generado con IA · ver aviso
-                        </button>
-                    )}
-                </div>
-            ) : null}
-
-            {/* Collaborators Strip with Stacked Avatars */}
-            {post.collaborators.length > 0 ? (
-                <div className="px-3.5 pb-2.5 flex items-center gap-2 flex-wrap text-xs">
-                    <div className="flex -space-x-2 shrink-0">
-                        <CreatorAvatar
-                            src={post.creator.avatarUrl}
-                            name={post.creator.displayName}
-                            size="xs"
-                            className="h-6! w-6! border border-white dark:border-slate-900"
-                        />
-                        {post.collaborators.map((col) => (
-                            <CreatorAvatar
-                                key={col.id}
-                                src={col.avatarUrl}
-                                name={col.displayName}
-                                size="xs"
-                                className="h-6! w-6! border border-white dark:border-slate-900"
-                            />
-                        ))}
-                    </div>
-                    <span
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
-                        style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
-                    >
-                        <IconUsers size={13} /> Con
+        <article ref={cardRef} className="simple-card">
+            <header className="flex items-center gap-3 p-4">
+                <Link href={`/creador/${post.creator.handle}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <CreatorAvatar src={post.creator.avatarUrl} name={post.creator.displayName} />
+                    <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                            <span className="truncate font-semibold">{post.creator.displayName}</span>
+                            <CreatorTrustMarks creatorKind={post.creator.creatorKind} verificationStatus={post.creator.verificationStatus} lane={post.contentLane} size="sm" />
+                        </span>
+                        <span className="block truncate text-sm text-(--fg-muted)">
+                            {isScheduledFuture && post.scheduledFor
+                                ? `Sale el ${new Date(post.scheduledFor).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}`
+                                : `@${post.creator.handle}${post.isPinned ? ', fijada' : ''}`}
+                        </span>
                     </span>
-                    {post.collaborators.map((col) => (
-                        <Link
-                            key={col.id}
-                            href={`/creador/${col.handle}`}
-                            className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 hover:opacity-80"
-                            style={{ borderColor: 'var(--border)' }}
-                        >
-                            @{col.handle}
-                        </Link>
-                    ))}
-                </div>
-            ) : null}
+                </Link>
+                {!isOwnPost && (!following || followedHere) ? (
+                    <button type="button" className="simple-round simple-round--muted" onClick={() => { setFollowedHere(true); void handleFollow(); }} aria-pressed={following} aria-label={following ? `Dejar de seguir a ${post.creator.displayName}` : `Seguir a ${post.creator.displayName}`}>
+                        {following ? <IconCheck size={20} /> : <IconPlus size={20} />}
+                    </button>
+                ) : null}
+                <SimpleMenu label="Más opciones" title="¿Qué pasa con esta publicación?" disabled={reporting} items={POST_REPORT_REASONS.map((reason) => ({ label: reason.label, onSelect: () => void handleReport(reason.id) }))} />
+                {onClose ? <button type="button" onClick={onClose} aria-label="Cerrar" className="simple-round simple-round--muted"><IconX size={20} /></button> : null}
+            </header>
 
-            {/* Media Viewport (Carousel / 9:16 Video / 4:5 editorial) */}
             {media ? (
-                <div
-                    className={`relative w-full overflow-hidden bg-slate-950 ${post.postType === 'reel' || post.postType === 'video' ? 'aspect-[4/5] sm:aspect-[9/12]' : 'aspect-[4/5]'}`}
-                    onDoubleClick={handleDoubleTapLike}
-                >
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-(--bg-muted)" onDoubleClick={handleDoubleTapLike}>
                     {media.mediaType === 'video' && post.isUnlocked && activeSrc ? (
                         <div
-                            className="relative h-full w-full"
+                            className="relative size-full bg-black"
                             onMouseEnter={() => {
                                 const vid = hoverVideoRef.current;
                                 if (vid && vid.paused) {
@@ -446,24 +339,14 @@ export function FeedPostCard({
                                 }
                             }}
                         >
-                            <video
-                                ref={hoverVideoRef}
-                                src={activeSrc}
-                                controls
-                                playsInline
-                                className="h-full w-full object-cover"
-                            />
-                            <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] font-semibold text-white/85 backdrop-blur-sm">
-                                {videoHovered ? 'Vista previa silenciosa' : `SimpleFans · ${user ? `UID ${user.id.slice(0, 8)}` : 'Protegido'}`}
-                            </span>
+                            <video ref={hoverVideoRef} src={activeSrc} controls playsInline className="size-full object-cover" />
+                            {watermark ? <span className="pointer-events-none absolute top-4 left-4 text-xs text-white/70">{watermark}</span> : null}
                         </div>
                     ) : media.mediaType === 'audio' && post.isUnlocked && activeSrc ? (
-                        <div className="h-full w-full flex flex-col items-center justify-center p-6 text-white bg-gradient-to-br from-zinc-900 to-neutral-950">
-                            <p className="text-sm font-bold mb-1">Audio exclusivo</p>
-                            <p className="text-[10px] text-white/60 mb-3">
-                                SimpleFans · {user ? `UID ${user.id.slice(0, 8)}` : 'Protegido'}
-                            </p>
+                        <div className="flex size-full flex-col items-center justify-center gap-4 p-6">
+                            <IconMicrophone size={44} stroke={1.4} aria-hidden />
                             <audio src={activeSrc} controls className="w-full max-w-xs" />
+                            {watermark ? <p className="text-xs text-(--fg-muted)">{watermark}</p> : null}
                         </div>
                     ) : activeSrc && failedMediaSrc !== activeSrc ? (
                         <img
@@ -471,444 +354,167 @@ export function FeedPostCard({
                             alt=""
                             aria-label={post.caption || post.creator.displayName}
                             onError={() => setFailedMediaSrc(activeSrc)}
-                            className={`h-full w-full object-cover transition duration-300 ${!canSeeSlide ? 'scale-105 blur-xl opacity-75' : ''}`}
+                            className={`size-full object-cover ${canSeeSlide ? '' : 'scale-110 blur-xl'}`}
                         />
-                    ) : activeSrc ? (
-                        // La imagen no cargó: bloque neutro en vez del texto alternativo del navegador.
-                        <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-800 to-zinc-950 text-white/55">
-                            <IconPhoto size={30} />
-                            {canSeeSlide ? <span className="text-xs font-semibold">No pudimos cargar esta imagen</span> : null}
+                    ) : (
+                        <div className="flex size-full flex-col items-center justify-center gap-3 text-(--fg-muted)">
+                            <IconPhoto size={32} stroke={1.4} aria-hidden />
+                            {canSeeSlide ? <span>No pudimos cargar esta foto</span> : null}
                         </div>
-                    ) : null}
+                    )}
 
-                    {heartBurst ? (
-                        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center animate-ping">
-                            <IconHeartFilled size={74} className="text-rose-500 drop-shadow-2xl" />
-                        </div>
-                    ) : null}
+                    {heartBurst ? <span className="pointer-events-none absolute inset-0 z-30 grid place-items-center text-white"><IconHeartFilled size={88} className="fans-celebrate" /></span> : null}
 
-                    {/* Free Teaser Slide Pill + Unlock Bar */}
-                    {isSlideFreePreview ? (
-                        <>
-                            <span className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold text-white shadow">
-                                <IconSparkles size={11} /> Adelanto gratis {slideIdx + 1}/{mediaList.length}
-                            </span>
-                            <div className="absolute inset-x-3 bottom-8 z-20 flex items-center justify-between gap-2 rounded-2xl bg-slate-950/75 px-3 py-2 text-white backdrop-blur-md border border-white/15">
-                                <div className="text-[11px] leading-tight">
-                                    <span className="font-bold">Foto {slideIdx + 1} liberada · </span>
-                                    <span className="text-white/80">
-                                        {lockedRemaining === 1 ? 'queda 1 bloqueada' : `quedan ${lockedRemaining} bloqueadas`}
-                                    </span>
-                                </div>
-                                {post.visibility === 'ppv' ? (
-                                    <button
-                                        type="button"
-                                        onClick={triggerUnlock}
-                                        className="h-7 shrink-0 rounded-full px-3 text-[11px] font-bold shadow"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        Desbloquear {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
-                                    </button>
-                                ) : (
-                                    <Link
-                                        href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[11px] font-bold shadow"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        Unirme para ver todo
-                                    </Link>
-                                )}
-                            </div>
-                        </>
-                    ) : null}
-
-                    {/* Carousel Navigation */}
                     {mediaList.length > 1 && (post.isUnlocked || hasAnyFreePreview) ? (
                         <>
-                            <span className="absolute top-3 right-3 z-20 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
-                                {slideIdx + 1} / {mediaList.length}
-                            </span>
-                            {slideIdx > 0 ? (
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); setSlideIdx((i) => Math.max(0, i - 1)); }}
-                                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/55 text-white flex items-center justify-center"
-                                    aria-label="Imagen anterior"
-                                >
-                                    <IconChevronLeft size={18} />
-                                </button>
-                            ) : null}
-                            {slideIdx < mediaList.length - 1 ? (
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); setSlideIdx((i) => Math.min(mediaList.length - 1, i + 1)); }}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 h-8 w-8 rounded-full bg-black/55 text-white flex items-center justify-center"
-                                    aria-label="Siguiente imagen"
-                                >
-                                    <IconChevronRight size={18} />
-                                </button>
-                            ) : null}
-                            <div className="absolute bottom-3 inset-x-0 z-20 flex justify-center gap-1.5">
-                                {mediaList.map((m, idx) => (
-                                    <button
-                                        key={m.id}
-                                        type="button"
-                                        onClick={() => setSlideIdx(idx)}
-                                        aria-label={`Slide ${idx + 1}`}
-                                        className={`h-1.5 rounded-full transition-all ${idx === slideIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/45'}`}
-                                    />
-                                ))}
-                            </div>
+                            <span className="simple-listing__chips"><span>{slideIdx + 1} de {mediaList.length}</span></span>
+                            {slideIdx > 0 ? <button type="button" className="simple-round absolute top-1/2 left-3 z-20 -translate-y-1/2 bg-white! text-black!" onClick={() => setSlideIdx((index) => Math.max(0, index - 1))} aria-label="Foto anterior"><IconChevronLeft size={20} /></button> : null}
+                            {slideIdx < mediaList.length - 1 ? <button type="button" className="simple-round absolute top-1/2 right-3 z-20 -translate-y-1/2 bg-white! text-black!" onClick={() => setSlideIdx((index) => Math.min(mediaList.length - 1, index + 1))} aria-label="Foto siguiente"><IconChevronRight size={20} /></button> : null}
                         </>
                     ) : null}
 
-                    {/* Locked PPV / Subscribers Overlay */}
-                    {!canSeeSlide ? (() => {
-                        const imgCount = mediaList.filter((m) => m.mediaType === 'image').length;
-                        const vidCount = mediaList.filter((m) => m.mediaType === 'video').length;
-                        const audCount = mediaList.filter((m) => m.mediaType === 'audio').length;
-                        const videoSeconds = mediaList
-                            .filter((m) => m.mediaType === 'video')
-                            .reduce((acc, m) => acc + Math.max(0, m.durationSeconds ?? 0), 0);
-                        const videoDuration = videoSeconds > 0
-                            ? `${Math.floor(videoSeconds / 60)}:${String(Math.round(videoSeconds % 60)).padStart(2, '0')}`
-                            : null;
-                        const entryPrice = post.entryTierPriceAmount
-                            ? formatApproximateCurrency(
-                                post.entryTierPriceAmount,
-                                (post.entryTierCurrency as FansCurrencyCode) || post.currency,
-                                displayCurrency,
-                            )
-                            : null;
-                        const summaryParts = [
-                            imgCount > 0 ? `${imgCount} ${imgCount === 1 ? 'foto' : 'fotos'}` : null,
-                            vidCount > 0 ? `${vidCount} ${vidCount === 1 ? 'video' : 'videos'}${videoDuration ? ` (${videoDuration})` : ''}` : null,
-                            audCount > 0 ? `${audCount} ${audCount === 1 ? 'audio' : 'audios'}` : null,
-                        ].filter(Boolean);
-                        return (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-gradient-to-t from-black/85 via-black/60 to-black/35 text-white backdrop-blur-sm">
-                                <div className="h-14 w-14 rounded-full flex items-center justify-center mb-3 bg-white/15 border border-white/25 shadow-lg">
-                                    <IconLock size={24} />
+                    {!canSeeSlide ? (
+                        <div className="absolute inset-x-3 bottom-3 z-10 grid gap-4 rounded-[1.75rem] bg-white p-5 text-[#0B0B0C]">
+                            <div className="flex items-start gap-3">
+                                <IconLock size={24} className="mt-0.5 shrink-0" aria-hidden />
+                                <div>
+                                    <p className="text-lg leading-snug font-semibold">{post.visibility === 'ppv' ? contents || 'Contenido de pago' : `Solo para suscriptores${post.minTierName ? ` de ${post.minTierName}` : ''}`}</p>
+                                    <p className="mt-0.5 text-sm text-[#5F5F66]">
+                                        {post.visibility === 'ppv'
+                                            ? `Pagas una vez y queda tuyo${post.unlocksCount > 1 ? `. Ya lo compraron ${post.unlocksCount}` : ''}.`
+                                            : contents || 'Incluye todo lo que publica.'}
+                                    </p>
                                 </div>
-                                {summaryParts.length > 0 ? (
-                                    <span className="mb-2 inline-flex items-center rounded-full bg-black/50 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white/90">
-                                        {summaryParts.join(' · ')}
-                                    </span>
-                                ) : null}
-                                <div className="text-sm font-bold mb-1">
-                                    {post.visibility === 'ppv'
-                                        ? `Contenido pago · ${formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}`
-                                        : `Exclusivo para suscriptores${post.minTierName ? ` (${post.minTierName})` : ''}`}
-                                </div>
-                                <p className="text-xs text-white/80 max-w-xs mb-4">
-                                    {post.visibility === 'ppv'
-                                        ? `Acceso permanente tras el pago${post.unlocksCount > 0 ? ` · ${post.unlocksCount} ya lo desbloquearon` : ''}.`
-                                        : `Incluido en la suscripción de ${post.creator.displayName}, junto a todo su contenido exclusivo.`}
-                                </p>
-                                {post.visibility === 'ppv' ? (
-                                    <button
-                                        type="button"
-                                        onClick={triggerUnlock}
-                                        className="h-10 rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
-                                    </button>
-                                ) : (
-                                    <Link
-                                        href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-10 items-center rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        {entryPrice ? `Suscribirme desde ${entryPrice}/mes` : 'Ver planes de suscripción'}
-                                    </Link>
-                                )}
                             </div>
-                        );
-                    })() : null}
+                            {post.visibility === 'ppv' ? (
+                                <button type="button" onClick={triggerUnlock} className="simple-chip min-h-14! w-full bg-[#0B0B0C]! font-semibold! text-white!">Ver por {price(post.ppvPriceAmount, post.currency)}</button>
+                            ) : (
+                                <Link href={plansHref} className="simple-chip min-h-14! w-full bg-[#0B0B0C]! font-semibold! text-white!">
+                                    {post.entryTierPriceAmount ? `Suscribirme desde ${price(post.entryTierPriceAmount, (post.entryTierCurrency as FansCurrencyCode) || post.currency)}` : 'Ver planes'}
+                                </Link>
+                            )}
+                        </div>
+                    ) : null}
                 </div>
             ) : null}
 
-            {/* Action Dock */}
-            <div className="p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={handleLike}
-                            className="inline-flex items-center gap-1 text-sm font-semibold transition active:scale-95"
-                            style={{ color: liked ? '#F43F5E' : 'var(--fg)' }}
-                        >
-                            <span key={liked ? 'on' : 'off'} className={`inline-flex ${liked ? 'fans-heart-pop' : ''}`}>{liked ? <IconHeartFilled size={21} /> : <IconHeart size={21} />}</span>
-                            <span>{likesCount}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setCommentsOpen((v) => !v)}
-                            className="inline-flex items-center gap-1 text-sm font-semibold"
-                        >
-                            <IconMessageCircle size={20} />
-                            <span>{post.commentsCount + Math.max(0, comments.length - post.recentComments.length)}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => void handleBookmark()}
-                            className="inline-flex items-center transition active:scale-95"
-                            style={{ color: bookmarked ? '#F59E0B' : 'var(--fg)' }}
-                            aria-label="Guardar publicación"
-                            title="Guardar en Mi actividad"
-                        >
-                            {bookmarked ? <IconBookmarkFilled size={20} /> : <IconBookmark size={20} />}
-                        </button>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            onClick={() => void handleShare()}
-                            className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition hover:bg-(--bg-subtle)"
-                            style={{ color: copied ? 'var(--accent)' : 'var(--fg-muted)' }}
-                            aria-label="Copiar enlace"
-                            title="Copiar enlace"
-                        >
-                            <IconShare3 size={18} />{copied ? 'Copiado' : null}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (!user) return openAuth('login');
-                                onOpenCheckout({
-                                    kind: 'tip',
-                                    creator: post.creator,
-                                    amount: 5,
-                                    currency: post.creator.currency,
-                                    postId: goalTarget > 0 ? post.id : undefined,
-                                    title: `Propina en post de @${post.creator.handle}`,
-                                });
-                            }}
-                            className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:opacity-85"
-                            style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
-                            aria-label="Enviar propina"
-                            title="Enviar propina"
-                        >
-                            <IconCoin size={18} />
-                        </button>
-                    </div>
-                </div>
-
-                {goalTarget > 0 && post.goalTitle ? (
-                    <div className="rounded-2xl border p-2.5 space-y-1.5" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                                <IconFlame size={13} /> {post.goalTitle}
-                            </span>
-                            <span className="font-extrabold">
-                                {formatApproximateCurrency(goalRaised, post.currency, displayCurrency)} / {formatApproximateCurrency(goalTarget, post.currency, displayCurrency)} ({goalPct}%)
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1 h-2 rounded-full overflow-hidden bg-black/10 dark:bg-white/10">
-                                <div className="h-full rounded-full transition-all" style={{ width: `${goalPct}%`, background: 'var(--accent)' }} />
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (!user) return openAuth('login');
-                                    onOpenCheckout({
-                                        kind: 'tip',
-                                        creator: post.creator,
-                                        postId: post.id,
-                                        amount: post.creator.currency === 'CLP' ? 5000 : 10,
-                                        currency: post.creator.currency,
-                                        title: post.goalTitle || 'Aporte a meta colectiva',
-                                    });
-                                }}
-                                className="h-6 rounded-full px-2.5 text-[10px] font-bold shrink-0"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                Aportar a meta
-                            </button>
-                        </div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
+                {isSlideFreePreview ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p>{lockedRemaining === 1 ? 'Falta 1 por ver' : `Faltan ${lockedRemaining} por ver`}</p>
+                        {post.visibility === 'ppv'
+                            ? <button type="button" onClick={triggerUnlock} className="simple-chip simple-chip--ink">Ver todo por {price(post.ppvPriceAmount, post.currency)}</button>
+                            : <Link href={plansHref} className="simple-chip simple-chip--ink">Suscribirme</Link>}
                     </div>
                 ) : null}
 
-                <p className="text-sm leading-relaxed whitespace-pre-line">
-                    <Link href={`/creador/${post.creator.handle}`} className="font-bold mr-1.5">
-                        @{post.creator.handle}
-                    </Link>
-                    {post.caption}
-                </p>
+                <div className="-mx-1 flex items-center gap-1">
+                    <button type="button" onClick={() => void handleLike()} className="inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold" aria-label={`Me gusta, ${likesCount}`} aria-pressed={liked}>
+                        <span key={liked ? 'on' : 'off'} className={liked ? 'fans-heart-pop' : ''}>{liked ? <IconHeartFilled size={24} /> : <IconHeart size={24} />}</span> {likesCount}
+                    </button>
+                    <button type="button" onClick={() => setCommentsOpen((open) => !open)} className="inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold" aria-label="Comentarios" aria-expanded={commentsOpen}>
+                        <IconMessageCircle size={24} /> {post.commentsCount + Math.max(0, comments.length - post.recentComments.length)}
+                    </button>
+                    <button type="button" onClick={() => void handleShare()} className="inline-flex min-h-11 items-center gap-1.5 px-2" aria-label="Copiar enlace"><IconShare3 size={24} /> {copied ? <span className="text-sm">Copiado</span> : null}</button>
+                    <button type="button" onClick={() => void handleBookmark()} className="inline-flex min-h-11 items-center px-2" aria-label={bookmarked ? 'Quitar de guardados' : 'Guardar'} aria-pressed={bookmarked}>{bookmarked ? <IconBookmarkFilled size={24} /> : <IconBookmark size={24} />}</button>
+                    {!isOwnPost ? <button type="button" onClick={() => tip(5, `Propina para @${post.creator.handle}`, goalTarget > 0 ? post.id : undefined)} className="simple-round simple-round--muted ml-auto" aria-label="Dar una propina"><IconCoin size={20} /></button> : null}
+                </div>
 
-                {post.interactive?.question && (post.interactive.options?.length ?? 0) > 0 ? (() => {
-                    const opts = post.interactive?.options ?? [];
-                    const totalVotes = opts.reduce((sum, o) => sum + (pollCounts[o.key] ?? 0), 0);
-                    return (
-                        <div className="rounded-2xl border p-3 space-y-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
-                            <div className="text-xs font-bold">{post.interactive?.question}</div>
-                            <div className="space-y-1.5">
-                                {opts.map((opt) => {
-                                    const count = pollCounts[opt.key] ?? 0;
-                                    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-                                    const voted = myVote === opt.key;
-                                    return (
-                                        <button
-                                            key={opt.key}
-                                            type="button"
-                                            onClick={() => void handlePollVote(opt.key)}
-                                            className="relative w-full overflow-hidden rounded-xl border px-3 py-2 flex items-center justify-between text-xs font-semibold transition"
-                                            style={{
-                                                borderColor: voted ? 'var(--accent)' : 'var(--border)',
-                                                background: 'var(--surface)',
-                                            }}
-                                        >
-                                            <span
-                                                className="absolute inset-y-0 left-0 transition-all duration-300"
-                                                style={{
-                                                    width: `${pct}%`,
-                                                    background: voted ? 'var(--accent-soft)' : 'rgba(148,163,184,0.16)',
-                                                }}
-                                            />
-                                            <span className="relative z-10 truncate pr-2" style={{ color: voted ? 'var(--accent)' : 'var(--fg)' }}>
-                                                {opt.label}
-                                            </span>
-                                            <span className="relative z-10 shrink-0 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
-                                                {totalVotes > 0 ? `${pct}% · ` : ''}{count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    );
-                })() : null}
-
+                {post.caption ? <p className="leading-relaxed whitespace-pre-line">{post.caption}</p> : null}
                 {post.tags.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                        {post.tags.map((tag) => (
-                            <button
-                                key={tag}
-                                type="button"
-                                onClick={() => onTagClick?.(tag)}
-                                className="text-xs font-semibold hover:underline"
-                                style={{ color: 'var(--accent)' }}
-                            >
-                                #{tag}
-                            </button>
+                    <p className="-mt-2 flex flex-wrap gap-x-3 text-(--fg-muted)">
+                        {post.tags.map((tag) => <button key={tag} type="button" onClick={() => onTagClick?.(tag)} className="min-h-8 hover:text-(--fg)">#{tag}</button>)}
+                    </p>
+                ) : null}
+                {post.collaborators.length > 0 ? (
+                    <p className="flex flex-wrap items-center gap-x-1.5">Con {post.collaborators.map((person) => <Link key={person.id} href={`/creador/${person.handle}`} className="simple-link">@{person.handle}</Link>)}</p>
+                ) : null}
+
+                {goalTarget > 0 && post.goalTitle ? (
+                    <div className="grid gap-3 rounded-[1.25rem] bg-(--bg-subtle) p-4">
+                        <div>
+                            <p className="font-semibold">{post.goalTitle}</p>
+                            <p className="text-sm text-(--fg-muted)">{price(goalRaised, post.currency)} de {price(goalTarget, post.currency)}</p>
+                        </div>
+                        <progress className="simple-progress" max={100} value={goalPct} aria-label="Avance de la meta" />
+                        {!isOwnPost ? <button type="button" onClick={() => tip(post.creator.currency === 'CLP' ? 5000 : 10, post.goalTitle || 'Aporte a la meta', post.id)} className="simple-chip bg-(--surface)!">Aportar</button> : null}
+                    </div>
+                ) : null}
+
+                {post.interactive?.question && (post.interactive.options?.length ?? 0) > 0 ? (
+                    <PollOptions question={post.interactive.question} options={post.interactive.options ?? []} counts={pollCounts} mine={myVote} onVote={(key) => void handlePollVote(key)} />
+                ) : null}
+
+                {post.creator.isAiProfile ? <AiDisclosureBanner text={post.creator.aiDisclosureText} compact /> : null}
+                {reportNotice ? <p role="status">{reportNotice}</p> : null}
+
+                {commentsOpen ? (
+                    <div className="animate-fade-in grid gap-4 border-t border-(--border) pt-4">
+                        {replyTo ? (
+                            <p className="flex items-center justify-between gap-3 text-sm">
+                                <span>Respondes a <strong className="font-semibold">{replyTo.authorName}</strong></span>
+                                <button type="button" onClick={() => setReplyTo(null)} className="simple-link">Cancelar</button>
+                            </p>
+                        ) : null}
+                        <form onSubmit={handleAddComment} className="flex gap-2">
+                            <input type="text" value={commentDraft} onChange={(e) => setCommentDraft(e.target.value)} aria-label="Tu comentario" placeholder={replyTo ? 'Tu respuesta' : 'Escribe un comentario'} className="form-input min-w-0 flex-1" />
+                            <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar comentario"><IconArrowUp size={20} /></button>
+                        </form>
+                        {comments.filter((comment) => !comment.parentCommentId || !comments.some((other) => other.id === comment.parentCommentId)).map((comment) => (
+                            <div key={comment.id} className="grid gap-3">
+                                <CommentLine comment={comment} onLike={() => void handleLikeComment(comment.id)} onReply={() => setReplyTo({ id: comment.id, authorName: comment.authorName })} />
+                                {comments.filter((reply) => reply.parentCommentId === comment.id).map((reply) => (
+                                    <div key={reply.id} className="ml-4 border-l border-(--border) pl-4"><CommentLine comment={reply} onLike={() => void handleLikeComment(reply.id)} /></div>
+                                ))}
+                            </div>
                         ))}
                     </div>
                 ) : null}
-
-                {reportNotice ? (
-                    <div className="text-xs font-medium text-emerald-500">{reportNotice}</div>
-                ) : null}
-
-                {commentsOpen ? (
-                    <div className="pt-2 border-t space-y-2.5" style={{ borderColor: 'var(--border)' }}>
-                        {replyTo ? (
-                            <div
-                                className="flex items-center justify-between rounded-lg px-2.5 py-1 text-[11px]"
-                                style={{ background: 'var(--accent-subtle)', color: 'var(--accent)' }}
-                            >
-                                <span>Respondiendo a <strong>{replyTo.authorName}</strong></span>
-                                <button type="button" onClick={() => setReplyTo(null)} className="font-bold hover:underline">
-                                    Cancelar
-                                </button>
-                            </div>
-                        ) : null}
-                        <form onSubmit={handleAddComment} className="flex gap-2">
-                            <input
-                                type="text"
-                                value={commentDraft}
-                                onChange={(e) => setCommentDraft(e.target.value)}
-                                placeholder={replyTo ? `Responder a ${replyTo.authorName}...` : 'Escribe un comentario...'}
-                                className="flex-1 min-w-0 h-9 rounded-xl border px-3 text-xs outline-none"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
-                            />
-                            <button
-                                type="submit"
-                                className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                aria-label="Enviar comentario"
-                            >
-                                <IconSend size={15} />
-                            </button>
-                        </form>
-                        {(() => {
-                            const rootIds = new Set(comments.filter((c) => !c.parentCommentId).map((c) => c.id));
-                            const roots = comments.filter((c) => !c.parentCommentId || !rootIds.has(c.parentCommentId));
-                            const repliesByParent = new Map<string, typeof comments>();
-                            for (const cm of comments) {
-                                if (cm.parentCommentId && rootIds.has(cm.parentCommentId)) {
-                                    const arr = repliesByParent.get(cm.parentCommentId) ?? [];
-                                    arr.push(cm);
-                                    repliesByParent.set(cm.parentCommentId, arr);
-                                }
-                            }
-                            return (
-                                <div className="space-y-2">
-                                    {roots.map((cm) => {
-                                        const childReplies = repliesByParent.get(cm.id) ?? [];
-                                        return (
-                                            <div key={cm.id} className="space-y-1.5">
-                                                <div className="text-xs flex items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <span className="font-semibold mr-1.5">{cm.authorName}</span>
-                                                        <span style={{ color: 'var(--fg-muted)' }}>{cm.body}</span>
-                                                        <div className="mt-0.5 flex items-center gap-3 text-[10px]" style={{ color: 'var(--fg-muted)' }}>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setReplyTo({ id: cm.id, authorName: cm.authorName })}
-                                                                className="font-semibold hover:underline"
-                                                            >
-                                                                Responder
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => void handleLikeComment(cm.id)}
-                                                        className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold"
-                                                        style={{ color: cm.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
-                                                        aria-label="Me gusta comentario"
-                                                    >
-                                                        {cm.likedByMe ? <IconHeartFilled size={12} /> : <IconHeart size={12} />}
-                                                        {(cm.likesCount ?? 0) > 0 ? cm.likesCount : ''}
-                                                    </button>
-                                                </div>
-                                                {childReplies.length > 0 ? (
-                                                    <div className="ml-2 pl-2.5 border-l space-y-1.5" style={{ borderColor: 'var(--border)' }}>
-                                                        {childReplies.map((rp) => (
-                                                            <div key={rp.id} className="text-[11px] flex items-start justify-between gap-2">
-                                                                <div className="min-w-0">
-                                                                    <span className="font-semibold mr-1.5">{rp.authorName}</span>
-                                                                    <span style={{ color: 'var(--fg-muted)' }}>{rp.body}</span>
-                                                                </div>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => void handleLikeComment(rp.id)}
-                                                                    className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold"
-                                                                    style={{ color: rp.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
-                                                                    aria-label="Me gusta respuesta"
-                                                                >
-                                                                    {rp.likedByMe ? <IconHeartFilled size={11} /> : <IconHeart size={11} />}
-                                                                    {(rp.likesCount ?? 0) > 0 ? rp.likesCount : ''}
-                                                                </button>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            );
-                        })()}
-                    </div>
-                ) : null}
-
-                {/* Refresh trigger placeholder for future mutation callbacks */}
-                <button type="button" onClick={onMutated} className="hidden" aria-hidden="true" />
             </div>
         </article>
+    );
+}
+
+type PostComment = FansFeedPost['recentComments'][number];
+
+function CommentLine({ comment, onLike, onReply }: { comment: PostComment; onLike: () => void; onReply?: () => void }) {
+    return (
+        <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+                <p><strong className="font-semibold">{comment.authorName}</strong> {comment.body}</p>
+                {onReply ? <button type="button" onClick={onReply} className="min-h-8 text-sm text-(--fg-muted)">Responder</button> : null}
+            </div>
+            <button type="button" onClick={onLike} className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm" aria-label="Me gusta este comentario" aria-pressed={Boolean(comment.likedByMe)}>
+                {comment.likedByMe ? <IconHeartFilled size={18} /> : <IconHeart size={18} />} {(comment.likesCount ?? 0) > 0 ? comment.likesCount : null}
+            </button>
+        </div>
+    );
+}
+
+/** Pregunta con opciones: el relleno de cada una muestra su parte de los votos. */
+export function PollOptions({ question, options, counts, mine, onVote }: {
+    question: string;
+    options: Array<{ key: string; label: string }>;
+    counts: Record<string, number>;
+    mine: string | null;
+    onVote: (key: string) => void;
+}) {
+    const total = options.reduce((sum, option) => sum + (counts[option.key] ?? 0), 0);
+    return (
+        <div className="grid gap-2">
+            <p className="font-semibold">{question}</p>
+            {options.map((option) => {
+                const share = total > 0 ? Math.round(((counts[option.key] ?? 0) / total) * 100) : 0;
+                const voted = mine === option.key;
+                return (
+                    <button key={option.key} type="button" onClick={() => onVote(option.key)} aria-pressed={voted} className="simple-poll">
+                        <progress max={100} value={mine ? share : 0} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                        {mine ? <span className="tabular-nums">{share}%</span> : null}
+                    </button>
+                );
+            })}
+            {total > 0 ? <p className="text-sm text-(--fg-muted)">{total} {total === 1 ? 'voto' : 'votos'}</p> : null}
+        </div>
     );
 }

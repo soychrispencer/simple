@@ -6,7 +6,7 @@
  * la galería vive en Página web › Fotos y se guarda por su cuenta.
  */
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
     IconArrowDown,
     IconArrowUp,
@@ -18,15 +18,14 @@ import {
     IconShieldCheck,
     IconTrash,
 } from '@tabler/icons-react';
-import { PanelBlockHeader, PanelCard, PanelField, PanelSectionSaveFooter } from '@simple/ui/panel';
+import { PanelBlockHeader, PanelCard, PanelField } from '@simple/ui/panel';
 import {
     AGENDA_SITE_EXTRAS_LIMITS,
     CHILE_ISAPRES,
-    normalizeAgendaSiteExtras,
     resolveAppMediaUrl,
     type AgendaSiteExtras,
 } from '@simple/utils';
-import { saveAgendaProfile, uploadAvatar } from '@/lib/agenda-api';
+import { uploadAvatar } from '@/lib/agenda-api';
 
 type EditorProps = {
     value: AgendaSiteExtras;
@@ -93,7 +92,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled, bare }: Edito
                 />
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField
                     label="Años de experiencia (opcional)"
                     icon={<IconSchool size={14} />}
@@ -137,7 +136,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled, bare }: Edito
                 ) : (
                     <ul className="mb-3 grid gap-3">
                         {education.map((item, index) => (
-                            <li key={index} className="grid gap-2 rounded-2xl border border-(--border) bg-(--bg-subtle)/40 p-3 sm:grid-cols-[1.4fr_1.2fr_0.5fr_auto] sm:items-center">
+                            <li key={index} className="grid grid-cols-1 gap-2 rounded-2xl border border-(--border) bg-(--bg-subtle)/40 p-3 sm:grid-cols-[1.4fr_1.2fr_0.5fr_auto] sm:items-center">
                                 <input
                                     type="text"
                                     className="form-input"
@@ -275,13 +274,13 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
             )}
 
             {gallery.length > 0 ? (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {gallery.map((item, index) => {
                         const src = resolveAppMediaUrl(item.url) ?? item.url;
                         return (
                             <li key={item.url} className="overflow-hidden rounded-2xl border border-(--border) bg-(--surface)">
                                 <div className="relative aspect-[4/3] bg-(--bg-subtle)">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    { }
                                     <img src={src} alt={item.caption || `Foto ${index + 1}`} className="absolute inset-0 size-full object-cover" loading="lazy" />
                                     <div className="absolute right-2 top-2 flex gap-1">
                                         <button type="button" disabled={disabled || index === 0} onClick={() => move(index, -1)} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white disabled:opacity-40" aria-label="Mover antes">
@@ -295,7 +294,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                                         </button>
                                     </div>
                                     {index === 0 ? (
-                                        <span className="absolute left-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-[11px] font-semibold text-white">Principal</span>
+                                        <span className="absolute left-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-2xs font-semibold text-white">Principal</span>
                                     ) : null}
                                 </div>
                                 <input
@@ -320,6 +319,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
+                    aria-label="Subir fotos"
                     className="sr-only"
                     onChange={(event) => void handleFiles(event.target.files)}
                 />

@@ -4,18 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { API_BASE } from '@simple/config';
 
 import type { VerticalType } from '@simple/types';
-
-type SimplePlatformApp =
-    | 'simpleagenda'
-    | 'simpleautos'
-    | 'simpleplataforma'
-    | 'simplepropiedades'
-    | 'simpleserenatas'
-    | 'simpleadmin'
-    | 'simpletickets'
-    | 'simpleresto'
-    | 'simplefans'
-    | 'simpletiendas';
+import { readSignupAttribution, resolveAppFromBrowser, type SimplePlatformApp } from './google-oauth';
 
 type PlatformAccess = {
     app: SimplePlatformApp;
@@ -80,7 +69,7 @@ type AuthContextType = {
     authLoading: boolean;
     refreshSession: () => Promise<User>;
     login: (email: string, password: string) => Promise<AuthActionResult>;
-    register: (input: { name: string; phone: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }) => Promise<AuthActionResult>;
+    register: (input: { name: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }) => Promise<AuthActionResult>;
     activatePlatform: (app?: SimplePlatformApp) => Promise<AuthActionResult>;
     logout: () => Promise<void>;
     requireAuth: (callback?: () => void) => boolean;
@@ -124,22 +113,6 @@ function sameUser(a: User, b: User): boolean {
         && a.residenceLocalityId === b.residenceLocalityId
         && a.residenceLocalityName === b.residenceLocalityName
         && JSON.stringify(a.platformAccesses ?? []) === JSON.stringify(b.platformAccesses ?? []);
-}
-
-function resolveAppFromBrowser(): SimplePlatformApp | null {
-    if (typeof window === 'undefined') return null;
-    const hostname = window.location.hostname.toLowerCase();
-    const port = window.location.port;
-    if (hostname.includes('simpleagenda') || port === '3004') return 'simpleagenda';
-    if (hostname.includes('simpleautos') || port === '3002') return 'simpleautos';
-    if (hostname.includes('simplepropiedades') || port === '3003') return 'simplepropiedades';
-    if (hostname.includes('simpleserenatas') || port === '3005') return 'simpleserenatas';
-    if (hostname.includes('simpletickets') || port === '3006') return 'simpletickets';
-    if (hostname.includes('simpleresto') || port === '3007') return 'simpleresto';
-    if (hostname.includes('simplefans') || port === '3008') return 'simplefans';
-    if (hostname.includes('simpletiendas') || port === '3009') return 'simpletiendas';
-    if (hostname.includes('simpleadmin') || port === '3000') return 'simpleadmin';
-    return null;
 }
 
 // Sin límite, una petición colgada (red móvil, proxy, SMTP lento en el API) deja el modal
@@ -267,25 +240,9 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
     );
 
     const register = useCallback(
-        async (input: { name: string; phone: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }): Promise<AuthActionResult> => {
+        async (input: { name: string; email: string; password: string; termsAccepted: boolean; captchaToken?: string | null; returnTo?: string }): Promise<AuthActionResult> => {
             const requestId = ++sessionRequestId.current;
-            let attribution: Record<string, string> | undefined;
-            if (typeof window !== 'undefined') {
-                try {
-                    const raw = window.sessionStorage.getItem('simple:utm');
-                    if (raw) {
-                        const parsed = JSON.parse(raw) as Record<string, unknown>;
-                        const cleaned: Record<string, string> = {};
-                        for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'landingPath']) {
-                            const val = parsed[key];
-                            if (typeof val === 'string' && val.trim()) cleaned[key] = val.trim().slice(0, key === 'landingPath' ? 180 : 120);
-                        }
-                        if (Object.keys(cleaned).length > 0) attribution = cleaned;
-                    }
-                } catch {
-                    // Sin atribución disponible.
-                }
-            }
+            const attribution = readSignupAttribution();
             const { status, data } = await authRequest('/api/auth/register', {
                 method: 'POST',
                 body: JSON.stringify(attribution ? { ...input, attribution } : input),

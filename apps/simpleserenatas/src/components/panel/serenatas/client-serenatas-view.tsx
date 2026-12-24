@@ -89,7 +89,7 @@ function ClientSerenataConfirmPrompt({ item, refresh }: { item: Serenata; refres
                                 <button
                                     key={value}
                                     type="button"
-                                    className={`rounded-lg p-2 ${active ? 'bg-accent-soft text-amber-500' : 'border border-border bg-surface text-fg-muted'}`}
+                                    className={`rounded-lg p-2 ${active ? 'bg-accent-soft text-warning' : 'border border-border bg-surface text-fg-muted'}`}
                                     onClick={() => setRating(value)}
                                     aria-label={`${value} estrellas`}
                                 >
@@ -103,11 +103,11 @@ function ClientSerenataConfirmPrompt({ item, refresh }: { item: Serenata; refres
             {showRating ? (
                 <div className="mt-3">
                     <p className="text-xs font-medium text-fg-muted">Comentario (opcional)</p>
-                    <textarea
+                    <textarea aria-label="Comentario (opcional)"
                         rows={2}
                         value={comment}
                         onChange={(event) => setComment(event.target.value)}
-                        className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg"
+                        className="form-textarea min-h-0 mt-2"
                         placeholder="Cuéntanos cómo fue la experiencia."
                     />
                 </div>
@@ -138,7 +138,7 @@ export function ClientSerenatasView({
                 </p>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <ClientMetric label="Contratadas" value={serenatas.length} />
                 <ClientMetric label="En proceso" value={pendingCount} />
                 <ClientMetric label="Confirmadas" value={scheduledCount} />

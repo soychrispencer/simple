@@ -217,7 +217,7 @@ export default function DeliveryPage() {
                     <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
                         {columns.map((column) => (
                             <section key={column.id} aria-label={column.title}>
-                                <h2 className="mb-3 flex items-center justify-between gap-3 font-display text-lg font-semibold tracking-tight">{column.title}<span className="ro-tab-count">{column.items.length}</span></h2>
+                                <h2 className="mb-3 flex items-center justify-between gap-3 text-lg font-semibold tracking-tight">{column.title}<span className="ro-tab-count">{column.items.length}</span></h2>
                                 {column.items.length === 0 ? (
                                     <div className="ro-empty"><IconInbox size={22} stroke={1.5} /><p>{column.empty}</p></div>
                                 ) : (
@@ -245,7 +245,7 @@ export default function DeliveryPage() {
                     </div>
                     {groups.delivered.length > 0 ? (
                         <section className="mt-10" aria-label="Entregados">
-                            <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">Entregados</h2>
+                            <h2 className="mb-3 text-lg font-semibold tracking-tight">Entregados</h2>
                             <div className="grid items-start gap-3 lg:grid-cols-2">
                                 {groups.delivered.map((order) => (
                                     <DeliveryCard key={order.id} order={order} delivery={order.delivery} now={now} timezone={location.timezone} busy={false} />
@@ -258,7 +258,7 @@ export default function DeliveryPage() {
                 <div className="rp-settings mt-2">
                     <div className="rp-surface rp-setup-hero mt-6 grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
                         <div>
-                            <h2 className="font-display text-2xl font-semibold tracking-tight">{missing === 0 ? 'Estás recibiendo pedidos' : 'Reparte sin tener flota'}</h2>
+                            <h2 className="text-2xl font-semibold tracking-tight">{missing === 0 ? 'Estás recibiendo pedidos' : 'Reparte sin tener flota'}</h2>
                             <p className="mt-2 max-w-sm text-sm text-fg-secondary">
                                 {missing === 0
                                     ? 'Tus clientes piden desde tu menú y ven el costo del despacho antes de confirmar.'

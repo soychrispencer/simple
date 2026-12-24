@@ -120,7 +120,7 @@ export function FacebookMarketplaceAssistCard({
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-(--fg)">Facebook Marketplace</p>
                 {hint ? (
-                    <p className={`mt-0.5 text-[10px] ${flash ? 'text-green-600' : 'text-(--fg-muted)'}`}>{hint}</p>
+                    <p className={`mt-0.5 text-2xs ${flash ? 'text-success' : 'text-(--fg-muted)'}`}>{hint}</p>
                 ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -129,7 +129,7 @@ export function FacebookMarketplaceAssistCard({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleClear()}
-                        className="text-[10px] font-medium text-(--fg-muted) transition hover:text-(--fg)"
+                        className="text-2xs font-medium text-(--fg-muted) transition hover:text-(--fg)"
                     >
                         Quitar
                     </button>
@@ -168,7 +168,7 @@ export function FacebookMarketplaceAssistCard({
                         ) : pending ? (
                             <IconCheck size={14} />
                         ) : null}
-                        {busy ? 'Guardando...' : pending ? 'Listo' : 'Publicar'}
+                        {busy ? 'Guardando…' : pending ? 'Listo' : 'Publicar'}
                     </PanelButton>
                 )}
             </div>

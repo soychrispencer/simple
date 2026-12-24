@@ -236,7 +236,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                             <IconCheck size={14} className="text-accent-ink" />
                         )}
                         {!checkingSlug && slugAvailable === false && (
-                            <IconX size={14} style={{ color: 'var(--color-error)' }} />
+                            <IconX size={14} className="text-(--color-error)" />
                         )}
                     </div>
                 </div>
@@ -299,14 +299,10 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                     <p className="text-sm font-medium text-(--fg)">{showPublicPreviewAction ? 'Enlace de reservas' : 'Link público'}</p>
                     <div className="flex flex-wrap items-center gap-2">
                         {!state.isPublished ? (
-                            <span className="text-[11px] text-(--fg-muted)">No visible hasta publicar</span>
+                            <span className="text-2xs text-(--fg-muted)">No visible hasta publicar</span>
                         ) : null}
                         <span
-                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
-                            style={{
-                                background: state.isPublished ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                color: state.isPublished ? 'var(--accent-ink, var(--accent))' : 'var(--fg-muted)',
-                            }}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${state.isPublished ? 'bg-(--accent-soft) text-[color:var(--accent-ink,var(--accent))]' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                         >
                             {state.isPublished ? <IconEye size={10} /> : <IconEyeOff size={10} />}
                             {state.isPublished ? 'Publicado' : 'Borrador'}
@@ -338,7 +334,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                     href={previewUrl ?? publicUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-(--accent) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
+                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-button bg-(--button-primary-bg) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
                                 >
                                     {previewUrl || !state.isPublished ? 'Vista previa' : 'Ver página'}
                                     <IconExternalLink size={13} aria-hidden />
@@ -389,7 +385,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-xs font-medium text-(--fg)">Código QR</p>
-                                    <p className="mt-0.5 text-[11px] leading-relaxed text-(--fg-muted)">
+                                    <p className="mt-0.5 text-2xs leading-relaxed text-(--fg-muted)">
                                         Para tarjetas, avisos o redes.
                                     </p>
                                     <a
@@ -397,7 +393,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                         download={`${adapter.qrDownloadName?.(slug || 'publico') ?? `perfil-${slug || 'publico'}`}.png`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-(--fg-secondary) hover:text-(--fg)"
+                                        className="mt-2 inline-flex items-center gap-1 text-2xs font-medium text-(--fg-secondary) hover:text-(--fg)"
                                     >
                                         <IconDownload size={12} />
                                         Descargar PNG
@@ -419,11 +415,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                         Tu link público
                     </p>
                     <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-                        style={{
-                            background: state.isPublished ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                            color: state.isPublished ? 'var(--accent-ink, var(--accent))' : 'var(--fg-muted)',
-                        }}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${state.isPublished ? 'bg-(--accent-soft) text-[color:var(--accent-ink,var(--accent))]' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                     >
                         {state.isPublished ? <IconEye size={11} /> : <IconEyeOff size={11} />}
                         {state.isPublished ? 'Publicado' : 'No publicado'}
@@ -460,7 +452,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 type="button"
                                 onClick={() => void handleShare()}
                                 disabled={!publicUrl}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80 disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-button border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80 disabled:opacity-50"
                             >
                                 <IconShare3 size={15} />
                                 {shared ? 'Compartido' : 'Compartir'}
@@ -470,7 +462,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                     href={publicUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80"
+                                    className="inline-flex items-center justify-center gap-2 rounded-button border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80"
                                 >
                                     <IconExternalLink size={15} />
                                     Ver
@@ -504,7 +496,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 download={`${adapter.qrDownloadName?.(slug || 'publico') ?? `perfil-${slug || 'publico'}`}.png`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-(--border) px-3 py-2 text-xs font-medium text-(--fg-secondary) transition-colors hover:opacity-80"
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-button border border-(--border) px-3 py-2 text-xs font-medium text-(--fg-secondary) transition-colors hover:opacity-80"
                             >
                                 <IconDownload size={14} />
                                 Descargar PNG

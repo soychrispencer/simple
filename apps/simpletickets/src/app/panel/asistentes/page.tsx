@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconBan, IconDownload, IconSearch } from '@tabler/icons-react';
+import { IconBan, IconDownload } from '@tabler/icons-react';
+import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
+import { usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketAttendeeStatus, TicketAttendeeView, TicketEventView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { fetchEventAttendees, fetchOrganizerEvents, getAttendeesExportCsvUrl, voidAttendeeTicket } from '@/lib/tickets-api';
 import { formatShortDate } from '@/lib/format';
 
@@ -64,106 +65,43 @@ export default function OrganizerAttendeesPage() {
     }
 
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Asistentes"
-                description="Consulta los tickets emitidos por evento, su estado de ingreso en puerta y realiza anulaciones."
-                actions={selectedEventId ? (
-                    <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download>
-                        <PanelButton variant="secondary" size="sm">
-                            <IconDownload size={15} />
-                            Exportar CSV
-                        </PanelButton>
-                    </a>
-                ) : null}
-            />
-
-            <div className="grid gap-3 sm:grid-cols-3">
-                <PanelSelect
-                    value={selectedEventId}
-                    onChange={(e) => setSelectedEventId(e.target.value)}
-                >
-                    {events.map((ev) => (
-                        <option key={ev.id} value={ev.id}>{ev.title}</option>
-                    ))}
-                </PanelSelect>
-                <div className="relative">
-                    <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                    <input
-                        type="search"
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                        placeholder="Buscar nombre, correo o código ST-..."
-                        className="form-input form-input-has-leading-icon h-10 w-full rounded-[10px]"
-                    />
-                </div>
-                <PanelSelect
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as TicketAttendeeStatus)}
-                >
-                    <option value="all">Todos los estados</option>
-                    <option value="pending">Por ingresar (Válidas)</option>
-                    <option value="admitted">Ingresadas</option>
-                    <option value="void">Anuladas / Reembolsadas</option>
-                </PanelSelect>
+        <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
+            <header className="flex items-center justify-between gap-3">
+                <h1 className="type-page-title">Asistentes</h1>
+                {selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a> : null}
+            </header>
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14rem]">
+                <select aria-label="Evento" className="form-select" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
+                    {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
+                </select>
+                <input type="search" aria-label="Buscar asistentes" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, correo o código" className="form-input" />
+                <select aria-label="Estado" className="form-select" value={status} onChange={(e) => setStatus(e.target.value as TicketAttendeeStatus)}>
+                    <option value="all">Todos</option>
+                    <option value="pending">Por entrar</option>
+                    <option value="admitted">Ya entraron</option>
+                    <option value="void">Anuladas</option>
+                </select>
             </div>
 
-            <PanelCard className="overflow-hidden">
-                {loading ? (
-                    <div className="p-8 text-center text-sm text-(--fg-muted)">Cargando asistentes…</div>
-                ) : attendees.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-(--fg-muted)">No hay asistentes registrados para este filtro.</div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
-                                <tr>
-                                    <th className="px-4 py-3">Código</th>
-                                    <th className="px-4 py-3">Asistente</th>
-                                    <th className="px-4 py-3">Entrada</th>
-                                    <th className="px-4 py-3">Estado</th>
-                                    <th className="px-4 py-3 text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-(--border)">
-                                {attendees.map((att) => (
-                                    <tr key={att.id}>
-                                        <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">{att.code}</td>
-                                        <td className="px-4 py-3">
-                                            <div className="text-xs font-medium text-(--fg)">{att.attendeeName}</div>
-                                            <div className="text-[11px] text-(--fg-muted)">{att.attendeeEmail}</div>
-                                        </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}</td>
-                                        <td className="px-4 py-3 text-xs">
-                                            {att.status === 'admitted' ? (
-                                                <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-success-text)">
-                                                    Ingresada {att.checkedInAt ? `· ${formatShortDate(att.checkedInAt)}` : ''}
-                                                </span>
-                                            ) : att.status === 'void' ? (
-                                                <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-error-text)">
-                                                    Anulada
-                                                </span>
-                                            ) : (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
-                                                    Válida
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            {att.status === 'pending' ? (
-                                                <PanelButton variant="secondary" size="sm" onClick={() => void handleVoid(att)}>
-                                                    <IconBan size={14} />
-                                                    Anular
-                                                </PanelButton>
-                                            ) : null}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </PanelCard>
+            {loading && !attendees.length ? <SimpleLoading label="Cargando asistentes" /> : attendees.length === 0 ? (
+                <p className="simple-card p-6 text-(--fg-muted)">{q || status !== 'all' ? 'Nadie coincide con la búsqueda.' : 'Quienes compren aparecerán aquí.'}</p>
+            ) : (
+                <ul className={`simple-card px-5 py-2 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+                    {attendees.map((att) => (
+                        <li key={att.id} className="simple-row">
+                            <div className="min-w-0 flex-1">
+                                <p className={`simple-row__title ${att.status === 'void' ? 'line-through' : ''}`}>{att.attendeeName ?? 'Sin nombre'}</p>
+                                <p className="simple-row__detail">{att.ticketTypeName}{att.seatLabel ? `, ${att.seatLabel}` : ''}</p>
+                                <p className="simple-row__detail">{[att.code, att.attendeeEmail].filter(Boolean).join(', ')}</p>
+                                {att.answers?.map((a) => <p key={a.label} className="text-sm text-(--fg-muted)">{a.label}: {a.value}</p>)}
+                            </div>
+                            {att.status === 'admitted' ? <span className="simple-tag simple-tag--ink">Entró{att.checkedInAt ? ` ${formatShortDate(att.checkedInAt)}` : ''}</span> : att.status === 'void' ? <span className="simple-tag">Anulada</span> : (
+                                <SimpleMenu label={`Opciones de ${att.attendeeName ?? att.code}`} items={[{ label: 'Anular entrada', icon: <IconBan size={20} />, onSelect: () => void handleVoid(att) }]} />
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

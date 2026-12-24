@@ -1,3 +1,5 @@
+import { logger } from '@simple/logger';
+import { fetchExternal } from '../../lib/fetch-external.js';
 import crypto from 'node:crypto';
 
 const MERCADO_PAGO_API_BASE = 'https://api.mercadopago.com';
@@ -97,7 +99,7 @@ export async function requestMercadoPago<T>(path: string, options: MercadoPagoRe
         ...(options.idempotencyKey ? { 'X-Idempotency-Key': options.idempotencyKey } : {}),
         ...options.headers,
     };
-    const response = await fetch(`${MERCADO_PAGO_API_BASE}${path}`, {
+    const response = await fetchExternal(`${MERCADO_PAGO_API_BASE}${path}`, {
         method: options.method,
         headers,
         body: options.body == null ? undefined : JSON.stringify(options.body),
@@ -169,7 +171,7 @@ export async function createCheckoutPreference(input: {
         ? { Accept: 'application/json', Authorization: `Bearer ${input.accessToken}`, 'Content-Type': 'application/json', ...(idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {}) }
         : getHeaders(idempotencyKey);
 
-    const response = await fetch(`${MERCADO_PAGO_API_BASE}/checkout/preferences`, {
+    const response = await fetchExternal(`${MERCADO_PAGO_API_BASE}/checkout/preferences`, {
         method: 'POST',
         signal: input.signal,
         headers,
@@ -216,16 +218,15 @@ export async function getPaymentById(
     });
 }
 
-/** Pagos hechos con una referencia propia, del más nuevo al más antiguo. */
+/** Pagos asociados a una referencia propia; sirve para detectar avisos que nunca llegaron. */
 export async function searchPaymentsByExternalReference(
     externalReference: string,
-    options?: { accessToken?: string },
+    accessToken: string,
 ): Promise<MercadoPagoPaymentResponse[]> {
-    const query = new URLSearchParams({ external_reference: externalReference, sort: 'date_created', criteria: 'desc' });
-    const payload = await requestMercadoPago<{ results?: MercadoPagoPaymentResponse[] }>(`/v1/payments/search?${query}`, {
-        method: 'GET',
-        accessToken: options?.accessToken,
-    });
+    const payload = await requestMercadoPago<{ results?: MercadoPagoPaymentResponse[] }>(
+        `/v1/payments/search?external_reference=${encodeURIComponent(externalReference)}&sort=date_created&criteria=desc`,
+        { method: 'GET', accessToken },
+    );
     return Array.isArray(payload.results) ? payload.results : [];
 }
 
@@ -402,7 +403,7 @@ export function verifyMercadoPagoWebhookSignatureWithSecret(
 export function warnMercadoPagoWebhookSecretAtStartup(): void {
     if (isProductionTokenBlockedInDevelopment()) {
         const fallbackEnabled = process.env.MERCADO_PAGO_DEV_CHECKOUT_FALLBACK !== 'false';
-        console.warn(
+        logger.warn(
             '[mercadopago] Token de producción ignorado en desarrollo. '
             + (fallbackEnabled
                 ? 'Se usará el checkout local simulado. '
@@ -414,35 +415,35 @@ export function warnMercadoPagoWebhookSecretAtStartup(): void {
 
     const tokenMode = getMercadoPagoAccessTokenMode();
     if (!isMercadoPagoConfigured()) {
-        console.warn('[mercadopago] Sin MERCADO_PAGO_ACCESS_TOKEN. Checkout deshabilitado.');
+        logger.warn('[mercadopago] Sin MERCADO_PAGO_ACCESS_TOKEN. Checkout deshabilitado.');
         return;
     }
 
     if (process.env.NODE_ENV === 'production' && tokenMode === 'test') {
-        console.error(
+        logger.error(
             '[mercadopago] CRÍTICO: token TEST en producción. Usa credenciales live (APP_USR-...) en MERCADO_PAGO_ACCESS_TOKEN.',
         );
     } else if (tokenMode === 'production') {
-        console.info('[mercadopago] Token de producción detectado (APP_USR).');
+        logger.info('[mercadopago] Token de producción detectado (APP_USR).');
     }
 
     void logMercadoPagoAccountOwner();
 
     const webhookSecret = asString(process.env.MERCADO_PAGO_WEBHOOK_SECRET);
     if (process.env.NODE_ENV === 'production' && !webhookSecret) {
-        console.error(
+        logger.error(
             '[mercadopago] CRÍTICO: NODE_ENV=production sin MERCADO_PAGO_WEBHOOK_SECRET. '
             + 'Configura el webhook en developers.mercadopago.cl → /api/payments/mercadopago/webhook',
         );
     } else if (!webhookSecret) {
-        console.warn(
+        logger.warn(
             '[mercadopago] Sin MERCADO_PAGO_WEBHOOK_SECRET. '
             + 'En local puedes usar MERCADO_PAGO_WEBHOOK_ALLOW_UNSIGNED=true o configurar el secret del panel MP.',
         );
     }
 
     if (process.env.NODE_ENV === 'production' && !getMercadoPagoPaymentsWebhookUrl()) {
-        console.error(
+        logger.error(
             '[mercadopago] CRÍTICO: API_BASE_URL debe ser HTTPS en producción para notificaciones de pago.',
         );
     }
@@ -458,13 +459,13 @@ async function logMercadoPagoAccountOwner(): Promise<void> {
             signal: AbortSignal.timeout(5_000),
         });
         if (!res.ok) {
-            console.error(`[mercadopago] No se pudo identificar la cuenta del token (HTTP ${res.status}).`);
+            logger.error(`[mercadopago] No se pudo identificar la cuenta del token (HTTP ${res.status}).`);
             return;
         }
         const me = await res.json() as { id?: number; nickname?: string; first_name?: string; last_name?: string };
         const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
-        console.info(`[mercadopago] Cobros a la cuenta: ${me.nickname ?? '?'} (${name || 'sin nombre'}), id ${me.id ?? '?'}.`);
+        logger.info(`[mercadopago] Cobros a la cuenta: ${me.nickname ?? '?'} (${name || 'sin nombre'}), id ${me.id ?? '?'}.`);
     } catch (error) {
-        console.error('[mercadopago] No se pudo identificar la cuenta del token:', error instanceof Error ? error.message : error);
+        logger.error('[mercadopago] No se pudo identificar la cuenta del token:', error);
     }
 }

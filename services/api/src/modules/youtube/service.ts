@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { google } from 'googleapis';
 import { logger } from '@simple/logger';
-import { getGoogleOAuth2Client, resolveOAuthRedirectBase } from '../../lib/google-auth.js';
+import { getGoogleOAuth2Client } from '../../lib/google-auth.js';
 import { asString } from '../shared/index.js';
 import {
     buildYouTubeShortDescription,
@@ -18,10 +18,6 @@ const YOUTUBE_READONLY_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly
 
 export function isYouTubeConfigured(): boolean {
     return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-}
-
-export function getYouTubeOAuthRedirectUri(): string {
-    return `${resolveOAuthRedirectBase()}/api/integrations/youtube/callback`;
 }
 
 export function getYouTubeOAuthClient() {

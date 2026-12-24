@@ -105,12 +105,12 @@ export default function ReservationsPage() {
 
             {data && data.waitlist.length > 0 ? (
                 <section className="mt-8" aria-label="Lista de espera">
-                    <h2 className="mb-3 flex items-baseline gap-2 font-display text-lg font-semibold tracking-tight">Esperan mesa <span className="text-sm font-normal text-fg-muted tabular-nums">{data.waitlist.length}</span></h2>
+                    <h2 className="mb-3 flex items-baseline gap-2 text-lg font-semibold tracking-tight">Esperan mesa <span className="text-sm font-normal text-fg-muted tabular-nums">{data.waitlist.length}</span></h2>
                     <ol className="rp-surface rp-list">
                         {data.waitlist.map((item, index) => (
                             <li key={item.id} className="rp-row flex-row! flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3" data-busy={busyId === item.id}>
                                 <span className="ro-qty shrink-0">{index + 1}</span>
-                                <div className="min-w-0 flex-1 basis-40"><p className="truncate text-sm font-semibold">{item.name} · {people(item.partySize)}</p><p className="truncate text-[13px] text-fg-muted">Espera hace {shortElapsedLabel(item.createdAt, now)}{item.notifiedAt ? ` · avisado a las ${clockLabel(item.notifiedAt, timezone)}` : ''}{item.note ? ` · ${item.note}` : ''}</p></div>
+                                <div className="min-w-0 flex-1 basis-40"><p className="truncate text-sm font-semibold">{item.name}, {people(item.partySize)}</p><p className="truncate text-sm text-fg-muted">Espera hace {shortElapsedLabel(item.createdAt, now)}{item.notifiedAt ? `, avisado a las ${clockLabel(item.notifiedAt, timezone)}` : ''}{item.note ? `, ${item.note}` : ''}</p></div>
                                 <div className="flex items-center gap-2">
                                     {item.notifiedAt ? null : <PanelButton variant="secondary" className="h-10 px-4" onClick={() => void act(item, () => customersApi.notifyReservation(location.id, item.id), 'Lo verá en su página. Si no la tiene abierta, escríbele desde el menú.')}><IconBellRinging size={16} stroke={1.8} /> Avisar</PanelButton>}
                                     <PanelButton variant="secondary" className="h-10 px-4" onClick={() => void move(item, 'seated', `${item.name} ya está en su mesa.`)}>Sentar</PanelButton>
@@ -124,7 +124,7 @@ export default function ReservationsPage() {
 
             <section className="mt-8" aria-label="Reservas del día">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-display text-lg font-semibold tracking-tight first-letter:uppercase">{dayTitle}</h2>
+                    <h2 className="text-lg font-semibold tracking-tight first-letter:uppercase">{dayTitle}</h2>
                     <div className="flex items-center gap-2">
                         <PanelButton variant="secondary" className="h-11 w-11 p-0!" ariaLabel="Día anterior" onClick={() => setDate(addDays(day, -1))}><IconChevronLeft size={18} /></PanelButton>
                         <input type="date" className="form-input w-40" value={day} aria-label="Día" onChange={(event) => event.target.value && setDate(event.target.value)} />
@@ -135,8 +135,8 @@ export default function ReservationsPage() {
                 {!data ? error ? null : <div className="mt-4" role="status"><span className="sr-only">Cargando reservas…</span><SkeletonList /></div> : data.bookings.length === 0 ? (
                     <div className="rp-empty-hero mt-4 grid justify-items-center gap-2 px-6 py-14 text-center">
                         <span className="rp-empty-icon"><IconCalendarEvent size={26} stroke={1.6} /></span>
-                        <h3 className="mt-3 font-display text-xl font-semibold tracking-tight">Sin reservas para este día</h3>
-                        <p className="max-w-md text-[15px] text-fg-secondary">{settings.enabled ? <>Comparte tu enlace: <Link className="font-semibold underline underline-offset-4" href={`/${location.slug}/reservar`} target="_blank">/{location.slug}/reservar</Link></> : 'Las que anotes aparecen aquí, ordenadas por hora.'}</p>
+                        <h3 className="mt-3 text-xl font-semibold tracking-tight">Sin reservas para este día</h3>
+                        <p className="max-w-md text-base text-fg-secondary">{settings.enabled ? <>Comparte tu enlace: <Link className="font-semibold underline underline-offset-4" href={`/${location.slug}/reservar`} target="_blank">/{location.slug}/reservar</Link></> : 'Las que anotes aparecen aquí, ordenadas por hora.'}</p>
                     </div>
                 ) : (
                     <>
@@ -147,10 +147,10 @@ export default function ReservationsPage() {
                         <ul className="rp-surface rp-list mt-4">
                             {data.bookings.map((item) => (
                                 <li key={item.id} className="rp-row flex-row! flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3" data-busy={busyId === item.id}>
-                                    <span className="w-12 shrink-0 font-display text-lg font-semibold tabular-nums">{clockLabel(item.startsAt, timezone)}</span>
+                                    <span className="w-14 shrink-0 text-lg font-semibold tabular-nums">{clockLabel(item.startsAt, timezone)}</span>
                                     <div className="min-w-0 flex-1 basis-40">
                                         <p className="flex items-center gap-2 text-sm font-semibold"><span className="truncate">{item.name}</span><span className="ro-status" data-tone={STATUS[item.status].tone}>{STATUS[item.status].label}</span></p>
-                                        <p className="flex items-center gap-1 truncate text-[13px] text-fg-muted"><IconUsers size={14} stroke={1.8} aria-hidden /> {item.partySize}{item.table ? ` · ${item.table.name}` : ''}{item.note ? ` · ${item.note}` : ''}</p>
+                                        <p className="flex items-center gap-1 truncate text-sm text-fg-muted"><IconUsers size={14} stroke={1.8} aria-hidden /> {item.partySize}{item.table ? `, ${item.table.name}` : ''}{item.note ? `, ${item.note}` : ''}</p>
                                     </div>
                                     <div className="flex items-center gap-2">{primaryFor(item)}<RowMenu label={`Más acciones para la reserva de ${item.name}`} disabled={busyId !== null} items={menuFor(item)} /></div>
                                 </li>

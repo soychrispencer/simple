@@ -9,6 +9,7 @@ import {
 import { fansCreatorProfiles } from '../../db/schema/fans.js';
 import { ticketOrganizers } from '../../db/schema/tickets.js';
 import { tiendaStores } from '../../db/schema/tiendas.js';
+import { isTiendaMpConnected } from '../tiendas/utils.js';
 import { getAgendaProfile } from '../agenda/plan-limits.js';
 import {
     lockSocialIntegrationWriteAccess,
@@ -226,7 +227,8 @@ export async function getMercadoPagoOperatorStatus(
     if (vertical === 'tiendas') {
         const store = await resolveDefaultTiendaStore(accountId);
         return {
-            connected: Boolean(store?.mpAccessToken),
+            // Una conexión vencida se muestra como desconectada para que el vendedor pueda reconectar.
+            connected: Boolean(store && isTiendaMpConnected(store)),
             userId: store?.mpUserId ?? null,
         };
     }
@@ -236,46 +238,6 @@ export async function getMercadoPagoOperatorStatus(
         connected: Boolean(group?.mpAccessToken),
         userId: group?.mpUserId ?? null,
     };
-}
-
-export async function getMercadoPagoOperatorAccessToken(
-    userId: string,
-    vertical: MercadoPagoOperatorVertical,
-    accountId?: string | null,
-): Promise<string | null> {
-    const status = await getMercadoPagoOperatorStatus(userId, vertical, accountId);
-    if (!status.connected) return null;
-
-    if (vertical === 'agenda') {
-        const profile = await getAgendaProfile(userId, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'autos' || vertical === 'propiedades') {
-        const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'tickets') {
-        const organizer = await resolveDefaultTicketOrganizer(accountId);
-        return organizer?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'fans') {
-        const profile = await resolveFansProfileForOperator(userId, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'resto') {
-        return accountId ? (await getRestoMercadoPagoAccount(db, accountId))?.mpAccessToken ?? null : null;
-    }
-    if (vertical === 'tiendas') {
-        const store = await resolveDefaultTiendaStore(accountId);
-        return store?.mpAccessToken ?? null;
-    }
-
-    const group = await resolveSerenataProviderGroup(userId);
-    return group?.mpAccessToken ?? null;
 }
 
 export async function saveMercadoPagoOperatorTokens(
@@ -360,7 +322,7 @@ export async function saveMercadoPagoOperatorTokens(
                 .limit(1)
                 .for('update');
             if (!organizer) {
-                throw new Error('Completa tu perfil de organizador antes de conectar MercadoPago.');
+                throw new Error('Completa tu perfil de organizador antes de conectar Mercado Pago.');
             }
             await tx.update(ticketOrganizers)
                 .set({
@@ -420,7 +382,7 @@ export async function saveMercadoPagoOperatorTokens(
     }
 
     const group = await resolveSerenataProviderGroup(userId);
-    if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar MercadoPago.');
+    if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar Mercado Pago.');
     await db.update(serenataProviderGroups).set(patch).where(eq(serenataProviderGroups.id, group.id));
 }
 

@@ -11,12 +11,12 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
             <NavigationProvider>
                 <ToastProvider>
                     <CartProvider>
-                        <div className="flex min-h-screen flex-col bg-(--bg) text-(--fg)">
+                        <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
                             {children}
                         </div>
                         <AuthModal
                             allowRegister
-                            registerSubtitle="Por seguridad antifraude, todas las compras y ventas en SimpleTiendas requieren cuenta verificada."
+                            registerSubtitle="Con tu cuenta compras, vendes y sigues tus pedidos."
                         />
                     </CartProvider>
                 </ToastProvider>

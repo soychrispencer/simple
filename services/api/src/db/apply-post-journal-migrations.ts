@@ -213,6 +213,17 @@ export const POST_JOURNAL_TAGS = [
     '0255_simpleresto_messaging',
     '0256_simpleresto_growth', '0257_simpleresto_point', '0258_simpleresto_channels', '0259_simpleresto_api_keys',
     '0260_simpleresto_service', '0261_simpleresto_finance', '0262_simpleresto_control', '0263_simpleresto_production', '0264_simpleresto_campaigns',
+    '0250_simpletickets_modern',
+    '0251_simpletickets_advanced',
+    '0252_simpletickets_pass_checkins',
+    '0270_fk_indexes_platform',
+    '0271_fk_indexes_agenda',
+    '0272_fk_indexes_serenatas',
+    '0273_fk_indexes_fans',
+    '0274_fk_indexes_simpletickets',
+    '0275_fk_indexes_simpletiendas',
+    '0276_simplefans_pass_redemptions',
+    '0277_fk_indexes_simpleresto',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

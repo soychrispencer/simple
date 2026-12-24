@@ -14,6 +14,7 @@ import {
     resolveOperatorTierLabel,
     type OperatorSiteColorMode,
     type OperatorSiteLayout,
+    localDateKey,
 } from '@simple/utils';
 import {
     AgendaOperatorSite,
@@ -28,13 +29,6 @@ import { fetchPublicAvailableDays, type PublicAvailableDay } from '@/lib/agenda-
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
 const NEXT_AVAILABLE_LOOKAHEAD_DAYS = 21;
-
-function localDateKey(date: Date): string {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
 
 /** «Hoy · 09:00», «Mañana · 09:00» o «Martes 8 de diciembre · 09:00» (y su versión corta). */
 function formatNextAvailable(startsAt: string): { label: string; shortLabel: string } {
@@ -160,21 +154,20 @@ function PreviewBookingBlock() {
     return (
         <div
             id="agenda-preview-booking"
-            className="rounded-2xl border p-4"
-            style={{ borderColor: 'var(--os-border, var(--border))', background: 'var(--os-surface, var(--surface))' }}
+            className="rounded-2xl border p-4 border-[color:var(--os-border,var(--border))] bg-[color:var(--os-surface,var(--surface))]"
         >
-            <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--os-muted, var(--fg-muted))' }}>Próximas horas disponibles</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--os-muted,var(--fg-muted))]">Próximas horas disponibles</p>
             <div className="mt-3 grid grid-cols-3 gap-2" aria-hidden="true">
                 {['Mar · 10:30', 'Mar · 12:00', 'Mié · 16:00'].map((time) => (
-                    <span key={time} className="rounded-xl border px-2 py-2 text-center text-xs font-medium" style={{ borderColor: 'var(--os-border, var(--border))', color: 'var(--os-fg, var(--fg))' }}>
+                    <span key={time} className="rounded-xl border px-2 py-2 text-center text-xs font-medium border-[color:var(--os-border,var(--border))] text-[color:var(--os-fg,var(--fg))]">
                         {time}
                     </span>
                 ))}
             </div>
-            <button type="button" disabled className="mt-3 min-h-11 w-full cursor-not-allowed rounded-xl px-4 text-sm font-semibold opacity-90" style={{ background: 'var(--os-accent, var(--accent))', color: 'var(--os-accent-contrast, var(--accent-contrast))' }}>
+            <button type="button" disabled className="mt-3 min-h-11 w-full cursor-not-allowed rounded-xl px-4 text-sm font-semibold opacity-90 bg-[color:var(--os-accent,var(--accent))] text-[color:var(--os-accent-contrast,var(--accent-contrast))]">
                 Reservar una hora
             </button>
-            <p className="mt-2 text-center text-xs" style={{ color: 'var(--os-muted, var(--fg-muted))' }}>Vista previa: no se crean reservas.</p>
+            <p className="mt-2 text-center text-xs text-[color:var(--os-muted,var(--fg-muted))]">Vista previa: no se crean reservas.</p>
         </div>
     );
 }
@@ -324,17 +317,16 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
     return (
         <>
             {teamProfessionals.length > 0 ? (
-                <div className="border-b border-[var(--border)] bg-[var(--surface)]">
+                <div className="border-b border-(--border) bg-(--surface)">
                     <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)] mr-1">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-(--fg-muted) mr-1">
                             Profesionales:
                         </span>
                         <button
                             type="button"
                             disabled={findingNext}
                             onClick={() => void handleNextAvailable()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] disabled:opacity-60"
-                            style={{ color: 'var(--fg)' }}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-(--border) px-3 py-1.5 text-xs font-semibold transition-colors hover:border-(--accent) disabled:opacity-60 text-(--fg)"
                         >
                             {findingNext ? 'Buscando hora…' : 'Primer disponible →'}
                         </button>
@@ -344,12 +336,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                                 <Link
                                     key={member.id}
                                     href={`/${encodeURIComponent(member.slug)}`}
-                                    className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                                    style={{
-                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                        background: active ? 'var(--accent-soft, var(--bg-subtle))' : 'transparent',
-                                        color: active ? 'var(--accent-ink, var(--fg))' : 'var(--fg-secondary)',
-                                    }}
+                                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-[color:var(--accent-soft,var(--bg-subtle))] text-[color:var(--accent-ink,var(--fg))]' : 'border-(--border) bg-transparent text-(--fg-secondary)'}`}
                                 >
                                     <span>{member.displayName || 'Profesional'}</span>
                                     {member.profession ? (

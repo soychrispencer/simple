@@ -34,11 +34,11 @@ export function DeliveryCard({ order, delivery, now, timezone, busy, onRequest, 
                 <div className="min-w-0">
                     <p className="flex items-baseline gap-2">
                         <span className="ro-number">#{order.number}</span>
-                        <span className="truncate text-[15px] font-semibold">{delivery.recipientName}</span>
+                        <span className="truncate text-base font-semibold">{delivery.recipientName}</span>
                     </p>
-                    <p className="mt-0.5 text-[13px] text-fg-muted">
-                        {delivered && delivery.deliveredAt ? `Entregado a las ${clockLabel(delivery.deliveredAt, timezone)}` : `${isOnTheWay(order) ? 'Pedido' : `${ORDER_STATUS_LABEL[order.status]} ·`} ${elapsedLabel(order.placedAt, now)}`}
-                        {delivery.test ? ' · prueba' : ''}
+                    <p className="mt-0.5 text-sm text-fg-muted">
+                        {delivered && delivery.deliveredAt ? `Entregado a las ${clockLabel(delivery.deliveredAt, timezone)}` : `${isOnTheWay(order) ? 'Pedido' : `${ORDER_STATUS_LABEL[order.status]},`} ${elapsedLabel(order.placedAt, now)}`}
+                        {delivery.test ? ', prueba' : ''}
                     </p>
                 </div>
                 <span className="ro-status" data-tone={status.tone}>{status.label}</span>
@@ -59,7 +59,7 @@ export function DeliveryCard({ order, delivery, now, timezone, busy, onRequest, 
                 {delivery.courier?.name ? (
                     <p className="flex gap-2 text-fg-secondary">
                         <IconMoped size={17} stroke={1.8} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden />
-                        <span>{delivery.courier.name}{delivery.dropoffEta && !delivered ? ` · llega cerca de las ${clockLabel(delivery.dropoffEta, timezone)}` : ''}</span>
+                        <span>{delivery.courier.name}{delivery.dropoffEta && !delivered ? `, llega cerca de las ${clockLabel(delivery.dropoffEta, timezone)}` : ''}</span>
                     </p>
                 ) : null}
             </div>
@@ -68,8 +68,8 @@ export function DeliveryCard({ order, delivery, now, timezone, busy, onRequest, 
 
             <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                 <div>
-                    <p className="text-[12px] text-fg-muted">
-                        Despacho {money(delivery.feeMinor)}{extraCost > 0 ? ` · Uber cobra ${money(delivery.providerFeeMinor)}` : ''}
+                    <p className="text-sm text-fg-muted">
+                        Despacho {money(delivery.feeMinor)}{extraCost > 0 ? `, Uber cobra ${money(delivery.providerFeeMinor)}` : ''}
                     </p>
                     <p className="flex items-center gap-2 text-base font-semibold tabular-nums">
                         {money(order.totalMinor)}

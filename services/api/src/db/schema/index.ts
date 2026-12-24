@@ -1,6 +1,9 @@
 export * from './users.js';
+export * from './platform.js';
 export * from './listings.js';
+export * from './relationships.js';
 export * from './social.js';
+export * from './ads.js';
 export * from './messages.js';
 export * from './agenda.js';
 export * from './payments.js';
@@ -9,3 +12,5 @@ export * from './notifications.js';
 export * from './fans.js';
 export * from './tickets.js';
 export * from './tiendas.js';
+export * from './platform-domain.js';
+export * from './resto.js';

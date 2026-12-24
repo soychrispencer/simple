@@ -7,13 +7,13 @@ export function Footer() {
     return (
         <MarketplaceFooter
             logo={<BrandLogo appId="simpletiendas" size="sm" />}
-            description="SimpleTiendas: el marketplace de Chile sin comisiones por venta. Compradores verificados y pago 100% directo a cada tienda."
+            description="Tiendas de Chile que venden directo, sin comisión por venta."
             copyrightName="SimpleTiendas"
             legalLinks={[
                 { label: 'Términos y condiciones', href: '/terminos' },
-                { label: 'Privacidad (Ley 21.719)', href: '/privacidad' },
+                { label: 'Privacidad', href: '/privacidad' },
             ]}
-            legalNotice="SimpleTiendas es una plataforma tecnológica por suscripción con 0% de comisión sobre ventas y cero custodia de fondos. Todas las cuentas requieren verificación para prevenir fraudes y los pagos ingresan directamente a la cuenta conectada de cada tienda."
+            legalNotice="Cada tienda vende, cobra y despacha por su cuenta. Simple no recibe ni guarda el dinero de las compras."
         />
     );
 }

@@ -157,14 +157,3 @@ export type TimelineEventInput = {
     actor: TimelineActor;
     payload?: Record<string, unknown>;
 };
-
-/** Agenda Tier-1 types — first hooks to wire in the API. */
-export const AGENDA_TIMELINE_TIER1 = [
-    'relationship.created',
-    'booking.requested',
-    'booking.confirmed',
-    'booking.status_changed',
-    'payment.recorded',
-    'payment.paid',
-    'conversation.message_sent',
-] as const satisfies readonly TimelineEventType[];

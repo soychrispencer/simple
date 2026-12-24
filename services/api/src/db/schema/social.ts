@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { addressBook } from './messages.js';
+import { accounts, users } from './users.js';
 
 export const instagramAccounts = pgTable('instagram_accounts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -32,6 +32,7 @@ export const instagramAccounts = pgTable('instagram_accounts', {
   accountVertical: uniqueIndex('instagram_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('instagram_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const socialPublications = pgTable('social_publications', {
@@ -53,7 +54,9 @@ export const socialPublications = pgTable('social_publications', {
   publishedAt: timestamp('published_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  accountFkIdx: index('social_publications_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+}));
 
 export const tiktokAccounts = pgTable('tiktok_accounts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -78,6 +81,7 @@ export const tiktokAccounts = pgTable('tiktok_accounts', {
   accountVertical: uniqueIndex('tiktok_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('tiktok_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const youtubeAccounts = pgTable('youtube_accounts', {
@@ -103,6 +107,7 @@ export const youtubeAccounts = pgTable('youtube_accounts', {
   accountVertical: uniqueIndex('youtube_accounts_account_vertical_idx')
     .on(table.accountId, table.vertical)
     .where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('youtube_accounts_user_fk_idx').on(table.userId),
 }));
 
 export const instagramPublications = pgTable('instagram_publications', {
@@ -124,7 +129,10 @@ export const instagramPublications = pgTable('instagram_publications', {
   publishedAt: timestamp('published_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  instagramAccountFkIdx: index('instagram_publications_instagram_account_fk_idx').on(table.instagramAccountId),
+  userFkIdx: index('instagram_publications_user_fk_idx').on(table.userId),
+}));
 
 export const publicProfiles = pgTable('public_profiles', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -191,8 +199,15 @@ export const publicProfiles = pgTable('public_profiles', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
-  uniqueUserVertical: uniqueIndex('public_profiles_user_vertical_idx').on(table.userId, table.vertical),
+  uniqueAccountVertical: uniqueIndex('public_profiles_account_vertical_idx')
+    .on(table.accountId, table.vertical)
+    .where(sql`${table.accountId} IS NOT NULL`),
+  uniqueLegacyUserVertical: uniqueIndex('public_profiles_user_vertical_legacy_idx')
+    .on(table.userId, table.vertical)
+    .where(sql`${table.accountId} IS NULL`),
   uniqueVerticalSlug: uniqueIndex('public_profiles_vertical_slug_idx').on(table.vertical, table.slug),
+  primaryAddressFkIdx: index('public_profiles_primary_address_fk_idx').on(table.primaryAddressId).where(sql`${table.primaryAddressId} IS NOT NULL`),
+  userFkIdx: index('public_profiles_user_fk_idx').on(table.userId),
 }));
 
 export const marketplaceOperatorServices = pgTable('marketplace_operator_services', {

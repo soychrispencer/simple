@@ -84,7 +84,7 @@ export function getMercadoPagoOperatorAppOrigin(vertical: MercadoPagoOperatorVer
 export function buildMercadoPagoOperatorAuthorizationUrl(state: string): string {
     const { appId } = getMercadoPagoOperatorAppCredentials();
     if (!appId) {
-        throw new Error('MercadoPago OAuth no está configurado.');
+        throw new Error('Mercado Pago OAuth no está configurado.');
     }
     const authorizationUrl = new URL('https://auth.mercadopago.cl/authorization');
     authorizationUrl.searchParams.set('client_id', appId);
@@ -98,7 +98,7 @@ export function buildMercadoPagoOperatorAuthorizationUrl(state: string): string 
 export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promise<MercadoPagoOperatorTokens> {
     const { appId, appSecret } = getMercadoPagoOperatorAppCredentials();
     if (!appId || !appSecret) {
-        throw new MercadoPagoOperatorOAuthError('MercadoPago OAuth no está configurado.');
+        throw new MercadoPagoOperatorOAuthError('Mercado Pago OAuth no está configurado.');
     }
 
     let response: Response;
@@ -116,6 +116,7 @@ export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promis
                 code,
                 redirect_uri: getMercadoPagoOperatorOAuthCallbackUrl(),
             }),
+            signal: AbortSignal.timeout(15_000),
         });
     } catch {
         throw new MercadoPagoOperatorOAuthError('No pudimos comunicarnos con Mercado Pago. Revisa tu conexión e inténtalo nuevamente.');
@@ -143,7 +144,7 @@ export async function exchangeMercadoPagoOperatorOAuthCode(code: string): Promis
 
     const accessToken = asString(tokens.access_token);
     if (!accessToken) {
-        throw new MercadoPagoOperatorOAuthError('MercadoPago no devolvió un token de acceso válido.');
+        throw new MercadoPagoOperatorOAuthError('Mercado Pago no devolvió un token de acceso válido.');
     }
 
     return {
@@ -174,6 +175,7 @@ export async function refreshMercadoPagoOperatorOAuthToken(
                 grant_type: 'refresh_token',
                 refresh_token: refreshToken.trim(),
             }),
+            signal: AbortSignal.timeout(15_000),
         });
         if (!response.ok) return null;
         const tokens = await response.json() as {

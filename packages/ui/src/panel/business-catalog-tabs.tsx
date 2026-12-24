@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
+import { getPanelButtonClassName } from './panel-button.js';
 import { PanelButton } from './panel-button.js';
 import { PanelPillNav } from './panel-navigation.js';
 import { PanelSectionTabs } from './panel-section-tabs.js';
@@ -69,8 +69,7 @@ function CatalogTabLink({
     return (
         <Link
             href={href}
-            className={getPanelButtonClassName({ size: 'sm' })}
-            style={getPanelButtonStyle(variant)}
+            className={getPanelButtonClassName({ variant, size: 'sm' })}
             aria-current={active ? 'page' : undefined}
         >
             {children}

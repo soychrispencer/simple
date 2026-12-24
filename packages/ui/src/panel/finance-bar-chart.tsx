@@ -22,19 +22,16 @@ export function FinanceBarChart({
                 const pct = max > 0 ? (item.value / max) * 100 : 0;
                 return (
                     <div key={item.label} className="flex items-center gap-3">
-                        <span className="w-24 shrink-0 truncate text-xs text-right" style={{ color: 'var(--fg-muted)' }}>
+                        <span className="w-24 shrink-0 truncate text-xs text-right text-(--fg-muted)">
                             {item.label}
                         </span>
-                        <div className="flex-1 h-5 rounded-md overflow-hidden" style={{ background: 'var(--bg-muted)' }}>
+                        <div className="flex-1 h-5 rounded-md overflow-hidden bg-(--bg-muted)">
                             <div
-                                className="h-full rounded-md transition-[width] duration-300"
-                                style={{
-                                    width: `${Math.max(pct, 2)}%`,
-                                    background: 'var(--signal, var(--accent))',
-                                }}
+                                className="h-full rounded-md transition-[width] duration-300 bg-[color:var(--signal,var(--accent))]"
+                                style={{ width: `${Math.max(pct, 2)}%` }}
                             />
                         </div>
-                        <span className="w-16 shrink-0 text-xs font-medium text-right" style={{ color: 'var(--fg)' }}>
+                        <span className="w-16 shrink-0 text-xs font-medium text-right text-(--fg)">
                             {formatValue ? formatValue(item.value) : item.value.toLocaleString('es-CL')}
                         </span>
                     </div>

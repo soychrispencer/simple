@@ -2,70 +2,44 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconArrowRight, IconShieldCheck, IconShoppingBag } from '@tabler/icons-react';
+import { IconChevronRight } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { PanelPageHeader } from '@simple/ui/panel';
-import { formatClp, orderStatusMeta } from '@/lib/format';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { formatClp, formatDay, orderStatusMeta } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function BuyerOrdersPage() {
-    const [orders, setOrders] = useState<TiendaOrderView[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [orders, setOrders] = useState<TiendaOrderView[] | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         void tiendasFetch<{ orders: TiendaOrderView[] }>('/api/tiendas/my-orders').then((res) => {
-            if (res.ok && res.data) setOrders(res.data.orders);
-            setLoading(false);
+            if (res.data) setOrders(res.data.orders);
+            else setFailed(true);
         });
     }, []);
 
     return (
-        <div className="space-y-5">
-            <PanelPageHeader
-                title="Mis compras"
-                description="Revisa el estado de tus pedidos, códigos de seguimiento y deja tu calificación verificada."
-            />
-
-            {loading ? (
-                <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando tus compras…</div>
-            ) : orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
-                    <IconShoppingBag size={34} className="mx-auto mb-2 text-(--fg-muted)" />
-                    <p className="mb-4 text-sm font-semibold">Aún no has realizado compras</p>
-                    <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white">
-                        Explorar catálogo
-                    </Link>
-                </div>
+        <div className="grid gap-4">
+            <PanelPageHeader title="Tus compras" />
+            {failed ? <PanelNotice tone="error">No pudimos cargar tus compras.</PanelNotice> : !orders ? <SimpleLoading /> : orders.length === 0 ? (
+                <PanelEmptyState title="Aún no compras nada" description="Aquí verás en qué va cada pedido." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} />
             ) : (
-                <div className="space-y-3.5">
-                    {orders.map((order) => {
-                        const meta = orderStatusMeta(order.status);
-                        return (
-                            <Link
-                                key={order.id}
-                                href={`/panel/compras/${order.id}`}
-                                className="block rounded-2xl border border-(--border) bg-(--surface) p-5 transition-colors hover:border-(--accent)"
-                            >
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm font-bold">{order.orderNumber}</span>
-                                        <span className="text-xs text-(--fg-muted)">· {order.storeName}</span>
-                                        {order.storeIsVerified ? <IconShieldCheck size={15} className="text-(--accent)" /> : null}
-                                    </div>
-                                    <span className="rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
-                                        {meta.label}
-                                    </span>
-                                </div>
-                                <div className="mt-2 flex items-center justify-between text-xs text-(--fg-muted)">
-                                    <span>{order.items.length} producto(s) · {new Date(order.createdAt).toLocaleDateString('es-CL')}</span>
-                                    <span className="inline-flex items-center gap-1 text-sm font-extrabold text-(--fg)">
-                                        {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent)" />
-                                    </span>
-                                </div>
+                <ul className="simple-card px-5 py-2">
+                    {orders.map((order) => (
+                        <li key={order.id}>
+                            <Link href={`/panel/compras/${order.id}`} className="simple-row">
+                                <span className="min-w-0 flex-1">
+                                    <span className="simple-row__title">{order.storeName}</span>
+                                    <span className="simple-row__detail">{orderStatusMeta(order.status).label}, {formatDay(order.createdAt)}</span>
+                                </span>
+                                <span className="font-semibold">{formatClp(order.totalClp)}</span>
+                                <IconChevronRight size={18} className="shrink-0 text-(--fg-muted)" aria-hidden />
                             </Link>
-                        );
-                    })}
-                </div>
+                        </li>
+                    ))}
+                </ul>
             )}
         </div>
     );

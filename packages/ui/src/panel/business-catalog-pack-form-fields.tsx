@@ -1,6 +1,6 @@
 'use client';
 
-import { formatClpInput, parseClpDigits } from '@simple/utils';
+import { ClpInput } from './clp-input.js';
 import { BusinessCatalogAppliesToField } from './business-catalog-applies-to-field.js';
 import { BusinessCatalogImageField } from './business-catalog-image-field.js';
 import { PanelField } from './panel-display.js';
@@ -37,7 +37,7 @@ export function BusinessCatalogPackFormFields({
         <>
             {allowMembership ? (
                 <PanelField label="Tipo" className="md:col-span-2">
-                    <div role="radiogroup" aria-label="Tipo de pack" className="grid gap-2 sm:grid-cols-2">
+                    <div role="radiogroup" aria-label="Tipo de pack" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {([
                             { value: 'pack', title: 'Pack de sesiones', hint: 'Se paga una vez y se usa hasta agotar las sesiones.' },
                             { value: 'membership', title: 'Membresía mensual', hint: 'Se cobra cada mes y las sesiones se renuevan.' },
@@ -106,22 +106,18 @@ export function BusinessCatalogPackFormFields({
             </PanelField>
             )}
             <PanelField label={membership ? 'Precio mensual (CLP)' : 'Precio (CLP)'} required>
-                <input
-                    type="text"
-                    inputMode="numeric"
-                    value={formatClpInput(values.price)}
-                    onChange={(event) => onChange('price', parseClpDigits(event.target.value))}
+                <ClpInput
+                    value={values.price}
+                    onValueChange={(digits) => onChange('price', digits)}
                     placeholder="100.000"
                     className={PANEL_INPUT_CLASS}
                 />
             </PanelField>
             {showPromoPrice ? (
                 <PanelField label="Precio oferta (CLP)" hint="Opcional.">
-                    <input
-                        type="text"
-                        inputMode="numeric"
-                        value={formatClpInput(values.promoPrice)}
-                        onChange={(event) => onChange('promoPrice', parseClpDigits(event.target.value))}
+                    <ClpInput
+                        value={values.promoPrice}
+                        onValueChange={(digits) => onChange('promoPrice', digits)}
                         placeholder="Opcional"
                         className={PANEL_INPUT_CLASS}
                     />

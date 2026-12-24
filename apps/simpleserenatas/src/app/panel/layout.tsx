@@ -44,8 +44,8 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 <SerenataProvider>
                     <PanelConfirmProvider>
                         <SerenatasPostRegistrationGate>
-                            <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
-                                <div className="shrink-0">
+                            <div className="flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
+                                <div className="shrink-0 lg:hidden">
                                     <Header />
                                 </div>
                                 <PanelShell>

@@ -1,6 +1,5 @@
 import type { TicketEventView } from '@simple/types';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
+import { TicketsPage } from '@/components/layout/tickets-page';
 import { PublicEventsExplorer } from '@/components/public/public-events-explorer';
 
 export const dynamic = 'force-dynamic';
@@ -20,12 +19,8 @@ async function loadInitialEvents(): Promise<TicketEventView[]> {
 export default async function HomePage() {
     const initialEvents = await loadInitialEvents();
     return (
-        <>
-            <Header variant="site" />
-            <main className="flex-1">
-                <PublicEventsExplorer initialEvents={initialEvents} />
-            </main>
-            <Footer />
-        </>
+        <TicketsPage>
+            <PublicEventsExplorer initialEvents={initialEvents} />
+        </TicketsPage>
     );
 }

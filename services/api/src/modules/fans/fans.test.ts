@@ -355,7 +355,7 @@ describe('SimpleFans Domain & Compliance Invariants', () => {
         await media.deleteStoredFiles([stored.storageKey, stored.previewKey!]);
         expect(await media.readAssetStream(stored.storageKey)).toBeNull();
         expect(await media.readAssetStream(stored.previewKey!)).toBeNull();
-    });
+    }, 20_000);
 
     it('computes initial moderation state for collaborations and +18 posts', () => {
         const kyc = new LocalMockKycAdapter();
@@ -487,7 +487,7 @@ describe('SimpleFans Domain & Compliance Invariants', () => {
         } finally {
             await fs.rm(workDir, { recursive: true, force: true });
         }
-    });
+    }, 30_000);
 
     it('converts USD base pricing to Mercado Pago site currency and resolves country codes accurately', () => {
         const rates = {

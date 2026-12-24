@@ -26,7 +26,7 @@ export function PanelBusinessPublishRequirementsList({
                         {item.met ? (
                             <IconCheck size={15} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
                         ) : (
-                            <IconCircle size={15} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+                            <IconCircle size={15} className="mt-0.5 shrink-0 text-warning" aria-hidden />
                         )}
                         {item.href && !item.met ? (
                             <Link
@@ -61,11 +61,7 @@ export function PanelBusinessPublishRequirements({
 
     return (
         <div
-            className="rounded-xl border p-3 text-left"
-            style={{
-                borderColor: 'var(--color-warning-border)',
-                background: 'var(--color-warning-bg)',
-            }}
+            className="rounded-xl border p-3 text-left bg-(--color-warning-bg) border-(--color-warning-border)"
         >
             <PanelBusinessPublishRequirementsList items={items} title={title} />
         </div>

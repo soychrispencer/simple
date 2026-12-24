@@ -290,13 +290,13 @@ export const SUBSCRIPTION_PLANS_BY_VERTICAL: Record<VerticalType | 'resto', Subs
             apiAccess: false,
             maxFreeBoostsPerMonth: 2,
             recommended: true,
-            features: ['Perfil público activo', 'Marketplace y WhatsApp visible', 'Servicios y repertorio completos', 'Solicitudes y agenda avanzada', 'Invitaciones y gestión de músicos', 'Finanzas y pagos a músicos', 'Chat WhatsApp desde panel', 'Mapa y rutas', 'Mayor visibilidad', 'Sin comisión por serenata', '2 boosts gratis al mes'],
+            features: ['Perfil público activo', 'Marketplace y WhatsApp visible', 'Servicios y repertorio completos', 'Solicitudes y agenda avanzada', 'Invitaciones y gestión de músicos', 'Finanzas y pagos a músicos', 'Chat WhatsApp desde panel', 'Mapa y rutas', 'Mayor visibilidad', 'Sin comisión por serenata', '2 impulsos gratis al mes'],
         },
     ],
     plataforma: [
         {
             id: 'free',
-            name: 'Gratuito',
+            name: 'Gratis',
             description: 'Plan base para plataforma.',
             priceMonthly: 0,
             currency: 'CLP',

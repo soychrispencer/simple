@@ -147,7 +147,7 @@ export function FinanzasPayoutModal({
             footer={(
                 <>
                     <FormFeedback status={status} />
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <div className="modal-actions">
                         <PanelButton variant="secondary" onClick={onClose} disabled={status.loading}>
                             Cancelar
                         </PanelButton>
@@ -204,7 +204,7 @@ export function FinanzasPayoutModal({
                                     />
                                 )}
                             </PanelField>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <PanelField label="Monto (CLP)">
                                     <FieldInput
                                         type="number"

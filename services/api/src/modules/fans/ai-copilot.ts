@@ -1,4 +1,5 @@
-import { generateGeminiText } from '../../lib/gemini.js';
+import { logger } from '@simple/logger';
+import { geminiApiKey, generateGeminiText } from '../../lib/gemini.js';
 import type { FansCreatorKind } from './pricing.js';
 
 const TASKS = {
@@ -16,7 +17,7 @@ export async function generateFansCopilotSuggestion(input: {
     fanName?: string;
     fanLtvFormatted?: string;
 }): Promise<{ text: string; provider: 'gemini' | 'local_template'; transparencyNote: string }> {
-    const apiKey = (process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+    const apiKey = geminiApiKey();
     const disclosureContext = input.creatorKind === 'human_verified'
         ? 'Creador real verificado.'
         : 'Perfil IA verificado; prohibido fingir ser una persona física real o prometer encuentros presenciales.';
@@ -45,7 +46,7 @@ export async function generateFansCopilotSuggestion(input: {
             };
         } catch (error) {
             // Sin IA, el creador recibe igual una plantilla.
-            console.warn('[fans] la IA no respondió, se usa una plantilla', error instanceof Error ? error.message : error);
+            logger.warn('[fans] la IA no respondió, se usa una plantilla', { error: error instanceof Error ? error.message : String(error) });
         }
     }
 

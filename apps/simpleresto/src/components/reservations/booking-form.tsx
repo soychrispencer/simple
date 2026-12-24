@@ -99,7 +99,7 @@ export function BookingForm({ info, today }: { info: PublicBookingInfo; today: s
             <div className="grid gap-3">
                 <SheetAlert>{error}</SheetAlert>
                 <button type="submit" className="rm-cta w-full" disabled={busy || (mode === 'booking' && !slot)} aria-busy={busy}>{busy ? 'Enviando…' : mode === 'waitlist' ? 'Anotarme en la lista' : booking?.autoConfirm ? 'Reservar' : 'Pedir reserva'}</button>
-                <p className="text-center text-xs text-fg-muted">{mode === 'waitlist' ? 'Te avisamos en la página siguiente cuando tu mesa esté lista.' : booking?.autoConfirm ? 'Queda confirmada al instante.' : 'El local la confirma y lo verás en la página siguiente.'} Tu nombre y teléfono se usan solo para esta visita.</p>
+                <p className="text-center text-sm text-fg-muted">{mode === 'waitlist' ? 'Te avisamos en la página siguiente cuando tu mesa esté lista.' : booking?.autoConfirm ? 'Queda confirmada al instante.' : 'El local la confirma y lo verás en la página siguiente.'} Tu nombre y teléfono se usan solo para esta visita.</p>
             </div>
         </form>
     );

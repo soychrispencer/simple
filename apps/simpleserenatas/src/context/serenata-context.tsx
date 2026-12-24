@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { groupSlugFromPanelPath, isPanelSection, panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
@@ -28,7 +29,7 @@ import {
     workApiAs,
 } from '@/lib/app-mode';
 import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
-import { today, type FormStatus } from '@/components/panel/shared';
+import { type FormStatus } from '@/components/panel/shared';
 import { confirmCheckout } from '@/lib/payments';
 import { unlockSolicitudesAlertSound } from '@/lib/solicitudes-alert-sound';
 import { useOwnerSolicitudesAlerts } from '@/hooks/use-owner-solicitudes-alerts';
@@ -79,6 +80,8 @@ interface SerenataContextType {
     serenatas: Serenata[];
     /** Bandeja dueño (`GET /serenatas?as=owner`): solicitudes y cierre, sin programadas. */
     ownerSerenatas: Serenata[];
+    /** Serenatas confirmadas del dueño que vienen, desde hoy. */
+    ownerUpcomingSerenatas: Serenata[];
     /** Serenatas que requieren cierre manual (`needsClosure=1`). */
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
@@ -119,7 +122,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
 
     const [section, setSection] = useState<Section>('home');
     const [preferredRole, setPreferredRole] = useState<SerenataRole>('client');
-    const [agendaDate, setAgendaDate] = useState(today);
+    const [agendaDate, setAgendaDate] = useState(() => todayKey());
     const [checkoutStatus, setCheckoutStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
     const [handledSerenataPurchaseId, setHandledSerenataPurchaseId] = useState<string | null>(null);
 
@@ -141,6 +144,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenataResponse,
                 ownerSerenataResponse,
                 ownerClosureResponse,
+                ownerUpcomingResponse,
                 groupResponse,
                 invitationResponse,
             ] = await Promise.all([
@@ -155,6 +159,9 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
                     ? serenatasApi.serenatas(undefined, 'owner', { needsClosure: true })
+                    : Promise.resolve({ ok: true, items: [] as Serenata[] }),
+                nextProfiles.owner
+                    ? serenatasApi.serenatas(undefined, 'owner', { upcoming: true })
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
                     ? serenatasApi.groups()
@@ -174,6 +181,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenatas: musicianSerenataResponse.ok ? musicianSerenataResponse.items : [],
                 ownerSerenatas: nextProfiles.owner ? ownerItems : [],
                 ownerClosureSerenatas: nextProfiles.owner ? ownerClosureItems : [],
+                ownerUpcomingSerenatas: nextProfiles.owner && ownerUpcomingResponse.ok ? ownerUpcomingResponse.items : [],
                 groups: groupResponse.ok ? groupResponse.items : [],
                 packages: packagesResponse.ok ? packagesResponse.items : [],
                 musicians: musicianResponse.ok ? musicianResponse.items : [],
@@ -414,6 +422,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
         changeSection,
         serenatas: visibleSerenatas,
         ownerSerenatas: data?.ownerSerenatas ?? [],
+        ownerUpcomingSerenatas: data?.ownerUpcomingSerenatas ?? [],
         ownerClosureSerenatas: data?.ownerClosureSerenatas ?? [],
         groups: data?.groups ?? [],
         packages: data?.packages ?? [],

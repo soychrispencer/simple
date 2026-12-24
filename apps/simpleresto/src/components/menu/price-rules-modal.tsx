@@ -74,9 +74,9 @@ export function PriceRulesModal({ locationId, catalog, onClose }: { locationId: 
                     {rules.map((rule) => (
                         <li key={rule.id} className="rp-row px-0!">
                             <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(rule)}>
-                                <span className="flex items-center gap-2 text-[15px] font-medium">{rule.name}{rule.live ? <span className="rp-status" data-tone="success">Ahora</span> : null}</span>
-                                <span className="mt-0.5 block text-[13px] text-fg-secondary">{effect(rule)} · {scheduleLabel(rule.schedule)}</span>
-                                <span className="block truncate text-[13px] text-fg-muted">{targets(rule)}</span>
+                                <span className="flex items-center gap-2 text-base font-medium">{rule.name}{rule.live ? <span className="rp-status" data-tone="success">Ahora</span> : null}</span>
+                                <span className="mt-0.5 block text-sm text-fg-secondary">{effect(rule)}, {scheduleLabel(rule.schedule)}</span>
+                                <span className="block truncate text-sm text-fg-muted">{targets(rule)}</span>
                             </button>
                             <PanelSwitch checked={rule.active} onChange={(active) => void toggle(rule, active)} ariaLabel={`${rule.name} activo`} size="sm" />
                         </li>

@@ -63,11 +63,7 @@ function ModalityOption({
         >
             <div className="flex items-center gap-3">
                 <span
-                    className="flex size-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                        background: active ? 'var(--accent-subtle)' : 'var(--bg-subtle)',
-                        color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                    }}
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-(--bg-subtle) text-(--fg-muted)'}`}
                 >
                     {icon}
                 </span>
@@ -249,7 +245,7 @@ export function AgendaAttendanceContent() {
                     description={`Tus ${vocab.clients} verán si atiendes online, presencial o ambas.`}
                     className="mb-0"
                 />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ModalityOption
                         active={servesOnline}
                         disabled={saving}
@@ -310,12 +306,10 @@ export function AgendaAttendanceContent() {
                         />
                     </div>
                     <div
-                        className="flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
-                        style={{ borderColor: googleConnected ? 'var(--accent)' : 'var(--border)', background: googleConnected ? 'color-mix(in oklab, var(--accent-subtle) 40%, transparent)' : 'var(--bg-subtle)' }}
+                        className={`flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${googleConnected ? 'border-(--accent) bg-(--accent-subtle)/40' : 'border-(--border) bg-(--bg-subtle)'}`}
                     >
                         <span
-                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
-                            style={{ background: googleConnected ? 'var(--accent-subtle)' : 'var(--surface)', color: googleConnected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${googleConnected ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-(--surface) text-(--fg-muted)'}`}
                         >
                             <IconBrandGoogle size={18} aria-hidden />
                         </span>
@@ -332,8 +326,7 @@ export function AgendaAttendanceContent() {
                         {!googleConnected && (
                             <Link
                                 href="/panel/configuracion/integraciones"
-                                className="inline-flex min-h-9 items-center rounded-xl border px-3 text-xs font-semibold text-fg transition-colors hover:bg-(--surface)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="inline-flex h-9 w-full items-center justify-center rounded-button border border-(--border) bg-(--surface) px-3 text-sm font-medium text-fg transition-colors hover:bg-(--bg-subtle) sm:w-auto"
                             >
                                 Conectar Google
                             </Link>

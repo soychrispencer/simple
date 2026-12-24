@@ -174,7 +174,7 @@ export async function createBoostOrder(
         body: JSON.stringify({ vertical, ...input }),
     });
 
-    if (!data) return { ok: false, error: 'No pudimos crear el boost.' };
+    if (!data) return { ok: false, error: 'No pudimos crear el impulso.' };
     return { ok: data.ok, order: data.order, error: data.error };
 }
 
@@ -197,7 +197,7 @@ export async function activateFreeBoost(
         }),
     });
 
-    if (!data) return { ok: false, error: 'No pudimos activar el boost gratuito.' };
+    if (!data) return { ok: false, error: 'No pudimos activar el impulso gratuito.' };
     return { ok: data.ok, order: data.order, error: data.error };
 }
 

@@ -227,18 +227,8 @@ export function ModernDateInput({
             ref={popoverRef}
             role="dialog"
             aria-label="Calendario"
-            className="rounded-xl border p-3"
-            style={{
-                position: 'fixed',
-                top: popoverPosition?.top ?? 0,
-                left: popoverPosition?.left ?? 0,
-                width: popoverPosition?.width ?? undefined,
-                visibility: popoverPosition ? 'visible' : 'hidden',
-                zIndex: POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 18px 44px rgba(0, 0, 0, 0.16)',
-            }}
+            className="rounded-xl border p-3 bg-(--surface) fixed border-(--border) shadow-[0_18px_44px_rgba(0,0,0,0.16)]"
+            style={{ top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: POPOVER_Z_INDEX }}
         >
             <div className="mb-3 flex items-center justify-between gap-2">
                 <button
@@ -266,7 +256,7 @@ export function ModernDateInput({
                 {WEEKDAYS_ES.map((label) => (
                     <span
                         key={label}
-                        className="py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                        className="py-1 text-center text-2xs font-semibold uppercase tracking-wide text-fg-muted"
                     >
                         {label}
                     </span>
@@ -291,7 +281,7 @@ export function ModernDateInput({
                             onClick={() => selectable && selectDate(ymd)}
                             className={`h-9 w-full rounded-lg text-sm font-medium transition-colors ${
                                 selected
-                                    ? 'bg-accent text-[var(--accent-contrast)]'
+                                    ? 'bg-accent text-(--accent-contrast)'
                                     : isToday
                                       ? 'border border-accent-border bg-accent-soft text-accent-ink'
                                       : selectable
@@ -342,20 +332,14 @@ export function ModernDateInput({
                     if (disabled) return;
                     setOpen((current) => !current);
                 }}
-                className="form-input relative flex w-full items-center text-left"
-                style={{
-                    color: hasValue ? 'var(--fg)' : 'var(--fg-muted)',
-                    paddingLeft: '2.2rem',
-                    paddingRight: '2.4rem',
-                }}
+                className={`form-input relative flex w-full items-center text-left pl-[2.2rem] pr-[2.4rem] ${hasValue ? 'text-(--fg)' : 'text-(--fg-muted)'}`}
             >
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted">
                     <IconCalendar size={16} stroke={1.75} />
                 </span>
                 <span className="truncate">{displayLabel}</span>
                 <span
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted transition-transform"
-                    style={{ transform: `translateY(-50%) rotate(${open ? '180deg' : '0deg'})` }}
+                    className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`}
                 >
                     <IconChevronDown size={14} />
                 </span>

@@ -129,9 +129,9 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                 <span className="rm-track-icon" data-status={order.status}>
                     {cancelled ? <IconX size={30} stroke={2} aria-hidden /> : <IconCheck size={30} stroke={2} aria-hidden />}
                 </span>
-                <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight">{t(copy.title)}</h1>
-                <p className="mx-auto mt-2 max-w-xs text-[15px] text-fg-secondary">{t(copy.description)}</p>
-                {pickupTime && !final ? <p className="mt-3 text-[15px] font-semibold" suppressHydrationWarning>{t('Retiras {when}', { when: pickupTime })}</p> : null}
+                <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t(copy.title)}</h1>
+                <p className="mx-auto mt-2 max-w-xs text-base text-fg-secondary">{t(copy.description)}</p>
+                {pickupTime && !final ? <p className="mt-3 text-base font-semibold" suppressHydrationWarning>{t('Retiras {when}', { when: pickupTime })}</p> : null}
             </section>
 
             {!cancelled ? (
@@ -144,7 +144,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
             {canPayBill ? (
                 <section className="rm-ticket mt-8 text-center">
                     <p className="text-sm text-fg-secondary">{order.tableName ? t('Paga aquí toda la cuenta o solo tu parte.') : t('Falta pagar')}</p>
-                    {order.tableName ? null : <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(due, order.currency)}</p>}
+                    {order.tableName ? null : <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{money(due, order.currency)}</p>}
                     <button type="button" className="rm-cta mt-4 w-full justify-center" onClick={() => setBilling(true)}>{t('Pagar la cuenta')}</button>
                 </section>
             ) : null}
@@ -152,21 +152,21 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
             {canPay ? (
                 <section className="rm-ticket mt-8 text-center">
                     <p className="text-sm text-fg-secondary">Total a pagar</p>
-                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(due, order.currency)}</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{money(due, order.currency)}</p>
                     <button type="button" className="rm-cta mt-5 w-full justify-center" onClick={() => void payOnline()} disabled={paying} aria-busy={paying}>{paying ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
                     {payError ? <p role="alert" className="mt-3 text-sm font-medium text-(--color-error)">{payError}</p> : null}
-                    <p className="mt-3 text-xs text-fg-muted">El despacho sale cuando el pago está confirmado.</p>
+                    <p className="mt-3 text-sm text-fg-muted">El despacho sale cuando el pago está confirmado.</p>
                 </section>
             ) : null}
             {order.delivery && !cancelled ? (
                 <section className="rm-place mt-4">
                     <IconMapPin size={20} stroke={1.8} aria-hidden className="mt-0.5 shrink-0" />
                     <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-semibold">{order.delivery.address}</p>
+                        <p className="text-base font-semibold">{order.delivery.address}</p>
                         {/* La hora se escribe con la zona del teléfono, que el servidor no conoce. */}
                         <p className="text-sm text-fg-secondary" suppressHydrationWarning>
                             {order.delivery.courierName ? `Lo lleva ${order.delivery.courierName}` : 'Aún sin repartidor'}
-                            {order.delivery.dropoffEta && order.delivery.status !== 'delivered' ? ` · llega cerca de las ${new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(order.delivery.dropoffEta))}` : ''}
+                            {order.delivery.dropoffEta && order.delivery.status !== 'delivered' ? `, llega cerca de las ${new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(order.delivery.dropoffEta))}` : ''}
                         </p>
                     </div>
                     {order.delivery.trackingUrl && order.delivery.status !== 'delivered' ? (
@@ -177,16 +177,16 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
             {checkoutUrl ? (
                 <section className="rm-ticket mt-8 text-center">
                     <p className="text-sm text-fg-secondary">{checkoutAmount === due ? 'Total a pagar' : 'Lo que cobra este enlace'}</p>
-                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{money(checkoutAmount, order.currency)}</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{money(checkoutAmount, order.currency)}</p>
                     <a href={checkoutUrl} className="rm-cta mt-5 w-full">Pagar con Mercado Pago</a>
-                    <p className="mt-3 text-xs text-fg-muted">Pagas en Mercado Pago y vuelves a esta página.</p>
+                    <p className="mt-3 text-sm text-fg-muted">Pagas en Mercado Pago y vuelves a esta página.</p>
                 </section>
             ) : null}
             {offline ? <p role="status" className="mt-4 text-center text-sm text-fg-muted">{t('Sin conexión. Seguimos intentando actualizar.')}</p> : null}
 
             <section className="rm-ticket mt-8">
                 <div className="flex items-baseline justify-between gap-4">
-                    <h2 className="font-display text-xl font-semibold tracking-tight tabular-nums">{t('Pedido #{n}', { n: order.number })}</h2>
+                    <h2 className="text-xl font-semibold tracking-tight tabular-nums">{t('Pedido #{n}', { n: order.number })}</h2>
                     <span className="flex items-center gap-2 text-sm text-fg-secondary">
                         {paid ? <span className="ro-status" data-tone="success">{t('Pagado')}</span> : null}
                         {isDelivery ? t('A domicilio') : isPickup ? t('Retirar en el local') : order.tableName ?? CHANNEL_LABEL[order.channel]}
@@ -197,11 +197,11 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                         <li key={item.id} className="flex items-start gap-3">
                             <span className="ro-qty">{item.quantity}</span>
                             <div className="min-w-0 flex-1">
-                                <p className="text-[15px] font-medium">{item.name}</p>
+                                <p className="text-base font-medium">{item.name}</p>
                                 {item.modifiers.length > 0 ? <p className="text-sm text-fg-secondary">{item.modifiers.map((modifier) => modifier.option).join(', ')}</p> : null}
                                 {item.note ? <p className="ro-note text-sm">{item.note}</p> : null}
                             </div>
-                            <span className="text-[15px] tabular-nums">{money(item.lineTotalMinor, order.currency)}</span>
+                            <span className="text-base tabular-nums">{money(item.lineTotalMinor, order.currency)}</span>
                         </li>
                     ))}
                 </ul>
@@ -223,7 +223,7 @@ export function OrderTracking({ initialOrder }: { initialOrder: PublicOrder }) {
                     <div className="flex items-baseline justify-between text-base font-semibold"><dt>Total</dt><dd className="text-lg tabular-nums">{money(order.totalMinor, order.currency)}</dd></div>
                     {order.paidMinor > 0 && due > 0 ? <div className="flex justify-between text-fg-secondary"><dt>{t('Falta pagar')}</dt><dd className="tabular-nums">{money(due, order.currency)}</dd></div> : null}
                 </dl>
-                <p className="mt-3 text-xs text-fg-muted">{payHint} {t('Este resumen no es una boleta.')}</p>
+                <p className="mt-3 text-sm text-fg-muted">{payHint} {t('Este resumen no es una boleta.')}</p>
                 {order.receipts.map((receipt) => (
                     <Link key={receipt.token} href={`/${order.location.slug}/boleta/${receipt.token}`} className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-border pt-3 text-sm font-semibold">
                         <span>{t(receipt.kind === 'receipt' ? 'Boleta N.º {n}' : 'Nota de crédito N.º {n}', { n: receipt.folio })}</span>

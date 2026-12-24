@@ -15,7 +15,7 @@ import {
 } from '@simple/utils';
 import { PanelCard } from './panel-card.js';
 import { PanelNotice } from './panel-primitives.js';
-import { getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
+import { getPanelButtonClassName } from './panel-button.js';
 
 export function CatalogProductDetailPage({ vertical }: { vertical: PublicProfileVertical }) {
     const params = useParams();
@@ -71,7 +71,7 @@ export function CatalogProductDetailPage({ vertical }: { vertical: PublicProfile
             <Link href="/productos" className="mb-6 inline-flex items-center gap-2 text-sm text-(--fg-muted) hover:text-(--fg)">
                 <IconArrowLeft size={16} /> Productos
             </Link>
-            <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.1fr_0.9fr]">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-(--bg-subtle)">
                     {imageSrc ? (
                         <Image src={imageSrc} alt={item.name} fill className="object-cover" sizes="(max-width:1024px) 100vw, 50vw" unoptimized />
@@ -83,7 +83,7 @@ export function CatalogProductDetailPage({ vertical }: { vertical: PublicProfile
                     <p className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
                         {resolveOperatorProductCategoryLabel(vertical, item.category)}
                     </p>
-                    <h1 className="text-3xl font-semibold text-(--fg)">{item.name}</h1>
+                    <h1 className="type-public-title text-(--fg)">{item.name}</h1>
                     <p className="text-2xl font-semibold text-(--fg)">{priceLabel}</p>
                     {item.description ? <p className="text-sm leading-relaxed text-(--fg-secondary)">{item.description}</p> : null}
                     <div className="border-t border-(--border) pt-4">
@@ -99,8 +99,7 @@ export function CatalogProductDetailPage({ vertical }: { vertical: PublicProfile
                     </div>
                     <Link
                         href={item.provider.profileHref}
-                        className={getPanelButtonClassName({ className: 'w-full justify-center' })}
-                        style={getPanelButtonStyle('primary')}
+                        className={getPanelButtonClassName({ variant: 'primary', className: 'w-full justify-center' })}
                     >
                         Contactar
                     </Link>

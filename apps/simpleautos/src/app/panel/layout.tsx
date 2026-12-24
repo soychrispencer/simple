@@ -2,11 +2,14 @@
 
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Header } from '@/components/layout/header';
-import { PanelShell } from '@/components/panel/panel-shell';
-import { PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { MarketplacePanelShell, PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
+import { useAuth } from '@simple/auth';
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
+import { fetchPanelNotifications } from '@/lib/panel-notifications';
 import { usePathname } from 'next/navigation';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
+    const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
     const isPublishFlow = pathname.startsWith('/panel/publicar');
     const isInvitationRoute = pathname === '/panel/equipo';
@@ -21,13 +24,13 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                     </PostRegistrationRoleWizardGate>
                 ) : (
                     <PostRegistrationRoleWizardGate vertical="autos" enabled={!isInvitationRoute}>
-                        <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
-                            <div className="shrink-0">
+                        <div className="flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
+                            <div className="shrink-0 lg:hidden">
                                 <Header />
                             </div>
-                            <PanelShell>
+                            <MarketplacePanelShell vertical="autos" user={user} notificationSlot={<MarketplaceNotificationBell fetchPanelNotifications={fetchPanelNotifications} />} onLogout={() => void logout()}>
                                 {children}
-                            </PanelShell>
+                            </MarketplacePanelShell>
                         </div>
                     </PostRegistrationRoleWizardGate>
                 )}

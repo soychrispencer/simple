@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconStarFilled } from '@tabler/icons-react';
 import type { TiendaReviewView } from '@simple/types';
-import { PanelButton, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { ReplyForm } from '@/components/panel/reply-form';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerReviewsPage() {
     const [reviews, setReviews] = useState<TiendaReviewView[]>([]);
-    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
@@ -21,64 +23,41 @@ export default function SellerReviewsPage() {
         void load();
     }, [load]);
 
-    const handleReply = async (reviewId: string) => {
-        const reply = (drafts[reviewId] ?? '').trim();
-        if (!reply) return;
+    const handleReply = async (reviewId: string, reply: string) => {
+        setError('');
         const res = await tiendasFetch(`/api/tiendas/panel/reviews/${encodeURIComponent(reviewId)}/reply`, {
             method: 'POST',
             body: JSON.stringify({ reply }),
         });
-        if (res.ok) void load();
+        if (res.ok) await load();
+        else setError(res.error || 'No pudimos publicar tu respuesta.');
     };
 
     return (
-        <div className="space-y-4">
-            <PanelPageHeader
-                title="Reseñas verificadas de tu vitrina"
-                description="Solo compradores con pedido entregado pueden evaluar. Tus respuestas son públicas en tu vitrina y fichas de producto."
-            />
+        <div className="grid gap-4">
+            <PanelPageHeader title="Opiniones" description="De quienes ya recibieron su pedido. Tus respuestas las ven todos." />
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
-            {loading ? (
-                <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
-            ) : reviews.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    Aún no tienes reseñas registradas en pedidos entregados.
-                </div>
+            {loading ? <SimpleLoading /> : reviews.length === 0 ? (
+                <PanelEmptyState title="Sin opiniones" description="Aparecerán cuando tus compradores califiquen un pedido entregado." />
             ) : (
-                <div className="space-y-3">
-                    {reviews.map((rev) => (
-                        <div key={rev.id} className="rounded-2xl border border-(--border) bg-(--surface) p-5 text-xs">
-                            <div className="mb-1.5 flex items-center justify-between">
-                                <span className="font-bold text-(--fg)">
-                                    {rev.buyerName} {rev.orderNumber ? `· Pedido ${rev.orderNumber}` : ''}
-                                </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-amber-500">
-                                    <IconStarFilled size={13} /> {rev.rating}.0 / 5.0
-                                </span>
-                            </div>
-                            <p className="text-sm text-(--fg)">{rev.comment || 'Compra verificada sin comentario adicional.'}</p>
-
-                            {rev.sellerReply ? (
-                                <p className="mt-2.5 border-l-2 border-(--accent) pl-3 text-(--fg-muted)">
-                                    <strong>Tu respuesta pública:</strong> {rev.sellerReply}
-                                </p>
-                            ) : (
-                                <div className="mt-3 flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={drafts[rev.id] ?? ''}
-                                        onChange={(e) => setDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))}
-                                        placeholder="Agradece o responde públicamente a esta reseña…"
-                                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3"
-                                    />
-                                    <PanelButton type="button" variant="primary" onClick={() => void handleReply(rev.id)} className="h-9 px-4 text-xs">
-                                        Publicar respuesta
-                                    </PanelButton>
+                <ul className="grid gap-3">
+                    {reviews.map((review) => (
+                        <li key={review.id} className="simple-card grid gap-3 p-5">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="truncate font-semibold">{review.buyerName}</p>
+                                    {review.orderNumber ? <p className="text-sm text-(--fg-muted)">Pedido {review.orderNumber}</p> : null}
                                 </div>
-                            )}
-                        </div>
+                                <span className="inline-flex shrink-0 items-center gap-1 text-lg font-semibold" aria-label={`${review.rating} de 5`}><IconStarFilled size={18} aria-hidden /> {review.rating}</span>
+                            </div>
+                            {review.comment ? <p>{review.comment}</p> : null}
+                            {review.sellerReply
+                                ? <p className="text-(--fg-muted)">Respondiste: {review.sellerReply}</p>
+                                : <ReplyForm label="Responder o agradecer" onSend={(text) => handleReply(review.id, text)} />}
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
         </div>
     );

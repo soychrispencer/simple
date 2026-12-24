@@ -28,9 +28,6 @@ export type AdDestinationType = 'none' | 'custom_url' | 'listing' | 'profile';
 export type AdOverlayAlign = 'left' | 'center' | 'right';
 export type AdPlacementSection = 'home' | 'ventas' | 'arriendos' | 'subastas' | 'proyectos';
 export type CheckoutKind = 'boost' | 'advertising' | 'subscription' | 'meta_ads';
-export type ValuationFeedLicense = 'internal' | 'partner_feed' | 'commercial_feed' | 'public_open_data';
-export type ValuationFeedTransport = 'snapshot' | 'remote_json';
-export type ValuationFeedHealth = 'ready' | 'degraded' | 'disabled';
 export type PublicProfileAccountKind = 'individual' | 'independent' | 'company';
 export type PublicProfileDayId = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
@@ -206,117 +203,6 @@ export interface ListingPortalSyncRecord {
     publishedAt: number | null;
     externalUrl: string | null;
     lastAttemptAt: number | null;
-}
-
-export interface ValuationHistoricalPoint {
-    ts: number;
-    medianPrice: number;
-    medianPricePerM2: number | null;
-    sampleSize: number;
-}
-
-export interface ValuationSourceBreakdown {
-    source: string;
-    comparables: number;
-    weight: number;
-    freshnessDays: number | null;
-}
-
-export interface ValuationConfidenceBreakdown {
-    dataCoverage: number;
-    locationAccuracy: number;
-    similarity: number;
-    recency: number;
-}
-
-export interface ValuationComparable {
-    id?: string;
-    source: string;
-    externalId?: string;
-    title: string;
-    price: number;
-    currency: string;
-    location?: string;
-    regionId?: string | null;
-    communeId?: string | null;
-    addressLabel?: string | null;
-    propertyType: string;
-    areaM2: number | null;
-    bedrooms: number | null;
-    bathrooms: number | null;
-    publishedAt: number | null;
-    url: string | null;
-    distanceKm?: number | null;
-    operationType?: 'sale' | 'rent';
-}
-
-export interface VehicleValuationComparable {
-    id?: string;
-    source: string;
-    externalId?: string;
-    title: string;
-    price: number;
-    currency: string;
-    location?: string;
-    regionId?: string | null;
-    communeId?: string | null;
-    addressLabel?: string | null;
-    vehicleType: string;
-    brand: string;
-    model: string;
-    version?: string | null;
-    year: number | null;
-    mileageKm: number | null;
-    fuelType?: string | null;
-    transmission?: string | null;
-    bodyType?: string | null;
-    publishedAt: number | null;
-    url: string | null;
-    distanceKm?: number | null;
-    operationType?: 'sale' | 'rent';
-}
-
-export interface ValuationFeedSourceStatus {
-    id: string;
-    label: string;
-    license: ValuationFeedLicense;
-    transport: ValuationFeedTransport;
-    status: ValuationFeedHealth;
-    sourceUrl?: string | null;
-    lastLoadedAt?: number | null;
-    lastSyncAt?: number | null;
-    recordCount?: number;
-    itemCount?: number;
-    lastError?: string | null;
-    supportsHistory: boolean;
-    historyBySegment?: Record<string, ValuationHistoricalPoint[]>;
-}
-
-export interface ValuationFeedConnectorLoadResult<T> {
-    records: T[];
-    historyBySegment?: Record<string, ValuationHistoricalPoint[]>;
-    sourceUrl: string | null;
-}
-
-// Feed connector types for property valuation
-export interface ValuationFeedConnector {
-    id: string;
-    label: string;
-    license: ValuationFeedLicense;
-    transport: ValuationFeedTransport;
-    supportsHistory: boolean;
-    envUrlKey?: string;
-    load: () => Promise<ValuationFeedConnectorLoadResult<ValuationFeedRecord>>;
-}
-
-export interface VehicleValuationFeedConnectorLoadResult {
-    records: VehicleValuationFeedRecord[];
-    historyBySegment?: Record<string, ValuationHistoricalPoint[]>;
-    sourceUrl: string | null;
-}
-
-export interface VehicleValuationFeedConnector extends Omit<ValuationFeedConnector, 'load'> {
-    load: () => Promise<VehicleValuationFeedConnectorLoadResult>;
 }
 
 // Valuation feed records

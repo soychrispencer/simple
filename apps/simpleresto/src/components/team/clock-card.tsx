@@ -29,10 +29,10 @@ export function ClockCard({ location, mine, nextShift, onChanged }: { location: 
     return (
         <section className="rp-surface rq-clock" data-on={Boolean(mine)} aria-label="Tu turno">
             <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-fg-secondary">{mine?.onBreakSince ? 'En pausa' : mine ? 'En turno' : 'Tu turno'}{elsewhere}</p>
-                <p className="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums">{mine ? hoursLabel(worked) : nextShift ?? 'Sin marcar'}</p>
-                <p className="mt-1 text-[13px] text-fg-muted">
-                    {mine ? `Desde las ${clockLabel(mine.startedAt, location.timezone)}${mine.onBreakSince ? ` · pausa de ${shortElapsedLabel(mine.onBreakSince, now)}` : mine.breakMinutes ? ` · ${mine.breakMinutes} min de pausa` : ''}` : nextShift ? 'Es tu próximo turno. Marca al llegar.' : 'Marca al llegar para registrar tus horas.'}
+                <p className="text-sm font-medium text-fg-secondary">{mine?.onBreakSince ? 'En pausa' : mine ? 'En turno' : 'Tu turno'}{elsewhere}</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{mine ? hoursLabel(worked) : nextShift ?? 'Sin marcar'}</p>
+                <p className="mt-1 text-sm text-fg-muted">
+                    {mine ? `Desde las ${clockLabel(mine.startedAt, location.timezone)}${mine.onBreakSince ? `, pausa de ${shortElapsedLabel(mine.onBreakSince, now)}` : mine.breakMinutes ? `, ${mine.breakMinutes} min de pausa` : ''}` : nextShift ? 'Es tu próximo turno. Marca al llegar.' : 'Marca al llegar para registrar tus horas.'}
                 </p>
             </div>
             <div className="flex flex-wrap gap-2">

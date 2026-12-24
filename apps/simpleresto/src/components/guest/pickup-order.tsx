@@ -146,7 +146,7 @@ export function PickupOrder({ menu: original }: { menu: PublicMenu }) {
                                     <SheetAlert>{error}</SheetAlert>
                                     <SheetRow label={t(pricesIncludeTax ? 'Total estimado' : 'Total estimado, sin impuestos')} value={money(cart.estimateMinor - coupon.discountMinor, currency)} strong />
                                     <button type="submit" className="rm-cta w-full justify-center" disabled={busy || blocked || !canSend} aria-busy={busy}>{t(busy ? 'Enviando…' : 'Confirmar pedido')}</button>
-                                    <p className="text-center text-xs text-fg-muted">{t('Podrás pagar en línea o en el local.')}</p>
+                                    <p className="text-center text-sm text-fg-muted">{t('Podrás pagar en línea o en el local.')}</p>
                                 </>
                             )}
                         >
@@ -203,7 +203,7 @@ function GuestField({ label, error, hint, children }: { label: React.ReactNode; 
         <label className="block">
             <span className="text-sm font-semibold">{label}</span>
             {children}
-            {error ? <span className="mt-1.5 block text-sm font-medium text-(--color-error)">{error}</span> : hint ? <span className="mt-1.5 block text-[13px] text-fg-muted">{hint}</span> : null}
+            {error ? <span className="mt-1.5 block text-sm font-medium text-(--color-error)">{error}</span> : hint ? <span className="mt-1.5 block text-sm text-fg-muted">{hint}</span> : null}
         </label>
     );
 }

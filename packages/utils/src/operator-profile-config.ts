@@ -265,24 +265,6 @@ const SUBTYPE_SUGGESTED_TAGS: Record<
     },
 };
 
-export function getSuggestedOperationTags(
-    vertical: PublicProfileVertical,
-    tier: OperatorTier,
-    subtype: string | null | undefined,
-): string[] {
-    if (!subtype?.trim() || isOperatorSubtypeOther(subtype)) return [];
-    const byVertical = SUBTYPE_SUGGESTED_TAGS[vertical];
-    const suggested = byVertical?.[subtype.trim()];
-    if (suggested?.length) return suggested;
-    if (tier === 'individual') return ['sale'];
-    return [];
-}
-
-export function mergeOperationTags(current: string[], suggested: string[]): string[] {
-    if (!suggested.length) return current;
-    return [...new Set([...current, ...suggested])];
-}
-
 export function requiresOperatorSubtype(
     _tier: OperatorTier,
     subtypes: OperatorSubtypeOption[],

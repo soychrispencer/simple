@@ -16,28 +16,26 @@ export function FinanceDataTable<T>({
     columns,
     rows,
     onExportCsv,
-    exportFilename = 'export.csv',
     emptyMessage = 'Sin movimientos en este período.',
 }: {
     columns: FinanceColumn<T>[];
     rows: T[];
     onExportCsv?: (rows: T[]) => void;
-    exportFilename?: string;
     emptyMessage?: string;
 }) {
     if (rows.length === 0) {
         return (
-            <div className="rounded-card border p-6 text-center" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{emptyMessage}</p>
+            <div className="rounded-card border p-6 text-center bg-(--surface) border-(--border)">
+                <p className="text-sm text-(--fg-muted)">{emptyMessage}</p>
             </div>
         );
     }
 
     return (
-        <div className="rounded-card border overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className="rounded-card border overflow-hidden bg-(--surface) border-(--border)">
             {onExportCsv ? (
-                <div className="flex items-center justify-between border-b px-4 py-2" style={{ borderColor: 'var(--border)' }}>
-                    <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>{rows.length} registros</span>
+                <div className="flex items-center justify-between border-b px-4 py-2 border-(--border)">
+                    <span className="text-xs text-(--fg-muted)">{rows.length} registros</span>
                     <PanelButton
                         variant="ghost"
                         size="sm"
@@ -51,12 +49,11 @@ export function FinanceDataTable<T>({
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
-                        <tr style={{ background: 'var(--bg-muted)' }}>
+                        <tr className="bg-(--bg-muted)">
                             {columns.map((col) => (
                                 <th
                                     key={col.key}
-                                    className={`px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider ${col.headerClassName ?? ''}`}
-                                    style={{ color: 'var(--fg-muted)' }}
+                                    className={`text-(--fg-muted) px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider ${col.headerClassName ?? ''}`}
                                 >
                                     {col.label}
                                 </th>
@@ -67,14 +64,12 @@ export function FinanceDataTable<T>({
                         {rows.map((row, i) => (
                             <tr
                                 key={i}
-                                className="border-t"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="border-t border-(--border)"
                             >
                                 {columns.map((col) => (
                                     <td
                                         key={col.key}
-                                        className={`px-4 py-3 ${col.className ?? ''}`}
-                                        style={{ color: 'var(--fg-secondary)' }}
+                                        className={`text-(--fg-secondary) px-4 py-3 ${col.className ?? ''}`}
                                     >
                                         {col.render(row)}
                                     </td>

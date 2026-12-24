@@ -1,9 +1,11 @@
 import {
     IconCalendarEvent,
     IconLayoutDashboard,
+    IconMail,
     IconQrcode,
     IconReceipt,
     IconSettings,
+    IconStar,
     IconTag,
     IconUsers,
     type Icon,
@@ -30,6 +32,8 @@ export function getTicketsPanelNavItems(): TicketsPanelNavItem[] {
         { href: '/panel/asistentes', label: 'Asistentes', icon: IconUsers },
         { href: '/panel/accesos', label: 'Puerta', icon: IconQrcode },
         { href: '/panel/promociones', label: 'Promociones', icon: IconTag, section: BUSINESS },
+        { href: '/panel/mensajes', label: 'Mensajes', icon: IconMail, section: BUSINESS },
+        { href: '/panel/opiniones', label: 'Opiniones', icon: IconStar, section: BUSINESS },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];
 }
@@ -56,7 +60,7 @@ export function withTicketsSetupAttention(
 export function isTicketsPanelNavActive(pathname: string, href: string): boolean {
     if (href === '/panel') return pathname === '/panel';
     if (href === '/panel/ventas') {
-        return matches(pathname, '/panel/ventas') || matches(pathname, '/panel/reportes');
+        return ['/panel/ventas', '/panel/reportes', '/panel/devoluciones', '/panel/tarjetas'].some((path) => matches(pathname, path));
     }
     if (href === '/panel/configuracion') {
         return (

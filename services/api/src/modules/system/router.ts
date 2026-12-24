@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import fs from 'fs/promises';
@@ -5,7 +6,8 @@ import path from 'path';
 
 export interface SystemRouterDeps {
     serviceName: string;
-    apiRootDir: string;
+    /** Falla o se demora si la base de datos no responde. */
+    checkDatabase: () => Promise<unknown>;
     env: {
         NODE_ENV?: string;
         STORAGE_PROVIDER?: string;
@@ -15,8 +17,24 @@ export interface SystemRouterDeps {
     };
 }
 
+async function isDatabaseReady(check: () => Promise<unknown>, timeoutMs = 3_000): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+        await Promise.race([
+            check(),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('La base de datos no respondió a tiempo.')), timeoutMs); }),
+        ]);
+        return true;
+    } catch (error) {
+        logger.error('[health] Base de datos no disponible', error);
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export function createSystemRouter(deps: SystemRouterDeps) {
-    const { serviceName, apiRootDir, env } = deps;
+    const { serviceName, env, checkDatabase } = deps;
 
     const app = new Hono();
 
@@ -41,6 +59,19 @@ export function createSystemRouter(deps: SystemRouterDeps) {
     app.get('/health', handleHealthcheck);
     app.get('/api/health', handleHealthcheck);
 
+    // Las rutas de arriba solo dicen que el proceso vive. Esta confirma que además puede atender:
+    // es la que debe consultar un monitor externo.
+    let lastReady: { at: number; ok: Promise<boolean> } | null = null;
+    app.get('/api/health/ready', async (c) => {
+        // Es pública: una sola consulta cada pocos segundos, por muchas visitas que reciba.
+        if (!lastReady || Date.now() - lastReady.at > 3_000) {
+            lastReady = { at: Date.now(), ok: isDatabaseReady(checkDatabase) };
+        }
+        const ok = await lastReady.ok;
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok, service: serviceName, database: ok ? 'ok' : 'error' }, ok ? 200 : 503);
+    });
+
     /** Clave de Maps para el navegador (Places). Pública por diseño (referrer-restricted en GCP). */
     app.get('/api/public/maps-browser-key', (c) => {
         const key =
@@ -51,20 +82,6 @@ export function createSystemRouter(deps: SystemRouterDeps) {
             return c.json({ ok: false, key: null, error: 'maps_key_not_configured' }, 200);
         }
         return c.json({ ok: true, key });
-    });
-
-    // Debug environment endpoint
-    app.get('/api/debug/env', (c) => {
-        return c.json({
-            cwd: process.cwd(),
-            env: {
-                NODE_ENV: env.NODE_ENV,
-                STORAGE_PROVIDER: env.STORAGE_PROVIDER,
-                LOCAL_STORAGE_URL: env.LOCAL_STORAGE_URL,
-                CLOUDFLARE_R2_BUCKET_NAME: env.CLOUDFLARE_R2_BUCKET_NAME,
-            },
-            api_root: apiRootDir,
-        });
     });
 
     app.get('/uploads/*', async (c) => {

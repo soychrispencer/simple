@@ -48,8 +48,8 @@ export function PreparationsTab({ location, inventory, canManage, money, onChang
             {items.length === 0 ? (
                 <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
                     <span className="rp-empty-icon"><IconChefHat size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Lo que haces antes de servir</h2>
-                    <p className="max-w-md text-[15px] text-fg-secondary">Guarda la receta de tus salsas, masas y caldos. Al prepararlos se descuentan sus ingredientes y sabes cuánto cuestan.</p>
+                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Lo que haces antes de servir</h2>
+                    <p className="max-w-md text-base text-fg-secondary">Guarda la receta de tus salsas, masas y caldos. Al prepararlos se descuentan sus ingredientes y sabes cuánto cuestan.</p>
                     {canManage ? <PanelButton variant="primary" className="mt-4 h-11 px-5" disabled={ingredients.length === 0} onClick={() => setAction({ kind: 'edit', item: null })}><IconPlus size={18} stroke={2} /> Nueva preparación</PanelButton> : null}
                     {canManage && ingredients.length === 0 ? <p className="text-sm text-fg-muted">Primero agrega ingredientes en Existencias.</p> : null}
                 </div>
@@ -64,11 +64,11 @@ export function PreparationsTab({ location, inventory, canManage, money, onChang
                             <li key={item.id} className="rp-row flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                                 <div className="min-w-0 flex-1 basis-48">
                                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{item.name}</span>{item.level === 'ok' ? null : <span className="ro-status" data-tone={item.level === 'out' ? 'danger' : 'accent'}>{item.level === 'out' ? 'Hay que hacer' : 'Queda poco'}</span>}</p>
-                                    <p className="truncate text-[13px] text-fg-muted">Lleva {item.preparation.items.map((part) => names.get(part.ingredientId)).filter(Boolean).join(', ')}</p>
+                                    <p className="truncate text-sm text-fg-muted">Lleva {item.preparation.items.map((part) => names.get(part.ingredientId)).filter(Boolean).join(', ')}</p>
                                 </div>
                                 <div className="shrink-0 text-right tabular-nums">
                                     <p className="text-sm font-semibold">{formatQuantity(item.onHand, item.unit)}</p>
-                                    {canSeeCosts ? <p className="text-[13px] text-fg-muted">{item.unitCostMinor === null ? 'Sin costo' : `${money(Math.round(item.unitCostMinor * PRICE_UNIT[item.unit].factor))} / ${PRICE_UNIT[item.unit].label}`}</p> : null}
+                                    {canSeeCosts ? <p className="text-sm text-fg-muted">{item.unitCostMinor === null ? 'Sin costo' : `${money(Math.round(item.unitCostMinor * PRICE_UNIT[item.unit].factor))} / ${PRICE_UNIT[item.unit].label}`}</p> : null}
                                 </div>
                                 <div className="flex items-center gap-1">
                                     <PanelButton variant="secondary" className="h-10 px-4" onClick={() => setAction({ kind: 'produce', item })}>Preparar</PanelButton>
@@ -153,7 +153,7 @@ function PreparationModal({ location, item, ingredients, money, onClose, onSaved
         <PanelScrollModal
             open
             onClose={() => (busy ? undefined : onClose())}
-            title={item ? `Receta · ${item.name}` : 'Nueva preparación'}
+            title={item ? `Receta, ${item.name}` : 'Nueva preparación'}
             size="lg"
             footer={(
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -244,7 +244,7 @@ function ProduceModal({ locationId, item, ingredients, onClose, onSaved }: { loc
                     <ul className="rp-settings-list grid">
                         {needs.map(({ ingredient, quantity }) => (
                             <li key={ingredient.id} className="flex items-center justify-between gap-4">
-                                <span className="min-w-0"><span className="block truncate text-sm">{ingredient.name}</span>{quantity > ingredient.onHand ? <span className="block text-[13px] font-medium">Según el registro hay {formatQuantity(ingredient.onHand, ingredient.unit)}</span> : null}</span>
+                                <span className="min-w-0"><span className="block truncate text-sm">{ingredient.name}</span>{quantity > ingredient.onHand ? <span className="block text-sm font-medium">Según el registro hay {formatQuantity(ingredient.onHand, ingredient.unit)}</span> : null}</span>
                                 <span className="shrink-0 text-sm font-semibold tabular-nums">{formatQuantity(quantity, ingredient.unit)}</span>
                             </li>
                         ))}

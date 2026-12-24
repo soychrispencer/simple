@@ -60,13 +60,3 @@ export function splitDirectoryByBoostOrder<T>(
     const regular = items.filter((item) => !seen.has(getKey(item)));
     return { boosted, regular };
 }
-
-export function isDirectoryItemBoosted<T>(
-    item: T,
-    boostedOrder: string[],
-    getKey: (item: T) => string,
-    getAltKey?: (item: T) => string | undefined,
-): boolean {
-    const keys = [getKey(item), getAltKey?.(item)].filter(Boolean) as string[];
-    return keys.some((key) => boostedOrder.includes(key));
-}

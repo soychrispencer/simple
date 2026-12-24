@@ -143,7 +143,7 @@ export default function PanelHomePage() {
                 <section className="rp-surface rp-setup-hero mt-6 flex flex-wrap items-center gap-x-5 gap-y-4 p-5" aria-label="Puesta en marcha">
                     <ProgressRing value={progress} />
                     <div className="min-w-52 flex-1">
-                        <p className="text-[13px] text-fg-secondary">Puesta en marcha · {done} de {actionable.length}</p>
+                        <p className="text-sm text-fg-secondary">Puesta en marcha, {done} de {actionable.length}</p>
                         <p className="mt-0.5 text-lg font-semibold tracking-tight">{next.title}</p>
                         <p className="text-sm text-fg-secondary">{next.description}</p>
                     </div>

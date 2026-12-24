@@ -95,8 +95,3 @@ export function timezoneShortLabel(timezone: string): string {
         return timezone;
     }
 }
-
-export function timezoneLabelForLocation(location?: Partial<StructuredLocation> | null): string {
-    const tz = inferTimezoneFromStructuredLocation(location);
-    return timezoneShortLabel(tz);
-}

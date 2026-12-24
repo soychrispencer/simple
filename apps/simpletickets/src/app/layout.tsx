@@ -1,9 +1,9 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import './globals.css';
 import { ClientProviders } from '@/components/client-providers';
 import { ThemeProvider } from '@simple/ui/theme';
-import { simpleFontClassName } from '@simple/ui/fonts';
-import { buildSimpleAppMetadata } from '@simple/config';
+import { simpleGeistClassName } from '@simple/ui/fonts-simple';
+import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 
 export const metadata: Metadata = {
     ...buildSimpleAppMetadata('simpletickets'),
@@ -14,18 +14,12 @@ export const metadata: Metadata = {
     },
 };
 
-export const viewport: Viewport = {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 1,
-    viewportFit: 'cover',
-    themeColor: '#111111',
-};
+export const viewport = simpleAppViewport;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
-            <body className={`${simpleFontClassName} simpletickets-root`}>
+            <body className={simpleGeistClassName}>
                 <ThemeProvider defaultTheme="light">
                     <ClientProviders>{children}</ClientProviders>
                 </ThemeProvider>

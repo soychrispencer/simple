@@ -324,7 +324,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     {done.changeMinor ? (
                         <p className="rt-change mt-4">Vuelto <strong>{money(done.changeMinor)}</strong></p>
                     ) : null}
-                    {till?.fiscal ? null : <p className="mt-4 text-[13px] text-fg-muted">Este registro no es una boleta.</p>}
+                    {till?.fiscal ? null : <p className="mt-4 text-sm text-fg-muted">Este registro no es una boleta.</p>}
                 </div>
                 {till?.fiscal ? <div className="mb-5"><ReceiptPanel location={location} payment={done} onChange={setDone} /></div> : null}
                 {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
@@ -360,7 +360,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
     if (link?.checkoutUrl) {
         const url = link.checkoutUrl;
         return (
-            <PanelScrollModal open onClose={onClose} title={`${title} · Mercado Pago`} size="md">
+            <PanelScrollModal open onClose={onClose} title={`${title}, Mercado Pago`} size="md">
                 <div className="grid justify-items-center gap-1 text-center">
                     <p className="text-sm text-fg-secondary">Total a pagar</p>
                     <p className="rt-total">{money(link.amountMinor + link.tipMinor)}</p>
@@ -410,7 +410,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
             ) : !till.shift ? (
                 <div className="grid gap-5">
                     <div>
-                        <p className="font-display text-xl font-semibold tracking-tight">Primero abre la caja</p>
+                        <p className="text-xl font-semibold tracking-tight">Primero abre la caja</p>
                         <p className="mt-1 text-sm text-fg-secondary">Así cada cobro queda en el turno y al final puedes cuadrar el efectivo.</p>
                     </div>
                     <OpenShiftForm location={location} onOpened={() => void loadTill()} />
@@ -433,8 +433,8 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                             const summary = (
                                 <>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold">#{order.number}{order.customerName ? ` · ${order.customerName}` : ''}</span>
-                                        <span className="block truncate text-[13px] text-fg-secondary">{order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}</span>
+                                        <span className="block text-sm font-semibold">#{order.number}{order.customerName ? `, ${order.customerName}` : ''}</span>
+                                        <span className="block truncate text-sm text-fg-secondary">{order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}</span>
                                     </span>
                                     <span className="text-sm font-semibold tabular-nums">{money(order.dueMinor)}</span>
                                 </>

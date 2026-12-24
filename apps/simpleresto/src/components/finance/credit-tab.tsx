@@ -30,16 +30,16 @@ export function CreditTab(props: FinanceProps) {
             {data.items.length === 0 ? (
                 <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
                     <span className="rp-empty-icon"><IconUserDollar size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Vende a cuenta sin cuadernos</h2>
-                    <p className="max-w-md text-[15px] text-fg-secondary">Dale una cuenta con tope a un cliente o empresa de confianza. Al cobrar eliges “A cuenta” y aquí ves cuánto debe.</p>
+                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Vende a cuenta sin cuadernos</h2>
+                    <p className="max-w-md text-base text-fg-secondary">Dale una cuenta con tope a un cliente o empresa de confianza. Al cobrar eliges “A cuenta” y aquí ves cuánto debe.</p>
                 </div>
             ) : (
                 <ul className="rp-surface rp-list mt-4">
                     {data.items.map((item) => (
                         <li key={item.customerId}>
                             <button type="button" className="rp-row flex-row! w-full items-center gap-4 px-4 py-3 text-left" onClick={() => setSelected(item.customerId)}>
-                                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-[13px] text-fg-muted tabular-nums">{item.phone} · {item.limitMinor === null ? 'cuenta cerrada' : `tope ${money(item.limitMinor)}`}</span></span>
-                                <span className="shrink-0 text-right"><span className="block text-sm font-semibold tabular-nums">{balanceText(item.balanceMinor, money)}</span>{item.limitMinor === null ? null : <span className="block text-[13px] text-fg-muted tabular-nums">puede usar {money(item.availableMinor)}</span>}</span>
+                                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-sm text-fg-muted tabular-nums">{item.phone}, {item.limitMinor === null ? 'cuenta cerrada' : `tope ${money(item.limitMinor)}`}</span></span>
+                                <span className="shrink-0 text-right"><span className="block text-sm font-semibold tabular-nums">{balanceText(item.balanceMinor, money)}</span>{item.limitMinor === null ? null : <span className="block text-sm text-fg-muted tabular-nums">puede usar {money(item.availableMinor)}</span>}</span>
                             </button>
                         </li>
                     ))}
@@ -129,14 +129,14 @@ function AccountModal({ location, money, id, onClose, onChanged }: FinanceProps 
                         <div className="text-center">
                             <p className="text-sm text-fg-secondary">{data.balanceMinor < 0 ? 'Tiene a favor' : 'Debe'}</p>
                             <p className="rt-total">{money(Math.abs(data.balanceMinor))}</p>
-                            <p className="mt-1 text-sm text-fg-secondary">{data.limitMinor === null ? 'La cuenta está cerrada.' : `Tope ${money(data.limitMinor)} · puede usar ${money(data.availableMinor)}`}</p>
+                            <p className="mt-1 text-sm text-fg-secondary">{data.limitMinor === null ? 'La cuenta está cerrada.' : `Tope ${money(data.limitMinor)}, puede usar ${money(data.availableMinor)}`}</p>
                         </div>
                     )}
                     {form ? (
                         <form onSubmit={submit} noValidate className="grid gap-4">
                             <div><p className="mb-2 text-sm font-medium">{form === 'limit' ? '¿Hasta cuánto puede deber?' : '¿Cuánto paga?'}</p><MoneyInput value={amount} currency={location.currency} label={form === 'limit' ? 'Tope de la cuenta' : 'Monto del abono'} invalid={Boolean(error)} autoFocus disabled={busy} onChange={setAmount} /></div>
                             {form === 'pay' ? <div className="ro-segment" role="tablist" aria-label="Cómo paga">{(Object.keys(METHOD) as CreditMethod[]).map((item) => <button key={item} type="button" role="tab" aria-selected={method === item} onClick={() => setMethod(item)}>{METHOD[item]}</button>)}</div> : null}
-                            {form === 'pay' && method === 'cash' ? <p className="text-[13px] text-fg-muted">El efectivo entra a la caja abierta.</p> : null}
+                            {form === 'pay' && method === 'cash' ? <p className="text-sm text-fg-muted">El efectivo entra a la caja abierta.</p> : null}
                             {error ? <FormError>{error}</FormError> : null}
                             <div className="flex gap-2"><PanelButton type="submit" variant="primary" className="h-12 flex-1" loading={busy}>{form === 'limit' ? isNew ? 'Abrir cuenta' : 'Guardar tope' : 'Registrar abono'}</PanelButton>{mode ? <PanelButton type="button" variant="secondary" className="h-12 px-5" disabled={busy} onClick={() => { setMode(null); setError(null); }}>Cancelar</PanelButton> : null}</div>
                         </form>
@@ -155,7 +155,7 @@ function AccountModal({ location, money, id, onClose, onChanged }: FinanceProps 
                             <ul className="rp-surface rp-list">
                                 {data.entries.map((entry) => (
                                     <li key={entry.id} className="rp-row flex-row! items-center justify-between gap-4 px-4 py-2.5 text-sm">
-                                        <span className="min-w-0"><span className="block truncate font-medium">{entry.kind === 'payment' ? `Abono en ${METHOD[entry.method!].toLocaleLowerCase('es')}` : `${entry.kind === 'refund' ? 'Cobro anulado' : 'Consumo'}${entry.orders.length ? ` · ${entry.orders.map((number) => `#${number}`).join(', ')}` : ''}`}{entry.voided ? <span className="text-fg-muted"> · anulado</span> : null}</span><span className="block truncate text-[13px] text-fg-muted">{date(entry.createdAt)}{entry.by ? ` · ${entry.by}` : ''}</span></span>
+                                        <span className="min-w-0"><span className="block truncate font-medium">{entry.kind === 'payment' ? `Abono en ${METHOD[entry.method!].toLocaleLowerCase('es')}` : `${entry.kind === 'refund' ? 'Cobro anulado' : 'Consumo'}${entry.orders.length ? `, ${entry.orders.map((number) => `#${number}`).join(', ')}` : ''}`}{entry.voided ? <span className="text-fg-muted">, anulado</span> : null}</span><span className="block truncate text-sm text-fg-muted">{date(entry.createdAt)}{entry.by ? `, ${entry.by}` : ''}</span></span>
                                         <span className="flex shrink-0 items-center gap-1 tabular-nums">{entry.kind === 'payment' && !entry.voided ? <button type="button" className="rp-text-button" disabled={busy} onClick={() => void voidPayment(entry.id, entry.method === 'cash')}>Anular</button> : null}<span className={entry.voided ? 'text-fg-muted line-through' : 'font-semibold'}>{entry.kind === 'charge' ? '' : '−'}{money(entry.amountMinor)}</span></span>
                                     </li>
                                 ))}

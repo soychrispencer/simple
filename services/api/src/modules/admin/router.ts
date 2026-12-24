@@ -1,8 +1,10 @@
+import { logger } from '@simple/logger';
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
 import type { SubscriptionPlanId, AppUser, VerticalType } from '../../lib/domain-types.js';
-import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, publicProfiles, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
+import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
 import * as dbSchema from '../../db/schema.js';
 import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 import { listingsById } from '../cache/domain-maps.js';
@@ -216,27 +218,8 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 VALUES (${input.actorUserId}, ${input.action}, ${input.entityType}, ${input.entityId}, ${JSON.stringify(input.payload ?? {})}::jsonb)
             `);
         } catch (error) {
-            console.error('[admin audit] error creating log', error);
+            logger.error('[admin audit] error creating log', error);
         }
-    };
-
-    const resolveSubscriptionAccount = async (userId: string, requestedAccountId?: string | null) => {
-        const targetUser = await deps.getUserById(userId);
-        if (!targetUser) return { ok: false as const, error: 'Usuario no encontrado', status: 404 as const };
-        if (requestedAccountId) {
-            const memberships = await deps.db.select({ id: accountUsers.id })
-                .from(accountUsers)
-                .where(deps.and(
-                    deps.eq(accountUsers.accountId, requestedAccountId),
-                    deps.eq(accountUsers.userId, userId),
-                ))
-                .limit(1);
-            if (!memberships.length) return { ok: false as const, error: 'El usuario no pertenece a ese espacio de trabajo', status: 403 as const };
-            const accountRows = await deps.db.select().from(accounts).where(deps.eq(accounts.id, requestedAccountId)).limit(1);
-            if (!accountRows[0]) return { ok: false as const, error: 'Espacio de trabajo no encontrado', status: 404 as const };
-            return { ok: true as const, account: accountRows[0] };
-        }
-        return { ok: true as const, account: await deps.ensurePrimaryAccountForUser(targetUser) };
     };
 
     // ── SimpleAgenda WhatsApp Cloud connection (platform sender) ─────────────
@@ -255,8 +238,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
         const rawStatus = c.req.query('status') ?? 'all';
         const statusFilter = rawStatus === 'sent' || rawStatus === 'failed' || rawStatus === 'skipped' ? rawStatus : 'all';
-        const rawLimit = Number(c.req.query('limit') ?? 40);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.trunc(rawLimit))) : 40;
+        const limit = parseLimit(c.req.query('limit'), 40, 100);
 
         const [summaryRows, logRows] = await Promise.all([
             deps.db.execute(deps.sql`
@@ -529,46 +511,14 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             suspended: filtered.filter((u: any) => u.status === 'suspended').length,
         };
 
-        const rawPageSize = Number(c.req.query('pageSize') ?? 25);
-        const pageSize = Number.isFinite(rawPageSize) ? Math.min(Math.max(Math.trunc(rawPageSize), 1), 200) : 25;
+        const pageSize = parseLimit(c.req.query('pageSize'), 25, 200);
         const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-        const rawPage = Number(c.req.query('page') ?? 1);
-        const page = Number.isFinite(rawPage) ? Math.min(Math.max(Math.trunc(rawPage), 1), pageCount) : 1;
+        const page = parseLimit(c.req.query('page'), 1, pageCount);
         const items = c.req.query('page') || c.req.query('pageSize')
             ? filtered.slice((page - 1) * pageSize, page * pageSize)
             : filtered;
 
         return c.json({ ok: true, items, summary, page, pageSize, total: filtered.length, pageCount });
-    });
-
-    app.patch('/users/:id/role', async (c) => {
-        const adminUser = await deps.authUser(c);
-        if (!adminUser) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (adminUser.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede modificar roles' }, 403);
-
-        const payload = await c.req.json().catch(() => null);
-        const role = payload?.role;
-        if (!role || !['user', 'admin', 'superadmin'].includes(role)) {
-            return c.json({ ok: false, error: 'Rol inválido' }, 400);
-        }
-
-        const userId = c.req.param('id') ?? '';
-        const targetUser = await deps.getUserById(userId);
-        if (!targetUser) return c.json({ ok: false, error: 'Usuario no encontrado' }, 404);
-
-        const updated = await deps.db.update(deps.tables.users).set({ role }).where(deps.eq(deps.tables.users.id, userId)).returning();
-        if (updated.length === 0) return c.json({ ok: false, error: 'No se pudo actualizar el usuario' }, 500);
-
-        await createAdminAudit({
-            actorUserId: adminUser.id,
-            action: 'user.role.update',
-            entityType: 'user',
-            entityId: userId,
-            payload: { previousRole: targetUser.role, role },
-        });
-
-        const appUser = deps.mapUserRowToAppUser(updated[0]);
-        return c.json({ ok: true, item: deps.sanitizeUser(appUser) });
     });
 
     app.patch('/users/:id/status', async (c) => {
@@ -624,7 +574,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         try {
             await deps.permanentlyDeleteUser(userId);
         } catch (error) {
-            console.error('[admin] permanentlyDeleteUser failed', { userId, error });
+            logger.error('[admin] permanentlyDeleteUser failed', undefined, { userId, error });
             const detail = error instanceof Error ? error.message : String(error);
             if (/transfiere la propiedad del espacio empresarial/i.test(detail)) {
                 return c.json(
@@ -1270,7 +1220,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
             return c.json({ ok: true, results });
         } catch (error) {
-            console.error('[admin subscriptions] error:', error);
+            logger.error('[admin subscriptions] error:', error);
             const message = error instanceof Error ? error.message : 'Error al actualizar suscripciones';
             return c.json({ ok: false, error: message }, 500);
         }
@@ -1548,9 +1498,6 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         return c.json({ ok: true, sent: sent.length, skipped: skipped.length });
     });
 
-
-
-
     app.get('/audit-logs', async (c) => {
         const adminUser = await deps.authUser(c);
         if (!adminUser) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -1558,8 +1505,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
         const entityType = c.req.query('entityType');
         const entityId = c.req.query('entityId');
-        const limitRaw = Number(c.req.query('limit') ?? 30);
-        const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(100, limitRaw)) : 30;
+        const limit = parseLimit(c.req.query('limit'), 30, 100);
         const conditions: any[] = [];
         if (entityType) conditions.push(deps.sql`entity_type = ${entityType}`);
         if (entityId) conditions.push(deps.sql`entity_id = ${entityId}`);
@@ -1603,8 +1549,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         const userId = (c.req.param('id') ?? '').trim();
         if (!userId) return c.json({ ok: false, error: 'Usuario inválido' }, 400);
 
-        const rawLimit = Number(c.req.query('limit') ?? 30);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.trunc(rawLimit))) : 30;
+        const limit = parseLimit(c.req.query('limit'), 30, 100);
 
         const rows = await deps.db.execute(deps.sql`
             SELECT
@@ -1712,119 +1657,6 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         });
 
         return c.json({ ok: true, id: listingId, status: nextStatus, updatedAt: updatedAt.getTime() });
-    });
-
-    // ── Subscriptions (superadmin) ────────────────────────────────────────────
-
-    app.post('/subscriptions/set-plan', async (c) => {
-        const admin = await deps.authUser(c);
-        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin' }, 403);
-
-        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const { userId, vertical, planId, expiresAt, accountId: requestedAccountId } = body as { userId?: string; vertical?: string; planId?: string; expiresAt?: string | null; accountId?: string | null };
-
-        if (!userId || !vertical || !planId) return c.json({ ok: false, error: 'userId, vertical y planId son requeridos' }, 400);
-        if (requestedAccountId !== undefined && requestedAccountId !== null && (typeof requestedAccountId !== 'string' || !requestedAccountId.trim())) {
-            return c.json({ ok: false, error: 'El espacio de trabajo no es válido' }, 400);
-        }
-        const v = deps.parseVertical(vertical);
-        if (!['autos', 'propiedades'].includes(v)) return c.json({ ok: false, error: 'Vertical debe ser autos o propiedades' }, 400);
-
-        const accountResult = await resolveSubscriptionAccount(userId, typeof requestedAccountId === 'string' ? requestedAccountId.trim() : null);
-        if (!accountResult.ok) return c.json({ ok: false, error: accountResult.error }, accountResult.status);
-        const accountId = accountResult.account.id;
-        const parsedExpiry = expiresAt ? new Date(expiresAt) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-        if (Number.isNaN(parsedExpiry.getTime())) return c.json({ ok: false, error: 'La fecha de expiración no es válida.' }, 400);
-
-        if (planId === 'free') {
-            await persistManualAdminSubscription({
-                userId,
-                accountId,
-                vertical: v,
-                planSlug: 'free',
-                status: 'cancelled',
-                expiresAt: parsedExpiry,
-            });
-            deps.cancelActiveSubscriptionForUser?.(userId, v, accountId);
-            await createAdminAudit({
-                actorUserId: admin.id,
-                action: 'user.subscription.set_plan',
-                entityType: 'user',
-                entityId: userId,
-                payload: { vertical: v, planId: 'free', accountId, expiresAt: parsedExpiry.toISOString() },
-            });
-            return c.json({ ok: true, planId: 'free' });
-        }
-
-        const plan = deps.getPaidSubscriptionPlan(v, planId);
-        if (!plan) return c.json({ ok: false, error: 'Plan no encontrado' }, 400);
-
-        await persistManualAdminSubscription({
-            userId,
-            accountId,
-            vertical: v,
-            planSlug: plan.id,
-            status: 'active',
-            expiresAt: parsedExpiry,
-        });
-        const sub = {
-            id: deps.makeSubscriptionId(v, planId),
-            accountId,
-            userId,
-            vertical: v,
-            planId,
-            planName: plan.name,
-            priceMonthly: plan.priceMonthly,
-            currency: 'CLP',
-            features: plan.features,
-            status: 'active',
-            providerPreapprovalId: `admin-manual-${admin.id}`,
-            providerStatus: 'manual',
-            startedAt: Date.now(),
-            updatedAt: Date.now(),
-        };
-        deps.upsertActiveSubscription(sub);
-        await createAdminAudit({
-            actorUserId: admin.id,
-            action: 'user.subscription.set_plan',
-            entityType: 'user',
-            entityId: userId,
-            payload: { vertical: v, planId: plan.id, accountId, expiresAt: parsedExpiry.toISOString() },
-        });
-        return c.json({ ok: true, planId, expiresAt: parsedExpiry.toISOString() });
-    });
-
-    app.delete('/subscriptions/cancel-plan', async (c) => {
-        const admin = await deps.authUser(c);
-        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin' }, 403);
-
-        const body = await c.req.json().catch(() => ({})) as { userId?: string; vertical?: string; accountId?: string | null };
-        if (!body.userId || !body.vertical) return c.json({ ok: false, error: 'userId y vertical son requeridos' }, 400);
-        if (body.accountId !== undefined && body.accountId !== null && (typeof body.accountId !== 'string' || !body.accountId.trim())) {
-            return c.json({ ok: false, error: 'El espacio de trabajo no es válido' }, 400);
-        }
-        const v = deps.parseVertical(body.vertical);
-        const accountResult = await resolveSubscriptionAccount(body.userId, typeof body.accountId === 'string' ? body.accountId.trim() : null);
-        if (!accountResult.ok) return c.json({ ok: false, error: accountResult.error }, accountResult.status);
-        const accountId = accountResult.account.id;
-        await persistManualAdminSubscription({
-            userId: body.userId,
-            accountId,
-            vertical: v,
-            planSlug: 'free',
-            status: 'cancelled',
-        });
-        deps.cancelActiveSubscriptionForUser?.(body.userId, v, accountId);
-        await createAdminAudit({
-            actorUserId: admin.id,
-            action: 'user.subscription.cancel_plan',
-            entityType: 'user',
-            entityId: body.userId,
-            payload: { vertical: v, accountId },
-        });
-        return c.json({ ok: true });
     });
 
     // ── SimpleAgenda (superadmin) ─────────────────────────────────────────────
@@ -2002,152 +1834,11 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 await deleteAgendaProfessionalData(tx, dbSchema, profile.id);
             });
         } catch (error) {
-            console.error('[admin] delete agenda profile failed', { profileId, error });
+            logger.error('[admin] delete agenda profile failed', undefined, { profileId, error });
             return c.json({ ok: false, error: 'No se pudo eliminar el perfil: aún tiene datos vinculados.' }, 500);
         }
-        console.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
+        logger.info('[admin] agenda profile deleted', { profileId, slug: profile.slug, by: admin.id });
         return c.json({ ok: true });
-    });
-
-    app.post('/agenda/set-plan', async (c) => {
-        const admin = await deps.authUser(c);
-        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
-
-        const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
-        const { profileId, plan, expiresAt, notes } = body as { profileId?: string; plan?: string; expiresAt?: string | null; notes?: string };
-
-        if (!profileId || !plan) return c.json({ ok: false, error: 'Se requiere profileId y plan' }, 400);
-        if (!['free', 'pro', 'enterprise'].includes(plan)) return c.json({ ok: false, error: 'Plan debe ser free, pro o enterprise' }, 400);
-        const agendaPlan: 'free' | 'pro' | 'enterprise' = plan === 'enterprise' ? 'enterprise' : plan === 'pro' ? 'pro' : 'free';
-
-        const profiles = await deps.db.select().from(deps.tables.agendaProfessionalProfiles)
-            .where(deps.eq(deps.tables.agendaProfessionalProfiles.id, profileId)).limit(1);
-        if (!profiles[0]) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        const targetUser = await deps.getUserById(profiles[0].userId);
-        if (!targetUser) return c.json({ ok: false, error: 'Usuario no encontrado' }, 404);
-        let profileAccountId = profiles[0].accountId as string | null;
-        if (!profileAccountId) {
-            const [personalAccount] = await deps.db.select({ id: accounts.id })
-                .from(accounts)
-                .where(deps.and(
-                    deps.eq(accounts.ownerUserId, targetUser.id),
-                    deps.eq(accounts.isPersonal, true),
-                ))
-                .limit(1);
-            profileAccountId = personalAccount?.id ?? null;
-            if (!profileAccountId) {
-                return c.json({ ok: false, error: 'No encontramos la cuenta personal asociada a este perfil antiguo.' }, 409);
-            }
-        }
-        let expiry = agendaPlan !== 'free' && expiresAt ? new Date(expiresAt) : null;
-        if (expiry && Number.isNaN(expiry.getTime())) return c.json({ ok: false, error: 'La fecha de expiración no es válida.' }, 400);
-        const currentAgendaSub = await loadCurrentSubscriptionFromDb(targetUser.id, 'agenda', profileAccountId);
-        if (agendaPlan !== 'free') {
-            if (isLiveMercadoPagoSubscription(currentAgendaSub)) {
-                return c.json({ ok: false, error: LIVE_MP_PLAN_CHANGE_ERROR }, 409);
-            }
-            if (currentAgendaSub?.providerStatus === AGENDA_RENEWAL_CANCELLED_STATUS && currentAgendaSub.planSlug === agendaPlan) {
-                expiry = currentAgendaSub.expiresAt ?? expiry;
-            } else {
-                const giftError = giftExpiryError(expiry);
-                if (giftError) return c.json({ ok: false, error: giftError }, 400);
-            }
-        }
-        let result: Record<string, unknown>;
-        if (agendaPlan === 'free') {
-            const [billingAccount] = await deps.db.select({ isPersonal: accounts.isPersonal })
-                .from(accounts)
-                .where(deps.eq(accounts.id, profileAccountId))
-                .limit(1);
-            const cancelled = await endAgendaPlanFromAdmin(targetUser.id, profileAccountId, Boolean(billingAccount?.isPersonal));
-            if (cancelled.ok && cancelled.keepsUntil) {
-                result = { plan: currentAgendaSub?.planSlug ?? 'pro', status: 'active', expiresAt: cancelled.keepsUntil.toISOString(), message: cancelled.message };
-            } else if (cancelled.ok) {
-                result = { plan: 'free', status: 'free', message: cancelled.message };
-            } else if (cancelled.status === 400) {
-                await downgradeAgendaProfileAccessById(profileId);
-                result = { plan: 'free', status: 'free' };
-            } else {
-                return c.json({ ok: false, error: cancelled.error }, cancelled.status as 400 | 404 | 502);
-            }
-        } else if (profiles[0].plan === agendaPlan) {
-            await deps.db.update(deps.tables.agendaProfessionalProfiles)
-                .set({ plan: agendaPlan, planExpiresAt: expiry, updatedAt: new Date() })
-                .where(deps.eq(deps.tables.agendaProfessionalProfiles.id, profileId));
-            result = { plan: agendaPlan, status: 'active' };
-        } else {
-            result = await persistManualAdminSubscription({
-                userId: targetUser.id,
-                accountId: profileAccountId,
-                vertical: 'agenda',
-                planSlug: agendaPlan,
-                status: 'active',
-                expiresAt: expiry,
-            });
-        }
-        await createAdminAudit({
-            actorUserId: admin.id,
-            action: 'agenda.subscription.set_plan',
-            entityType: 'agenda_profile',
-            entityId: profileId,
-            payload: { userId: targetUser.id, plan: agendaPlan, expiresAt: expiry?.toISOString() ?? null, notes },
-        });
-
-        return c.json({ ok: true, plan: agendaPlan, expiresAt: expiry?.toISOString() ?? null, ...result });
-    });
-
-    app.delete('/agenda/cancel-plan', async (c) => {
-        const admin = await deps.authUser(c);
-        if (!admin) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (admin.role !== 'superadmin') return c.json({ ok: false, error: 'Solo superadmin puede acceder' }, 403);
-
-        const body = await c.req.json().catch(() => ({})) as { profileId?: string };
-        if (!body.profileId) return c.json({ ok: false, error: 'Se requiere profileId' }, 400);
-        const profile = await deps.db.select().from(deps.tables.agendaProfessionalProfiles)
-            .where(deps.eq(deps.tables.agendaProfessionalProfiles.id, body.profileId)).limit(1);
-        if (!profile[0]) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        const targetUser = await deps.getUserById(profile[0].userId);
-        if (!targetUser) return c.json({ ok: false, error: 'Usuario no encontrado' }, 404);
-        let accountId = profile[0].accountId as string | null;
-        if (!accountId) {
-            const [personalAccount] = await deps.db.select({ id: accounts.id })
-                .from(accounts)
-                .where(deps.and(
-                    deps.eq(accounts.ownerUserId, targetUser.id),
-                    deps.eq(accounts.isPersonal, true),
-                ))
-                .limit(1);
-            accountId = personalAccount?.id ?? null;
-            if (!accountId) {
-                return c.json({ ok: false, error: 'No encontramos la cuenta personal asociada a este perfil antiguo.' }, 409);
-            }
-        }
-        const [billingAccount] = await deps.db.select({ isPersonal: accounts.isPersonal })
-            .from(accounts)
-            .where(deps.eq(accounts.id, accountId))
-            .limit(1);
-        const cancelled = await endAgendaPlanFromAdmin(targetUser.id, accountId, Boolean(billingAccount?.isPersonal));
-        let result: Record<string, unknown>;
-        if (cancelled.ok && cancelled.keepsUntil) {
-            result = { status: 'active', expiresAt: cancelled.keepsUntil.toISOString(), message: cancelled.message };
-        } else if (cancelled.ok) {
-            result = { plan: 'free', status: 'free', message: cancelled.message };
-        } else if (cancelled.status === 400) {
-            await downgradeAgendaProfileAccessById(profile[0].id);
-            result = { plan: 'free', status: 'free' };
-        } else {
-            return c.json({ ok: false, error: cancelled.error }, cancelled.status as 400 | 404 | 502);
-        }
-        await createAdminAudit({
-            actorUserId: admin.id,
-            action: 'agenda.subscription.cancel_plan',
-            entityType: 'agenda_profile',
-            entityId: body.profileId,
-            payload: { userId: targetUser.id, result },
-        });
-
-        return c.json({ ok: true, ...result });
     });
 
     // ── Conversaciones (ops inbox / Relationship Engine) ─────────────────────
@@ -2182,7 +1873,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             });
             return c.json({ ok: true, ...result });
         } catch (error) {
-            console.error('[admin] list conversations failed', error);
+            logger.error('[admin] list conversations failed', error);
             return c.json({ ok: false, error: 'No se pudieron cargar las conversaciones.' }, 500);
         }
     });
@@ -2247,7 +1938,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             if (error instanceof Error && error.message === 'INVALID_MESSAGE') {
                 return c.json({ ok: false, error: 'La respuesta debe tener hasta 6000 caracteres.' }, 400);
             }
-            console.error('[admin] capture inbound manual failed', error);
+            logger.error('[admin] capture inbound manual failed', error);
             return c.json({ ok: false, error: 'No se pudo registrar el contacto.' }, 500);
         }
     });
@@ -2280,7 +1971,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
                 if (error.message === 'PHONE_REQUIRED') return c.json({ ok: false, error: 'Indica el WhatsApp del destinatario.' }, 400);
                 if (error.message === 'EMAIL_REQUIRED') return c.json({ ok: false, error: 'Indica el correo del destinatario.' }, 400);
             }
-            console.error('[admin] record outbound message failed', error);
+            logger.error('[admin] record outbound message failed', error);
             return c.json({ ok: false, error: 'No se pudo guardar el mensaje enviado.' }, 500);
         }
     });
@@ -2312,7 +2003,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
             });
             return c.json({ ok: true });
         } catch (error) {
-            console.error('[admin] update conversation status failed', error);
+            logger.error('[admin] update conversation status failed', error);
             return c.json({ ok: false, error: 'No se pudo actualizar el estado.' }, 500);
         }
     });

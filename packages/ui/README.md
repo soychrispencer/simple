@@ -15,7 +15,7 @@ Las apps importan el paquete compilado (`dist/`), no el fuente TypeScript:
 pnpm --filter @simple/ui build
 ```
 
-Tras un clone limpio o cambios en `src/`, hay que compilar `@simple/ui` antes de `next dev` o `next build` en apps que dependan de él. Tras cambiar UI: `pnpm --filter @simple/ui build` y `pnpm ensure:ui` en la raíz (los `dev:*` ya ejecutan `ensure:ui` si falta `dist/`).
+Tras un clone limpio o cambios en `src/`, hay que compilar `@simple/ui` antes de `next dev` o `next build` en apps que dependan de él. Tras cambiar UI: `pnpm --filter @simple/ui build` o `pnpm run build:packages` en la raíz (los `dev:*` ya lo ejecutan).
 
 ### Desarrollo
 
@@ -25,7 +25,7 @@ En una terminal, deja el paquete recompilándose al guardar:
 pnpm dev:ui:watch
 ```
 
-En otra, levanta la app (los scripts `dev:*` del root ejecutan `ensure:ui` si falta `dist/`):
+En otra, levanta la app (los scripts `dev:*` de la raíz compilan los paquetes que cambiaron):
 
 ```bash
 pnpm dev:serenatas

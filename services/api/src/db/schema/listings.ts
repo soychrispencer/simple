@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { publicProfiles } from './social.js';
+import { accounts, users } from './users.js';
 
 // Listings table
 export const listings = pgTable('listings', {
@@ -30,6 +31,7 @@ export const savedListings = pgTable('saved_listings', {
   savedAt: timestamp('saved_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueUserListing: uniqueIndex('unique_user_listing').on(table.userId, table.listingId),
+  listingFkIdx: index('saved_listings_listing_fk_idx').on(table.listingId),
 }));
 
 export const listingDrafts = pgTable('listing_drafts', {
@@ -47,6 +49,8 @@ export const listingDrafts = pgTable('listing_drafts', {
   uniqueLegacyUserVerticalDraft: uniqueIndex('listing_drafts_user_vertical_legacy_idx')
     .on(table.userId, table.vertical)
     .where(sql`${table.accountId} IS NULL`),
+  accountFkIdx: index('listing_drafts_account_fk_idx').on(table.accountId).where(sql`${table.accountId} IS NOT NULL`),
+  userFkIdx: index('listing_drafts_user_fk_idx').on(table.userId),
 }));
 
 // Follows table
@@ -58,6 +62,7 @@ export const follows = pgTable('follows', {
   followedAt: timestamp('followed_at').notNull().defaultNow(),
 }, (table) => ({
   uniqueFollow: uniqueIndex('unique_follow').on(table.followerId, table.followeeId, table.vertical),
+  followeeFkIdx: index('follows_followee_fk_idx').on(table.followeeId),
 }));
 
 // Boost orders table
@@ -78,4 +83,29 @@ export const boostOrders = pgTable('boost_orders', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   startsAt: timestamp('starts_at'),
   endsAt: timestamp('ends_at'),
-});
+}, (table) => ({
+  userFkIdx: index('boost_orders_user_fk_idx').on(table.userId),
+}));
+
+export const marketplaceOperatorProducts = pgTable('marketplace_operator_products', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  publicProfileId: uuid('public_profile_id').references(() => publicProfiles.id, { onDelete: 'cascade' }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  name: varchar('name', { length: 160 }).notNull(),
+  description: text('description'),
+  imageUrl: varchar('image_url', { length: 500 }),
+  category: varchar('category', { length: 40 }).notNull().default('other'),
+  price: decimal('price', { precision: 10, scale: 2 }).notNull(),
+  promoPrice: decimal('promo_price', { precision: 10, scale: 2 }),
+  currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
+  stock: integer('stock'),
+  sku: varchar('sku', { length: 80 }),
+  isActive: boolean('is_active').notNull().default(true),
+  position: integer('position').notNull().default(0),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  profileIdx: index('marketplace_operator_products_profile_idx').on(table.publicProfileId),
+  verticalActiveIdx: index('marketplace_operator_products_vertical_active_idx').on(table.vertical, table.isActive),
+}));

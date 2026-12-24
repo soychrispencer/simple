@@ -64,8 +64,7 @@ export function PanelBusinessSetupCard({
                         {completed} de {total}
                     </p>
                     <div
-                        className="h-1.5 overflow-hidden rounded-full"
-                        style={{ background: 'var(--bg-muted)' }}
+                        className="h-1.5 overflow-hidden rounded-full bg-(--bg-muted)"
                         role="progressbar"
                         aria-valuenow={percent}
                         aria-valuemin={0}
@@ -73,8 +72,8 @@ export function PanelBusinessSetupCard({
                         aria-label="Progreso de configuración del negocio"
                     >
                         <div
-                            className="h-full rounded-full transition-[width] duration-300"
-                            style={{ width: `${percent}%`, background: 'var(--signal, var(--accent))' }}
+                            className="h-full rounded-full transition-[width] duration-300 bg-[color:var(--signal,var(--accent))]"
+                            style={{ width: `${percent}%` }}
                         />
                     </div>
                 </div>

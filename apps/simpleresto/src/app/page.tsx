@@ -1,16 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { IconArrowRight, IconChevronDown, IconMoped, IconPhoto, IconQrcode, IconReceipt, IconUsers } from '@tabler/icons-react';
+import { IconChevronDown, IconHome, IconListDetails, IconMessageQuestion, IconMoped, IconPhoto, IconQrcode, IconReceipt, IconUsers } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { MarketplaceHeader } from '@simple/marketplace-header';
 import { BrandLogo } from '@simple/ui/brand';
+import { MarketplaceFooter, SimpleAction, SimpleBar, SimplePage } from '@simple/ui/layout';
 import { OrderJourney } from '@/components/landing/order-journey';
-import { ThemeToggle } from '@/components/theme-toggle';
 
 /** Solo describe lo que la app hace hoy; lo que depende de una cuenta externa lo dice. */
 const FEATURES = [
-    { icon: IconPhoto, title: 'Tu carta en un enlace', description: 'Fotos, precios, opciones y agotados al día. Para compartir en redes o imprimir en un QR.', wide: true },
-    { icon: IconQrcode, title: 'Un QR por mesa', description: 'Cada pedido llega con el nombre de su mesa. Descarga los códigos listos para imprimir.', wide: true },
+    { icon: IconPhoto, title: 'Tu carta en un enlace', description: 'Fotos, precios, opciones y agotados al día. Para compartir en redes o imprimir en un QR.' },
+    { icon: IconQrcode, title: 'Un QR por mesa', description: 'Cada pedido llega con el nombre de su mesa. Descarga los códigos listos para imprimir.' },
     { icon: IconMoped, title: 'Delivery con Uber Direct', description: 'Recibe pedidos a domicilio desde tu carta y envíalos con tu propia cuenta de Uber Direct.' },
     { icon: IconReceipt, title: 'Caja por turno', description: 'Aperturas, retiros y cierre con diferencia. Cada cobro queda con su responsable.' },
     { icon: IconUsers, title: 'Salón a la vista', description: 'Qué mesa espera, cuál está lista y cuál falta cobrar, en vivo.' },
@@ -30,102 +31,113 @@ const QUESTIONS = [
     { question: '¿Qué necesito para el delivery?', answer: 'Una cuenta de empresa en Uber Direct con acceso a su integración. Uber cobra cada envío directamente a tu cuenta.' },
 ];
 
+const LINKS = [
+    { href: '/#funciones', label: 'Qué incluye' },
+    { href: '/#empezar', label: 'Cómo empezar' },
+    { href: '/#preguntas', label: 'Preguntas' },
+];
+
 export default function HomePage() {
     const { isLoggedIn, authLoading, openAuth } = useAuth();
     const inside = !authLoading && isLoggedIn;
-
-    const start = (className: string) => inside ? (
-        <Link href="/panel" className={className}>Ir a mi panel <IconArrowRight size={17} stroke={2} aria-hidden /></Link>
-    ) : (
-        <button type="button" onClick={() => openAuth('register')} className={className}>Crear mi local gratis <IconArrowRight size={17} stroke={2} aria-hidden /></button>
-    );
+    const start = inside
+        ? <SimpleAction href="/panel" LinkComponent={Link}>Ir a mi panel</SimpleAction>
+        : <SimpleAction onClick={() => openAuth('register')}>Crear mi local gratis</SimpleAction>;
 
     return (
-        <div className="flex min-h-screen flex-col">
-            <header className="rl-header">
-                <div className="rl-wrap flex h-16 items-center justify-between gap-4">
-                    <Link href="/" aria-label="SimpleResto, ir al inicio"><BrandLogo appId="simpleresto" size="md" /></Link>
-                    <nav aria-label="Secciones" className="hidden items-center gap-7 text-sm text-fg-secondary md:flex">
-                        <a href="#funciones" className="hover:text-fg">Qué incluye</a>
-                        <a href="#empezar" className="hover:text-fg">Cómo empezar</a>
-                        <a href="#preguntas" className="hover:text-fg">Preguntas</a>
-                    </nav>
-                    <div className="flex items-center gap-2">
-                        <ThemeToggle />
-                        {inside ? <Link href="/panel" className="rl-button rl-button-small">Mi panel</Link> : (
-                            <button type="button" onClick={() => openAuth('login')} className="rl-button rl-button-small">Entrar</button>
-                        )}
+        <SimplePage
+            header={(
+                <MarketplaceHeader
+                    brandAppId="simpleresto"
+                    appSwitcher
+                    desktopNavigationAt="lg"
+                    publicLinks={LINKS}
+                    getPanelNavItems={() => []}
+                    isPanelNavActive={() => false}
+                    fetchPanelNotifications={async () => []}
+                    notificationSlot={<></>}
+                    showPrimaryAction={false}
+                />
+            )}
+            footer={(
+                <MarketplaceFooter
+                    logo={<BrandLogo appId="simpleresto" size="sm" />}
+                    description="Carta, mesas, cocina y caja para locales de comida."
+                    copyrightName="SimpleResto"
+                    legalLinks={[
+                        { label: 'Términos y condiciones', href: 'https://simpleplataforma.app/terminos' },
+                        { label: 'Privacidad', href: 'https://simpleplataforma.app/privacidad' },
+                    ]}
+                />
+            )}
+            bar={(
+                <SimpleBar
+                    LinkComponent={Link}
+                    ariaLabel="Navegación principal"
+                    items={[
+                        { href: '/', label: 'Inicio', icon: IconHome, active: true },
+                        { href: '/#funciones', label: 'Incluye', icon: IconListDetails, active: false },
+                        { href: '/#preguntas', label: 'Preguntas', icon: IconMessageQuestion, active: false },
+                    ]}
+                />
+            )}
+        >
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-12 lg:gap-6 lg:pt-8 lg:pb-16">
+                <header className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-10">
+                    <div>
+                        <h1 className="type-hero-title max-w-[13ch]">De la mesa a la cocina, al tiro</h1>
+                        <p className="mt-4 max-w-[44ch] text-lg text-(--fg-muted)">Carta con QR, cocina, caja y delivery en una sola app para restaurantes, cafeterías y food trucks.</p>
                     </div>
-                </div>
-            </header>
+                    {start}
+                </header>
 
-            <main className="flex-1">
-                <section className="rl-wrap pt-12 md:pt-20">
-                    <h1 className="rl-hero-title">De la mesa{' '}<br />a la cocina, <span className="text-accent-ink">al tiro.</span></h1>
-                    <p className="mt-6 max-w-xl text-lg text-fg-secondary md:text-xl">
-                        Carta con QR, cocina, caja y delivery en una sola app para restaurantes, cafeterías y food trucks.
-                    </p>
-                    <OrderJourney>{start('rl-stage-cta')}</OrderJourney>
-                </section>
+                <OrderJourney />
 
-                <section id="funciones" className="rl-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <h2 className="rl-title max-w-xl">Todo el turno, sin papelitos.</h2>
-                    <ul className="mt-10 grid gap-4 md:grid-cols-6">
-                        {FEATURES.map(({ icon: Icon, title, description, wide }) => (
-                            <li key={title} className={`rl-card ${wide ? 'md:col-span-3' : 'md:col-span-2'}`}>
-                                <span className="rl-card-icon"><Icon size={24} stroke={1.8} aria-hidden /></span>
-                                <h3 className="mt-10 text-[21px] font-semibold tracking-tight font-display">{title}</h3>
-                                <p className="mt-2 text-[15px] leading-relaxed text-fg-secondary">{description}</p>
+                <section id="funciones" className="mt-6 grid scroll-mt-24 gap-4">
+                    <h2 className="type-section-title">Todo el turno, sin papelitos</h2>
+                    <ul className="grid gap-3 md:grid-cols-6 lg:gap-4">
+                        {FEATURES.map(({ icon: Icon, title, description }, index) => (
+                            <li key={title} className={`simple-card flex gap-4 p-6 ${index < 2 ? 'md:col-span-3' : 'md:col-span-2'}`}>
+                                <span className="simple-row__icon"><Icon size={22} aria-hidden /></span>
+                                <div>
+                                    <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                                    <p className="mt-1 text-(--fg-muted)">{description}</p>
+                                </div>
                             </li>
                         ))}
                     </ul>
                 </section>
 
-                <section id="empezar" className="rl-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <div className="rl-start">
-                        <div>
-                            <h2 className="rl-title">Abre hoy, sin instalar nada.</h2>
-                            <p className="mt-4 max-w-md">Gratis durante el lanzamiento. Lo configuras tú, desde el teléfono o el computador.</p>
-                            <div className="mt-7">{start('rl-start-cta')}</div>
-                        </div>
-                        <ol>
-                            {STEPS.map((step, index) => (
-                                <li key={step.title} className="rl-start-step">
-                                    <span className="w-4 font-bold tabular-nums">{index + 1}</span>
-                                    <span><span className="block font-semibold">{step.title}</span><span className="block text-sm">{step.detail}</span></span>
-                                </li>
-                            ))}
-                        </ol>
+                <section id="empezar" className="simple-card simple-card--ink mt-6 grid scroll-mt-24 gap-8 p-6 lg:grid-cols-2 lg:gap-16 lg:p-10">
+                    <div>
+                        <h2 className="type-section-title">Abre hoy, sin instalar nada</h2>
+                        <p className="mt-3 max-w-md opacity-80">Gratis durante el lanzamiento. Lo configuras tú, desde el teléfono o el computador.</p>
                     </div>
+                    <ol className="grid gap-5">
+                        {STEPS.map((step, index) => (
+                            <li key={step.title} className="flex gap-4">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--app-color) font-semibold text-(--app-color-contrast)" aria-hidden>{index + 1}</span>
+                                <span><span className="block text-lg font-semibold">{step.title}</span><span className="block opacity-80">{step.detail}</span></span>
+                            </li>
+                        ))}
+                    </ol>
                 </section>
 
-                <section id="preguntas" className="rl-wrap scroll-mt-20 py-20 md:py-28">
-                    <div className="grid gap-10 lg:grid-cols-[1fr_1.5fr]">
-                        <div>
-                            <h2 className="rl-title">Preguntas frecuentes</h2>
-                            <p className="mt-4 text-fg-secondary">¿Te queda otra? Escríbenos a <a href="mailto:hola@simpleplataforma.app" className="font-medium text-fg underline underline-offset-4">hola@simpleplataforma.app</a>.</p>
-                        </div>
-                        <div>
-                            {QUESTIONS.map(({ question, answer }) => (
-                                <details key={question} className="rl-question">
-                                    <summary>{question}<IconChevronDown size={18} stroke={2} aria-hidden /></summary>
-                                    <p className="max-w-xl pb-5 leading-relaxed text-fg-secondary">{answer}</p>
-                                </details>
-                            ))}
-                        </div>
+                <section id="preguntas" className="mt-6 grid scroll-mt-24 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    <div>
+                        <h2 className="type-section-title">Preguntas</h2>
+                        <p className="mt-3 text-(--fg-muted)">¿Te queda otra? Escríbenos a <a href="mailto:hola@simpleplataforma.app" className="simple-link">hola@simpleplataforma.app</a></p>
+                    </div>
+                    <div className="simple-card px-6 py-2">
+                        {QUESTIONS.map(({ question, answer }) => (
+                            <details key={question} className="simple-faq">
+                                <summary>{question}<IconChevronDown size={20} aria-hidden /></summary>
+                                <p className="max-w-prose pb-5 text-(--fg-muted)">{answer}</p>
+                            </details>
+                        ))}
                     </div>
                 </section>
-            </main>
-
-            <footer className="border-t border-border">
-                <div className="rl-wrap flex flex-col gap-4 py-8 text-sm text-fg-muted md:flex-row md:items-center md:justify-between">
-                    <span>© {new Date().getFullYear()} SimpleResto, una app de <a href="https://simpleplataforma.app" className="hover:text-fg">Simple</a></span>
-                    <nav aria-label="Legal" className="flex gap-5">
-                        <a href="https://simpleplataforma.app/terminos" className="hover:text-fg">Términos</a>
-                        <a href="https://simpleplataforma.app/privacidad" className="hover:text-fg">Privacidad</a>
-                    </nav>
-                </div>
-            </footer>
-        </div>
+            </div>
+        </SimplePage>
     );
 }

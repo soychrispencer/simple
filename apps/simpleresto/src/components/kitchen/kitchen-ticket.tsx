@@ -48,8 +48,8 @@ export function KitchenTicket({
             <header className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h3 className="rk-table">{orderPlace(order)}</h3>
-                    <p className="text-[15px] text-fg-secondary">
-                        #{order.number}{order.course > 1 ? ` · ${courseLabel(order.course)}` : ''}{order.source ? ` · ${SOURCE_LABEL[order.source]}` : ''}{order.customerName ? ` · ${order.customerName}` : ''}{order.paidAt ? ' · Pagado' : ''}
+                    <p className="text-base text-fg-secondary">
+                        #{order.number}{order.course > 1 ? `, ${courseLabel(order.course)}` : ''}{order.source ? `, ${SOURCE_LABEL[order.source]}` : ''}{order.customerName ? `, ${order.customerName}` : ''}{order.paidAt ? ', Pagado' : ''}
                     </p>
                 </div>
                 <span className="rk-time" data-pace={pace}>{early ? '' : shortElapsedLabel(since, now)}</span>
@@ -64,7 +64,7 @@ export function KitchenTicket({
                         <span className="min-w-0 flex-1">
                             <span className="rk-item">{item.state === 'done' ? `${item.quantity} × ` : ''}{item.name}</span>
                             {item.modifiers.length > 0 ? (
-                                <span className="block text-base text-fg-secondary">{item.modifiers.map((modifier) => modifier.option).join(' · ')}</span>
+                                <span className="block text-base text-fg-secondary">{item.modifiers.map((modifier) => modifier.option).join(', ')}</span>
                             ) : null}
                             {item.note ? <span className="rk-note mt-1 block">{item.note}</span> : null}
                         </span>

@@ -12,7 +12,8 @@ import {
     IconUsers,
 } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { PanelBottomNav, PanelShell, type PanelBottomNavItem } from '@simple/ui/panel';
+import { SimpleBar } from '@simple/ui/layout';
+import { PanelPageFrame, PanelShell } from '@simple/ui/panel';
 import { logoutAdmin, type AdminSessionUser } from '@/lib/api';
 
 const ADMIN_NAV_BASE = [
@@ -24,7 +25,7 @@ const ADMIN_NAV_BASE = [
 const ADMIN_NAV_SUPERADMIN = [
     ...ADMIN_NAV_BASE,
     { href: '/crecimiento', label: 'Crecimiento', shortLabel: 'Crecer', icon: IconSpeakerphone },
-    { href: '/configuracion', label: 'Configuración', shortLabel: 'Config.', icon: IconSettings },
+    { href: '/configuracion', label: 'Configuración', shortLabel: 'Ajustes', icon: IconSettings },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {
@@ -92,7 +93,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
         router.refresh();
     };
 
-    const bottomNavItems: PanelBottomNavItem[] = adminNav.map((item) => ({
+    const barItems = adminNav.map((item) => ({
         href: item.href,
         label: item.shortLabel,
         icon: item.icon,
@@ -100,9 +101,10 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
     }));
 
     return (
-        <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+        <div className="min-h-dvh bg-(--bg) text-(--fg)">
             <MarketplaceHeader
                 brandAppId="simpleadmin"
+                appSwitcher
                 publicLinks={[]}
                 getPanelNavItems={() => adminNav}
                 isPanelNavActive={isPanelNavActive}
@@ -123,13 +125,14 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                 roleLabel={roleLabel}
                 collapsedStorageKey="simpleadmin:sidebar:collapsed"
                 footerHref={platformUrl}
-                footerLabel="Ir a SimplePlataforma"
+                footerLabel="Ir a Simple"
                 footerIcon={IconArrowLeft}
                 showVerificationBanner={false}
-                mobileDrawerTitle="SimpleAdmin"
-                bottomNav={<PanelBottomNav items={bottomNavItems} LinkComponent={Link} ariaLabel="Navegación de SimpleAdmin" />}
+                mobileDrawerTitle="Administración"
+                frame={{ appId: 'simpleadmin', onLogout: () => void handleLogout() }}
+                bottomNav={<SimpleBar items={barItems} LinkComponent={Link} ariaLabel="Navegación de administración" />}
             >
-                {children}
+                <PanelPageFrame>{children}</PanelPageFrame>
             </PanelShell>
         </div>
     );

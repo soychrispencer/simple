@@ -1,37 +1,21 @@
 'use client';
 
-import { useMemo, type FormEvent } from 'react';
-import {
-    IconDeviceLaptop,
-    IconMap2,
-    IconMapPin,
-    IconSearch,
-    IconWorld,
-    IconX,
-} from '@tabler/icons-react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { IconAdjustmentsHorizontal, IconArrowRight, IconCalendar, IconMapPin, IconSearch } from '@tabler/icons-react';
+import { getCountryByCode, getLocalitiesForRegion, getRegionsForCountry, getSupportedCountries, todayKey } from '@simple/utils';
 import { ModernSelect } from '../modern-select.js';
 import { ModernDateInput } from '../modern-datetime-input.js';
-import { PanelButton } from '../panel/panel-button.js';
-import {
-    getCountryByCode,
-    getLocalitiesForRegion,
-    getRegionsForCountry,
-    getSupportedCountries,
-} from '@simple/utils';
 import type { OperatorSearchFieldId, OperatorSearchShellCopy, OperatorSearchShellValue } from './types.js';
 
-const CONTROL_CLASS = 'h-11 text-sm font-semibold';
+const MODALITY_OPTIONS = [
+    { value: 'all', label: 'Online o presencial' },
+    { value: 'online', label: 'Online' },
+    { value: 'presential', label: 'Presencial' },
+];
 
-function regionIdFromName(country: string, name: string) {
-    return getRegionsForCountry(country).find((region) => region.name === name)?.id ?? '';
-}
-
-function todayIsoDate(): string {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+function formatDay(value: string): string {
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
 }
 
 export type OperatorSearchShellProps = {
@@ -41,190 +25,114 @@ export type OperatorSearchShellProps = {
     fields: OperatorSearchFieldId[];
     copy: OperatorSearchShellCopy;
     loading?: boolean;
+    /** Foto detrás del buscador, en la portada. */
+    photo?: { src: string; alt: string };
 };
 
-export function OperatorSearchShell({
-    value,
-    onChange,
-    onSubmit,
-    fields,
-    copy,
-    loading = false,
-}: OperatorSearchShellProps) {
+/** Buscador: el nombre siempre a la vista; zona y fecha se abren al tocarlas. */
+export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, loading = false, photo }: OperatorSearchShellProps) {
+    const [open, setOpen] = useState(false);
     const country = value.country || 'CL';
     const hasCatalog = getCountryByCode(country)?.hasFullCatalog ?? false;
-    const regionId = regionIdFromName(country, value.region);
+    const regions = getRegionsForCountry(country);
+    const regionId = regions.find((region) => region.name === value.region)?.id ?? '';
     const localities = hasCatalog && regionId ? getLocalitiesForRegion(country, regionId) : [];
-    const update = (patch: Partial<OperatorSearchShellValue>) => onChange({ ...value, ...patch });
-
-    const countryOptions = useMemo(
-        () => getSupportedCountries().map((item) => ({ value: item.code, label: item.name })),
-        [],
-    );
-
-    const regionOptions = useMemo(
-        () => [
-            { value: '', label: 'Todas las regiones' },
-            ...getRegionsForCountry(country).map((region) => ({ value: region.name, label: region.name })),
-        ],
-        [country],
-    );
-
-    const localityOptions = useMemo(
-        () => [
-            { value: '', label: copy.localityPlaceholder?.includes('ciudad') ? 'Todas' : 'Todas las comunas' },
-            ...localities.map((item) => ({ value: item.name, label: item.name })),
-        ],
-        [localities, copy.localityPlaceholder],
-    );
-
-    const modalityOptions = useMemo(
-        () => [
-            { value: 'all', label: 'Todas' },
-            { value: 'online', label: 'Online' },
-            { value: 'presential', label: 'Presencial' },
-        ],
-        [],
-    );
-
+    const countries = useMemo(() => getSupportedCountries().map((item) => ({ value: item.code, label: item.name })), []);
     const show = (field: OperatorSearchFieldId) => fields.includes(field);
+    const update = (patch: Partial<OperatorSearchShellValue>) => onChange({ ...value, ...patch });
+    const toggle = () => setOpen((current) => !current);
+
+    const bar = (
+        <div className="simple-search">
+            <IconSearch size={20} className="shrink-0" aria-hidden />
+            <input type="text" value={value.q} onChange={(event) => update({ q: event.target.value })} placeholder={copy.queryPlaceholder} aria-label={copy.queryPlaceholder} enterKeyHint="search" autoComplete="off" />
+            <button type="button" className="simple-search__filters" onClick={toggle} aria-expanded={open} aria-label="Más filtros">
+                <IconAdjustmentsHorizontal size={20} />
+            </button>
+            <button type="submit" className="simple-search__go" aria-label="Buscar" disabled={loading}>
+                <IconArrowRight size={22} stroke={2} />
+            </button>
+        </div>
+    );
 
     return (
-        <form
-            className="overflow-visible rounded-card border marketplace-search-hero border-border bg-surface"
-            onSubmit={onSubmit}
-        >
-            <div className="space-y-3 p-3 sm:p-4">
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-12">
-                    {show('q') ? (
-                        <label className="relative md:col-span-2 xl:col-span-3">
-                            <span className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-fg-muted">
-                                <IconSearch size={18} />
-                            </span>
-                            <input
-                                type="search"
-                                value={value.q}
-                                onChange={(event) => update({ q: event.target.value })}
-                                placeholder={copy.queryPlaceholder}
-                                className={`form-input min-w-0 pl-11 ${value.q ? 'pr-10' : ''} ${CONTROL_CLASS}`}
-                                autoComplete="off"
-                                aria-label={copy.queryAriaLabel}
-                            />
-                            {value.q ? (
-                                <button
-                                    type="button"
-                                    className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition hover:bg-muted hover:text-fg"
-                                    onClick={() => update({ q: '' })}
-                                    aria-label="Limpiar búsqueda"
-                                >
-                                    <IconX size={16} />
-                                </button>
-                            ) : null}
-                        </label>
-                    ) : null}
+        <form role="search" className="grid grid-cols-[minmax(0,1fr)] gap-3" onSubmit={(event) => { setOpen(false); onSubmit(event); }}>
+            {photo ? (
+                <div className="simple-cover">
+                    <div className="simple-cover__slide" data-active>
+                        <img src={photo.src} alt={photo.alt} className="size-full" fetchPriority="high" />
+                    </div>
+                    {bar}
+                </div>
+            ) : bar}
 
-                    {show('country') ? (
-                        <div className="min-w-0 xl:col-span-2">
-                            <ModernSelect
-                                value={country}
-                                onChange={(nextCountry) => update({ country: nextCountry, region: '', locality: '' })}
-                                options={countryOptions}
-                                dropdownClassName="z-50"
-                                ariaLabel="País"
-                                placeholder="País"
-                                triggerClassName={CONTROL_CLASS}
-                                leadingIcon={<IconWorld size={15} />}
-                            />
-                        </div>
-                    ) : null}
+            <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)" role="group" aria-label="Zona y fecha">
+                <button type="button" className="simple-chip" aria-expanded={open} onClick={toggle}>
+                    <IconMapPin size={18} aria-hidden /> {value.locality || value.region || 'Todas las zonas'}
+                </button>
+                {show('date') ? (
+                    <button type="button" className="simple-chip" aria-expanded={open} onClick={toggle}>
+                        <IconCalendar size={18} aria-hidden /> {value.date ? formatDay(value.date) : 'Cualquier fecha'}
+                    </button>
+                ) : null}
+            </div>
 
+            {open ? (
+                <div className="simple-card animate-scale-in grid grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:grid-cols-2 lg:p-5">
                     {show('profession') ? (
-                        <label className="min-w-0 text-sm xl:col-span-2">
-                            <input
-                                className={`form-input w-full ${CONTROL_CLASS}`}
-                                value={value.profession ?? ''}
-                                onChange={(event) => update({ profession: event.target.value })}
-                                placeholder={copy.professionPlaceholder ?? 'Rubro'}
-                                aria-label="Rubro"
-                            />
-                        </label>
+                        <Field label="Rubro">
+                            <input className="form-input w-full" value={value.profession ?? ''} onChange={(event) => update({ profession: event.target.value })} placeholder={copy.professionPlaceholder ?? 'Psicología, barbería…'} aria-label="Rubro" />
+                        </Field>
                     ) : null}
-
+                    {show('modality') ? (
+                        <Field label="Modalidad">
+                            <ModernSelect value={value.modality ?? 'all'} onChange={(modality) => update({ modality: modality as OperatorSearchShellValue['modality'] })} options={MODALITY_OPTIONS} ariaLabel="Modalidad" />
+                        </Field>
+                    ) : null}
+                    {show('date') ? (
+                        <Field label="Fecha">
+                            <ModernDateInput min={todayKey()} value={value.date ?? ''} onChange={(date) => update({ date })} placeholder="Cualquier fecha" ariaLabel="Fecha" />
+                        </Field>
+                    ) : null}
+                    {show('country') ? (
+                        <Field label="País">
+                            <ModernSelect value={country} onChange={(next) => update({ country: next, region: '', locality: '' })} options={countries} ariaLabel="País" />
+                        </Field>
+                    ) : null}
                     {show('region') ? (
-                        <div className="min-w-0 xl:col-span-2">
+                        <Field label="Región">
                             <ModernSelect
                                 value={value.region}
-                                onChange={(nextRegion) => update({ region: nextRegion, locality: '' })}
-                                options={regionOptions}
+                                onChange={(region) => update({ region, locality: '' })}
+                                options={[{ value: '', label: 'Todas las regiones' }, ...regions.map((region) => ({ value: region.name, label: region.name }))]}
                                 disabled={!hasCatalog}
-                                dropdownClassName="z-50"
                                 ariaLabel="Región"
-                                placeholder={hasCatalog ? 'Región' : 'Sin catálogo regional'}
-                                triggerClassName={CONTROL_CLASS}
-                                leadingIcon={<IconMap2 size={15} />}
                             />
-                        </div>
+                        </Field>
                     ) : null}
-
                     {show('locality') ? (
-                        <div className="min-w-0 xl:col-span-2">
+                        <Field label={copy.localityPlaceholder ?? 'Comuna'}>
                             <ModernSelect
                                 value={value.locality}
                                 onChange={(locality) => update({ locality })}
-                                options={localityOptions}
+                                options={[{ value: '', label: 'Todas' }, ...localities.map((item) => ({ value: item.name, label: item.name }))]}
                                 disabled={!hasCatalog || !regionId}
-                                dropdownClassName="z-50"
-                                ariaLabel="Comuna o ciudad"
-                                placeholder={copy.localityPlaceholder ?? 'Comuna'}
-                                triggerClassName={CONTROL_CLASS}
-                                leadingIcon={<IconMapPin size={15} />}
+                                ariaLabel={copy.localityPlaceholder ?? 'Comuna'}
                             />
-                        </div>
+                        </Field>
                     ) : null}
-
-                    {show('modality') ? (
-                        <div className="min-w-0 xl:col-span-2">
-                            <ModernSelect
-                                value={value.modality ?? 'all'}
-                                onChange={(modality) => update({ modality: modality as OperatorSearchShellValue['modality'] })}
-                                options={modalityOptions}
-                                dropdownClassName="z-50"
-                                ariaLabel="Modalidad"
-                                placeholder="Modalidad"
-                                triggerClassName={CONTROL_CLASS}
-                                leadingIcon={<IconDeviceLaptop size={15} />}
-                            />
-                        </div>
-                    ) : null}
-
-                    {show('date') ? (
-                        <div className="min-w-0 xl:col-span-2">
-                            <ModernDateInput
-                                min={todayIsoDate()}
-                                value={value.date ?? ''}
-                                onChange={(date) => update({ date })}
-                                placeholder="Fecha opcional"
-                                className={CONTROL_CLASS}
-                                ariaLabel="Fecha opcional"
-                            />
-                        </div>
-                    ) : null}
-
-                    <PanelButton
-                        type="submit"
-                        variant="accent"
-                        className="h-11 w-full justify-center px-5 md:col-span-2 xl:col-span-1"
-                        disabled={loading}
-                        loading={loading}
-                    >
-                        <IconSearch size={18} />
-                        {loading ? 'Buscando' : (copy.submitLabel ?? 'Buscar')}
-                    </PanelButton>
+                    <button type="submit" className="simple-chip simple-chip--ink sm:col-span-2 sm:justify-self-end" disabled={loading}>{copy.submitLabel ?? 'Buscar'}</button>
                 </div>
-                {copy.footerHint ? (
-                    <p className="text-xs leading-relaxed text-fg-muted">{copy.footerHint}</p>
-                ) : null}
-            </div>
+            ) : null}
         </form>
+    );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="grid gap-1.5">
+            <span className="text-sm text-(--fg-muted)" aria-hidden>{label}</span>
+            {children}
+        </div>
     );
 }

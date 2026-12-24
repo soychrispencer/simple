@@ -94,13 +94,7 @@ export function BusinessBlockedDaysSection({
                                         key={mode}
                                         type="button"
                                         onClick={() => onFormFieldChange('mode', mode)}
-                                        className="flex-1 rounded-xl border py-2.5 text-sm transition-colors"
-                                        style={{
-                                            borderColor: form.mode === mode ? 'var(--signal, var(--accent))' : 'var(--border)',
-                                            background: form.mode === mode ? 'color-mix(in srgb, var(--signal, var(--accent)) 14%, var(--surface))' : 'transparent',
-                                            color: form.mode === mode ? 'var(--accent-ink, var(--accent))' : 'var(--fg-secondary)',
-                                            fontWeight: form.mode === mode ? 600 : 400,
-                                        }}
+                                        className={`flex-1 rounded-xl border py-2.5 text-sm transition-colors ${form.mode === mode ? 'border-[color:var(--signal,var(--accent))] bg-[color-mix(in_srgb,var(--signal,var(--accent))_14%,var(--surface))] text-[color:var(--accent-ink,var(--accent))] font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                     >
                                         {mode === 'fullDay' ? 'Día(s) completo(s)' : 'Horario específico'}
                                     </button>
@@ -108,7 +102,7 @@ export function BusinessBlockedDaysSection({
                             </div>
 
                             {form.mode === 'fullDay' ? (
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <PanelField label="Desde" required>
                                         <input
                                             type="date"
@@ -127,7 +121,7 @@ export function BusinessBlockedDaysSection({
                                     </PanelField>
                                 </div>
                             ) : (
-                                <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                     <PanelField label="Fecha" required>
                                         <input
                                             type="date"
@@ -204,7 +198,7 @@ export function BusinessBlockedDaysSection({
                                         label="Quitar bloqueo"
                                         onClick={() => onDeleteSlot(slot.id)}
                                         disabled={isDeleting}
-                                        className="border border-border hover:border-red-500/40 hover:bg-red-500/10"
+                                        className="border border-border hover:border-error-border hover:bg-error-subtle"
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
                                     </PanelIconButton>

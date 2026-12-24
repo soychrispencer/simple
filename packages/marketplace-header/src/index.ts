@@ -1,5 +1,6 @@
 export {
   MarketplaceHeader,
+  MarketplaceNotificationBell,
   type MarketplaceHeaderProps,
   type MarketplacePanelNavItem,
   type MarketplacePublicLink,

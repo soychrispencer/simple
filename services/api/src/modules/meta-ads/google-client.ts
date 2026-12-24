@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 /**
  * Google Ads (anuncios en el buscador) por REST, sin dependencias.
  *
@@ -5,6 +6,7 @@
  * Google exige una cuenta publicitaria por anunciante: cada profesional tiene la suya bajo el
  * MCC y se vincula en SimpleAdmin.
  */
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { createSign } from 'node:crypto';
 
 export type GoogleAdsConfig = {
@@ -40,7 +42,7 @@ export function readGoogleAdsConfig(env: NodeJS.ProcessEnv = process.env): Googl
             apiVersion: env.GOOGLE_ADS_API_VERSION?.trim() || 'v26',
         };
     } catch {
-        console.error('[google-ads] GOOGLE_ADS_SERVICE_ACCOUNT_JSON no es un JSON válido');
+        logger.error('[google-ads] GOOGLE_ADS_SERVICE_ACCOUNT_JSON no es un JSON válido');
         return null;
     }
 }
@@ -59,7 +61,7 @@ async function accessToken(config: GoogleAdsConfig): Promise<string> {
         exp: now + 3600,
     })}`;
     const signature = createSign('RSA-SHA256').update(unsigned).sign(config.privateKey).toString('base64url');
-    const response = await fetch('https://oauth2.googleapis.com/token', {
+    const response = await fetchExternal('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${signature}` }),
@@ -71,7 +73,7 @@ async function accessToken(config: GoogleAdsConfig): Promise<string> {
 }
 
 async function call<T>(config: GoogleAdsConfig, path: string, body: unknown): Promise<T> {
-    const response = await fetch(`https://googleads.googleapis.com/${config.apiVersion}/${path}`, {
+    const response = await fetchExternal(`https://googleads.googleapis.com/${config.apiVersion}/${path}`, {
         method: 'POST',
         headers: {
             authorization: `Bearer ${await accessToken(config)}`,
@@ -80,7 +82,7 @@ async function call<T>(config: GoogleAdsConfig, path: string, body: unknown): Pr
             ...(config.developerToken ? { 'developer-token': config.developerToken } : {}),
         },
         body: JSON.stringify(body),
-    });
+    }, 30_000);
     const json = await response.json().catch(() => null) as { error?: { message?: string; details?: Array<{ errors?: Array<{ message?: string }> }> } } | null;
     if (!response.ok) {
         const detail = json?.error?.details?.flatMap((item) => item.errors ?? []).map((item) => item.message).filter(Boolean).join(' · ');

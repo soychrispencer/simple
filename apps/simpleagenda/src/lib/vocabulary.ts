@@ -36,7 +36,7 @@ export function buildAgendaVocab(noun: AgendaClientNoun = 'cliente', subtype: st
         newClient: `Nuevo ${client}`,
         noClients: `Aún no tienes ${clients}`,
         addFirstClient: `Agrega tu primer ${client} para comenzar.`,
-        searchPlaceholder: 'Buscar por nombre, correo o teléfono...',
+        searchPlaceholder: 'Buscar por nombre, correo o teléfono…',
         exportFilename: `${clients}.csv`,
         subtype,
     };

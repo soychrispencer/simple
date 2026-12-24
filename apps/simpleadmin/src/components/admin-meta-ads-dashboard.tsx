@@ -1,7 +1,8 @@
 'use client';
 
+import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
-import { IconAlertTriangle, IconRefresh, IconSpeakerphone } from '@tabler/icons-react';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import {
     PanelButton,
@@ -73,7 +74,6 @@ const STATUS: Record<string, string> = {
     cancelled: 'Cancelada',
 };
 
-const clp = (value: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(value);
 const day = (value: string | null) => (value ? new Date(value).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : '—');
 
 /** Campañas de Meta que Simple publica por los profesionales: cobros, gasto real, margen y alertas. */
@@ -152,21 +152,22 @@ export function AdminMetaAdsDashboard() {
     const margin = data ? data.totals.chargedClp - data.totals.spendClp : 0;
 
     return (
-        <div className="container-app panel-page py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
                 title="Publicidad"
-                description="Campañas que Simple publica en Instagram, Facebook y Google por los profesionales: lo cobrado, lo gastado y el saldo a favor pendiente."
-                actions={<PanelButton variant="secondary" onClick={() => void load()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>}
+                description="Los anuncios que publicamos para los profesionales."
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
-            {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {data && !data.configured ? (
-                <PanelNotice tone="warning" className="mb-5">Meta aún no está configurado en simple-api (faltan las variables META_ADS_*). Los profesionales pueden armar su anuncio, pero no pagar.</PanelNotice>
+                <PanelNotice tone="warning">Falta conectar Meta en el servidor. Los profesionales pueden armar su anuncio, pero no pagarlo.</PanelNotice>
             ) : null}
             {data && !data.googleConfigured ? (
-                <PanelNotice tone="warning" className="mb-5">Google Ads aún no está configurado (faltan GOOGLE_ADS_SERVICE_ACCOUNT_JSON y GOOGLE_ADS_MANAGER_ID en simple-api).</PanelNotice>
+                <PanelNotice tone="warning">Falta conectar Google Ads en el servidor.</PanelNotice>
             ) : null}
-            {linked ? <PanelNotice tone="success" className="mb-5">{linked}</PanelNotice> : null}
+            {linked ? <PanelNotice tone="success">{linked}</PanelNotice> : null}
 
             {waitingGoogle.map((row) => (
                 <PanelNotice key={row.targetId} tone="warning" className="mb-5">
@@ -179,17 +180,17 @@ export function AdminMetaAdsDashboard() {
                             value={accountIds[row.targetId] ?? ''}
                             onChange={(event) => setAccountIds((current) => ({ ...current, [row.targetId]: event.target.value }))}
                         />
-                        <PanelButton size="sm" variant="primary" disabled={linking === row.targetId} onClick={() => void link(row)}>Vincular</PanelButton>
+                        <PanelButton variant="primary" disabled={linking === row.targetId} onClick={() => void link(row)}>Vincular</PanelButton>
                     </span>
                 </PanelNotice>
             ))}
 
             {data ? (
-                <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <PanelStatCard label="Cobrado" value={clp(data.totals.chargedClp)} meta={`Presupuesto ${clp(data.totals.budgetClp)} + tarifas ${clp(data.totals.feeClp)} + IVA ${clp(data.totals.vatClp)}`} icon={<IconSpeakerphone size={17} />} />
-                    <PanelStatCard label="Gastado en anuncios" value={clp(data.totals.spendClp)} meta="Según la última sincronización" />
-                    <PanelStatCard label="Diferencia" value={clp(margin)} meta="Cobrado menos gastado (incluye presupuesto aún por gastar)" />
-                    <PanelStatCard label="Saldo a favor pendiente" value={clp(data.totals.creditOutstandingClp)} meta="Lo que los profesionales pueden usar en próximas campañas" />
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <PanelStatCard label="Cobrado" value={formatClp(data.totals.chargedClp)} meta={`Tarifas ${formatClp(data.totals.feeClp)}, IVA ${formatClp(data.totals.vatClp)}`} />
+                    <PanelStatCard label="Gastado en anuncios" value={formatClp(data.totals.spendClp)} meta="Última actualización" />
+                    <PanelStatCard label="Diferencia" value={formatClp(margin)} meta="Incluye lo que falta gastar" />
+                    <PanelStatCard label="Saldo a favor" value={formatClp(data.totals.creditOutstandingClp)} meta="Para próximas campañas" />
                 </div>
             ) : null}
 
@@ -201,11 +202,11 @@ export function AdminMetaAdsDashboard() {
                             <PanelListRow key={row.userId} className="grid-cols-[minmax(0,1fr)_8rem_auto] items-center">
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-semibold text-fg">{row.email}</p>
-                                    <p className="text-xs text-fg-secondary">{row.refundRequestedAt ? `Pidió reembolso el ${day(row.refundRequestedAt)}` : 'Puede usarlo en su próxima campaña'}</p>
+                                    <p className="text-sm text-fg-secondary">{row.refundRequestedAt ? `Pidió reembolso el ${day(row.refundRequestedAt)}` : 'Puede usarlo en su próxima campaña'}</p>
                                 </div>
-                                <span className="text-right text-sm font-semibold tabular-nums">{clp(row.balanceClp)}</span>
-                                <PanelButton size="sm" variant={confirming === row.userId ? 'primary' : 'secondary'} onClick={() => void registerRefund(row)}>
-                                    {confirming === row.userId ? `Confirmar: ya devolví ${clp(row.balanceClp)}` : 'Registrar devolución'}
+                                <span className="text-right text-sm font-semibold tabular-nums">{formatClp(row.balanceClp)}</span>
+                                <PanelButton variant={confirming === row.userId ? 'primary' : 'secondary'} onClick={() => void registerRefund(row)}>
+                                    {confirming === row.userId ? `Confirmar: ya devolví ${formatClp(row.balanceClp)}` : 'Registrar devolución'}
                                 </PanelButton>
                             </PanelListRow>
                         ))}
@@ -214,7 +215,7 @@ export function AdminMetaAdsDashboard() {
             ) : null}
 
             {alerts.length > 0 ? (
-                <PanelNotice tone="warning" className="mb-5">
+                <PanelNotice tone="warning">
                     <span className="flex items-start gap-2">
                         <IconAlertTriangle size={16} className="mt-0.5 shrink-0" />
                         <span>{alerts.length} {alerts.length === 1 ? 'campaña necesita' : 'campañas necesitan'} revisión: rechazadas, con error o pagadas sin publicar. Las rechazadas y con error ya se devolvieron como saldo; si alguien pide reembolso, hazlo en Mercado Pago.</span>
@@ -240,16 +241,16 @@ export function AdminMetaAdsDashboard() {
                         <PanelListRow key={row.id} className="grid-cols-[minmax(0,1.6fr)_8rem_7rem_7rem_6rem_6rem] items-center">
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold text-fg">{row.targetLabel}</p>
-                                <p className="truncate text-xs text-fg-secondary">
-                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'} · {clp(row.dailyBudgetClp)}/día · {row.durationDays} días · tarifa {row.feePercent ?? '—'} % · {(row.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Meta')).join(' + ')} · {day(row.startAt)}–{day(row.endAt)}
+                                <p className="truncate text-sm text-fg-secondary">
+                                    {row.ownerEmail ?? row.ownerName ?? 'Sin dueño'}, {formatClp(row.dailyBudgetClp)}/día, {row.durationDays} días, tarifa {row.feePercent ?? '—'} %, {(row.channels ?? ['meta']).map((channel) => (channel === 'google' ? 'Google' : 'Meta')).join(' + ')}, {day(row.startAt)}–{day(row.endAt)}
                                 </p>
                                 {row.lastError && (row.status === 'failed' || row.status === 'rejected' || row.status === 'paid') ? (
-                                    <p className="truncate text-xs text-(--color-error-text,#b42318)">{row.lastError}</p>
+                                    <p className="truncate text-sm text-(--color-error-text,#b42318)">{row.lastError}</p>
                                 ) : null}
                             </div>
-                            <span className="text-xs">{STATUS[row.status] ?? row.status}{row.settledAt ? ' · cerrada' : ''}</span>
-                            <span className="text-right text-sm tabular-nums">{row.paymentStatus === 'paid' ? clp(row.chargeClp - row.creditAppliedClp) : '—'}</span>
-                            <span className="text-right text-sm tabular-nums text-fg-secondary">{clp(row.spendClp)}</span>
+                            <span className="text-sm">{STATUS[row.status] ?? row.status}{row.settledAt ? ', cerrada' : ''}</span>
+                            <span className="text-right text-sm tabular-nums">{row.paymentStatus === 'paid' ? formatClp(row.chargeClp - row.creditAppliedClp) : '—'}</span>
+                            <span className="text-right text-sm tabular-nums text-fg-secondary">{formatClp(row.spendClp)}</span>
                             <span className="text-right text-sm tabular-nums">{row.clicks.toLocaleString('es-CL')}</span>
                             <span className="text-right text-sm font-semibold tabular-nums">{row.bookings}</span>
                         </PanelListRow>

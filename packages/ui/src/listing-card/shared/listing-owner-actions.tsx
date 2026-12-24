@@ -58,7 +58,7 @@ export default function ListingOwnerActions({
                                     e.stopPropagation();
                                     setOpen((v) => !v);
                                 }}
-                                className="marketplace-reel-card__icon-btn"
+                                className="simple-round simple-round--muted"
                                 aria-label="Más acciones"
                                 aria-expanded={open}
                             >
@@ -106,7 +106,7 @@ export default function ListingOwnerActions({
                                         setOpen(false);
                                         action.onSelect();
                                     }}
-                                    className={`${toneClass} flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)] disabled:cursor-not-allowed disabled:opacity-50`}
+                                    className={`${toneClass} flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted) disabled:cursor-not-allowed disabled:opacity-50`}
                                 >
                                     {isBusy ? <IconLoader2 size={13} className="animate-spin" /> : action.icon}
                                     <span>{action.label}</span>

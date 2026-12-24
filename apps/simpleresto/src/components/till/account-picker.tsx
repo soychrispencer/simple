@@ -20,8 +20,8 @@ export function AccountPicker({ locationId, value, totalMinor, money, disabled, 
                     <li key={item.customerId}>
                         <label className="rp-row rt-row cursor-pointer">
                             <input type="radio" name="cuenta" className="rt-check" checked={value === item.customerId} disabled={disabled} onChange={() => onChange(item.customerId)} />
-                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block text-[13px] text-fg-muted tabular-nums">{item.balanceMinor > 0 ? `Debe ${money(item.balanceMinor)}` : 'No debe nada'}</span></span>
-                            <span className={`text-[13px] tabular-nums ${item.availableMinor < totalMinor ? 'text-(--color-error)' : 'text-fg-secondary'}`}>puede usar {money(item.availableMinor)}</span>
+                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block text-sm text-fg-muted tabular-nums">{item.balanceMinor > 0 ? `Debe ${money(item.balanceMinor)}` : 'No debe nada'}</span></span>
+                            <span className={`text-sm tabular-nums ${item.availableMinor < totalMinor ? 'text-(--color-error)' : 'text-fg-secondary'}`}>puede usar {money(item.availableMinor)}</span>
                         </label>
                     </li>
                 ))}

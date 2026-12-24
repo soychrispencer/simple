@@ -36,3 +36,21 @@ Todas las tablas de SimpleTickets utilizan `uuid` PK (`defaultRandom()`), timest
 | `ticket_deliveries` | Outbox y auditoría de entregas por correo | `INDEX (status, next_retry_at)`, `INDEX (order_id)` |
 | `ticket_audit_logs` | Auditoría de operaciones sensibles del dominio | `INDEX (account_id, created_at)` |
 | `ticket_plan_configs` | Configuración de planes y límites sin hardcodeo | `UNIQUE (plan_id)` |
+
+## 3. Tablas de la fase 5 (migraciones `0250` a `0252`)
+
+| Tabla | Propósito |
+|---|---|
+| `ticket_addons`, `ticket_order_addons` | Adicionales por evento y los comprados en cada orden, con cantidad entregada |
+| `ticket_refund_requests` | Solicitudes de devolución del comprador. `ticket_ids` vacío significa toda la orden |
+| `ticket_resale_listings` | Entradas publicadas en la reventa oficial |
+| `ticket_queue_entries` | Turnos de la fila virtual |
+| `ticket_campaigns`, `ticket_campaign_recipients`, `ticket_email_optouts` | Mensajes, destinatarios y bajas de correo |
+| `ticket_follows`, `ticket_favorites`, `ticket_reviews` | Seguidores, eventos guardados y opiniones |
+| `ticket_event_daily_stats` | Visitas y compras iniciadas por día y origen |
+| `ticket_gift_cards` | Tarjetas de regalo y saldos a favor |
+| `ticket_pass_admissions` | Ingresos de un abono en cada evento |
+| `ticket_wallet_movements` | Cargas, consumos y devoluciones de saldo por entrada |
+| `ticket_access_requests` | Solicitudes para eventos con aprobación |
+
+En los reportes, una devolución entregada como tarjeta de regalo cuenta como devuelta.

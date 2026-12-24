@@ -30,7 +30,7 @@ export function BusinessCatalogInlineFormCard({
     return (
         <PanelCard size="md" className="space-y-4">
             <h3 className="text-base font-semibold text-fg">{title}</h3>
-            <div className="grid gap-4 md:grid-cols-2">{children}</div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {ok ? <PanelNotice tone="success">{ok}</PanelNotice> : null}
             <div className="flex flex-wrap gap-2">

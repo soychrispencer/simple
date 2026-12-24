@@ -46,8 +46,8 @@ export function CustomersTab({ location, money }: Props) {
             {!data ? error ? <PanelButton variant="secondary" className="justify-self-start" onClick={reload}>Reintentar</PanelButton> : <div role="status"><span className="sr-only">Cargando clientes…</span><SkeletonList /></div> : data.items.length === 0 ? query ? <p className="ro-empty">No encontramos a nadie con “{query}”.</p> : (
                 <div className="rp-empty-hero grid justify-items-center gap-2 px-6 py-14 text-center">
                     <span className="rp-empty-icon"><IconUsers size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Conoce a quienes vuelven</h2>
-                    <p className="max-w-md text-[15px] text-fg-secondary">Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Ajustes para darles un motivo.'}</p>
+                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Conoce a quienes vuelven</h2>
+                    <p className="max-w-md text-base text-fg-secondary">Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Ajustes para darles un motivo.'}</p>
                 </div>
             ) : (
                 <>
@@ -55,14 +55,14 @@ export function CustomersTab({ location, money }: Props) {
                         {data.items.map((item) => (
                             <li key={item.id}>
                                 <button type="button" className="rp-row flex-row! w-full items-center gap-4 px-4 py-3 text-left" onClick={() => setSelected(item.id)}>
-                                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-[13px] text-fg-muted tabular-nums">{item.phone}{item.lastOrderAt ? ` · última vez ${day(item.lastOrderAt, location.timezone)}` : ''}</span></span>
+                                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-sm text-fg-muted tabular-nums">{item.phone}{item.lastOrderAt ? `, última vez ${day(item.lastOrderAt, location.timezone)}` : ''}</span></span>
                                     {loyalty.enabled ? <span className="ro-status shrink-0" data-tone={item.points >= loyalty.goal ? 'success' : 'info'}>{item.points} {loyalty.kind === 'visits' ? item.points === 1 ? 'visita' : 'visitas' : item.points === 1 ? 'punto' : 'puntos'}</span> : null}
-                                    <span className="hidden shrink-0 text-right sm:block"><span className="block text-sm font-semibold tabular-nums">{money(item.spentMinor)}</span><span className="block text-[13px] text-fg-muted">{item.orders} {item.orders === 1 ? 'pedido' : 'pedidos'}</span></span>
+                                    <span className="hidden shrink-0 text-right sm:block"><span className="block text-sm font-semibold tabular-nums">{money(item.spentMinor)}</span><span className="block text-sm text-fg-muted">{item.orders} {item.orders === 1 ? 'pedido' : 'pedidos'}</span></span>
                                 </button>
                             </li>
                         ))}
                     </ul>
-                    <p className="text-[13px] text-fg-muted">{data.total > data.items.length ? `Mostramos ${data.items.length} de ${data.total}. Busca para encontrar a alguien más.` : `${data.total} ${data.total === 1 ? 'cliente' : 'clientes'}.`}</p>
+                    <p className="text-sm text-fg-muted">{data.total > data.items.length ? `Mostramos ${data.items.length} de ${data.total}. Busca para encontrar a alguien más.` : `${data.total} ${data.total === 1 ? 'cliente' : 'clientes'}.`}</p>
                 </>
             )}
             {creating ? <CustomerFormModal location={location} customer={null} onClose={() => setCreating(false)} onSaved={(created) => { setCreating(false); toast(`${created.name} ya es cliente.`, 'success'); reload(); }} /> : null}
@@ -127,22 +127,22 @@ function CustomerDetail({ location, money, id, onClose, onChanged }: Props & { i
             {!item ? error ? <PanelNotice tone="error">{error}</PanelNotice> : <SkeletonCard /> : (
                 <div className="grid grid-cols-1 gap-7">
                     <div>
-                        <p className="text-sm text-fg-secondary tabular-nums"><a className="underline underline-offset-4" href={`tel:${item.phone}`}>{item.phone}</a>{item.email ? ` · ${item.email}` : ''}</p>
-                        <p className="mt-1 text-[13px] text-fg-muted">Cliente desde {day(item.since, location.timezone)} · {item.marketing ? 'acepta promociones' : 'sin promociones'}</p>
+                        <p className="text-sm text-fg-secondary tabular-nums"><a className="underline underline-offset-4" href={`tel:${item.phone}`}>{item.phone}</a>{item.email ? `, ${item.email}` : ''}</p>
+                        <p className="mt-1 text-sm text-fg-muted">Cliente desde {day(item.since, location.timezone)}, {item.marketing ? 'acepta promociones' : 'sin promociones'}</p>
                         {item.notes ? <p className="ro-order-note mt-3 text-sm">{item.notes}</p> : null}
                     </div>
                     <dl className="grid grid-cols-3 gap-3 text-sm">
-                        <div><dt className="text-fg-muted">Gastado</dt><dd className="mt-0.5 font-display text-xl font-semibold tabular-nums">{money(item.spentMinor)}</dd></div>
-                        <div><dt className="text-fg-muted">Pedidos</dt><dd className="mt-0.5 font-display text-xl font-semibold tabular-nums">{item.orders}</dd></div>
-                        <div><dt className="text-fg-muted">{loyalty.kind === 'visits' ? 'Visitas' : 'Puntos'}</dt><dd className="mt-0.5 font-display text-xl font-semibold tabular-nums">{item.points}</dd></div>
+                        <div><dt className="text-fg-muted">Gastado</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{money(item.spentMinor)}</dd></div>
+                        <div><dt className="text-fg-muted">Pedidos</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{item.orders}</dd></div>
+                        <div><dt className="text-fg-muted">{loyalty.kind === 'visits' ? 'Visitas' : 'Puntos'}</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{item.points}</dd></div>
                     </dl>
-                    {item.favorites.length > 0 ? <div><h3 className="text-sm font-semibold">Lo que más pide</h3><div className="mt-2 flex flex-wrap gap-2">{item.favorites.map((favorite) => <span key={favorite.name} className="ro-status" data-tone="info">{favorite.name} · {favorite.quantity}</span>)}</div></div> : null}
+                    {item.favorites.length > 0 ? <div><h3 className="text-sm font-semibold">Lo que más pide</h3><div className="mt-2 flex flex-wrap gap-2">{item.favorites.map((favorite) => <span key={favorite.name} className="ro-status" data-tone="info">{favorite.name}, {favorite.quantity}</span>)}</div></div> : null}
                     {item.noShows > 0 ? <PanelNotice tone="warning">No llegó a {item.noShows} {item.noShows === 1 ? 'reserva' : 'reservas'}.</PanelNotice> : null}
                     {item.recentOrders.length > 0 ? (
-                        <div><h3 className="mb-2 text-sm font-semibold">Últimos pedidos</h3><ul className="rp-surface rp-list">{item.recentOrders.slice(0, 5).map((order) => <li key={order.id} className="rp-row flex-row! items-center justify-between gap-4 px-4 py-2.5 text-sm"><span>#{order.number} <span className="text-fg-muted">· {day(order.placedAt, location.timezone)}{order.status === 'cancelled' ? ' · anulado' : ''}</span></span><span className="font-semibold tabular-nums">{money(order.totalMinor)}</span></li>)}</ul></div>
+                        <div><h3 className="mb-2 text-sm font-semibold">Últimos pedidos</h3><ul className="rp-surface rp-list">{item.recentOrders.slice(0, 5).map((order) => <li key={order.id} className="rp-row flex-row! items-center justify-between gap-4 px-4 py-2.5 text-sm"><span>#{order.number} <span className="text-fg-muted">{day(order.placedAt, location.timezone)}{order.status === 'cancelled' ? ', anulado' : ''}</span></span><span className="font-semibold tabular-nums">{money(order.totalMinor)}</span></li>)}</ul></div>
                     ) : null}
                     {item.entries.length > 0 ? (
-                        <div><h3 className="mb-2 text-sm font-semibold">Movimientos de {unit}</h3><ul className="rp-surface rp-list">{item.entries.slice(0, 8).map((entry) => <li key={entry.id} className="rp-row flex-row! items-center justify-between gap-4 px-4 py-2.5 text-sm"><span className="min-w-0 truncate">{entry.reason ?? ENTRY_LABEL[entry.kind]} <span className="text-fg-muted">{entry.orderNumber ? `· #${entry.orderNumber} ` : ''}· {day(entry.createdAt, location.timezone)}</span></span><span className="font-semibold tabular-nums">{entry.points > 0 ? '+' : ''}{entry.points}</span></li>)}</ul></div>
+                        <div><h3 className="mb-2 text-sm font-semibold">Movimientos de {unit}</h3><ul className="rp-surface rp-list">{item.entries.slice(0, 8).map((entry) => <li key={entry.id} className="rp-row flex-row! items-center justify-between gap-4 px-4 py-2.5 text-sm"><span className="min-w-0 truncate">{entry.reason ?? ENTRY_LABEL[entry.kind]} <span className="text-fg-muted">{entry.orderNumber ? `#${entry.orderNumber} ` : ''}{day(entry.createdAt, location.timezone)}</span></span><span className="font-semibold tabular-nums">{entry.points > 0 ? '+' : ''}{entry.points}</span></li>)}</ul></div>
                     ) : null}
                     {adjusting ? (
                         <form onSubmit={adjust} className="grid gap-3 rounded-2xl border border-border p-4 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:items-end">

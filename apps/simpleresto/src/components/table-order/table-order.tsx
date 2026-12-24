@@ -85,7 +85,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
                 <SheetFrame label={t('Tu pedido')} onClose={() => (sending ? undefined : setReviewing(false))}>
                     <form onSubmit={send} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-7">
-                            <h2 className="font-display text-2xl font-semibold tracking-tight">{t('Tu pedido')}</h2>
+                            <h2 className="text-2xl font-semibold tracking-tight">{t('Tu pedido')}</h2>
                             <p className="mt-1 text-sm text-fg-secondary">{t('Va a {table}', { table: tableName })}</p>
 
                             <CartLines cart={cart} currency={currency} errors={lineErrors} onChange={changeQuantity} />
@@ -119,7 +119,7 @@ export function TableOrder({ tableToken, tableName, calls, menu: original }: { t
                             <button type="submit" className="rm-cta w-full justify-center" disabled={sending || blocked} aria-busy={sending}>
                                 {t(sending ? 'Enviando…' : 'Enviar pedido')}
                             </button>
-                            <p className="text-center text-xs text-fg-muted">{t('Pagas después, en el local o desde aquí.')}</p>
+                            <p className="text-center text-sm text-fg-muted">{t('Pagas después, en el local o desde aquí.')}</p>
                         </div>
                     </form>
                 </SheetFrame>

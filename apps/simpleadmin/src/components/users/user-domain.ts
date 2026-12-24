@@ -28,7 +28,7 @@ export function capabilitiesFor(user: AdminSessionUser): AdminCapabilities {
 }
 
 export const VERTICAL_OPTIONS: Array<{ value: VerticalFilter; label: string }> = [
-    { value: 'all', label: 'Todas las plataformas' },
+    { value: 'all', label: 'Todas las apps' },
     { value: 'agenda', label: 'SimpleAgenda' },
     { value: 'autos', label: 'SimpleAutos' },
     { value: 'propiedades', label: 'SimplePropiedades' },
@@ -71,8 +71,8 @@ export const SUBSCRIPTION_STATUS_OPTIONS: Array<{ value: SubscriptionStatusValue
 export const PLAN_OPTIONS: Record<AdminVertical, Array<{ value: string; label: string }>> = {
     agenda: [
         { value: 'free', label: 'Gratis' },
-        { value: 'pro', label: `Pro · ${formatAgendaProMonthlyPrice()}` },
-        { value: 'enterprise', label: `Negocios · ${formatAgendaTeamsMonthlyPrice()}` },
+        { value: 'pro', label: `Pro, ${formatAgendaProMonthlyPrice()}` },
+        { value: 'enterprise', label: `Negocios, ${formatAgendaTeamsMonthlyPrice()}` },
     ],
     autos: [{ value: 'free', label: 'Gratis' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }],
     propiedades: [{ value: 'free', label: 'Gratis' }, { value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }],
@@ -137,7 +137,7 @@ export function getSubscriptionSummary(user: AdminUserSnapshot, vertical: AdminV
         const provider = user.subscriptions?.serenatasProvider ?? user.subscriptions?.serenatas;
         const musician = user.subscriptions?.serenatasMusician;
         const summary = (label: string, item: typeof provider) => item
-            ? `${label}: ${item.planId || 'free'} · ${item.status}`
+            ? `${label}: ${item.planId || 'free'}, ${item.status}`
             : null;
         const profiles = [summary('Proveedor', provider), summary('Músico', musician)].filter(Boolean);
         return profiles.length ? profiles.join(' | ') : 'Sin plan';
@@ -146,13 +146,13 @@ export function getSubscriptionSummary(user: AdminUserSnapshot, vertical: AdminV
     if (!item) return 'Sin plan';
     const plan = vertical === 'agenda' && 'plan' in item ? item.plan : 'planId' in item ? item.planId : null;
     if (vertical === 'agenda') {
-        if (item.status === 'trial') return 'Prueba Pro · 30 días';
+        if (item.status === 'trial') return 'Prueba Pro, 30 días';
         if (plan === 'enterprise') return item.status === 'expired' ? 'Negocios vencido' : 'Negocios activo';
         if (plan === 'pro') return item.status === 'expired' ? 'Pro vencido' : 'Pro activo';
         if (plan === 'pro_plus') return item.status === 'expired' ? 'Pro vencido' : 'Pro (legado) activo';
         return 'Gratis';
     }
-    return `${plan || 'free'}${item.status ? ` · ${item.status}` : ''}`;
+    return `${plan || 'free'}${item.status ? `, ${item.status}` : ''}`;
 }
 
 export function primaryPlanBadge(user: AdminUserSnapshot): { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' } {

@@ -239,7 +239,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
             size="3xl"
             footer={(
                 <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="hidden text-xs sm:block text-fg-muted">
+                    <p className="hidden text-sm sm:block text-fg-muted">
                         {product ? 'Los cambios se ven al instante en tu menú público.' : 'Podrás editarlo cuando quieras.'}
                     </p>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -256,7 +256,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                     <section className="grid gap-5">
                         <div>
                             <h3 className="text-sm font-semibold">Lo básico</h3>
-                            <p className="text-xs text-fg-muted">Nombre, precio en este local y dónde aparece en la carta.</p>
+                            <p className="text-sm text-fg-muted">Nombre, precio en este local y dónde aparece en la carta.</p>
                         </div>
                         <PanelField label="Nombre" required>
                             <FieldControl error={fieldErrors.name}>
@@ -295,7 +295,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                             </PanelField>
                         </div>
 
-                        <PanelField label="Descripción" hint={`${description.length}/500 · ingredientes, tamaño o lo que ayude a elegir`}>
+                        <PanelField label="Descripción" hint={`${description.length}/500: ingredientes, tamaño o lo que ayude a elegir`}>
                             <textarea
                                 className="form-input min-h-24 py-2.5"
                                 value={description}
@@ -307,7 +307,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                         </PanelField>
                         {assist ? (
                             <div className="-mt-2 flex flex-wrap items-center gap-2">
-                                {draft ? <><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(true)}>Usar esta</PanelButton><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(false)}>Volver a la anterior</PanelButton><span className="text-[13px] text-fg-muted">Revisa que todo sea cierto.</span></>
+                                {draft ? <><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(true)}>Usar esta</PanelButton><PanelButton type="button" variant="secondary" className="h-10 px-4" onClick={() => settleDraft(false)}>Volver a la anterior</PanelButton><span className="text-sm text-fg-muted">Revisa que todo sea cierto.</span></>
                                     : <PanelButton type="button" variant="secondary" className="h-10 px-4" loading={writing} disabled={saving} onClick={() => void writeDescription()}>{description.trim() ? 'Mejorar con IA' : 'Escribir con IA'}</PanelButton>}
                             </div>
                         ) : null}
@@ -316,7 +316,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                     <section className="grid gap-4 border-t pt-8 border-border">
                         <div>
                             <h3 className="text-sm font-semibold">Extras y opciones</h3>
-                            <p className="text-xs text-fg-muted">Tamaños, tipos de leche o agregados. Cada opción puede sumar al precio.</p>
+                            <p className="text-sm text-fg-muted">Tamaños, tipos de leche o agregados. Cada opción puede sumar al precio.</p>
                         </div>
                         <ModifierGroupsEditor groups={modifierDrafts} currency={currency} products={products.filter((item) => item.id !== product?.id)} disabled={saving} onChange={setModifierDrafts} />
                         {fieldErrors.modifiers ? <FormError>{fieldErrors.modifiers}</FormError> : null}
@@ -325,7 +325,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                     <section className="grid gap-4 border-t pt-8 border-border">
                         <div>
                             <h3 className="text-sm font-semibold">Dietas y alérgenos</h3>
-                            <p className="text-xs text-fg-muted">Tus clientes filtran la carta con esto. Marca solo lo que sabes con certeza.</p>
+                            <p className="text-sm text-fg-muted">Tus clientes filtran la carta con esto. Marca solo lo que sabes con certeza.</p>
                         </div>
                         <ProductDietFields allergens={allergens} diets={diets} disabled={saving} onAllergens={setAllergens} onDiets={setDiets} />
                     </section>
@@ -334,7 +334,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                         <section className="grid gap-4 border-t pt-8 border-border">
                             <div>
                                 <h3 className="text-sm font-semibold">Traducciones</h3>
-                                <p className="text-xs text-fg-muted">La cocina siempre recibe el pedido en español.</p>
+                                <p className="text-sm text-fg-muted">La cocina siempre recibe el pedido en español.</p>
                             </div>
                             <ProductTranslations product={product} assistLocationId={assist ? locationId : null} languages={languages} value={translations} disabled={saving} onChange={setTranslations} />
                         </section>
@@ -344,7 +344,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                         <div className="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3.5 border-border">
                             <div>
                                 <p className="text-sm font-medium">Publicar al crear</p>
-                                <p className="text-xs text-fg-muted">Si lo apagas, queda como borrador y no aparece en el menú.</p>
+                                <p className="text-sm text-fg-muted">Si lo apagas, queda como borrador y no aparece en el menú.</p>
                             </div>
                             <PanelSwitch checked={publish} onChange={setPublish} ariaLabel="Publicar al crear" />
                         </div>
@@ -370,7 +370,7 @@ export function ProductFormModal({ open, locationId, currency, categories, produ
                         <div className="rp-surface flex gap-3 p-3.5">
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-semibold">{name.trim() || 'Nombre del producto'}</p>
-                                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-secondary">
+                                <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-fg-secondary">
                                     {description.trim() || 'La descripción aparece aquí.'}
                                 </p>
                                 <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold tabular-nums">

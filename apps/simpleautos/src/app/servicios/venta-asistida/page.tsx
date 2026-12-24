@@ -23,7 +23,6 @@ export default function VentaAsistidaPage() {
         notes: '',
         acceptedTerms: true,
     });
-    const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const benefits = plan === 'basico' ? BASIC_BENEFITS : PREMIUM_BENEFITS;
@@ -149,7 +148,7 @@ export default function VentaAsistidaPage() {
                                 onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
                             />
                         </Field>
-                        <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <label className="flex items-center gap-2 text-sm text-(--fg-muted)">
                             <input
                                 type="checkbox"
                                 checked={form.acceptedTerms}
@@ -159,7 +158,7 @@ export default function VentaAsistidaPage() {
                         </label>
                         {error ? <PanelNotice>{error}</PanelNotice> : null}
                         {message ? <PanelNotice>{message}</PanelNotice> : null}
-                        <PanelButton type="submit" variant="primary" className="w-full" disabled={submitting || !form.acceptedTerms}>
+                        <PanelButton type="submit" variant="primary" className="w-full" disabled={!form.acceptedTerms}>
                             Enviar solicitud
                             <IconArrowRight size={14} />
                         </PanelButton>
@@ -177,9 +176,9 @@ export default function VentaAsistidaPage() {
                     { icon: <IconCoin size={18} />, title: 'Pago solo al vender', description: 'Modelo por comisión: si no hay venta, no hay cobro.' },
                 ].map((feature) => (
                     <PanelCard key={feature.title} size="md">
-                        <div className="mb-2" style={{ color: 'var(--fg-muted)' }}>{feature.icon}</div>
-                        <h3 className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>{feature.title}</h3>
-                        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>{feature.description}</p>
+                        <div className="mb-2 text-(--fg-muted)">{feature.icon}</div>
+                        <h3 className="text-sm font-semibold text-(--fg)">{feature.title}</h3>
+                        <p className="mt-1 text-sm text-(--fg-secondary)">{feature.description}</p>
                     </PanelCard>
                 ))}
             </section>
@@ -190,7 +189,7 @@ export default function VentaAsistidaPage() {
 function Field(props: { label: string; placeholder?: string; type?: string; value?: string; onChange?: (value: string) => void; children?: React.ReactNode }) {
     return (
         <div>
-            <label className="mb-1 block text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>{props.label}</label>
+            <label className="mb-1 block text-sm font-medium text-(--fg-secondary)">{props.label}</label>
             {props.children ?? (
                 <input
                     type={props.type ?? 'text'}

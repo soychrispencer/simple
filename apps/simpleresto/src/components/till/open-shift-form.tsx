@@ -40,7 +40,7 @@ export function OpenShiftForm({ location, onOpened }: { location: RestoLocation;
             <div>
                 <p className="mb-2 text-sm font-medium">Efectivo inicial</p>
                 <MoneyInput value={amount} currency={location.currency} onChange={setAmount} label="Efectivo inicial" invalid={Boolean(error)} disabled={saving} />
-                {error ? <FormError className="mt-1.5">{error}</FormError> : <p className="mt-1.5 text-[13px] text-fg-muted">El sencillo que dejas para dar vuelto.</p>}
+                {error ? <FormError className="mt-1.5">{error}</FormError> : <p className="mt-1.5 text-sm text-fg-muted">El sencillo que dejas para dar vuelto.</p>}
             </div>
             <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={saving}>Abrir caja</PanelButton>
         </form>

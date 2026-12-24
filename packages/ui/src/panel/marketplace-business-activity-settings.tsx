@@ -164,7 +164,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
             ) : editing ? (
                 <div className="space-y-4">
                     {accountIsPersonal ? (
-                        <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Tipo de actividad">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Tipo de actividad">
                             {tierOptions.map((option) => (
                                 <PanelChoiceCard
                                     key={option.tier}
@@ -189,7 +189,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                     )}
 
                     {accountKind === 'company' ? (
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <PanelField label="Nombre del espacio" hint="Así lo verá tu equipo." required>
                                 <input
                                     value={accountName}
@@ -197,8 +197,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                                     disabled={saving}
                                     onChange={(event) => setAccountName(event.target.value)}
                                     placeholder="Ej. Inmobiliaria del Valle"
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </PanelField>
                             <PanelNotice tone="info" className="self-end">
@@ -209,7 +208,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
 
                     <div>
                         <p className="mb-2 text-sm font-medium text-fg">¿Qué describe mejor tu actividad?</p>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                             {subtypeOptions.map((option) => (
                                 <PanelChoiceCard
                                     key={option.id}
@@ -240,8 +239,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                                 disabled={saving}
                                 onChange={(event) => setSubtypeCustom(event.target.value)}
                                 placeholder="Describe tu actividad"
-                                className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                className="form-input"
                             />
                         </PanelField>
                     ) : null}
@@ -257,7 +255,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                         </div>
                     ) : null}
 
-                    <div className="flex flex-wrap justify-end gap-2 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex flex-wrap justify-end gap-2 border-t pt-4 border-(--border)">
                         <PanelButton type="button" variant="ghost" onClick={resetEditing} disabled={saving}>Cancelar</PanelButton>
                         <PanelButton
                             type="button"
@@ -272,11 +270,11 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                 </div>
             ) : (
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex rounded-full bg-[var(--bg-muted)] px-3 py-1.5 text-sm font-medium text-fg">{currentLabel}</span>
+                    <span className="inline-flex rounded-full bg-(--bg-muted) px-3 py-1.5 text-sm font-medium text-fg">{currentLabel}</span>
                     {currentWorkspace?.accountKind === 'company' && accountName ? (
                         <span className="text-sm text-fg-muted">{accountName}</span>
                     ) : null}
-                    {saved ? <span className="text-sm text-[var(--color-success-text)]">Cambios guardados.</span> : null}
+                    {saved ? <span className="text-sm text-(--color-success-text)">Cambios guardados.</span> : null}
                 </div>
             )}
         </PanelCard>

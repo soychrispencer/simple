@@ -1,7 +1,8 @@
+import { logger } from '@simple/logger';
 import { Hono, type Context } from 'hono';
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte, ne } from 'drizzle-orm';
 import { z } from 'zod';
-import { inferTimezoneFromStructuredLocation, normalizeCountryCode, normalizeStructuredLocation, businessPaymentMethodsFromRecord, getBusinessPaymentMethodsSaveError, type BankTransferData } from '@simple/utils';
+import { inferTimezoneFromStructuredLocation, normalizeCountryCode, normalizeStructuredLocation, businessPaymentMethodsFromRecord, getBusinessPaymentMethodsSaveError, type BankTransferData, slugify, todayKey } from '@simple/utils';
 import { scheduleSerenataMessageThread } from '../messages/platform-context-threads.js';
 import { db } from '../../db/index.js';
 import {
@@ -25,7 +26,7 @@ import {
     MARKETPLACE_MIN_LEAD_HOURS,
 } from './availability.js';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
-import { eventDateYmd, todayYmdInChile } from './lifecycle.js';
+import { eventDateYmd, SERENATA_TIMEZONE } from './lifecycle.js';
 import {
     emitSerenataTimelineAsync,
     maybeEmitSerenataRelationshipCreated,
@@ -137,7 +138,7 @@ const AUTO_BOOKING_BLOCKED_MESSAGE =
 
 const emptyStringToNull = z.preprocess((value) => value === '' ? null : value, z.string().nullable().optional());
 const optionalNumber = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().finite().nullable().optional());
-const dateString = z.string().min(1).transform((value, ctx) => {
+export const dateString = z.string().min(1).transform((value, ctx) => {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
         ? new Date(`${value}T12:00:00.000Z`)
         : new Date(value);
@@ -272,8 +273,6 @@ export const providerAvailabilityPutSchema = z.object({
     scheduleNote: z.string().trim().max(255).nullable().optional(),
     rules: z.array(providerAvailabilityRuleSchema).max(14).optional(),
 });
-
-export const providerGroupApplicationSchema = providerGroupWriteSchema.omit({ status: true, logoUrl: true, coverUrl: true });
 
 const groupServiceWriteBaseSchema = z.object({
     name: z.string().min(2).max(160),
@@ -436,18 +435,8 @@ export const marketplaceSerenataSchema = z.object({
     }
 });
 
-function slugify(value: string) {
-    return value
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 150);
-}
-
 async function uniqueSlug(base: string, excludeId?: string) {
-    const slug = slugify(base) || 'grupo';
+    const slug = slugify(base).slice(0, 150) || 'grupo';
     let suffix = 0;
     while (true) {
         const candidate = suffix === 0 ? slug : `${slug}-${suffix}`;
@@ -632,7 +621,7 @@ async function resolvePublicMarketplaceGroup(idOrSlug: string) {
     });
 }
 
-function effectiveServicePrice(service: Pick<typeof serenataGroupServices.$inferSelect, 'price' | 'promoPrice'>) {
+export function effectiveServicePrice(service: Pick<typeof serenataGroupServices.$inferSelect, 'price' | 'promoPrice'>) {
     return service.promoPrice != null && service.promoPrice > 0 && service.promoPrice < service.price
         ? service.promoPrice
         : service.price;
@@ -737,7 +726,6 @@ function mapProviderGroupApplication(row: typeof serenataProviderGroupApplicatio
     };
 }
 
-export const MARKETPLACE_GROUPS_DEFAULT_PAGE_SIZE = 12;
 export const MARKETPLACE_GROUPS_MAX_PAGE_SIZE = 48;
 
 export function parseMarketplaceGroupsPagination(query: {
@@ -826,7 +814,7 @@ export function parseMarketplaceCatalogDate(raw?: string): string | null {
     if (!raw?.trim()) return null;
     const value = raw.trim();
     const ymd = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : eventDateYmd(new Date(value));
-    if (!ymd || ymd < todayYmdInChile()) return null;
+    if (!ymd || ymd < todayKey(SERENATA_TIMEZONE)) return null;
     return ymd;
 }
 
@@ -1747,7 +1735,7 @@ export function registerMarketplaceRoutes(app: Hono, deps: MarketplaceDeps) {
                 });
             } catch (error) {
                 await db.delete(serenataProviderGroupMemberInvites).where(eq(serenataProviderGroupMemberInvites.id, invite.id));
-                console.error('[serenatas] provider group member invite email failed', { email, error });
+                logger.error('[serenatas] provider group member invite email failed', undefined, { email, error });
                 const detail = error instanceof Error ? error.message : '';
                 const message = detail && (detail.includes('SMTP') || detail.includes('rechazado') || detail.includes('configured'))
                     ? detail

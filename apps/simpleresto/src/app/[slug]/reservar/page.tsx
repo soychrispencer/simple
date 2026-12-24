@@ -24,8 +24,8 @@ export default async function BookingPage({ params }: PageProps) {
                 <ThemeToggle />
             </header>
             <div className="mx-auto w-full max-w-lg px-5 pb-16 pt-10 sm:px-8">
-                <h1 className="font-display text-3xl font-semibold tracking-tight">{info.booking ? 'Reserva tu mesa' : 'Lista de espera'}</h1>
-                {info.location.addressLine ? <p className="mt-2 text-[15px] text-fg-secondary">{info.location.addressLine}</p> : null}
+                <h1 className="text-3xl font-semibold tracking-tight">{info.booking ? 'Reserva tu mesa' : 'Lista de espera'}</h1>
+                {info.location.addressLine ? <p className="mt-2 text-base text-fg-secondary">{info.location.addressLine}</p> : null}
                 <BookingForm info={info} today={today} />
             </div>
         </main>

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { GetObjectCommand, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { logger } from '@simple/logger';
 import { asObject, asString } from '../shared/index.js';
+import { loadListingImage } from '../listings/listing-image.js';
 import { isLocalHostname } from '../mercadopago/checkout-helpers.js';
 import { getInstagramPublicApiOrigin } from './service.js';
 import { buildInstagramTemplateOverlaySvg } from './svg-render.js';
@@ -40,10 +41,6 @@ const INSTAGRAM_BRAND_LOGO_PATHS: Record<'simpleautos' | 'simplepropiedades', st
     simplepropiedades: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simplepropiedades', 'public', 'logo.png'),
 };
 
-const INSTAGRAM_BRAND_LOGO_LIGHT_PATHS: Record<'simpleautos' | 'simplepropiedades', string> = {
-    simpleautos: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simpleautos', 'public', 'logo-light.png'),
-    simplepropiedades: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simplepropiedades', 'public', 'logo-light.png'),
-};
 
 export function defaultInstagramCaptionTemplate(vertical: string): string {
     if (vertical === 'autos') {
@@ -203,13 +200,6 @@ async function getInstagramBrandLogoBuffer(appId: 'simpleautos' | 'simplepropied
     }
 }
 
-async function getInstagramBrandLogoLightBuffer(appId: 'simpleautos' | 'simplepropiedades'): Promise<Buffer | null> {
-    try {
-        return await fs.readFile(INSTAGRAM_BRAND_LOGO_LIGHT_PATHS[appId]);
-    } catch {
-        return null;
-    }
-}
 
 /** Prepara una imagen JPEG en Cloudflare R2 para Instagram. */
 export async function prepareInstagramImageUrl(
@@ -247,9 +237,7 @@ export async function prepareInstagramImageUrl(
         const obj = await client.send(new GetObjectCommand({ Bucket: bucketName, Key: sourceKey }));
         rawBuffer = obj.Body ? Buffer.from(await obj.Body.transformToByteArray()) : Buffer.alloc(0);
     } catch {
-        const resp = await fetch(rawUrl);
-        if (!resp.ok) throw new Error(`No se pudo descargar la imagen: ${rawUrl}`);
-        rawBuffer = Buffer.from(await resp.arrayBuffer());
+        rawBuffer = await loadListingImage(rawUrl, getInstagramPublicApiOrigin() ?? undefined);
     }
 
     const sharp = require('sharp') as typeof import('sharp');

@@ -90,7 +90,7 @@ export function OfflineBar() {
     if (!activeLocation || (!offline && queued.length === 0)) return null;
     const count = `${sales.length} ${sales.length === 1 ? 'venta' : 'ventas'}`;
     const label = review > 0 ? `${review} ${review === 1 ? 'venta necesita' : 'ventas necesitan'} revisión`
-        : offline ? (sales.length > 0 ? `Sin internet · ${count} por enviar` : 'Sin internet · puedes seguir vendiendo en efectivo')
+        : offline ? (sales.length > 0 ? `Sin internet, ${count} por enviar` : 'Sin internet: puedes seguir vendiendo en efectivo')
             : sales.length > 0 ? `Enviando ${count}…` : `Hay ${others} ${others === 1 ? 'venta' : 'ventas'} por enviar de otra persona`;
 
     async function retry(sale: QueuedSale) {
@@ -122,9 +122,9 @@ export function OfflineBar() {
                         <li key={sale.id} className="grid gap-3 py-4">
                             <div className="flex items-start gap-4">
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-semibold">{sale.title}{sale.sent ? ` · Pedido #${sale.sent.number}` : ''}</p>
-                                    <p className="text-[13px] text-fg-muted">{clockLabel(sale.createdAt, activeLocation.timezone)}{sale.payment ? ' · Efectivo' : ' · Sin cobrar'}</p>
-                                    <p className="mt-1 text-[13px] text-fg-secondary">{sale.lines.join(', ')}</p>
+                                    <p className="text-sm font-semibold">{sale.title}{sale.sent ? `, pedido #${sale.sent.number}` : ''}</p>
+                                    <p className="text-sm text-fg-muted">{clockLabel(sale.createdAt, activeLocation.timezone)}{sale.payment ? ', efectivo' : ', sin cobrar'}</p>
+                                    <p className="mt-1 text-sm text-fg-secondary">{sale.lines.join(', ')}</p>
                                 </div>
                                 <span className="text-sm font-semibold tabular-nums">{formatMoney({ amountMinor: sale.totalMinor, currency: activeLocation.currency as CurrencyCode })}</span>
                             </div>

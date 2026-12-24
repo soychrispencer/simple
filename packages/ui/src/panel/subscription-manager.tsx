@@ -28,6 +28,7 @@ import { ACCOUNT_SUBSCRIPTION_BILLING_BUTTON } from './account-copy.js';
 import { SUBSCRIPTION_BILLING_HISTORY } from './finance-copy.js';
 import { PanelButton } from './panel-button';
 import { PanelCard } from './panel-card';
+import { usePanelConfirm } from './panel-confirm-provider';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives';
 import { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 
@@ -176,6 +177,7 @@ export function SubscriptionManager({
         canManage: boolean;
     } | null>(null);
     const [activatingTrial, setActivatingTrial] = useState(false);
+    const { confirm } = usePanelConfirm();
 
     const load = async () => {
         setLoading(true);
@@ -412,11 +414,15 @@ export function SubscriptionManager({
             || (currentPlanId !== 'enterprise' && !plans.some((plan) => plan.id === currentPlanId && plan.id !== 'free'))
             || cancelling
         ) return;
-        const confirmed = window.confirm(
-            agendaBilling
-                ? `¿Cancelar tu plan ${currentPlanName}? No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
-                : `¿Cancelar tu plan ${currentPlanName}? Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
-        );
+        const confirmed = await confirm({
+            title: `Cancelar tu plan ${currentPlanName}`,
+            message: agendaBilling
+                ? `No se renovará el cobro y mantienes el plan hasta el fin del período que ya pagaste (no hay devoluciones). Después tu cuenta pasa a Gratis: conservas tus datos, tu perfil público y hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes.${currentPlanId === 'enterprise' ? ' Las agendas de los demás profesionales de tu centro quedarán en pausa (sin borrar nada) hasta que vuelvas a contratar Negocios.' : ''}`
+                : `Dejarás de renovar el cobro en Mercado Pago y el acceso a funciones pagadas terminará. Tu configuración se mantiene guardada.`,
+            confirmLabel: 'Cancelar plan',
+            cancelLabel: 'Mantener plan',
+            tone: 'danger',
+        });
         if (!confirmed) return;
 
         setCancelling(true);
@@ -550,7 +556,7 @@ export function SubscriptionManager({
 
             {!loading && trial ? (
                 <div
-                    className={`rounded-2xl border p-5 ${trial.isExpired ? 'border-red-500/40 bg-red-500/10' : 'border-(--accent-border) bg-(--accent-subtle)'}`}
+                    className={`rounded-2xl border p-5 ${trial.isExpired ? 'border-error-border bg-error-subtle' : 'border-(--accent-border) bg-(--accent-subtle)'}`}
                 >
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                         <PanelStatusBadge
@@ -852,7 +858,7 @@ export function SubscriptionManager({
                                 </h4>
                             </div>
 
-                            <div className={planCardCount >= 2 ? 'grid gap-3 @2xl:grid-cols-3' : 'space-y-3'}>
+                            <div className={planCardCount >= 2 ? 'grid grid-cols-1 gap-3 @2xl:grid-cols-3' : 'space-y-3'}>
                                 <div className="flex gap-3 rounded-xl border border-(--border) bg-(--surface) p-3">
                                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--accent-subtle) text-accent-ink">
                                         <IconClockHour4 size={18} />
@@ -952,8 +958,8 @@ export function SubscriptionManager({
                         title="¿Tienes un equipo o varias sucursales?"
                         description={AGENDA_PLAN_CATALOG.business.description}
                     />
-                    <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-end">
-                        <ul className="grid gap-3 text-sm text-(--fg-secondary) sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_auto] md:items-end">
+                        <ul className="grid grid-cols-1 gap-3 text-sm text-(--fg-secondary) sm:grid-cols-2">
                             {AGENDA_PLAN_CATALOG.business.features.map((feature) => (
                                 <li key={feature} className="flex items-start gap-2">
                                     <IconCheck size={14} className="mt-0.5 shrink-0 text-(--fg-muted)" />

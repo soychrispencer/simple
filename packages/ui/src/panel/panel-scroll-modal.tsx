@@ -134,11 +134,11 @@ function PanelScrollFrame({
     if (!open) return null;
 
     return (
-        <div className={joinClasses('fixed inset-0 flex items-end justify-center sm:items-center sm:p-4', zIndexClass)}>
+        <div className={joinClasses('fixed inset-0 m-0 flex items-end justify-center sm:items-center sm:p-4', zIndexClass)}>
             <button
                 type="button"
                 aria-label="Cerrar"
-                className={joinClasses('absolute inset-0 bg-black/45', overlayClassName)}
+                className={joinClasses('modal-overlay absolute inset-0 cursor-default', overlayClassName)}
                 onClick={onClose}
             />
             <div
@@ -149,7 +149,7 @@ function PanelScrollFrame({
                 ref={dialogRef}
                 tabIndex={-1}
                 className={joinClasses(
-                    'relative z-[1] flex w-full flex-col overflow-hidden rounded-t-[1.35rem] border border-(--border) bg-(--surface) shadow-2xl sm:rounded-[1.35rem]',
+                    'modal-panel relative z-[1] flex w-full flex-col overflow-hidden rounded-t-3xl border border-(--border) bg-(--surface) shadow-2xl sm:rounded-3xl',
                     SIZE_CLASS[size],
                     HEIGHT_CLASS[height],
                     panelClassName,
@@ -180,7 +180,7 @@ function PanelScrollFrame({
                 </div>
 
                 {footer ? (
-                    <div className="shrink-0 border-t border-(--border) px-5 py-3 sm:py-4">
+                    <div className="shrink-0 border-t border-(--border) px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:py-4">
                         {footer}
                     </div>
                 ) : null}
@@ -254,7 +254,7 @@ export function PanelScrollModal({
             <button
                 type="button"
                 onClick={onClose}
-                className="shrink-0 rounded-lg p-1.5 text-(--fg-muted) transition hover:bg-(--bg-subtle)"
+                className="-mr-2 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition hover:bg-(--bg-subtle) hover:text-(--fg)"
                 aria-label="Cerrar"
             >
                 <IconX size={18} />
@@ -295,6 +295,7 @@ export type PanelScrollShellProps = {
     panelClassName?: string;
     showMobileHandle?: boolean;
     lockBodyScroll?: boolean;
+    bodyClassName?: string;
     /** El hijo define header/scroll/footer internos (patrón Serenatas). */
     constrainContent?: boolean;
 };
@@ -313,6 +314,7 @@ export function PanelScrollShell({
     showMobileHandle = true,
     lockBodyScroll = true,
     constrainContent = false,
+    bodyClassName,
 }: PanelScrollShellProps) {
     return (
         <PanelScrollFrame
@@ -327,7 +329,7 @@ export function PanelScrollShell({
             lockBodyScroll={lockBodyScroll}
             ariaLabel={ariaLabel}
             constrainContent={constrainContent}
-            bodyClassName={constrainContent ? undefined : 'p-0'}
+            bodyClassName={bodyClassName}
         >
             {children}
         </PanelScrollFrame>

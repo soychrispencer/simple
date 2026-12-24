@@ -24,7 +24,6 @@ import {
 } from '@tabler/icons-react';
 import {
     PanelButton,
-    PanelCard,
     PanelField,
     PanelNotice,
     PanelPageHeader,
@@ -32,7 +31,7 @@ import {
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { fmtCLP, fmtDateShort } from '@/lib/format';
+import { formatClp, fmtDateShort } from '@/lib/format';
 import {
     createMetaAdCampaign,
     type AdChannel,
@@ -125,7 +124,7 @@ async function cropToSquare(file: File): Promise<File> {
 
 function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: string; imageUrl: string | null; headline: string; primaryText: string; format: 'feed' | 'story' }) {
     const image = imageUrl
-        // eslint-disable-next-line @next/next/no-img-element
+         
         ? <img src={imageUrl} alt="" className="h-full w-full object-cover" />
         : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en Mi página</div>;
     if (format === 'story') {
@@ -135,7 +134,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                     <div className="aspect-square w-full">{image}</div>
                 </div>
                 <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[10px] font-bold text-black">S</span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-2xs font-bold text-black">S</span>
                     <span className="text-xs font-semibold text-white">Simple · Publicidad</span>
                 </div>
                 <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
@@ -151,14 +150,14 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                 <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold bg-fg text-(--bg)">S</span>
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-fg">Simple</p>
-                    <p className="text-[11px] text-fg-muted">Publicidad</p>
+                    <p className="text-2xs text-fg-muted">Publicidad</p>
                 </div>
             </div>
             <p className="whitespace-pre-line px-3 pb-2 text-sm text-fg">{primaryText || 'El texto del anuncio aparecerá aquí.'}</p>
             <div className="aspect-square w-full bg-bg-subtle">{image}</div>
             <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-bg-subtle">
                 <div className="min-w-0">
-                    <p className="text-[11px] uppercase text-fg-muted">simpleagenda.app</p>
+                    <p className="text-2xs uppercase text-fg-muted">simpleagenda.app</p>
                     <p className="truncate text-sm font-semibold text-fg">{headline || name}</p>
                 </div>
                 <span className="shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold border border-border bg-surface text-fg">Reservar</span>
@@ -184,7 +183,7 @@ function ChannelResults({ result }: { result: AdChannelResult }) {
             <div className="grid grid-cols-3 gap-2">
                 <Metric label={CHANNEL_METRICS[result.channel].impressions} value={result.impressions.toLocaleString('es-CL')} />
                 <Metric label={CHANNEL_METRICS[result.channel].clicks} value={result.clicks.toLocaleString('es-CL')} />
-                <Metric label="Invertido" value={fmtCLP(result.spendClp)} />
+                <Metric label="Invertido" value={formatClp(result.spendClp)} />
             </div>
         </div>
     );
@@ -193,7 +192,7 @@ function ChannelResults({ result }: { result: AdChannelResult }) {
 function Metric({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
     return (
         <div className="rounded-xl px-3 py-2 bg-bg-subtle">
-            <p className="text-[11px] text-fg-muted">{label}</p>
+            <p className="text-2xs text-fg-muted">{label}</p>
             <p className={`${strong ? 'text-base font-bold' : 'text-sm font-semibold'} text-fg`}>{value}</p>
         </div>
     );
@@ -213,11 +212,11 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
                 <span className="size-6 shrink-0 rounded-full bg-[linear-gradient(45deg,#f09433,#dc2743,#bc1888)]" />
                 <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-fg">{name}</span>
-                    <span className="block text-[10px] text-fg-muted">Publicidad</span>
+                    <span className="block text-2xs text-fg-muted">Publicidad</span>
                 </span>
             </div>
             {imageUrl
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 ? <img src={imageUrl} alt="" className="h-24 w-full object-cover" />
                 : <div className="flex h-24 items-center justify-center px-3 text-center text-sm font-semibold text-white bg-[linear-gradient(135deg,#405de6,#833ab4,#e1306c)]">{activity ?? name}</div>}
             <div className="flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-fg">
@@ -227,12 +226,12 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
     );
     const searchMock = (
         <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-[#ffffff] border border-[#dadce0] text-[#4d5156]">
-            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] border-[#dadce0] text-[#202124]">
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-[#dadce0] text-[#202124]">
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
-            <p className="mt-2 text-[10px]"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="mt-2 text-2xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
             <p className="truncate text-sm font-medium text-[#1a0dab]">{[activity, name].filter(Boolean).join(' · ')}</p>
-            <p className="text-[11px]">Reserva tu hora en línea.</p>
+            <p className="text-2xs">Reserva tu hora en línea.</p>
         </div>
     );
     const options: Array<{ title: string; hint: string; channels: AdChannel[]; visual: ReactNode }> = [
@@ -315,7 +314,7 @@ function CampaignThumb({ src, channels, className }: { src: string | null; chann
     return (
         <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-bg-subtle text-fg-muted ${className}`}>
             {src
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 ? <img src={src} alt="" className="h-full w-full object-cover" />
                 : <ChannelIcons channels={channels} />}
         </div>
@@ -323,7 +322,7 @@ function CampaignThumb({ src, channels, className }: { src: string | null; chann
 }
 
 const channelsOf = (campaign: MetaAdCampaignView): AdChannel[] => (campaign.channels?.length ? campaign.channels : ['meta']);
-const costPerBooking = (spend: number, bookings: number) => (bookings > 0 ? fmtCLP(Math.round(spend / bookings)) : null);
+const costPerBooking = (spend: number, bookings: number) => (bookings > 0 ? formatClp(Math.round(spend / bookings)) : null);
 
 /** Vieron → visitaron → reservaron: muestra dónde se pierde la gente. */
 function Funnel({ campaign }: { campaign: MetaAdCampaignView }) {
@@ -336,7 +335,7 @@ function Funnel({ campaign }: { campaign: MetaAdCampaignView }) {
         <dl className="grid grid-cols-3 gap-2">
             {stages.map((stage, index) => (
                 <div key={stage.label} className={`rounded-xl px-3 py-2.5 ${index === 2 ? 'bg-fg text-(--bg)' : 'bg-bg-subtle text-fg'}`}>
-                    <dt className="text-[11px] opacity-70">{stage.label}</dt>
+                    <dt className="text-2xs opacity-70">{stage.label}</dt>
                     <dd className="text-2xl font-semibold tabular-nums">{stage.value}</dd>
                 </div>
             ))}
@@ -349,8 +348,8 @@ function CampaignDetail({ campaign }: { campaign: MetaAdCampaignView }) {
     return (
         <div className="flex flex-col gap-2">
             <p className="text-xs text-fg-muted">
-                {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días · Invertido {fmtCLP(campaign.spendClp)}
-                {campaign.bookedAmountClp > 0 ? ` · ${fmtCLP(campaign.bookedAmountClp)} en reservas` : ''}
+                {formatClp(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días · Invertido {formatClp(campaign.spendClp)}
+                {campaign.bookedAmountClp > 0 ? ` · ${formatClp(campaign.bookedAmountClp)} en reservas` : ''}
                 {cost ? ` · ${cost} por reserva` : ''}
             </p>
             <div>{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div>
@@ -391,7 +390,7 @@ function CampaignCard({ campaign, fallbackImage, clientsWord, onChanged, onRepea
 
             <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between gap-2 text-xs text-fg-muted">
-                    <span>Invertido {fmtCLP(campaign.spendClp)} de {fmtCLP(campaign.budgetClp)}</span>
+                    <span>Invertido {formatClp(campaign.spendClp)} de {formatClp(campaign.budgetClp)}</span>
                     {daysLeft !== null ? <span>{daysLeft === 0 ? 'Termina hoy' : `Quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}</span> : null}
                 </div>
                 <progress
@@ -470,7 +469,7 @@ const PAST_STATUSES: MetaAdCampaignStatus[] = ['completed', 'cancelled', 'reject
 /** Un rechazo se muestra arriba por dos semanas; después queda solo en el historial. */
 const REJECTED_ALERT_MS = 14 * 86_400_000;
 
-const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${fmtCLP(Math.abs(value))}`;
+const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${formatClp(Math.abs(value))}`;
 
 const MOVEMENT_LABEL: Record<string, string> = {
     unspent: 'Presupuesto que no se gastó',
@@ -504,7 +503,7 @@ function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignV
         <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-[#d97706] bg-surface">
             <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.headline}</p>
-                <p className="text-xs text-fg-muted">Falta el pago · {fmtCLP(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${fmtCLP(campaign.creditAppliedClp)} con tu saldo)` : ''} · {fmtCLP(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
+                <p className="text-xs text-fg-muted">Falta el pago · {formatClp(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${formatClp(campaign.creditAppliedClp)} con tu saldo)` : ''} · {formatClp(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
                 {error ? <p className="mt-1 text-xs text-(--color-error,#dc2626)">{error}</p> : null}
             </div>
             <div className="flex gap-2">
@@ -550,7 +549,7 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 border-border bg-surface">
                 <div>
                     <p className="text-sm text-fg-muted">Saldo a favor</p>
-                    <p className={`text-4xl font-semibold tabular-nums ${billing.balanceClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{fmtCLP(billing.balanceClp)}</p>
+                    <p className={`text-4xl font-semibold tabular-nums ${billing.balanceClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{formatClp(billing.balanceClp)}</p>
                     <p className="text-xs text-fg-muted">
                         {billing.refundRequestedAt
                             ? `Pediste el reembolso el ${fmtDateShort(billing.refundRequestedAt)}. Te escribiremos pronto.`
@@ -599,15 +598,15 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
                                             <span className="block text-xs text-fg-muted">{fmtDateShort(item.paidAt)} · {item.channels.map((channel) => CHANNEL_NAME[channel]).join(' y ')}</span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums text-fg">
-                                            {fmtCLP(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
+                                            {formatClp(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
                                         </span>
                                     </summary>
                                     <dl className="flex flex-col gap-1 px-4 pb-3 text-xs text-fg-muted">
-                                        <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{fmtCLP(item.budgetClp)}</dd></div>
-                                        <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{fmtCLP(item.feeClp)}</dd></div>
-                                        <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{fmtCLP(item.vatClp)}</dd></div>
-                                        {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{fmtCLP(item.creditAppliedClp)}</dd></div> : null}
-                                        <div className="flex justify-between font-semibold text-fg"><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{fmtCLP(item.paidClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{formatClp(item.budgetClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{formatClp(item.feeClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{formatClp(item.vatClp)}</dd></div>
+                                        {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{formatClp(item.creditAppliedClp)}</dd></div> : null}
+                                        <div className="flex justify-between font-semibold text-fg"><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{formatClp(item.paidClp)}</dd></div>
                                     </dl>
                                 </details>
                             </li>
@@ -661,8 +660,8 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 step={step}
                 value={value}
                 onChange={(event) => onChange(Number(event.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full"
-                style={{ accentColor: 'var(--fg)', background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
+                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-(--fg)"
+                style={{ background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
             />
             <div className="flex justify-between text-xs text-fg-muted">
                 <span>{minLabel}</span>
@@ -971,7 +970,6 @@ function PublicidadPage() {
     const withMeta = channels.includes('meta');
     const withGoogle = channels.includes('google');
     const whereLabel = withMeta && withGoogle ? 'Instagram, Facebook y Google' : withGoogle ? 'Google' : 'Instagram y Facebook';
-    const chosen = channels.length > 0;
     const both = withMeta && withGoogle;
     const chooseChannels = (next: AdChannel[]) => {
         setPaymentNotice(false);
@@ -990,7 +988,6 @@ function PublicidadPage() {
     const showGooglePreview = withGoogle && (!withMeta || previewChannel === 'google');
     const dailyMin = minDailyFor(channels);
     const cancelCreating = () => { setCreating(false); setPaymentNotice(false); };
-    const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
     const preview = (
         <div className="order-first mx-auto flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3">
@@ -1048,8 +1045,8 @@ function PublicidadPage() {
                                 </div>
                             ) : (
                                 <div className="overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
-                                    <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
-                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                                    <div className="relative flex aspect-[9/16] flex-col justify-between p-4 bg-[image:linear-gradient(160deg,#1f2937_0%,#0f172a_60%,#020617_100%)]">
+                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-2xs font-semibold backdrop-blur">
                                             <IconBrandInstagram size={13} /> {badgeLabel}
                                         </span>
                                         <div className="my-auto flex flex-col items-center gap-2 text-center">
@@ -1059,7 +1056,7 @@ function PublicidadPage() {
                                             <p className="text-sm font-semibold">{name}</p>
                                             <p className="text-xs text-white/70">Pega el enlace de tu publicación, Reel o carrusel para ver la vista previa aquí.</p>
                                         </div>
-                                        <p className="text-[10px] text-white/70">
+                                        <p className="text-2xs text-white/70">
                                             Se promocionará tu contenido publicado conservando likes y comentarios.
                                         </p>
                                     </div>
@@ -1156,12 +1153,7 @@ function PublicidadPage() {
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setCreativeMode(opt.id)}
-                                                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                                                style={{
-                                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                    background: active ? 'var(--accent-soft)' : 'var(--surface)',
-                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                }}
+                                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                             >
                                                 {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
                                                 {opt.label}
@@ -1178,7 +1170,7 @@ function PublicidadPage() {
                                             onChange={(event) => setInstagramReelUrl(event.target.value)}
                                             placeholder="https://www.instagram.com/reel/... o /p/..."
                                         />
-                                        <p className="mt-1.5 text-[11px] text-fg-muted">
+                                        <p className="mt-1.5 text-2xs text-fg-muted">
                                             Requiere cuenta <strong>Business/Creator</strong> con permisos de anuncios en Meta.
                                         </p>
                                     </PanelField>
@@ -1197,7 +1189,7 @@ function PublicidadPage() {
                                 )}
                             />
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] font-medium text-fg-muted">Ángulo rápido:</span>
+                                <span className="text-2xs font-medium text-fg-muted">Ángulo rápido:</span>
                                 {([
                                     {
                                         label: 'Primera sesión',
@@ -1222,7 +1214,7 @@ function PublicidadPage() {
                                             setHeadline(preset.headline.slice(0, 40));
                                             setPrimaryText(preset.text.slice(0, 300));
                                         }}
-                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-[11px] font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
+                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
                                     >
                                         {preset.label}
                                     </button>
@@ -1272,7 +1264,7 @@ function PublicidadPage() {
                                 </p>
                             ) : null}
                             {audienceOpen ? (
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <PanelField label="Dónde">
                                         <PanelSelect value={audienceMode} aria-label="Dónde se muestra" onChange={(event) => setAudienceMode(event.target.value as 'local' | 'country')}>
                                             <option value="local">Cerca de una comuna</option>
@@ -1326,12 +1318,12 @@ function PublicidadPage() {
                                 big
                                 label="Al día"
                                 value={daily}
-                                display={fmtCLP(daily)}
+                                display={formatClp(daily)}
                                 min={dailyMin}
                                 max={MAX_DAILY}
                                 step={DAILY_STEP}
-                                minLabel={fmtCLP(dailyMin)}
-                                maxLabel={fmtCLP(MAX_DAILY)}
+                                minLabel={formatClp(dailyMin)}
+                                maxLabel={formatClp(MAX_DAILY)}
                                 onChange={setDaily}
                             />
                             <RangeField
@@ -1347,11 +1339,11 @@ function PublicidadPage() {
                             />
                             <div className="flex items-baseline justify-between gap-3 border-t pt-4 border-border">
                                 <span className="text-sm text-fg-muted">Inversión en anuncios</span>
-                                <span className="text-base font-semibold tabular-nums text-fg">{fmtCLP(daily * days)}</span>
+                                <span className="text-base font-semibold tabular-nums text-fg">{formatClp(daily * days)}</span>
                             </div>
                         </div>
                         <p className="text-xs text-fg-muted">Puedes empezar con poco y repetir la campaña cuando veas resultados.</p>
-                        {both ? <p className="text-xs text-fg-muted">Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
+                        {both ? <p className="text-xs text-fg-muted">Se reparte en partes iguales: {formatClp(Math.floor(daily / 2))} al día en Instagram y Facebook y {formatClp(daily - Math.floor(daily / 2))} en Google.</p> : null}
                         {withMeta && !withGoogle && (estimating || estimate) ? (
                             <div className="rounded-2xl px-4 py-3 text-sm bg-bg-subtle text-fg">
                                 {estimating && !estimate ? (
@@ -1373,7 +1365,7 @@ function PublicidadPage() {
                                 ['Dónde', whereLabel],
                                 ['Promociona', serviceName ?? 'Tu página completa'],
                                 ['Público', audienceSummary],
-                                ['Duración', `${days} días · ${fmtCLP(daily)} al día`],
+                                ['Duración', `${days} días · ${formatClp(daily)} al día`],
                             ].map(([label, value]) => (
                                 <div key={label} className="flex justify-between gap-3">
                                     <dt className="text-fg-muted">{label}</dt>
@@ -1382,17 +1374,17 @@ function PublicidadPage() {
                             ))}
                         </dl>
                         <div className="flex flex-col gap-1.5 border-t pt-3 text-sm border-border text-fg">
-                            <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{fmtCLP(quote.ads)}</span></div>
-                            <div className="flex justify-between text-fg-muted"><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{fmtCLP(quote.total - quote.ads)}</span></div>
-                            {quote.credit > 0 ? <div className="flex justify-between text-(--color-success,#16a34a)"><span>Saldo a favor</span><span className="tabular-nums">−{fmtCLP(quote.credit)}</span></div> : null}
+                            <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{formatClp(quote.ads)}</span></div>
+                            <div className="flex justify-between text-fg-muted"><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{formatClp(quote.total - quote.ads)}</span></div>
+                            {quote.credit > 0 ? <div className="flex justify-between text-(--color-success,#16a34a)"><span>Saldo a favor</span><span className="tabular-nums">−{formatClp(quote.credit)}</span></div> : null}
                             <div className="mt-1 flex items-baseline justify-between border-t pt-2 border-border">
                                 <span className="font-semibold">Total</span>
-                                <span className="text-2xl font-semibold tabular-nums">{fmtCLP(quote.due)}</span>
+                                <span className="text-2xl font-semibold tabular-nums">{formatClp(quote.due)}</span>
                             </div>
                             <p className="text-right text-xs text-fg-muted">IVA incluido</p>
                         </div>
                         <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
-                            {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
+                            {quote.due > 0 ? `Pagar ${formatClp(quote.due)}` : 'Publicar con mi saldo'}
                         </PanelButton>
                         {paymentNotice ? (
                             <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta; todavía no se hace ningún cobro.</PanelNotice>
@@ -1437,7 +1429,7 @@ function PublicidadPage() {
                         >
                             {label}
                             {id === 'billing' && overview.creditBalanceClp > 0 ? (
-                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{fmtCLP(overview.creditBalanceClp)}</span>
+                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{formatClp(overview.creditBalanceClp)}</span>
                             ) : null}
                         </button>
                     ))}
@@ -1457,8 +1449,8 @@ function PublicidadPage() {
                             </h2>
                             <p className="text-sm text-fg-muted">
                                 {totals.bookings > 0
-                                    ? [totals.booked > 0 ? `${fmtCLP(totals.booked)} en reservas` : null, `invertiste ${fmtCLP(totals.spend)}`, `cada reserva te costó ${costPerBooking(totals.spend, totals.bookings)}`].filter(Boolean).join(' · ')
-                                    : `Invertiste ${fmtCLP(totals.spend)}. Las reservas suelen tomar unos días.`}
+                                    ? [totals.booked > 0 ? `${formatClp(totals.booked)} en reservas` : null, `invertiste ${formatClp(totals.spend)}`, `cada reserva te costó ${costPerBooking(totals.spend, totals.bookings)}`].filter(Boolean).join(' · ')
+                                    : `Invertiste ${formatClp(totals.spend)}. Las reservas suelen tomar unos días.`}
                             </p>
                         </section>
                     ) : null}
@@ -1505,8 +1497,8 @@ function PublicidadPage() {
                                 </li>
                             ))}
                         </ol>
-                        <p className="text-xs text-fg-muted">Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
-                        <p className="text-[11px] text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
+                        <p className="text-xs text-fg-muted">Desde {formatClp(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
+                        <p className="text-2xs text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
                     </section>
                     <details className="group text-center text-sm">
                         <summary className="cursor-pointer list-none text-xs text-fg-muted underline">Ver ejemplo de resultados</summary>

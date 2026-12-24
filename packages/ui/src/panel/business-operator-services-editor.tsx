@@ -239,12 +239,12 @@ function BusinessOperatorServicesEditorContent({
                 : { ok: false, error: result.error ?? 'No se pudo guardar.' };
         },
         toggle: async (service) => {
-            await updateOperatorService(vertical, service.id, { isActive: !service.isActive });
-            return { ok: true };
+            const result = await updateOperatorService(vertical, service.id, { isActive: !service.isActive });
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo actualizar el servicio.' };
         },
         remove: async (service) => {
-            await deleteOperatorService(vertical, service.id);
-            return { ok: true };
+            const result = await deleteOperatorService(vertical, service.id);
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo eliminar el servicio.' };
         },
         toForm: serviceToForm,
         validate: validateMarketplaceService,
@@ -289,12 +289,12 @@ function BusinessOperatorServicesEditorContent({
                 : { ok: false, error: result.error ?? 'No se pudo guardar el pack.' };
         },
         toggle: async (pack) => {
-            await updateOperatorServicePack(vertical, pack.id, { isActive: !pack.isActive });
-            return { ok: true };
+            const result = await updateOperatorServicePack(vertical, pack.id, { isActive: !pack.isActive });
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo actualizar el pack.' };
         },
         remove: async (pack) => {
-            await deleteOperatorServicePack(vertical, pack.id);
-            return { ok: true };
+            const result = await deleteOperatorServicePack(vertical, pack.id);
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo eliminar el pack.' };
         },
         toForm: packToForm,
         validate: validateMarketplacePack,
@@ -345,12 +345,12 @@ function BusinessOperatorServicesEditorContent({
                 : { ok: false, error: result.error ?? 'No se pudo guardar la promoción.' };
         },
         toggle: async (promo) => {
-            await updateOperatorServicePromotion(vertical, promo.id, { isActive: !promo.isActive });
-            return { ok: true };
+            const result = await updateOperatorServicePromotion(vertical, promo.id, { isActive: !promo.isActive });
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo actualizar la promoción.' };
         },
         remove: async (promo) => {
-            await deleteOperatorServicePromotion(vertical, promo.id);
-            return { ok: true };
+            const result = await deleteOperatorServicePromotion(vertical, promo.id);
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo eliminar la promoción.' };
         },
         toForm: promoToForm,
         validate: validateMarketplacePromotion,

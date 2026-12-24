@@ -30,7 +30,7 @@ export function Suggestions({ menu, cart }: { menu: PublicMenu; cart: ReturnType
                     <li key={product.id}>
                         <button type="button" className="rm-suggestion" onClick={() => cart.add({ productId: product.id, optionIds: [], quantity: 1, note: null })}>
                             {product.imageUrl ? <img src={product.imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" /> : null}
-                            <span className="min-w-0 flex-1 truncate text-left text-[15px] font-medium">{product.name}</span>
+                            <span className="min-w-0 flex-1 truncate text-left text-base font-medium">{product.name}</span>
                             <span className="text-sm tabular-nums text-fg-secondary">{money(product.price.amountMinor, product.price.currency)}</span>
                             <span className="rm-suggestion-add" aria-label={t('Agregar')}><IconPlus size={16} stroke={2.2} aria-hidden /></span>
                         </button>

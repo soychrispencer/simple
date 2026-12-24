@@ -1,30 +1,25 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { logger } from '@simple/logger';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
-    ticketAttendees,
     ticketEvents,
-    ticketOrderItems,
     ticketOrders,
-    ticketOrganizers,
     ticketPayments,
     ticketPaymentWebhookEvents,
     tickets,
-    ticketTokens,
 } from '../../db/schema/tickets.js';
 import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
-import { deliverSingleTicketEmail, enqueueTicketDeliveryTx } from './deliveries.js';
+import { refundOrderAddonsTx } from './addons.js';
+import { deliverSingleTicketEmail } from './deliveries.js';
 import { TicketDomainError } from './events.js';
-import { confirmOrderReservationsTx, releaseOrderReservationsTx } from './inventory.js';
-import { generateQrDataUrl, generateTicketPdfBuffer, issueTicketsForOrderTx } from './issuance.js';
-import { confirmOrderSeatsTx, releaseOrderSeatsTx } from './seatmaps-and-waitlist.js';
+import { fulfillPaidOrderTx, releaseOrderHoldsTx } from './fulfillment.js';
+import { restockTicketsTx } from './inventory.js';
+import { isPaidOrderStatus } from './pricing.js';
+import { settleResaleSeller } from './resale.js';
+import { issueTicketsForOrderTx } from './issuance.js';
+
 import { dispatchTicketWebhookEvent } from './transfers-and-webhooks.js';
-import {
-    buildQrPayload,
-    decryptTicketQrSecret,
-    logTicketAudit,
-    verifyOrderAccessToken,
-} from './utils.js';
-import type { TicketOrderPublicView } from '@simple/types';
+import { logTicketAudit } from './utils.js';
 import {
     extractMercadoPagoProviderFee,
     mercadoPagoTicketsGateway,
@@ -63,19 +58,55 @@ export async function applyVerifiedPaymentConfirmation(input: {
 
         if (mpStatus === 'approved') {
             if (mpCurrency !== order.currency.toUpperCase() || mpAmount !== order.totalAmount) {
+                const [current] = await tx.select().from(ticketPayments)
+                    .where(eq(ticketPayments.orderId, order.id)).limit(1).for('update');
+                if (order.status === 'refunded' && current?.providerPaymentId === input.providerPaymentId) {
+                    return { status: order.status, issuedCount: 0, deliveryIds: [] as string[] };
+                }
+                // Un cobro extra no puede tapar el pago que ya tiene la orden: el aviso queda fallido para revisarlo a mano.
+                const hasOtherPayment = current?.status === 'approved' && current.providerPaymentId !== input.providerPaymentId;
+                if (isPaidOrderStatus(order.status) || order.status === 'refunded' || order.status === 'refund_pending' || hasOtherPayment) {
+                    throw new TicketDomainError(
+                        `Monto o moneda inconsistentes (esperado ${order.totalAmount} ${order.currency}, recibido ${mpAmount} ${mpCurrency}).`,
+                        'PAYMENT_AMOUNT_MISMATCH',
+                        409,
+                    );
+                }
+
+                // El dinero llegó, pero no es el de la orden: se registra lo recibido para poder devolverlo y no se entregan entradas.
+                const received = {
+                    providerPaymentId: input.providerPaymentId,
+                    amount: mpAmount,
+                    currency: mpCurrency,
+                    providerFeeAmount,
+                    netReceivedAmount,
+                    status: 'approved',
+                    providerStatusDetail: String(input.providerPayload.status_detail ?? ''),
+                    confirmedVia: input.confirmedVia,
+                    rawResponse: sanitized,
+                    confirmedAt: new Date(),
+                    updatedAt: new Date(),
+                };
+                if (current) await tx.update(ticketPayments).set(received).where(eq(ticketPayments.id, current.id));
+                else await tx.insert(ticketPayments).values({ accountId: order.accountId, orderId: order.id, provider: input.provider, ...received });
+                await releaseOrderHoldsTx(tx, order);
                 await tx.update(ticketOrders)
                     .set({ status: 'payment_review', updatedAt: new Date() })
                     .where(eq(ticketOrders.id, order.id));
-                throw new TicketDomainError(
-                    `Monto o moneda inconsistentes (esperado ${order.totalAmount} ${order.currency}, recibido ${mpAmount} ${mpCurrency}).`,
-                    'PAYMENT_AMOUNT_MISMATCH',
-                    409,
-                );
+                return {
+                    status: 'payment_review', issuedCount: 0, deliveryIds: [] as string[],
+                    mismatch: order.status === 'payment_review' ? null : {
+                        accountId: order.accountId, eventId: order.eventId, publicId: order.publicId,
+                        expected: order.totalAmount, received: mpAmount, currency: mpCurrency,
+                    },
+                };
             }
 
-            if (order.status === 'paid') {
+            // Un aviso repetido no debe revivir una orden ya devuelta.
+            if (order.status === 'refunded') return { status: order.status, issuedCount: 0, deliveryIds: [] as string[] };
+            if (isPaidOrderStatus(order.status)) {
                 const existing = await issueTicketsForOrderTx(tx, order.id);
-                return { status: 'paid', issuedCount: existing.length, deliveryId: null as string | null };
+                return { status: order.status, issuedCount: existing.length, deliveryIds: [] as string[] };
             }
 
             const existingPaymentByOrder = await tx.select()
@@ -87,6 +118,8 @@ export async function applyVerifiedPaymentConfirmation(input: {
             if (existingPaymentByOrder.length > 0) {
                 await tx.update(ticketPayments).set({
                     providerPaymentId: input.providerPaymentId,
+                    amount: order.totalAmount,
+                    currency: order.currency,
                     providerFeeAmount,
                     netReceivedAmount,
                     status: 'approved',
@@ -114,23 +147,9 @@ export async function applyVerifiedPaymentConfirmation(input: {
                 });
             }
 
-            // Si la orden estaba en expired por demora del webhook, intentar re-confirmar si no hay sobreventa
-            await confirmOrderReservationsTx(tx, order.id, order.eventId);
-            await confirmOrderSeatsTx(tx, order.id);
-
-            await tx.update(ticketOrders).set({
-                status: 'paid',
-                paidAt: new Date(),
-                updatedAt: new Date(),
-            }).where(eq(ticketOrders.id, order.id));
-
-            const issued = await issueTicketsForOrderTx(tx, order.id);
-            const delivery = await enqueueTicketDeliveryTx(tx, {
-                accountId: order.accountId,
-                orderId: order.id,
-                recipientEmail: order.buyerEmail,
-                kind: 'confirmation_tickets',
-            });
+            // Si el pago llegó tarde se vuelven a tomar los cupos; sin cupo queda en revisión.
+            const fulfilled = await fulfillPaidOrderTx(tx, order.id);
+            if (!fulfilled.ok) return { status: 'payment_review', issuedCount: 0, deliveryIds: [] as string[] };
 
             void dispatchTicketWebhookEvent({
                 accountId: order.accountId,
@@ -143,7 +162,7 @@ export async function applyVerifiedPaymentConfirmation(input: {
                 },
             });
 
-            return { status: 'paid', issuedCount: issued.length, deliveryId: delivery.id };
+            return { status: 'paid', issuedCount: fulfilled.issued.length, deliveryIds: fulfilled.deliveryIds, resaleListingId: fulfilled.resaleListingId };
         }
 
         if (mpStatus === 'refunded' || mpStatus === 'charged_back') {
@@ -157,16 +176,19 @@ export async function applyVerifiedPaymentConfirmation(input: {
             if (mpStatus === 'refunded' && order.status !== 'refunded') {
                 await tx.update(ticketOrders).set({
                     status: 'refunded',
+                    refundedAmount: order.totalAmount,
                     refundedAt: new Date(),
                     updatedAt: new Date(),
                 }).where(eq(ticketOrders.id, order.id));
-                await tx.update(tickets).set({
+                const refundedTickets = await tx.update(tickets).set({
                     status: 'refunded',
                     voidedAt: new Date(),
                     voidReason: 'Reembolsado en Mercado Pago',
-                }).where(and(eq(tickets.orderId, order.id), eq(tickets.status, 'valid')));
+                }).where(and(eq(tickets.orderId, order.id), eq(tickets.status, 'valid'))).returning();
+                await restockTicketsTx(tx, order.eventId, refundedTickets);
+                await refundOrderAddonsTx(tx, order.id);
             }
-            return { status: order.status, issuedCount: 0, deliveryId: null as string | null };
+            return { status: order.status, issuedCount: 0, deliveryIds: [] as string[] };
         }
 
         if (mpStatus === 'rejected' || mpStatus === 'cancelled') {
@@ -177,7 +199,7 @@ export async function applyVerifiedPaymentConfirmation(input: {
                 rawResponse: sanitized,
                 updatedAt: new Date(),
             }).where(eq(ticketPayments.orderId, order.id));
-            return { status: order.status, issuedCount: 0, deliveryId: null as string | null };
+            return { status: order.status, issuedCount: 0, deliveryIds: [] as string[] };
         }
 
         // Pendiente / en proceso
@@ -188,12 +210,19 @@ export async function applyVerifiedPaymentConfirmation(input: {
             }).where(eq(ticketOrders.id, order.id));
         }
 
-        return { status: 'payment_pending', issuedCount: 0, deliveryId: null as string | null };
+        return { status: 'payment_pending', issuedCount: 0, deliveryIds: [] as string[] };
     });
 
-    if (result.deliveryId) {
-        void deliverSingleTicketEmail(result.deliveryId);
+    if ('mismatch' in result && result.mismatch) {
+        const { accountId, eventId, ...metadata } = result.mismatch;
+        logger.error('[simpletickets] Pago por un monto distinto al de la orden', undefined, metadata);
+        await logTicketAudit({
+            accountId, eventId, entityType: 'order', entityId: input.orderId, action: 'payment_amount_mismatch',
+            metadata: { ...metadata, providerPaymentId: input.providerPaymentId },
+        });
     }
+    for (const id of result.deliveryIds) void deliverSingleTicketEmail(id);
+    if ('resaleListingId' in result && result.resaleListingId) void settleResaleSeller(result.resaleListingId);
 
     return { status: result.status, issuedCount: result.issuedCount };
 }
@@ -210,7 +239,8 @@ export async function handleMercadoPagoTicketsWebhook(input: {
     const body = input.body ?? {};
     const bodyData = body.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : null;
     const dataId = (input.queryDataId || (bodyData?.id != null ? String(bodyData.id) : '') || '').trim();
-    const externalEventId = body.id != null ? String(body.id) : (dataId ? `mp:${dataId}:${String(body.action ?? body.type ?? 'payment')}` : null);
+    // Sin id propio no se puede distinguir un aviso repetido de un cambio de estado: se procesa siempre.
+    const externalEventId = body.id != null ? String(body.id) : null;
     const topic = String(body.type ?? body.topic ?? '').trim() || null;
 
     // Verificar firma del webhook
@@ -225,31 +255,40 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         ? await db.query.ticketOrders.findFirst({ where: eq(ticketOrders.publicId, input.orderPublicId.trim()) })
         : undefined;
 
-    const [webhookEvent] = await db.insert(ticketPaymentWebhookEvents).values({
+    const [insertedEvent] = await db.insert(ticketPaymentWebhookEvents).values({
         provider: 'mercadopago',
-        externalEventId,
+        // Un aviso falso no debe ocupar el id del verdadero.
+        externalEventId: signatureValid ? externalEventId : null,
         topic,
         signatureValid,
         orderId: resolvedOrder?.id ?? null,
         payload: body,
         processingStatus: signatureValid ? 'received' : 'ignored',
-        errorMessage: signatureValid ? null : 'Firma invÃ¡lida de webhook',
+        errorMessage: signatureValid ? null : 'Firma inválida de webhook',
     }).onConflictDoNothing().returning();
 
-    if (!webhookEvent) {
-        // Evento duplicado ya recibido
+    // Un aviso repetido solo se descarta si ya terminó bien; si falló, el reintento lo vuelve a procesar.
+    const webhookEvent = insertedEvent ?? (externalEventId ? await db.query.ticketPaymentWebhookEvents.findFirst({
+        where: and(
+            eq(ticketPaymentWebhookEvents.provider, 'mercadopago'),
+            eq(ticketPaymentWebhookEvents.externalEventId, externalEventId),
+        ),
+    }) : undefined);
+    const alreadyHandled = !insertedEvent && webhookEvent?.signatureValid === true
+        && ['processed', 'ignored'].includes(webhookEvent.processingStatus);
+    if (!webhookEvent || alreadyHandled) {
         return { ok: true, statusCode: 200, message: 'Evento ya procesado (idempotente).' };
     }
 
     if (!signatureValid) {
-        return { ok: false, statusCode: 401, message: 'Firma de webhook invÃ¡lida.' };
+        return { ok: false, statusCode: 401, message: 'Firma de webhook inválida.' };
     }
 
     if (!dataId || (topic && topic !== 'payment')) {
         await db.update(ticketPaymentWebhookEvents)
             .set({ processingStatus: 'ignored', processedAt: new Date() })
             .where(eq(ticketPaymentWebhookEvents.id, webhookEvent.id));
-        return { ok: true, statusCode: 200, message: 'NotificaciÃ³n no correspondiente a pago.' };
+        return { ok: true, statusCode: 200, message: 'Notificación no correspondiente a pago.' };
     }
 
     if (!resolvedOrder) {
@@ -266,7 +305,7 @@ export async function handleMercadoPagoTicketsWebhook(input: {
     if (!resolvedOrder) {
         await db.update(ticketPaymentWebhookEvents).set({
             processingStatus: 'failed',
-            errorMessage: 'No se pudo asociar la notificaciÃ³n a una orden existente.',
+            errorMessage: 'No se pudo asociar la notificación a una orden existente.',
             processedAt: new Date(),
         }).where(eq(ticketPaymentWebhookEvents.id, webhookEvent.id));
         return { ok: false, statusCode: 404, message: 'Orden no encontrada para este webhook.' };
@@ -297,6 +336,7 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         await db.update(ticketPaymentWebhookEvents).set({
             orderId: resolvedOrder.id,
             processingStatus: 'processed',
+            errorMessage: null,
             processedAt: new Date(),
         }).where(eq(ticketPaymentWebhookEvents.id, webhookEvent.id));
 
@@ -311,157 +351,6 @@ export async function handleMercadoPagoTicketsWebhook(input: {
         }).where(eq(ticketPaymentWebhookEvents.id, webhookEvent.id));
         return { ok: false, statusCode: 500, message: msg };
     }
-}
-
-export async function getPublicTicketOrderView(input: {
-    publicId: string;
-    accessToken?: string;
-    authenticatedUserId?: string | null;
-}): Promise<TicketOrderPublicView | null> {
-    const order = await db.query.ticketOrders.findFirst({
-        where: eq(ticketOrders.publicId, input.publicId.trim()),
-    });
-    if (!order) return null;
-
-    const authorizedByToken = Boolean(
-        input.accessToken && verifyOrderAccessToken(order.id, order.accessTokenHash, input.accessToken),
-    );
-    const authorizedByUser = Boolean(input.authenticatedUserId && order.buyerUserId === input.authenticatedUserId);
-
-    if (!authorizedByToken && !authorizedByUser) {
-        throw new TicketDomainError('No tienes permiso para acceder a esta orden.', 'ORDER_FORBIDDEN', 403);
-    }
-
-    const [event] = await db.select()
-        .from(ticketEvents)
-        .where(eq(ticketEvents.id, order.eventId))
-        .limit(1);
-    if (!event) return null;
-
-    const [organizer, orderTickets, items, attendees] = await Promise.all([
-        db.query.ticketOrganizers.findFirst({ where: eq(ticketOrganizers.id, event.organizerId) }),
-        db.select().from(tickets).where(eq(tickets.orderId, order.id)).orderBy(asc(tickets.createdAt)),
-        db.select().from(ticketOrderItems).where(eq(ticketOrderItems.orderId, order.id)),
-        db.select().from(ticketAttendees).where(eq(ticketAttendees.orderId, order.id)),
-    ]);
-
-    const itemMap = new Map(items.map((item) => [item.id, item]));
-    const attendeeMap = new Map(attendees.map((att) => [att.id, att]));
-    const ticketViews: TicketOrderPublicView['tickets'] = [];
-
-    for (const t of orderTickets) {
-        const [tok] = await db.select().from(ticketTokens).where(eq(ticketTokens.ticketId, t.id)).limit(1);
-        const rawToken = tok?.tokenEncrypted ? decryptTicketQrSecret(tok.tokenEncrypted) : null;
-        const qrPayload = rawToken ? buildQrPayload(rawToken) : null;
-        const qrDataUrl = qrPayload ? await generateQrDataUrl(qrPayload) : null;
-        const att = attendeeMap.get(t.attendeeId);
-        ticketViews.push({
-            id: t.id,
-            code: t.publicCode,
-            status: t.status as NonNullable<TicketOrderPublicView['tickets'][number]['status']>,
-            ticketTypeName: itemMap.get(t.orderItemId)?.ticketTypeNameSnapshot ?? 'Entrada',
-            attendeeName: att ? `${att.firstName} ${att.lastName}`.trim() : `${order.buyerFirstName} ${order.buyerLastName}`.trim(),
-            attendeeEmail: att?.email ?? order.buyerEmail,
-            seatLabel: t.seatLabel ?? null,
-            qrPayload,
-            qrDataUrl,
-        });
-    }
-
-    return {
-        publicId: order.publicId,
-        status: order.status as TicketOrderPublicView['status'],
-        buyerName: `${order.buyerFirstName} ${order.buyerLastName}`.trim(),
-        buyerEmail: order.buyerEmail,
-        subtotal: order.subtotalAmount,
-        discountAmount: order.discountAmount,
-        platformFee: order.platformFeeAmount,
-        total: order.totalAmount,
-        currency: order.currency,
-        paymentMethod: (order.paymentMethod || 'mercadopago') as TicketOrderPublicView['paymentMethod'],
-        transferReference: order.transferReference ?? null,
-        bankTransferInstructions: order.paymentMethod === 'bank_transfer'
-            ? (organizer?.bankTransferInstructions ?? null)
-            : null,
-        expiresAt: order.expiresAt ? order.expiresAt.toISOString() : null,
-        paidAt: order.paidAt ? order.paidAt.toISOString() : null,
-        event: {
-            title: event.title,
-            slug: event.slug,
-            timezone: event.timezone,
-            startsAt: event.startsAt.toISOString(),
-            endsAt: event.endsAt.toISOString(),
-            venueName: event.venueName,
-            venueAddress: event.venueAddress,
-            coverImageUrl: event.coverImageUrl,
-            organizerName: organizer?.displayName ?? 'Organizador',
-            supportEmail: organizer?.supportEmail ?? organizer?.contactEmail ?? null,
-            refundPolicyText: event.refundPolicyText,
-        },
-        tickets: ticketViews,
-    };
-}
-
-export async function generatePublicTicketPdf(input: {
-    publicId: string;
-    ticketCode: string;
-    accessToken?: string;
-    authenticatedUserId?: string | null;
-}): Promise<{ filename: string; bytes: Uint8Array }> {
-    const order = await db.query.ticketOrders.findFirst({
-        where: eq(ticketOrders.publicId, input.publicId.trim()),
-    });
-    if (!order) throw new TicketDomainError('Orden no encontrada.', 'ORDER_NOT_FOUND', 404);
-
-    const authorizedByToken = Boolean(
-        input.accessToken && verifyOrderAccessToken(order.id, order.accessTokenHash, input.accessToken),
-    );
-    const authorizedByUser = Boolean(input.authenticatedUserId && order.buyerUserId === input.authenticatedUserId);
-    if (!authorizedByToken && !authorizedByUser) {
-        throw new TicketDomainError('No autorizado.', 'ORDER_FORBIDDEN', 403);
-    }
-    if (order.status !== 'paid') {
-        throw new TicketDomainError('La orden aÃºn no tiene entradas emitidas.', 'ORDER_NOT_PAID', 409);
-    }
-
-    const [ticket] = await db.select()
-        .from(tickets)
-        .where(and(eq(tickets.orderId, order.id), eq(tickets.publicCode, input.ticketCode.trim().toUpperCase())))
-        .limit(1);
-    if (!ticket) throw new TicketDomainError('Entrada no encontrada.', 'TICKET_NOT_FOUND', 404);
-
-    const [event, organizer, orderItem, tokenRow] = await Promise.all([
-        db.query.ticketEvents.findFirst({ where: eq(ticketEvents.id, order.eventId) }),
-        db.query.ticketEvents.findFirst({ where: eq(ticketEvents.id, order.eventId) }).then((ev) =>
-            ev ? db.query.ticketOrganizers.findFirst({ where: eq(ticketOrganizers.id, ev.organizerId) }) : null,
-        ),
-        db.query.ticketOrderItems.findFirst({ where: eq(ticketOrderItems.id, ticket.orderItemId) }),
-        db.query.ticketTokens.findFirst({ where: eq(ticketTokens.ticketId, ticket.id) }),
-    ]);
-    if (!event) throw new TicketDomainError('Evento no encontrado.', 'EVENT_NOT_FOUND', 404);
-
-    const rawToken = tokenRow?.tokenEncrypted ? decryptTicketQrSecret(tokenRow.tokenEncrypted) : null;
-    if (!rawToken) throw new TicketDomainError('No pudimos reconstruir el cÃ³digo QR.', 'QR_TOKEN_UNAVAILABLE', 500);
-
-    const bytes = await generateTicketPdfBuffer({
-        eventTitle: event.title,
-        startsAt: event.startsAt,
-        timezone: event.timezone,
-        venueName: event.venueName,
-        venueAddress: event.venueAddress,
-        organizerName: organizer?.displayName ?? 'Organizador',
-        orderPublicId: order.publicId,
-        ticketCode: ticket.publicCode,
-        ticketTypeName: orderItem?.ticketTypeNameSnapshot ?? 'Entrada',
-        attendeeName: `${order.buyerFirstName} ${order.buyerLastName}`.trim(),
-        unitPriceClp: orderItem?.unitPrice ?? 0,
-        qrPayload: buildQrPayload(rawToken),
-    });
-
-    return {
-        filename: `${ticket.publicCode}.pdf`,
-        bytes,
-    };
 }
 
 export async function confirmManualBankTransferOrder(input: {
@@ -502,19 +391,15 @@ export async function confirmManualBankTransferOrder(input: {
             .where(eq(ticketOrders.id, order.id))
             .for('update');
         if (!locked) throw new TicketDomainError('Orden no encontrada.', 'ORDER_NOT_FOUND', 404);
-        if (locked.status === 'paid') {
-            return { alreadyPaid: true, deliveryId: null as string | null };
+        if (isPaidOrderStatus(locked.status)) {
+            return { alreadyPaid: true, deliveryIds: [] as string[] };
+        }
+        // Pudo vencer mientras se confirmaba.
+        if (locked.status !== 'awaiting_payment' && locked.status !== 'pending') {
+            throw new TicketDomainError('La orden venció o cambió de estado. Actualiza la página.', 'ORDER_NOT_CONFIRMABLE', 409);
         }
 
-        await confirmOrderReservationsTx(tx, locked.id, locked.eventId);
-        await confirmOrderSeatsTx(tx, locked.id);
-
         const now = new Date();
-        await tx.update(ticketOrders).set({
-            status: 'paid',
-            paidAt: now,
-            updatedAt: now,
-        }).where(eq(ticketOrders.id, locked.id));
 
         const existingPay = await tx.query.ticketPayments.findFirst({
             where: eq(ticketPayments.orderId, locked.id),
@@ -543,20 +428,13 @@ export async function confirmManualBankTransferOrder(input: {
             });
         }
 
-        await issueTicketsForOrderTx(tx, locked.id);
-        const delivery = await enqueueTicketDeliveryTx(tx, {
-            accountId: locked.accountId,
-            orderId: locked.id,
-            recipientEmail: locked.buyerEmail,
-            kind: 'confirmation_tickets',
-        });
-        return { alreadyPaid: false, deliveryId: delivery.id };
+        const fulfilled = await fulfillPaidOrderTx(tx, locked.id);
+        if (!fulfilled.ok) throw new TicketDomainError(fulfilled.reason, 'ORDER_NOT_CONFIRMABLE', 409);
+        return { alreadyPaid: false, deliveryIds: fulfilled.deliveryIds };
     });
 
     if (!txResult.alreadyPaid) {
-        if (txResult.deliveryId) {
-            void deliverSingleTicketEmail(txResult.deliveryId);
-        }
+        for (const id of txResult.deliveryIds) void deliverSingleTicketEmail(id);
         void dispatchTicketWebhookEvent({
             accountId: order.accountId,
             eventName: 'order.paid',

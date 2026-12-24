@@ -116,8 +116,8 @@ export default function ReportesPage() {
             {view === 'products' ? <ProductAdviceView key={activeLocation.id} location={activeLocation} /> : view === 'ask' ? <AskView key={activeLocation.id} location={activeLocation} /> : <>
             {preset === 'custom' ? (
                 <div className="mt-5 flex flex-wrap items-end gap-3">
-                    <label className="grid gap-1.5 text-[13px] font-medium text-fg-secondary">Desde<input type="date" className="form-input h-11" value={from} max={to || undefined} onChange={(event) => changeCustom({ from: event.target.value })} /></label>
-                    <label className="grid gap-1.5 text-[13px] font-medium text-fg-secondary">Hasta<input type="date" className="form-input h-11" value={to} min={from || undefined} max={localToday(timezone)} onChange={(event) => changeCustom({ to: event.target.value })} /></label>
+                    <label className="grid gap-1.5 text-sm font-medium text-fg-secondary">Desde<input type="date" className="form-input h-11" value={from} max={to || undefined} onChange={(event) => changeCustom({ from: event.target.value })} /></label>
+                    <label className="grid gap-1.5 text-sm font-medium text-fg-secondary">Hasta<input type="date" className="form-input h-11" value={to} min={from || undefined} max={localToday(timezone)} onChange={(event) => changeCustom({ to: event.target.value })} /></label>
                     {invalid ? <p className="pb-3 text-sm text-(--color-error)">La fecha inicial debe ser anterior a la final.</p> : null}
                 </div>
             ) : null}
@@ -144,14 +144,14 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
     return (
         <>
             <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatTile label="Ventas" value={<span className="rr-figure">{money(sales.totalMinor)}</span>} hint={<Delta report={report} />} icon={<IconWallet size={16} stroke={2} />} tone="accent" />
-                <StatTile label="Promedio por cobro" value={<span className="rr-figure">{sales.averageMinor === null ? '–' : money(sales.averageMinor)}</span>} hint={plural(sales.paymentCount, 'cobro', 'cobros')} icon={<IconReceipt size={16} stroke={2} />} />
-                <StatTile label="Pedidos recibidos" value={<span className="rr-figure">{orders.received}</span>} hint={orders.cancelled ? plural(orders.cancelled, 'anulado', 'anulados') : 'Ninguno anulado'} icon={<IconListDetails size={16} stroke={2} />} />
+                <StatTile label="Ventas" value={<span className="rr-figure">{money(sales.totalMinor)}</span>} hint={<Delta report={report} />} />
+                <StatTile label="Promedio por cobro" value={<span className="rr-figure">{sales.averageMinor === null ? '–' : money(sales.averageMinor)}</span>} hint={plural(sales.paymentCount, 'cobro', 'cobros')} />
+                <StatTile label="Pedidos recibidos" value={<span className="rr-figure">{orders.received}</span>} hint={orders.cancelled ? plural(orders.cancelled, 'anulado', 'anulados') : 'Ninguno anulado'} />
                 <StatTile
                     label="Preparación promedio"
                     value={<span className="rr-figure">{preparation.averageSeconds === null ? '–' : durationLabel(preparation.averageSeconds)}</span>}
                     hint={preparation.orderCount ? `De tomado a listo, en ${plural(preparation.orderCount, 'pedido', 'pedidos')}` : 'Se mide de tomado a listo'}
-                    icon={<IconClock size={16} stroke={2} />}
+                   
                 />
             </div>
 
@@ -180,9 +180,9 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                             <section className="rp-surface p-5 sm:p-6">
                                 <h2 className="mb-5 text-base font-semibold tracking-tight">Dónde vendiste</h2>
                                 <RankedBars of={sales.totalMinor} items={report.byChannel.map((row) => ({ key: row.channel, label: CHANNEL_LABEL[row.channel] ?? row.channel, amount: row.totalMinor, hint: plural(row.count, 'pedido', 'pedidos'), value: money(row.totalMinor) }))} />
-                                {report.tipsMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Aparte de la venta, recibieron {money(report.tipsMinor)} en propinas.</p> : null}
-                                {sales.discountMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Diste {money(sales.discountMinor)} en descuentos y cortesías.</p> : null}
-                                {sales.deliveryFeeMinor > 0 ? <p className="mt-4 text-[13px] text-fg-muted">Incluye {money(sales.deliveryFeeMinor)} cobrados por despacho.</p> : null}
+                                {report.tipsMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Aparte de la venta, recibieron {money(report.tipsMinor)} en propinas.</p> : null}
+                                {sales.discountMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Diste {money(sales.discountMinor)} en descuentos y cortesías.</p> : null}
+                                {sales.deliveryFeeMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Incluye {money(sales.deliveryFeeMinor)} cobrados por despacho.</p> : null}
                             </section>
                         </div>
                     </div>
@@ -196,7 +196,7 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                     action={<Link href="/panel/caja" className="rp-ghost-link">Ir a la caja</Link>}
                 />
             )}
-            <p className="mt-6 text-[13px] text-fg-muted">Cuenta los cobros vigentes, no los anulados. Los días van de medianoche a medianoche. No reemplaza tu contabilidad ni tus boletas.</p>
+            <p className="mt-6 text-sm text-fg-muted">Cuenta los cobros vigentes, no los anulados. Los días van de medianoche a medianoche. No reemplaza tu contabilidad ni tus boletas.</p>
         </>
     );
 }

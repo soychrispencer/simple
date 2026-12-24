@@ -24,13 +24,13 @@ export const DEFAULT_LISTING_PHOTO_OPTS = {
     targetBytes: 280_000,
 } as const;
 
-function estimateDataUrlBytes(dataUrl: string): number {
+export function estimateDataUrlBytes(dataUrl: string): number {
     const commaIndex = dataUrl.indexOf(',');
     const payload = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
     return Math.ceil((payload.length * 3) / 4);
 }
 
-async function fileToDataUrl(file: File): Promise<string> {
+export async function fileToDataUrl(file: File): Promise<string> {
     return await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result ?? ''));
@@ -39,7 +39,7 @@ async function fileToDataUrl(file: File): Promise<string> {
     });
 }
 
-async function loadImage(dataUrl: string): Promise<HTMLImageElement> {
+export async function loadImage(dataUrl: string): Promise<HTMLImageElement> {
     return await new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);

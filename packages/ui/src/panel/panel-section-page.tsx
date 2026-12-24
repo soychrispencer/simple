@@ -21,7 +21,7 @@ export function PanelSectionPage({
     className,
 }: PanelSectionPageProps) {
     return (
-        <div className={joinClasses('grid w-full min-w-0 max-w-full gap-5 lg:gap-6', className)}>
+        <div className={joinClasses('grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-5 lg:gap-6', className)}>
             <PanelPageHeader title={title} description={description} actions={actions} />
             {children}
         </div>

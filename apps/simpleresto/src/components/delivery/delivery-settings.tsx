@@ -107,7 +107,7 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
         <SettingsSection
             id="uber-direct"
             title="Uber Direct"
-            badge={<span className="rp-status" data-tone={connection.connected ? 'success' : undefined}>{connection.connected ? (connection.testMode ? 'Conectado · prueba' : 'Conectado') : 'Sin conectar'}</span>}
+            badge={<span className="rp-status" data-tone={connection.connected ? 'success' : undefined}>{connection.connected ? (connection.testMode ? 'Conectado, prueba' : 'Conectado') : 'Sin conectar'}</span>}
             description={<>Usa la cuenta de tu negocio: Uber te cobra cada reparto a ti y SimpleResto no agrega comisión. Las credenciales están en <a href="https://direct.uber.com" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">direct.uber.com</a>, pestaña Developer.</>}
         >
             {!showForm ? (
@@ -117,7 +117,7 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
                             <span className="rp-quick-icon"><IconPlugConnected size={20} stroke={1.8} /></span>
                             <div className="min-w-0">
                                 <p className="text-sm font-semibold">{connection.testMode ? 'Cuenta de prueba' : 'Cuenta conectada'}</p>
-                                <p className="truncate text-[13px] text-fg-muted">Customer ID {connection.customerId}</p>
+                                <p className="truncate text-sm text-fg-muted">Customer ID {connection.customerId}</p>
                             </div>
                         </div>
                         <div className="flex gap-2">
@@ -130,12 +130,12 @@ export function UberConnectionSection({ location, connection, onChange }: { loca
                             Avisos automáticos <span className="rp-status" data-tone={connection.webhookReady ? 'success' : 'warning'}>{connection.webhookReady ? 'Activos' : 'Pendientes'}</span>
                         </p>
                         {connection.webhookReady ? (
-                            <p className="mt-1 text-[13px] text-fg-muted">Uber informa cada cambio del reparto al momento.</p>
+                            <p className="mt-1 text-sm text-fg-muted">Uber informa cada cambio del reparto al momento.</p>
                         ) : !connection.webhookUrl ? (
-                            <p className="mt-1 text-[13px] text-fg-muted">Se configuran cuando SimpleResto está publicado. Por ahora, el estado se actualiza cuando alguien mira el reparto.</p>
+                            <p className="mt-1 text-sm text-fg-muted">Se configuran cuando SimpleResto está publicado. Por ahora, el estado se actualiza cuando alguien mira el reparto.</p>
                         ) : (
                             <form onSubmit={saveWebhookKey} noValidate className="mt-3 grid gap-4">
-                                <p className="text-[13px] text-fg-secondary">En Uber Direct, crea un webhook de estado de entregas con esta dirección y pega aquí la clave de firma que te entrega. Sin esto, el estado solo se actualiza mientras alguien mira el reparto.</p>
+                                <p className="text-sm text-fg-secondary">En Uber Direct, crea un webhook de estado de entregas con esta dirección y pega aquí la clave de firma que te entrega. Sin esto, el estado solo se actualiza mientras alguien mira el reparto.</p>
                                 <div className="flex items-center gap-2">
                                     <code className="rd-code min-w-0 flex-1">{connection.webhookUrl}</code>
                                     <PanelButton type="button" variant="secondary" className="h-11 px-3" onClick={() => void copyUrl(connection.webhookUrl as string)}><IconCopy size={16} stroke={1.8} /> Copiar</PanelButton>

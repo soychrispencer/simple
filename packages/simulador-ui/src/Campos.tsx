@@ -23,7 +23,7 @@ export function CampoMoneda({
     return (
         <div className="min-w-0 space-y-1.5">
             {label ? (
-                <label className="block text-sm font-medium leading-5 text-[var(--fg)]">
+                <label className="block text-sm font-medium leading-5 text-(--fg)">
                     {label}
                 </label>
             ) : null}
@@ -35,7 +35,7 @@ export function CampoMoneda({
                 placeholder={placeholder}
                 onChange={(e) => onChange(parseNumero(e.target.value))}
             />
-            {ayuda ? <p className="text-xs leading-relaxed text-[var(--fg-muted)]">{ayuda}</p> : null}
+            {ayuda ? <p className="text-xs leading-relaxed text-(--fg-muted)">{ayuda}</p> : null}
         </div>
     );
 }
@@ -57,7 +57,7 @@ export function CampoNumero({
 }) {
     return (
         <div className="min-w-0 space-y-1.5">
-            <label className="block text-sm font-medium leading-5 text-[var(--fg)]">{label}</label>
+            <label className="block text-sm font-medium leading-5 text-(--fg)">{label}</label>
             <input
                 type="text"
                 inputMode="numeric"
@@ -103,14 +103,16 @@ export function CampoSlider({
     return (
         <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <label className="text-sm font-medium leading-5 text-[var(--fg)]">{label}</label>
+                <span className="text-sm font-medium leading-5 text-(--fg)">{label}</span>
                 <div className="marketplace-flow-range-label text-sm">
-                    <span className="font-semibold tabular-nums text-[var(--fg)]">{valorTexto}</span>
+                    <span className="font-semibold tabular-nums text-(--fg)">{valorTexto}</span>
                     {pie}
                 </div>
             </div>
             <input
                 type="range"
+                aria-label={label}
+                aria-valuetext={valorTexto}
                 min={min}
                 max={max}
                 step={step}
@@ -135,7 +137,7 @@ export function Segmentado<T extends string>({
 }) {
     return (
         <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-[var(--fg)]">{label}</label>
+            <label className="block text-sm font-medium text-(--fg)">{label}</label>
             <div
                 className="grid gap-2.5"
                 style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}
@@ -149,7 +151,7 @@ export function Segmentado<T extends string>({
                             valor === op.value ? 'marketplace-flow-option--active' : ''
                         }`}
                     >
-                        <p className="text-sm font-medium text-[var(--fg)]">{op.label}</p>
+                        <p className="text-sm font-medium text-(--fg)">{op.label}</p>
                     </button>
                 ))}
             </div>

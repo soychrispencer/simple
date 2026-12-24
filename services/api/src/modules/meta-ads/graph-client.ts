@@ -167,38 +167,6 @@ export async function withEnoughAudience(config: MetaAdsConfig, geo: MetaAudienc
  * Crea campaña → conjunto → creatividad → anuncio, todo en pausa, y luego activa la campaña.
  * Si algo falla a medio camino, lo ya creado queda en pausa (no gasta) y se informa el error.
  */
-/** Extrae el shortcode de un enlace instagram.com/reel/XYZ o instagram.com/p/XYZ. */
-export function extractInstagramShortcode(url: string | null | undefined): string | null {
-    if (!url) return null;
-    const match = url.trim().match(/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/i);
-    return match?.[1] ?? null;
-}
-
-/**
- * Busca el media_id numérico de una publicación/Reel dentro de la cuenta de Instagram
- * vinculada a Meta Business para poder promocionarla con `source_instagram_media_id`.
- */
-export async function resolveInstagramMediaIdByUrl(
-    config: MetaAdsConfig,
-    reelUrl: string,
-    fetchImpl: FetchLike = fetch,
-): Promise<string | null> {
-    const shortcode = extractInstagramShortcode(reelUrl);
-    if (!shortcode || !config.instagramUserId) return null;
-    try {
-        const res = await graph<{ data?: Array<{ id?: string; permalink?: string }> }>(
-            config,
-            'GET',
-            `${config.instagramUserId}/media`,
-            { fields: 'id,permalink', limit: 50 },
-            fetchImpl,
-        );
-        const found = (res.data ?? []).find((item) => item.permalink && item.permalink.includes(shortcode));
-        return found?.id ?? null;
-    } catch {
-        return null;
-    }
-}
 
 export async function launchMetaCampaign(config: MetaAdsConfig, spec: MetaCampaignSpec, fetchImpl: FetchLike = fetch): Promise<MetaLaunchResult> {
     const account = `act_${config.adAccountId}`;

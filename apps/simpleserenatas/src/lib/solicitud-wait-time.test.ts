@@ -4,7 +4,6 @@ import {
     compareSolicitudesByUrgency,
     formatSolicitudDuration,
     getSolicitudWaitState,
-    pickMostUrgentSolicitudId,
 } from './solicitud-wait-time';
 
 function pendingItem(partial: Partial<Serenata> = {}): Serenata {
@@ -65,6 +64,5 @@ describe('solicitud-wait-time', () => {
         const fresh = pendingItem({ id: 'fresh', paidAt: '2026-05-26T10:55:00.000Z', responseDueAt: '2026-05-26T14:00:00.000Z' });
         const overdue = pendingItem({ id: 'overdue', paidAt: '2026-05-26T08:00:00.000Z', responseDueAt: '2026-05-26T10:30:00.000Z' });
         expect(compareSolicitudesByUrgency(overdue, fresh, now)).toBeLessThan(0);
-        expect(pickMostUrgentSolicitudId([fresh, overdue], now)).toBe('overdue');
     });
 });

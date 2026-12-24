@@ -8,7 +8,6 @@ import {
     resolveOperatorProductCategoryLabel,
     type PublicProfileVertical,
 } from '@simple/utils';
-import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelStatusBadge } from './panel-primitives.js';
 import {

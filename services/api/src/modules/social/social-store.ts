@@ -3,7 +3,6 @@ import type { VerticalType } from '@simple/types';
 import { db } from '../../db/index.js';
 import { socialPublications } from '../../db/schema.js';
 import type { SocialPublicationContentType, SocialPublicationRecord, SocialPublicationStatus, SocialPlatform } from '../../lib/domain-types.js';
-import { asString } from '../shared/index.js';
 
 export type SocialPublicationStoreMaps = {
     socialPublicationsByUser: Map<string, SocialPublicationRecord[]>;

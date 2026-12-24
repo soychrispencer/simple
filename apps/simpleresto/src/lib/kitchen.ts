@@ -24,7 +24,7 @@ export function kitchenTotals(cards: readonly KitchenCard[]): Array<{ key: strin
     const totals = new Map<string, { key: string; name: string; options: string; quantity: number }>();
     for (const item of cards.flatMap((card) => card.items)) {
         if (item.state === 'done') continue;
-        const options = item.modifiers.map((modifier) => modifier.option).join(' · ');
+        const options = item.modifiers.map((modifier) => modifier.option).join(', ');
         const key = JSON.stringify([item.name, options]);
         const line = totals.get(key) ?? { key, name: item.name, options, quantity: 0 };
         line.quantity += item.quantity;

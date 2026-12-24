@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { userNotificationLog } from '../db/schema.js';
@@ -18,7 +19,7 @@ export async function logUserNotificationDelivery(
             summary: summary.slice(0, 255),
         });
     } catch (error) {
-        console.error('[user-notification-log] insert failed', { userId, channel, eventType, error });
+        logger.error('[user-notification-log] insert failed', undefined, { userId, channel, eventType, error });
     }
 }
 

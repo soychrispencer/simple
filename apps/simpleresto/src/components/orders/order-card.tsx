@@ -87,9 +87,9 @@ export function OrderCard({
                 <div className="min-w-0 flex-1 basis-44">
                     <p className="flex items-baseline gap-2">
                         <span className="ro-number">#{order.number}</span>
-                        <span className="truncate text-[15px] font-semibold">{orderPlace(order)}</span>
+                        <span className="truncate text-base font-semibold">{orderPlace(order)}</span>
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fg-muted">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
                         <span className="inline-flex items-center gap-1" title={clockLabel(order.placedAt, timezone)}>
                             <IconClock size={14} stroke={1.8} />
                             {isFinal ? clockLabel(order.placedAt, timezone) : elapsedLabel(order.firedAt ?? order.placedAt, now)}
@@ -109,13 +109,13 @@ export function OrderCard({
                 </span>
             </header>
 
-            {order.app?.error ? <p role="alert" className="mt-3 flex items-start gap-2 text-[13px] font-medium"><IconAlertTriangle size={16} stroke={1.9} className="mt-px shrink-0" aria-hidden />{order.app.error}</p> : null}
+            {order.app?.error ? <p role="alert" className="mt-3 flex items-start gap-2 text-sm font-medium"><IconAlertTriangle size={16} stroke={1.9} className="mt-px shrink-0" aria-hidden />{order.app.error}</p> : null}
             {order.app?.state === 'new' && order.status === 'received' ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><IconClock size={17} stroke={1.8} className="shrink-0" aria-hidden />{acceptWithin(order.app.acceptBy, now)}</p> : null}
             {order.scheduledFor && !isFinal ? (
                 <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><IconCalendarClock size={17} stroke={1.8} className="shrink-0" aria-hidden />Retira {pickupLabel(order.scheduledFor, timezone, now)}</p>
             ) : null}
             {order.delivery && !isFinal ? (
-                <p className="mt-3 flex items-center gap-2 text-[13px] text-fg-secondary"><IconMoped size={16} stroke={1.8} className="shrink-0" aria-hidden />{DELIVERY_STATUS[order.delivery.status].label}</p>
+                <p className="mt-3 flex items-center gap-2 text-sm text-fg-secondary"><IconMoped size={16} stroke={1.8} className="shrink-0" aria-hidden />{DELIVERY_STATUS[order.delivery.status].label}</p>
             ) : null}
 
             <ul className="ro-items mt-3 grid gap-2">
@@ -125,11 +125,11 @@ export function OrderCard({
                         <span className="min-w-0 flex-1">
                             <span className="font-medium">{item.name}</span>
                             {item.modifiers.length > 0 ? (
-                                <span className="block text-[13px] text-fg-secondary">
-                                    {item.modifiers.map((modifier) => modifier.option).join(' · ')}
+                                <span className="block text-sm text-fg-secondary">
+                                    {item.modifiers.map((modifier) => modifier.option).join(', ')}
                                 </span>
                             ) : null}
-                            {item.note ? <span className="ro-note mt-0.5 block text-[13px]">“{item.note}”</span> : null}
+                            {item.note ? <span className="ro-note mt-0.5 block text-sm">“{item.note}”</span> : null}
                         </span>
                         <span className="shrink-0 tabular-nums text-fg-secondary">{money(item.lineTotalMinor)}</span>
                     </li>
@@ -137,17 +137,17 @@ export function OrderCard({
             </ul>
 
             {order.note ? (
-                <p className="ro-order-note mt-3 flex gap-2 text-[13px]"><IconNote size={16} stroke={1.8} className="mt-px shrink-0" />{order.note}</p>
+                <p className="ro-order-note mt-3 flex gap-2 text-sm"><IconNote size={16} stroke={1.8} className="mt-px shrink-0" />{order.note}</p>
             ) : null}
             {order.status === 'cancelled' && order.cancelReason ? (
-                <p className="mt-3 text-[13px] text-fg-muted">Motivo: {order.cancelReason}</p>
+                <p className="mt-3 text-sm text-fg-muted">Motivo: {order.cancelReason}</p>
             ) : null}
 
             <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-border">
                 <div>
-                    <p className="text-[12px] text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}{order.deliveryFeeMinor > 0 ? ' + despacho' : ''}</p>
+                    <p className="text-sm text-fg-muted">{order.itemCount} {order.itemCount === 1 ? 'producto' : 'productos'}{order.deliveryFeeMinor > 0 ? ' + despacho' : ''}</p>
                     <p className="text-base font-semibold tabular-nums">{money(order.totalMinor)}</p>
-                    {order.discountMinor > 0 ? <p className="text-[12px] text-fg-muted">−{money(order.discountMinor)} · {order.discountReason}</p> : null}
+                    {order.discountMinor > 0 ? <p className="text-sm text-fg-muted">−{money(order.discountMinor)}, {order.discountReason}</p> : null}
                 </div>
                 {!isFinal ? (
                     <div className="ml-auto flex items-center gap-1.5 whitespace-nowrap">

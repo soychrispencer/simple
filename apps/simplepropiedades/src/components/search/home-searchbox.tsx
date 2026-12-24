@@ -387,23 +387,21 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
         <form onSubmit={handleSubmit} className="p-3 sm:p-4 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-stretch">
                         <div className="md:col-span-5 relative" ref={inputWrapRef}>
-                            <IconSearch size={15} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--fg-muted)' }} />
+                            <IconSearch size={15} className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)" />
                             <input
                                 type="text"
                                 value={filters.query}
                                 onFocus={() => setShowSuggestions(true)}
                                 onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))}
                                 placeholder={tabMeta.placeholder}
-                                className="form-input h-11"
-                                style={{ paddingLeft: '2.75rem', paddingRight: '2.5rem' }}
+                                className="form-input h-11 pl-11 pr-10"
                             />
                             {filters.query ? (
                                 <button
                                     type="button"
                                     aria-label="Limpiar búsqueda"
                                     onClick={() => setFilters((current) => ({ ...current, query: '' }))}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center"
-                                    style={{ background: 'var(--bg-muted)', color: 'var(--fg-secondary)' }}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center bg-(--bg-muted) text-(--fg-secondary)"
                                 >
                                     <IconX size={12} />
                                 </button>
@@ -411,19 +409,17 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
 
                             {showSuggestions && suggestions.length > 0 ? (
                                 <div
-                                    className="absolute left-0 right-0 top-[calc(100%+0.35rem)] rounded-xl border overflow-hidden z-30"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', boxShadow: 'var(--shadow-lg)' }}
+                                    className="absolute left-0 right-0 top-[calc(100%+0.35rem)] rounded-xl border overflow-hidden z-30 bg-(--surface) shadow-lg border-(--border)"
                                 >
                                     {suggestions.map((suggestion) => (
                                         <button
                                             key={`${filters.tab}-${suggestion.label}`}
                                             type="button"
                                             onClick={() => applySuggestion(suggestion)}
-                                            className="w-full text-left px-3 py-2.5 border-b last:border-b-0 hover:bg-(--bg-subtle) transition-colors"
-                                            style={{ borderColor: 'var(--border)' }}
+                                            className="w-full text-left px-3 py-2.5 border-b last:border-b-0 hover:bg-(--bg-subtle) transition-colors border-(--border)"
                                         >
-                                            <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>{suggestion.label}</p>
-                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>{suggestion.hint}</p>
+                                            <p className="text-sm font-medium text-(--fg)">{suggestion.label}</p>
+                                            <p className="text-xs text-(--fg-muted)">{suggestion.hint}</p>
                                         </button>
                                     ))}
                                 </div>
@@ -473,9 +469,9 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                     {/* Sin chips visuales: mantenemos interacción simple y limpia. */}
 
                     {showAdvanced ? (
-                        <div className="rounded-xl border p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                        <div className="rounded-xl border p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-(--bg-subtle) border-(--border)">
                             <div>
-                                <label className="block text-xs mb-1.5" style={{ color: 'var(--fg-muted)' }}>Dormitorios</label>
+                                <label className="block text-xs mb-1.5 text-(--fg-muted)">Dormitorios</label>
                                 <ModernSelect
                                     value={filters.bedrooms}
                                     onChange={(value) => setFilters((current) => ({ ...current, bedrooms: value }))}
@@ -487,7 +483,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                             </div>
 
                             <div>
-                                <label className="block text-xs mb-1.5" style={{ color: 'var(--fg-muted)' }}>Baños</label>
+                                <label className="block text-xs mb-1.5 text-(--fg-muted)">Baños</label>
                                 <ModernSelect
                                     value={filters.bathrooms}
                                     onChange={(value) => setFilters((current) => ({ ...current, bathrooms: value }))}
@@ -499,7 +495,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                             </div>
 
                             <div>
-                                <label className="block text-xs mb-1.5" style={{ color: 'var(--fg-muted)' }}>Estacionamientos</label>
+                                <label className="block text-xs mb-1.5 text-(--fg-muted)">Estacionamientos</label>
                                 <ModernSelect
                                     value={filters.parking}
                                     onChange={(value) => setFilters((current) => ({ ...current, parking: value }))}
@@ -511,8 +507,8 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                             </div>
 
                             <div>
-                                <label className="block text-xs mb-1.5" style={{ color: 'var(--fg-muted)' }}>Superficie mínima</label>
-                                <input
+                                <label htmlFor="search-home-searchbox-superficie-minima" className="block text-xs mb-1.5 text-(--fg-muted)">Superficie mínima</label>
+                                <input id="search-home-searchbox-superficie-minima"
                                     type="number"
                                     min={0}
                                     inputMode="numeric"

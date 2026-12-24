@@ -1,13 +1,11 @@
+import { logger } from '@simple/logger';
+import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
 import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 import { resolveTiendasAppOrigin } from '../modules/tiendas/utils.js';
-
-function formatClpText(value: number): string {
-    return `$${Math.round(value).toLocaleString('es-CL')} CLP`;
-}
 
 async function dispatchTiendasEmail(input: {
     to: string | null | undefined;
@@ -28,7 +26,7 @@ async function dispatchTiendasEmail(input: {
     const transporter = getAuthMailerTransporter();
 
     if (!transporter) {
-        console.info(`[tiendas-email] (${isProduction ? 'sin-smtp' : 'dev'}) ${input.subject} -> ${recipient} (${actionUrl})`);
+        logger.info(`[tiendas-email] (${isProduction ? 'sin-smtp' : 'dev'}) ${input.subject} -> ${recipient} (${actionUrl})`);
         return 'skipped';
     }
 
@@ -70,7 +68,7 @@ async function dispatchTiendasEmail(input: {
         });
         return 'sent';
     } catch (error) {
-        console.error('[tiendas-email] Error enviando correo transaccional:', error);
+        logger.error('[tiendas-email] Error enviando correo transaccional:', error);
         return 'skipped';
     }
 }
@@ -98,14 +96,16 @@ export async function sendTiendaOrderCreatedEmails(input: {
         dispatchTiendasEmail({
             to: input.buyerEmail,
             subject: `SimpleTiendas: pedido ${input.orderNumber} en ${input.storeName}`,
-            preheader: `Tu pedido por ${formatClpText(input.totalClp)} quedó registrado.`,
+            preheader: `Tu pedido por ${formatClp(input.totalClp)} quedó registrado.`,
             eyebrow: 'Compra directa registrada',
             headline: `Pedido ${input.orderNumber} creado`,
             bodyLines: [
-                `Hola ${input.buyerName}, registramos tu pedido en ${input.storeName} por ${formatClpText(input.totalClp)} ($0 comisión Simple).`,
+                `Hola ${input.buyerName}, registramos tu pedido en ${input.storeName} por ${formatClp(input.totalClp)} ($0 comisión Simple).`,
                 `Modalidad: ${deliveryText} · Pago: ${paymentText}.`,
                 input.paymentMethod === 'bank_transfer'
-                    ? 'Recuerda informar el número o captura de tu transferencia desde el detalle de tu compra para que la tienda valide tu pago.'
+                    ? 'Tienes 48 horas para transferir e informar el número o captura desde el detalle de tu compra. Después, el pedido vence y se liberan los productos.'
+                    : input.paymentMethod === 'mercadopago' && input.totalClp > 0
+                        ? 'Tienes 1 hora para completar el pago. Después, el pedido vence y se liberan los productos.'
                     : 'Puedes revisar el avance y conversar directamente con la tienda desde tu panel de compras.',
             ],
             buttonLabel: 'Ver estado de mi pedido',
@@ -113,12 +113,12 @@ export async function sendTiendaOrderCreatedEmails(input: {
         }),
         dispatchTiendasEmail({
             to: input.sellerEmail,
-            subject: `Nueva venta directa ${input.orderNumber} (${formatClpText(input.totalClp)})`,
+            subject: `Nueva venta directa ${input.orderNumber} (${formatClp(input.totalClp)})`,
             preheader: `${input.buyerName} realizó un pedido en tu vitrina.`,
             eyebrow: 'Nueva orden en tu vitrina',
             headline: `Recibiste el pedido ${input.orderNumber}`,
             bodyLines: [
-                `${input.buyerName} (${input.buyerEmail}) realizó una compra directa por ${formatClpText(input.totalClp)} (recibes el 100%, 0% comisión Simple).`,
+                `${input.buyerName} (${input.buyerEmail}) realizó una compra directa por ${formatClp(input.totalClp)} (recibes el 100%, 0% comisión Simple).`,
                 `Entrega: ${deliveryText} · Medio de pago: ${paymentText}.`,
             ],
             buttonLabel: 'Gestionar pedido en mi panel',
@@ -142,7 +142,7 @@ export async function sendTiendaTransferProofEmail(input: {
         eyebrow: 'Transferencia por confirmar',
         headline: `Revisa la transferencia de ${input.orderNumber}`,
         bodyLines: [
-            `${input.buyerName} informó el comprobante "${input.transferReference}" por ${formatClpText(input.totalClp)} para ${input.storeName}.`,
+            `${input.buyerName} informó el comprobante "${input.transferReference}" por ${formatClp(input.totalClp)} para ${input.storeName}.`,
             'Verifica el abono en tu cuenta bancaria y apruébalo en 1 clic desde tu panel de ventas.',
         ],
         buttonLabel: 'Confirmar pago en Ventas',
@@ -161,8 +161,8 @@ export async function sendTiendaOrderStatusEmailToBuyer(input: {
     trackingCode?: string | null;
     pickupAddress?: string | null;
 }) {
-    let eyebrow = 'Actualización de tu compra';
-    let headline = `Novedades en tu pedido ${input.orderNumber}`;
+    let eyebrow: string;
+    let headline: string;
     const lines: string[] = [];
     let buttonLabel = 'Ver mi pedido';
 
@@ -248,9 +248,9 @@ export async function sendTiendaFavoriteAlertEmail(input: {
         : `Volvió el stock: ${input.productTitle}`;
     const line = isDrop
         ? `El producto que guardaste en ${input.storeName} bajó${
-            input.oldPriceClp ? ` de ${formatClpText(input.oldPriceClp)}` : ''
-        } a ${formatClpText(input.newPriceClp)} a precio directo (0% comisión).`
-        : `El producto "${input.productTitle}" de ${input.storeName} volvió a tener unidades disponibles a ${formatClpText(input.newPriceClp)}.`;
+            input.oldPriceClp ? ` de ${formatClp(input.oldPriceClp)}` : ''
+        } a ${formatClp(input.newPriceClp)} a precio directo (0% comisión).`
+        : `El producto "${input.productTitle}" de ${input.storeName} volvió a tener unidades disponibles a ${formatClp(input.newPriceClp)}.`;
 
     await dispatchTiendasEmail({
         to: input.recipientEmail,
@@ -261,5 +261,100 @@ export async function sendTiendaFavoriteAlertEmail(input: {
         bodyLines: [line],
         buttonLabel: 'Ver producto ahora',
         actionPath: `/producto/${input.productSlug}`,
+    });
+}
+
+type OrderContact = {
+    orderId: string;
+    orderNumber: string;
+    storeName: string;
+    buyerName: string;
+    buyerEmail: string;
+};
+
+export async function sendTiendaOrderExpiredEmailToBuyer(input: OrderContact) {
+    await dispatchTiendasEmail({
+        to: input.buyerEmail,
+        subject: `SimpleTiendas: venció el plazo de pago de ${input.orderNumber}`,
+        preheader: 'No recibimos el pago a tiempo y liberamos los productos.',
+        eyebrow: 'Pedido vencido',
+        headline: `El pedido ${input.orderNumber} venció`,
+        bodyLines: [
+            `Hola ${input.buyerName}, no recibimos el pago de tu pedido en ${input.storeName} dentro del plazo, así que liberamos los productos.`,
+            'Si todavía los quieres, puedes volver a comprarlos. Si ya pagaste, escríbele a la tienda desde el detalle del pedido.',
+        ],
+        buttonLabel: 'Ver mi pedido',
+        actionPath: `/panel/compras/${input.orderId}`,
+    });
+}
+
+export async function sendTiendaReactivatedOrderEmailToSeller(
+    input: OrderContact & { sellerEmail?: string | null; totalClp: number },
+) {
+    await dispatchTiendasEmail({
+        to: input.sellerEmail,
+        subject: `Pago recibido: el pedido ${input.orderNumber} vuelve a estar activo`,
+        preheader: `${input.buyerName} pagó después del plazo y había stock.`,
+        eyebrow: 'Pedido reactivado',
+        headline: `Prepara el pedido ${input.orderNumber}`,
+        bodyLines: [
+            `${input.buyerName} pagó ${formatClp(input.totalClp)} después de que el pedido venciera. Como todavía había stock, lo reactivamos y reservamos los productos.`,
+        ],
+        buttonLabel: 'Ver pedido',
+        actionPath: '/panel/pedidos',
+    });
+}
+
+export async function sendTiendaRefundRequiredEmails(
+    input: OrderContact & { sellerEmail?: string | null; totalClp: number },
+) {
+    await Promise.allSettled([
+        dispatchTiendasEmail({
+            to: input.sellerEmail,
+            subject: `Debes devolver el pago del pedido ${input.orderNumber}`,
+            preheader: `Hay un pago de ${formatClp(input.totalClp)} en un pedido cancelado.`,
+            eyebrow: 'Devolución pendiente',
+            headline: `Devuelve ${formatClp(input.totalClp)} a ${input.buyerName}`,
+            bodyLines: [
+                `El pedido ${input.orderNumber} está cancelado, pero su pago fue aprobado y el dinero está en tu cuenta de Mercado Pago.`,
+                'Busca el pago en tu cuenta de Mercado Pago y devuélvelo completo desde ahí. No despaches este pedido.',
+            ],
+            buttonLabel: 'Ver pedido',
+            actionPath: '/panel/pedidos',
+        }),
+        dispatchTiendasEmail({
+            to: input.buyerEmail,
+            subject: `SimpleTiendas: devolución pendiente del pedido ${input.orderNumber}`,
+            preheader: `${input.storeName} debe devolverte ${formatClp(input.totalClp)}.`,
+            eyebrow: 'Devolución pendiente',
+            headline: `${input.storeName} debe devolverte tu pago`,
+            bodyLines: [
+                `Hola ${input.buyerName}, el pedido ${input.orderNumber} está cancelado, pero tu pago de ${formatClp(input.totalClp)} fue aprobado.`,
+                'Ya le avisamos a la tienda que debe devolverte el dinero. Puedes escribirle desde el detalle del pedido.',
+            ],
+            buttonLabel: 'Ver mi pedido',
+            actionPath: `/panel/compras/${input.orderId}`,
+        }),
+    ]);
+}
+
+export async function sendTiendaMercadoPagoReconnectEmail(input: {
+    sellerEmail?: string | null;
+    storeName: string;
+    daysLeft: number;
+}) {
+    const when = input.daysLeft === 1 ? 'mañana' : `en ${input.daysLeft} días`;
+    await dispatchTiendasEmail({
+        to: input.sellerEmail,
+        subject: `Vuelve a conectar Mercado Pago: tu conexión vence ${when}`,
+        preheader: 'Sin la conexión no podrás recibir pagos con tarjeta.',
+        eyebrow: 'Conexión por vencer',
+        headline: `Tu conexión con Mercado Pago vence ${when}`,
+        bodyLines: [
+            `No pudimos renovar automáticamente la conexión de ${input.storeName} con Mercado Pago.`,
+            'Vuelve a conectarla desde Mi tienda para seguir recibiendo pagos con tarjeta.',
+        ],
+        buttonLabel: 'Conectar Mercado Pago',
+        actionPath: '/panel/mi-tienda',
     });
 }

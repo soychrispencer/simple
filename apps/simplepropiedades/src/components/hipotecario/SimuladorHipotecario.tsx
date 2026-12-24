@@ -1,5 +1,6 @@
 'use client';
 
+import { todayKey } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import {
     IconBrandWhatsapp,
@@ -400,7 +401,7 @@ export default function SimuladorHipotecario({
                 advertencias: resultado.advertencias,
                 disclaimer:
                     'Estimación orientativa. No constituye oferta ni aprobación de crédito. SimplePropiedades no es entidad financiera.',
-                nombreArchivo: `simulacion-hipotecaria-${new Date().toISOString().slice(0, 10)}.pdf`,
+                nombreArchivo: `simulacion-hipotecaria-${todayKey()}.pdf`,
             });
         } finally {
             setDescargandoPdf(false);
@@ -423,14 +424,14 @@ export default function SimuladorHipotecario({
             titulo="Crédito hipotecario"
             subtitle="Estimación orientativa · no es aprobación"
             meta={
-                <div className="flex items-center gap-3 text-[var(--fg-muted)]">
+                <div className="flex items-center gap-3 text-(--fg-muted)">
                     <span title={valorUFFuente === 'vivo' ? 'UF del día' : 'UF referencial (fallback)'}>
                         UF {valorUF.toLocaleString('es-CL')}
                         {valorUFFuente === 'referencial' ? ' · ref.' : ''}
                     </span>
                     {tieneDatos ? (
-                        <span className="inline-flex items-center gap-1 text-[var(--fg)]">
-                            <IconCalculator size={14} className="text-[var(--accent)]" />
+                        <span className="inline-flex items-center gap-1 text-(--fg)">
+                            <IconCalculator size={14} className="text-(--accent-ink)" />
                             {formatCLP(Math.round(mercado.dividendoTotalMensual))}/mes
                         </span>
                     ) : null}
@@ -438,19 +439,19 @@ export default function SimuladorHipotecario({
             }
         >
             {listingTitle ? (
-                <p className="mb-4 text-sm text-[var(--fg-muted)]">
-                    Referencia: <span className="font-medium text-[var(--fg)]">{listingTitle}</span>
+                <p className="mb-4 text-sm text-(--fg-muted)">
+                    Referencia: <span className="font-medium text-(--fg)">{listingTitle}</span>
                 </p>
             ) : null}
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:gap-10">
                 <TarjetaFormulario>
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-[var(--fg-muted)]">Tus datos</p>
+                        <p className="text-sm font-medium text-(--fg-muted)">Tus datos</p>
                         <button
                             type="button"
                             onClick={handleReiniciar}
-                            className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                            className="inline-flex items-center gap-1 text-sm font-medium text-(--fg-muted) transition-colors hover:text-(--fg)"
                         >
                             <IconRefresh size={15} />
                             Reiniciar
@@ -458,7 +459,7 @@ export default function SimuladorHipotecario({
                     </div>
 
                     <div className="space-y-3">
-                        <label className="block text-sm font-medium text-[var(--fg)]">
+                        <label className="block text-sm font-medium text-(--fg)">
                             Tipo de propiedad
                         </label>
                         <SimuladorPropertyTypePicker
@@ -479,7 +480,7 @@ export default function SimuladorHipotecario({
                             showOffer={false}
                         />
                         {tieneDatos ? (
-                            <p className="text-xs text-[var(--fg-muted)]">
+                            <p className="text-xs text-(--fg-muted)">
                                 {monedaPrecio === 'UF'
                                     ? `≈ ${formatCLP(valorPropiedadCLP)}`
                                     : `≈ ${formatUF(precioUF, 0)}`}
@@ -489,7 +490,7 @@ export default function SimuladorHipotecario({
 
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-[var(--fg)]">
+                            <label className="block text-sm font-medium text-(--fg)">
                                 Condición
                             </label>
                             <ModernSelect
@@ -505,7 +506,7 @@ export default function SimuladorHipotecario({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-[var(--fg)]">
+                            <label className="block text-sm font-medium text-(--fg)">
                                 Uso
                             </label>
                             <ModernSelect
@@ -531,7 +532,7 @@ export default function SimuladorHipotecario({
                         valor={financiamientoEfectivo}
                         onChange={(v) => patch({ financiamientoPct: v })}
                         pie={
-                            <span className="text-[var(--fg-muted)]">
+                            <span className="text-(--fg-muted)">
                                 {tieneDatos
                                     ? monedaPrecio === 'UF'
                                         ? `Pie ${formatUF(pieUF, 0)} · ${formatCLP(resultado.pieCLP)}`
@@ -574,7 +575,7 @@ export default function SimuladorHipotecario({
 
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-[var(--fg)]">
+                            <label className="block text-sm font-medium text-(--fg)">
                                 Trabajo
                             </label>
                             <ModernSelect
@@ -592,7 +593,7 @@ export default function SimuladorHipotecario({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-[var(--fg)]">
+                            <label className="block text-sm font-medium text-(--fg)">
                                 DICOM / protestos
                             </label>
                             <ModernSelect
@@ -647,7 +648,7 @@ export default function SimuladorHipotecario({
                                 ]}
                             />
 
-                            <p className="text-center text-xs text-[var(--fg-muted)]">
+                            <p className="text-center text-xs text-(--fg-muted)">
                                 {tipologia} · tasa {formatPct(mercado.tasaAnual, 2)} anual UF
                             </p>
 
@@ -693,11 +694,11 @@ export default function SimuladorHipotecario({
                         </>
                     ) : (
                         <div className="marketplace-flow-section flex min-h-[220px] flex-col items-center justify-center gap-2 p-8 text-center">
-                            <IconCalculator size={22} className="text-[var(--accent)]" />
-                            <p className="text-sm font-medium text-[var(--fg)]">
+                            <IconCalculator size={22} className="text-(--accent-ink)" />
+                            <p className="text-sm font-medium text-(--fg)">
                                 Ingresa el valor de la propiedad
                             </p>
-                            <p className="max-w-sm text-xs text-[var(--fg-muted)]">
+                            <p className="max-w-sm text-xs text-(--fg-muted)">
                                 Elige tipo, UF o pesos, y verás el dividendo en pesos chilenos.
                             </p>
                         </div>

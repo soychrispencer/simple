@@ -201,7 +201,7 @@ export default function MesasPage() {
                         {zones.map(([zone, tables]) => (
                             <section key={zone || 'sin-zona'} aria-label={zone || 'Mesas'}>
                                 {zones.length > 1 || zone ? (
-                                    <h2 className="mb-3 flex items-baseline gap-2 font-display text-lg font-semibold tracking-tight">
+                                    <h2 className="mb-3 flex items-baseline gap-2 text-lg font-semibold tracking-tight">
                                         {zone || 'Sin zona'}
                                         <span className="text-sm font-normal tabular-nums text-fg-muted">{tables.length}</span>
                                     </h2>
@@ -218,10 +218,10 @@ export default function MesasPage() {
                                                     <span className="ro-table-state" data-state={table.state}>{TABLE_STATE_LABEL[table.state]}</span>
                                                     {live.calls.some((call) => call.tableId === table.id) ? <span className="ro-call"><IconBellRinging size={13} stroke={2} aria-hidden /> {live.calls.some((call) => call.tableId === table.id && call.kind === 'bill') ? 'Pide la cuenta' : 'Llama'}</span> : null}
                                                 </span>
-                                                <span className="mt-auto flex items-center justify-between gap-2 pt-4 text-[13px] text-fg-muted">
+                                                <span className="mt-auto flex w-full min-w-0 items-center justify-between gap-2 pt-4 text-sm text-fg-muted">
                                                     {table.state === 'free' ? (
                                                         <span className="inline-flex items-center gap-1">
-                                                            {table.nextReservation ? <><IconCalendarEvent size={14} stroke={1.8} aria-hidden /> <span className="truncate">{clockLabel(table.nextReservation.startsAt, location.timezone)} · {table.nextReservation.name}</span></> : table.capacity ? <><IconUsers size={14} stroke={1.8} /> {table.capacity}</> : 'Sin pedidos'}
+                                                            {table.nextReservation ? <><IconCalendarEvent size={14} stroke={1.8} aria-hidden /> <span className="truncate">{clockLabel(table.nextReservation.startsAt, location.timezone)}, {table.nextReservation.name}</span></> : table.capacity ? <><IconUsers size={14} stroke={1.8} /> {table.capacity}</> : 'Sin pedidos'}
                                                         </span>
                                                     ) : (
                                                         <>

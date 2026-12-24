@@ -1,31 +1,12 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import type { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
+import { asString, asNumber } from './request-values.js';
 import { runAccountManagerWrite } from '../accounts/write-access.js';
+import { mapProvider, validatePromoPriceAgainstBase } from './operator-services.js';
 
 type Vertical = 'autos' | 'propiedades';
-
-function asString(value: unknown): string | null {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-}
-
-function asNumber(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim()) {
-        const parsed = Number(value);
-        return Number.isFinite(parsed) ? parsed : null;
-    }
-    return null;
-}
-
-function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
-    if (promoPrice == null) return null;
-    if (price == null || price <= 0) return 'Indica un precio normal antes de agregar promo.';
-    if (promoPrice >= price) return 'El precio promo debe ser menor al precio normal.';
-    return null;
-}
 
 function mapProductRow(row: Record<string, unknown>) {
     return {
@@ -41,19 +22,6 @@ function mapProductRow(row: Record<string, unknown>) {
         sku: row.sku ? String(row.sku) : null,
         isActive: row.isActive !== false,
         position: typeof row.position === 'number' ? row.position : 0,
-    };
-}
-
-function mapProvider(profile: Record<string, unknown>) {
-    return {
-        profileId: String(profile.id),
-        name: String(profile.displayName),
-        slug: String(profile.slug),
-        profileHref: `/perfil/${profile.slug}`,
-        city: profile.city ? String(profile.city) : null,
-        region: profile.region ? String(profile.region) : null,
-        coverImageUrl: profile.coverImageUrl ? String(profile.coverImageUrl) : null,
-        avatarImageUrl: profile.avatarImageUrl ? String(profile.avatarImageUrl) : null,
     };
 }
 
@@ -128,15 +96,15 @@ export async function searchPublicOperatorProducts(
         eq(tables.publicProfiles.vertical, input.vertical),
     ];
     if (input.category) conditions.push(eq(tables.marketplaceOperatorProducts.category, input.category));
-    if (input.region) conditions.push(ilike(tables.publicProfiles.region, `%${input.region}%`));
+    if (input.region) conditions.push(ilike(tables.publicProfiles.region, likeContains(input.region)));
     if (input.commune) {
         conditions.push(or(
-            ilike(tables.publicProfiles.city, `%${input.commune}%`),
-            ilike(tables.publicProfiles.region, `%${input.commune}%`),
+            ilike(tables.publicProfiles.city, likeContains(input.commune)),
+            ilike(tables.publicProfiles.region, likeContains(input.commune)),
         ));
     }
     if (input.q) {
-        const pattern = `%${input.q}%`;
+        const pattern = likeContains(input.q);
         conditions.push(or(
             ilike(tables.marketplaceOperatorProducts.name, pattern),
             ilike(tables.marketplaceOperatorProducts.description, pattern),

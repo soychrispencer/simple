@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { randomBytes } from 'node:crypto';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { google } from 'googleapis';
@@ -198,7 +199,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
 
             return { eventId, meetingUrl };
         } catch (error) {
-            console.error('[agenda] Google Calendar sync failed', {
+            logger.error('[agenda] Google Calendar sync failed', undefined, {
                 appointmentId: appointment.id,
                 action,
                 error: error instanceof Error ? error.message : String(error),

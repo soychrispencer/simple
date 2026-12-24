@@ -30,10 +30,10 @@ const BUSINESS_TYPE_LABEL: Record<string, string> = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
     const menu = await fetchPublicMenu(slug);
-    if (!menu) return { title: 'Menú no disponible · SimpleResto', robots: { index: false } };
+    if (!menu) return { title: 'Menú no disponible | SimpleResto', robots: { index: false } };
     const title = menu.location.businessName === menu.location.name
         ? `Menú de ${menu.location.name}`
-        : `Menú de ${menu.location.businessName} · ${menu.location.name}`;
+        : `Menú de ${menu.location.businessName}, ${menu.location.name}`;
     return {
         title,
         description: `Revisa la carta y los precios de ${menu.location.name}.`,
@@ -63,7 +63,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                 <div aria-hidden className="rm-hero-glow" />
                 <div className="relative mx-auto w-full max-w-5xl px-5 pb-8 pt-6 sm:px-8 sm:pb-10 sm:pt-8">
                     <div className="flex items-center justify-between">
-                        <span className="rm-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold">
+                        <span className="rm-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
                             <IconToolsKitchen2 size={14} stroke={2} aria-hidden />
                             {BUSINESS_TYPE_LABEL[location.businessType] ?? 'Gastronomía'}
                         </span>
@@ -75,7 +75,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                             {initials(title)}
                         </div>
                         <div className="min-w-0">
-                            <h1 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl font-display">
+                            <h1 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
                                 {title}
                             </h1>
                             {subtitle ? <p className="mt-1.5 text-base sm:text-lg text-fg-secondary">{subtitle}</p> : null}
@@ -127,7 +127,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
             {location.hours ? <OpeningHours hours={location.hours} /> : null}
 
             <footer className="rm-footer border-t">
-                <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-xs sm:px-8 text-fg-muted">
+                <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1.5 px-5 py-10 text-center text-sm sm:px-8 text-fg-muted">
                     <p><T vars={{ currency: location.currency }}>{location.pricesIncludeTax ? 'Precios en {currency}, impuestos incluidos.' : 'Precios en {currency}, sin impuestos.'}</T></p>
                     <p>
                         Menú creado con{' '}

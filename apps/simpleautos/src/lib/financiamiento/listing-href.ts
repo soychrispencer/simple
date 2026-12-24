@@ -1,3 +1,4 @@
+import { parseNumberFromString } from '@simple/utils';
 import type { TipoVehiculo } from './calculadora';
 
 /** Ruta pública del simulador de crédito automotriz. */
@@ -21,8 +22,8 @@ export function buildSimuladorCreditoHrefFromListing(item: {
     condition?: string | null;
 }): string {
     const params = new URLSearchParams();
-    const priceDigits = item.price.replace(/[^\d]/g, '');
-    if (priceDigits) params.set('precio', priceDigits);
+    const price = parseNumberFromString(item.price);
+    if (price) params.set('precio', String(Math.round(price)));
     params.set('titulo', item.title);
     params.set('listingId', item.id);
 

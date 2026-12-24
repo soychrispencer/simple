@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { isDevMercadoPagoPreapprovalId } from '../mercadopago/checkout-helpers.js';
 import { cancelPreapproval } from '../mercadopago/service.js';
 import { loadCurrentSubscriptionFromDb, persistUserSubscription } from '../subscriptions/persist-db.js';
@@ -27,7 +28,7 @@ export async function cancelSerenatasProSubscription(
         try {
             await cancelPreapproval(preapprovalId);
         } catch (error) {
-            console.warn('[serenatas] MP cancel preapproval:', error);
+            logger.warn('[serenatas] MP cancel preapproval:', { error: error instanceof Error ? error.message : String(error) });
             return {
                 ok: false,
                 error: 'No pudimos cancelar el cobro en Mercado Pago. Intenta de nuevo o contacta soporte.',

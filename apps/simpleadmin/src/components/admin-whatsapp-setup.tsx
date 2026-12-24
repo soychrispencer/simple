@@ -2,13 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-    IconBrandWhatsapp,
-    IconCheck,
-    IconRefresh,
-    IconShieldCheck,
-    IconAlertTriangle,
-} from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCheck, IconRefresh, IconShieldCheck } from '@tabler/icons-react';
 import { ModernSelect } from '@simple/ui';
 import {
     PanelButton,
@@ -210,7 +204,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                 sessionRef.current = null;
                 finishingRef.current = false;
                 setConnecting(false);
-                setError('Meta informó un error durante el registro. Vuelve a intentarlo y confirma que elegiste el número de SimplePlataforma.');
+                setError('Meta informó un error durante el registro. Vuelve a intentarlo y confirma que elegiste el número de Simple.');
             }
         };
 
@@ -252,7 +246,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
         }
         codeRef.current = '';
         sessionRef.current = null;
-        setMessage('Se abrirá el flujo oficial de Meta. Selecciona la cuenta de SimplePlataforma y confirma el número en WhatsApp Business.');
+        setMessage('Se abrirá el flujo oficial de Meta. Selecciona la cuenta de Simple y confirma el número en WhatsApp Business.');
         setError('');
         setConnecting(true);
         window.FB.login((response) => {
@@ -278,7 +272,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
 
     if (user.role !== 'superadmin') {
         return (
-            <div className="container-app panel-page py-6">
+            <div className="simple-enter space-y-5">
                 <PanelNotice tone="warning">La conexión del emisor de WhatsApp está disponible solo para superadministradores.</PanelNotice>
             </div>
         );
@@ -287,43 +281,44 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
     const connection = connectionLabel(status);
 
     return (
-        <div className="container-app panel-page py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="WhatsApp Cloud de SimpleAgenda"
-                description="Administra el número emisor de Simple y verifica su conexión real con Meta."
-                actions={<PanelButton variant="secondary" onClick={() => void refreshStatus()} disabled={loading || connecting}><IconRefresh size={16} /> Actualizar estado</PanelButton>}
+                title="WhatsApp"
+                description="El número de Simple y sus envíos."
+                onRefresh={() => void refreshStatus()}
+                refreshing={loading || connecting}
             />
 
-            {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {message ? <PanelNotice tone={status?.connected ? 'success' : 'info'} className="mb-5">{message}</PanelNotice> : null}
 
             <PanelCard className="mb-5 p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[#168c63]">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--bg-subtle)">
                             <IconBrandWhatsapp size={27} stroke={1.8} />
                         </div>
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-3">
-                                <h2 className="text-lg font-semibold text-[var(--fg)]">Emisor de SimplePlataforma</h2>
+                                <h2 className="text-xl font-semibold tracking-tight">Emisor de Simple</h2>
                                 <PanelStatusBadge label={connection.label} tone={connection.tone} />
                             </div>
-                            <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                                {status?.phoneNumber || '+56 9 7862 3828'}{status?.verifiedName ? ` · ${status.verifiedName}` : ''}
+                            <p className="mt-1 text-sm text-(--fg-muted)">
+                                {status?.phoneNumber || 'Sin número conectado'}{status?.verifiedName ? `, ${status.verifiedName}` : ''}
                             </p>
                         </div>
                     </div>
-                    {status?.connected ? <IconCheck className="text-emerald-600" size={22} /> : null}
+                    {status?.connected ? <IconCheck className="shrink-0 text-success" size={22} /> : null}
                 </div>
 
-                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
                     <StatusTile label="Modo de la cuenta" value={statusValue(status?.accountMode)} />
-                    <StatusTile label="Plataforma" value={statusValue(status?.platformType)} />
+                    <StatusTile label="App" value={statusValue(status?.platformType)} />
                     <StatusTile label="WhatsApp Business App" value={statusValue(status?.businessAppConnected)} />
-                    <StatusTile label="Webhook" value={status?.webhookConfigured ? 'Verificado y configurado' : 'Requiere configuración'} />
+                    <StatusTile label="Avisos de Meta" value={status?.webhookConfigured ? 'Verificado y configurado' : 'Requiere configuración'} />
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--fg-muted)]">
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-(--fg-muted)">
                     <span>Recordatorios activos: {status?.remindersEnabled ? 'Sí' : 'No'}</span>
                     <span>Calidad del número: {statusValue(status?.qualityRating)}</span>
                     {status?.checkedAt ? <span>Revisado: {new Date(status.checkedAt).toLocaleString('es-CL')}</span> : null}
@@ -332,11 +327,11 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
 
             <PanelCard className="p-5 sm:p-6">
                 <div className="flex items-start gap-3">
-                    <div className="mt-0.5 text-[var(--fg-secondary)]"><IconShieldCheck size={21} /></div>
+                    <div className="mt-0.5 text-(--fg-secondary)"><IconShieldCheck size={21} /></div>
                     <div>
-                        <h2 className="text-base font-semibold text-[var(--fg)]">Conectar por coexistencia</h2>
-                        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--fg-muted)]">
-                            Este flujo oficial enlaza el número que ya usas en WhatsApp Business con Cloud API, sin registrar otro número. No importa contactos ni historial. La conexión no enviará mensajes mientras los recordatorios sigan desactivados.
+                        <h2 className="text-xl font-semibold tracking-tight">Conectar tu número</h2>
+                        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-(--fg-muted)">
+                            Enlaza el número que ya usas en WhatsApp Business. No se copian contactos ni conversaciones, y no se envía nada mientras los recordatorios estén apagados.
                         </p>
                     </div>
                 </div>
@@ -347,27 +342,27 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                             <IconBrandWhatsapp size={17} />
                             {connecting ? 'Conectando…' : 'Conectar WhatsApp Business'}
                         </PanelButton>
-                        {!sdkReady ? <span className="text-xs text-[var(--fg-muted)]">Cargando inicio seguro de Meta…</span> : null}
+                        {!sdkReady ? <span className="text-sm text-(--fg-muted)">Cargando inicio seguro de Meta…</span> : null}
                     </div>
                 ) : (
                     <PanelNotice tone="success" className="mt-5">
-                        El número aparece en Cloud API y mantiene su conexión con WhatsApp Business App. El envío de recordatorios sigue apagado hasta activar el servicio.
+                        El número está conectado y también funciona en WhatsApp Business.
                     </PanelNotice>
                 )}
 
                 {status?.error === 'meta_unavailable' ? (
-                    <PanelNotice tone="warning" className="mt-4"><IconAlertTriangle size={16} /> Meta no respondió al chequeo. La integración no se considera lista y los recordatorios no se enviarán.</PanelNotice>
+                    <PanelNotice tone="warning" className="mt-4">Meta no respondió al chequeo. La integración no se considera lista y los recordatorios no se enviarán.</PanelNotice>
                 ) : null}
                 {status?.error === 'missing_configuration' ? (
-                    <PanelNotice tone="warning" className="mt-4"><IconAlertTriangle size={16} /> Faltan credenciales o identificadores en el servicio de API; el alta está pausada para evitar enlazar una cuenta incorrecta.</PanelNotice>
+                    <PanelNotice tone="warning" className="mt-4">Falta configurar las llaves de Meta en el servidor.</PanelNotice>
                 ) : null}
             </PanelCard>
 
             <PanelCard className="p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-base font-semibold text-[var(--fg)]">Monitor de envíos WhatsApp (SimpleAgenda)</h2>
-                        <p className="text-xs text-[var(--fg-muted)]">Resumen de los últimos 7 días y detalle de los 40 envíos más recientes.</p>
+                        <h2 className="text-xl font-semibold tracking-tight">Envíos</h2>
+                        <p className="text-sm text-(--fg-muted)">Últimos 7 días y los 40 más recientes.</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className="w-44">
@@ -378,18 +373,18 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                                 ariaLabel="Filtrar envíos WhatsApp"
                             />
                         </div>
-                        <PanelButton size="sm" variant="secondary" disabled={loadingLogs} onClick={() => void refreshLogs(logStatusFilter)}>
+                        <PanelButton variant="secondary" disabled={loadingLogs} onClick={() => void refreshLogs(logStatusFilter)}>
                             <IconRefresh size={14} /> Actualizar
                         </PanelButton>
                     </div>
                 </div>
 
                 {logsData ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <PanelStatCard label="Total 7 días" value={String(logsData.summary.total7d)} meta="Intentos WhatsApp" />
-                        <PanelStatCard label="Enviados (7d)" value={String(logsData.summary.sent7d)} meta="Entregados a Meta" />
-                        <PanelStatCard label="Fallidos (7d)" value={String(logsData.summary.failed7d)} meta="Errores de API / plantilla" />
-                        <PanelStatCard label="Omitidos (7d)" value={String(logsData.summary.skipped7d)} meta="Sin créditos u opt-out" />
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <PanelStatCard label="Total" value={String(logsData.summary.total7d)} meta="Mensajes intentados" />
+                        <PanelStatCard label="Enviados" value={String(logsData.summary.sent7d)} meta="Recibidos por Meta" />
+                        <PanelStatCard label="Fallidos" value={String(logsData.summary.failed7d)} meta="Con error" />
+                        <PanelStatCard label="Omitidos" value={String(logsData.summary.skipped7d)} meta="Sin saldo o no quiso recibir" />
                     </div>
                 ) : null}
 
@@ -400,48 +395,48 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                 ) : !logsData || logsData.items.length === 0 ? (
                     <PanelEmptyState title="Sin registros de WhatsApp" description="No hay eventos de envío para este filtro." />
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-                        <table className="w-full text-left text-xs">
-                            <thead className="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--fg-muted)]">
+                    <div className="overflow-x-auto rounded-(--radius-small) border border-(--border)">
+                        <table className="w-full text-left text-sm">
+                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                 <tr>
                                     <th className="px-3 py-2.5 font-medium">Fecha</th>
                                     <th className="px-3 py-2.5 font-medium">Profesional</th>
                                     <th className="px-3 py-2.5 font-medium">Destinatario</th>
                                     <th className="px-3 py-2.5 font-medium">Tipo</th>
                                     <th className="px-3 py-2.5 font-medium">Estado</th>
-                                    <th className="px-3 py-2.5 font-medium">Detalle / Error</th>
+                                    <th className="px-3 py-2.5 font-medium">Detalle</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[var(--border)]">
+                            <tbody className="divide-y divide-(--border)">
                                 {logsData.items.map((entry: AdminWhatsAppLogItem) => {
                                     const badge = whatsappLogBadge(entry.status);
                                     return (
-                                        <tr key={entry.id} className="hover:bg-[var(--bg-subtle)]/50">
-                                            <td className="whitespace-nowrap px-3 py-2.5 text-[var(--fg-muted)]">
+                                        <tr key={entry.id} className="hover:bg-(--bg-subtle)/50">
+                                            <td className="whitespace-nowrap px-3 py-2.5 text-(--fg-muted)">
                                                 {entry.createdAt ? new Date(entry.createdAt).toLocaleString('es-CL') : '—'}
                                             </td>
                                             <td className="px-3 py-2.5">
                                                 {entry.professionalUserId ? (
                                                     <Link
                                                         href={`/cuentas?q=${encodeURIComponent(entry.professionalSlug || entry.professionalName || '')}&user=${encodeURIComponent(entry.professionalUserId)}`}
-                                                        className="font-medium text-[var(--fg)] underline decoration-[var(--border)] underline-offset-2 hover:decoration-[var(--fg)]"
+                                                        className="font-medium text-(--fg) underline decoration-(--border) underline-offset-2 hover:decoration-(--fg)"
                                                     >
                                                         {entry.professionalName || entry.professionalSlug || 'Sin nombre'}
                                                     </Link>
                                                 ) : (
-                                                    <span className="text-[var(--fg-muted)]">{entry.professionalName || entry.professionalSlug || 'Sin perfil'}</span>
+                                                    <span className="text-(--fg-muted)">{entry.professionalName || entry.professionalSlug || 'Sin perfil'}</span>
                                                 )}
                                             </td>
-                                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-[var(--fg)]">
+                                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-sm text-(--fg)">
                                                 {entry.recipient || '—'}
                                             </td>
-                                            <td className="whitespace-nowrap px-3 py-2.5 text-[var(--fg-secondary)]">
+                                            <td className="whitespace-nowrap px-3 py-2.5 text-(--fg-secondary)">
                                                 {EVENT_TYPE_LABELS[entry.eventType] ?? entry.eventType}
                                             </td>
                                             <td className="whitespace-nowrap px-3 py-2.5">
                                                 <PanelStatusBadge label={badge.label} tone={badge.tone} size="sm" />
                                             </td>
-                                            <td className="max-w-xs break-words px-3 py-2.5 text-[var(--fg-muted)]">
+                                            <td className="max-w-xs break-words px-3 py-2.5 text-(--fg-muted)">
                                                 {entry.errorMessage || '—'}
                                             </td>
                                         </tr>
@@ -458,9 +453,9 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
 
 function StatusTile({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
-            <p className="text-xs text-[var(--fg-muted)]">{label}</p>
-            <p className="mt-1 text-sm font-medium capitalize text-[var(--fg)]">{value}</p>
+        <div className="rounded-(--radius-small) bg-(--bg-subtle) p-4">
+            <p className="text-sm text-(--fg-muted)">{label}</p>
+            <p className="mt-1 text-sm font-medium first-letter:uppercase text-(--fg)">{value}</p>
         </div>
     );
 }

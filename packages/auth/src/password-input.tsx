@@ -1,23 +1,9 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { IconEye, IconEyeOff, IconLock } from '@tabler/icons-react';
 
-const INPUT_CLASS = 'form-input form-input-has-leading-icon w-full';
-const INPUT_STYLE: CSSProperties = {
-    background: 'var(--surface)',
-    color: 'var(--fg)',
-    borderColor: 'var(--border)',
-    height: '44px',
-    paddingRight: '44px',
-};
-const ICON_STYLE: CSSProperties = { color: 'var(--fg-muted)', left: '14px', top: '50%', transform: 'translateY(-50%)' };
-const TOGGLE_STYLE: CSSProperties = {
-    color: 'var(--fg-muted)',
-    right: '12px',
-    top: '50%',
-    transform: 'translateY(-50%)',
-};
+const INPUT_CLASS = 'form-input form-input-has-leading-icon auth-input auth-input--password w-full';
 
 type PasswordInputProps = {
     id: string;
@@ -47,7 +33,7 @@ export function PasswordInput({
     return (
         <div className="relative w-full">
             {plain ? null : (
-                <IconLock size={16} className="pointer-events-none absolute" style={ICON_STYLE} />
+                <IconLock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
             )}
             <input
                 id={id}
@@ -56,16 +42,14 @@ export function PasswordInput({
                 minLength={minLength}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className={className ?? (plain ? 'form-input w-full' : INPUT_CLASS)}
+                className={className ?? (plain ? 'form-input auth-input--password h-11 w-full' : INPUT_CLASS)}
                 placeholder={placeholder}
                 required={required}
-                style={plain ? { paddingRight: '44px', height: '44px' } : INPUT_STYLE}
             />
             <button
                 type="button"
                 onClick={() => setVisible((current) => !current)}
-                className="absolute inline-flex items-center justify-center rounded-md p-1"
-                style={TOGGLE_STYLE}
+                className="absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-md p-1 text-(--fg-muted)"
                 aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             >
                 {visible ? <IconEyeOff size={16} /> : <IconEye size={16} />}

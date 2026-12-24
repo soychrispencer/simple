@@ -8,7 +8,7 @@ export const EVERY_DAY: RestoSchedule = { days: [...WEEKDAYS], from: '18:00', to
 
 export function scheduleLabel({ days, from, to }: RestoSchedule): string {
     const names = days.length === 7 ? 'Todos los días' : days.map((day) => WEEKDAY_LABEL[day].slice(0, 3).toLowerCase()).join(', ');
-    return `${names} · ${from === to ? 'todo el día' : `${from} a ${to}`}`;
+    return `${names}, ${from === to ? 'todo el día' : `${from} a ${to}`}`;
 }
 
 /** Días y horas en que algo rige. */

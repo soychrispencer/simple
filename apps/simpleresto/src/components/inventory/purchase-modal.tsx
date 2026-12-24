@@ -125,7 +125,7 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
                             <span className="rp-quick-icon shrink-0"><IconSparkles size={20} stroke={1.8} /></span>
                             <div>
                                 <p className="text-sm font-semibold">{proposal ? 'Revisa lo que leímos' : 'Ingrésala con una foto'}</p>
-                                <p className="text-[13px] text-fg-secondary">{proposal ? 'La IA puede equivocarse: compara cantidades y montos con la factura.' : 'Leemos la factura y tú confirmas. La foto no se guarda.'}</p>
+                                <p className="text-sm text-fg-secondary">{proposal ? 'La IA puede equivocarse: compara cantidades y montos con la factura.' : 'Leemos la factura y tú confirmas. La foto no se guarda.'}</p>
                             </div>
                         </div>
                         <input ref={file} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} aria-label="Foto o PDF de la factura" onChange={(event) => void readFile(event.target.files?.[0])} />
@@ -172,8 +172,8 @@ export function PurchaseModal({ location, ingredients, ai, today, onClose, onSav
                                 <button type="button" className="rp-icon-button shrink-0" aria-label={`Quitar ${line.name || 'línea'}`} disabled={busy !== null || lines.length === 1} onClick={() => { setEdited(true); setLines((current) => current.filter((item) => item.key !== line.key)); }}><IconTrash size={18} stroke={1.8} /></button>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div><p className="mb-1.5 text-[13px] text-fg-secondary">Cantidad</p><QuantityInput value={line.quantity} unit={line.unit} label="Cantidad comprada" disabled={busy !== null} onChange={(quantity) => change(line.key, { quantity })} /></div>
-                                <div className="rt-money-compact"><p className="mb-1.5 text-[13px] text-fg-secondary">Total sin IVA</p><MoneyInput value={line.total} currency={location.currency} label="Total de la línea sin IVA" disabled={busy !== null} onChange={(value) => change(line.key, { total: value })} /></div>
+                                <div><p className="mb-1.5 text-sm text-fg-secondary">Cantidad</p><QuantityInput value={line.quantity} unit={line.unit} label="Cantidad comprada" disabled={busy !== null} onChange={(quantity) => change(line.key, { quantity })} /></div>
+                                <div className="rt-money-compact"><p className="mb-1.5 text-sm text-fg-secondary">Total sin IVA</p><MoneyInput value={line.total} currency={location.currency} label="Total de la línea sin IVA" disabled={busy !== null} onChange={(value) => change(line.key, { total: value })} /></div>
                             </div>
                             {errors[`lines.${index}`] ? <FormError>{errors[`lines.${index}`]}</FormError> : null}
                         </li>

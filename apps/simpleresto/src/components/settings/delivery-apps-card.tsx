@@ -80,7 +80,7 @@ export function DeliveryAppsCard({ locationId, timezone }: { locationId: string;
                             <span className="rp-quick-icon"><IconMoped size={20} stroke={1.8} /></span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm font-semibold">{NAME[app.provider]}</p>
-                                <p className="truncate text-[13px] text-fg-muted">{!app.supported ? 'Disponible solo en Chile' : !app.connected ? 'Sin conectar' : [app.storeName ?? `Tienda ${app.storeId}`, app.lastOrderAt ? `último pedido ${clockLabel(app.lastOrderAt, timezone)}` : 'aún sin pedidos'].join(' · ')}</p>
+                                <p className="truncate text-sm text-fg-muted">{!app.supported ? 'Disponible solo en Chile' : !app.connected ? 'Sin conectar' : [app.storeName ?? `Tienda ${app.storeId}`, app.lastOrderAt ? `último pedido ${clockLabel(app.lastOrderAt, timezone)}` : 'aún sin pedidos'].join(', ')}</p>
                             </div>
                             {app.connected ? (
                                 <RowMenu label={`Más acciones de ${NAME[app.provider]}`} items={[
@@ -112,7 +112,7 @@ export function DeliveryAppsCard({ locationId, timezone }: { locationId: string;
                         ) : null}
                     </section>
                 ))}
-                <p className="text-[13px] text-fg-muted">PedidosYa exige firmar un acuerdo con ellos antes de entregar su documentación. Lo sumaremos cuando exista.</p>
+                <p className="text-sm text-fg-muted">PedidosYa exige firmar un acuerdo con ellos antes de entregar su documentación. Lo sumaremos cuando exista.</p>
             </div>
             <PanelScrollModal open={connecting !== null} onClose={() => setConnecting(null)} title={connecting ? `Conectar ${NAME[connecting]}` : ''} size="md">
                 {connecting ? (

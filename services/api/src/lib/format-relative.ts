@@ -9,18 +9,6 @@ export function formatAgo(timestamp: number): string {
     return `${deltaDays}d`;
 }
 
-export function formatRelativeTimestamp(timestamp: number): string {
-    const deltaMinutes = Math.floor((timestamp - Date.now()) / (1000 * 60));
-    if (deltaMinutes > 0) {
-        if (deltaMinutes < 60) return `en ${deltaMinutes}m`;
-        const deltaHours = Math.floor(deltaMinutes / 60);
-        if (deltaHours < 24) return `en ${deltaHours}h`;
-        const deltaDays = Math.floor(deltaHours / 24);
-        return `en ${deltaDays}d`;
-    }
-    return formatAgo(timestamp);
-}
-
 export function publicSectionLabel(section: BoostSection): string {
     if (section === 'rent') return 'Arriendo';
     if (section === 'auction') return 'Subasta';

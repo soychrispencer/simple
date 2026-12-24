@@ -140,32 +140,29 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
 
     return (
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Buscador rápido">
-            <button type="button" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" aria-label="Cerrar buscador" onClick={close} />
+            <button type="button" className="absolute inset-0 modal-overlay" aria-label="Cerrar buscador" onClick={close} />
             <div
-                className="relative w-full max-w-lg overflow-hidden rounded-2xl border"
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)', boxShadow: 'var(--shadow-lg, var(--shadow-md))' }}
+                className="relative w-full max-w-lg overflow-hidden rounded-2xl border bg-(--surface) border-(--border) shadow-[var(--shadow-lg,var(--shadow-md))]"
             >
-                <div className="flex items-center gap-2 border-b px-3" style={{ borderColor: 'var(--border)' }}>
-                    <IconSearch size={17} style={{ color: 'var(--fg-muted)' }} aria-hidden />
+                <div className="flex items-center gap-2 border-b px-3 border-(--border)">
+                    <IconSearch size={17} className="text-(--fg-muted)" aria-hidden />
                     <input
                         ref={inputRef}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         onKeyDown={onInputKeyDown}
                         placeholder={placeholder}
-                        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none"
-                        style={{ color: 'var(--fg)' }}
+                        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none text-(--fg)"
                         role="combobox"
                         aria-expanded="true"
                         aria-controls="panel-command-results"
                         aria-activedescendant={results[activeIndex] ? `panel-command-${activeIndex}` : undefined}
                     />
-                    {searching ? <IconLoader2 size={15} className="animate-spin" style={{ color: 'var(--fg-muted)' }} aria-hidden /> : null}
+                    {searching ? <IconLoader2 size={15} className="animate-spin text-(--fg-muted)" aria-hidden /> : null}
                     <button
                         type="button"
                         onClick={close}
-                        className="flex size-7 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)]"
-                        style={{ color: 'var(--fg-muted)' }}
+                        className="flex size-7 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
                         aria-label="Cerrar"
                     >
                         <IconX size={15} />
@@ -173,7 +170,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                 </div>
                 <ul ref={listRef} id="panel-command-results" role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
                     {results.length === 0 ? (
-                        <li className="px-3 py-6 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <li className="px-3 py-6 text-center text-sm text-(--fg-muted)">
                             {searching ? 'Buscando…' : 'No encontramos nada con ese nombre.'}
                         </li>
                     ) : results.map((item, index) => {
@@ -183,7 +180,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                         return (
                             <li key={`${item.group}-${item.id}`} role="presentation">
                                 {showGroup ? (
-                                    <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em]" style={{ color: 'var(--fg-muted)' }}>
+                                    <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-[0.05em] text-(--fg-muted)">
                                         {item.group}
                                     </p>
                                 ) : null}
@@ -195,16 +192,15 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                                     data-index={index}
                                     onMouseMove={() => setActiveIndex(index)}
                                     onClick={() => go(item)}
-                                    className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left"
-                                    style={{ background: active ? 'var(--bg-subtle)' : undefined }}
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left ${active ? 'bg-(--bg-subtle)' : ''}`}
                                 >
                                     <span className="min-w-0">
-                                        <span className="block truncate text-sm" style={{ color: 'var(--fg)' }}>{item.label}</span>
+                                        <span className="block truncate text-sm text-(--fg)">{item.label}</span>
                                         {item.description ? (
-                                            <span className="block truncate text-xs" style={{ color: 'var(--fg-muted)' }}>{item.description}</span>
+                                            <span className="block truncate text-xs text-(--fg-muted)">{item.description}</span>
                                         ) : null}
                                     </span>
-                                    {active ? <IconCornerDownLeft size={14} className="shrink-0" style={{ color: 'var(--fg-muted)' }} aria-hidden /> : null}
+                                    {active ? <IconCornerDownLeft size={14} className="shrink-0 text-(--fg-muted)" aria-hidden /> : null}
                                 </button>
                             </li>
                         );

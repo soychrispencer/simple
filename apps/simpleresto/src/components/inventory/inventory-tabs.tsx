@@ -49,12 +49,12 @@ export function RecipesTab({ location, inventory, money, onChanged }: TabProps) 
                         <button type="button" className="rp-row flex w-full items-center gap-4 px-4 py-3 text-left" disabled={inventory.ingredients.length === 0} onClick={() => setEditing(item)}>
                             <span className="min-w-0 flex-1">
                                 <span className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{item.name}</span>{item.soldOutByStock ? <span className="ro-status" data-tone="danger">Agotado por inventario</span> : null}</span>
-                                <span className="block text-[13px] text-fg-muted">{item.items.length === 0 ? 'Sin receta' : item.costMinor === null ? 'Falta el costo de un ingrediente' : `Cuesta ${money(item.costMinor)}${item.netPriceMinor === null ? '' : ` · se vende a ${money(item.netPriceMinor)} sin IVA`}`}</span>
+                                <span className="block text-sm text-fg-muted">{item.items.length === 0 ? 'Sin receta' : item.costMinor === null ? 'Falta el costo de un ingrediente' : `Cuesta ${money(item.costMinor)}${item.netPriceMinor === null ? '' : `, se vende a ${money(item.netPriceMinor)} sin IVA`}`}</span>
                             </span>
                             {item.marginPercent === null ? <span className="text-sm font-medium text-fg-secondary">{item.items.length === 0 ? 'Armar receta' : 'Revisar'}</span> : (
                                 <span className="shrink-0 text-right tabular-nums">
                                     <span className="ro-status" data-tone={marginTone(item.marginPercent)}>{item.marginPercent}%</span>
-                                    <span className="mt-0.5 block text-[13px] text-fg-muted">deja {money(item.marginMinor as number)}</span>
+                                    <span className="mt-0.5 block text-sm text-fg-muted">deja {money(item.marginMinor as number)}</span>
                                 </span>
                             )}
                         </button>
@@ -84,8 +84,8 @@ export function PurchasesTab({ location, inventory, money, onChanged }: TabProps
                     {data.map((item) => (
                         <li key={item.id} className="rp-row flex items-center gap-4 px-4 py-3">
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold">{item.supplier ?? 'Sin proveedor'}{item.documentNumber ? <span className="font-normal text-fg-muted"> · N.º {item.documentNumber}</span> : null}</p>
-                                <p className="truncate text-[13px] text-fg-muted">{date.format(new Date(`${item.purchasedOn}T00:00:00Z`))} · {item.lines.map((line) => `${formatQuantity(line.quantity, line.unit)} de ${line.name.toLocaleLowerCase('es')}`).join(', ')}</p>
+                                <p className="truncate text-sm font-semibold">{item.supplier ?? 'Sin proveedor'}{item.documentNumber ? <span className="font-normal text-fg-muted">, N.º {item.documentNumber}</span> : null}</p>
+                                <p className="truncate text-sm text-fg-muted">{date.format(new Date(`${item.purchasedOn}T00:00:00Z`))}, {item.lines.map((line) => `${formatQuantity(line.quantity, line.unit)} de ${line.name.toLocaleLowerCase('es')}`).join(', ')}</p>
                             </div>
                             <p className="shrink-0 text-sm font-semibold tabular-nums">{money(item.totalMinor)}</p>
                         </li>
@@ -135,9 +135,9 @@ export function ShoppingTab({ location, inventory, money }: Omit<TabProps, 'onCh
                                 <li key={item.ingredientId} className="rp-row flex items-center gap-4 px-4 py-3">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-semibold">{item.name}</p>
-                                        <p className="text-[13px] text-fg-muted">Hay {formatQuantity(item.onHand, item.unit)}{item.expected > 0 ? ` · usarás cerca de ${formatQuantity(item.expected, item.unit)}` : ''}{item.minimum > 0 ? ` · mínimo ${formatQuantity(item.minimum, item.unit)}` : ''}</p>
+                                        <p className="text-sm text-fg-muted">Hay {formatQuantity(item.onHand, item.unit)}{item.expected > 0 ? `, usarás cerca de ${formatQuantity(item.expected, item.unit)}` : ''}{item.minimum > 0 ? `, mínimo ${formatQuantity(item.minimum, item.unit)}` : ''}</p>
                                     </div>
-                                    <div className="shrink-0 text-right tabular-nums"><p className="text-sm font-semibold">{formatQuantity(item.suggested, item.unit)}</p>{item.estimatedCostMinor === null ? null : <p className="text-[13px] text-fg-muted">{money(item.estimatedCostMinor)}</p>}</div>
+                                    <div className="shrink-0 text-right tabular-nums"><p className="text-sm font-semibold">{formatQuantity(item.suggested, item.unit)}</p>{item.estimatedCostMinor === null ? null : <p className="text-sm text-fg-muted">{money(item.estimatedCostMinor)}</p>}</div>
                                 </li>
                             ))}
                         </ul>

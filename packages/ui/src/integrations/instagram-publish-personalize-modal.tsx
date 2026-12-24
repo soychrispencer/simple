@@ -90,20 +90,18 @@ export function InstagramPublishPersonalizeModal({
             size="6xl"
             height="tall"
             zIndexClass="z-[120]"
-            overlayClassName="bg-black/70 backdrop-blur-sm"
             bodyClassName="flex flex-col p-4 md:p-6"
             footer={(
-                <div className="flex flex-col gap-3 sm:ml-auto sm:max-w-md sm:flex-row">
-                    <PanelButton variant="secondary" className="flex-1" onClick={onClose}>
+                <div className="modal-actions">
+                    <PanelButton variant="secondary" onClick={onClose}>
                         Cancelar
                     </PanelButton>
                     <PanelButton
                         variant="primary"
-                        className="flex-1"
                         disabled={saving || templatesLoading || !activeTemplate}
                         onClick={() => void onSave()}
                     >
-                        {saving ? 'Guardando...' : 'Guardar estilo'}
+                        {saving ? 'Guardando…' : 'Guardar estilo'}
                     </PanelButton>
                 </div>
             )}
@@ -119,14 +117,14 @@ export function InstagramPublishPersonalizeModal({
                     >
                         {images.length > 1 ? (
                             <>
-                                <button
+                                <button aria-label="Foto anterior"
                                     type="button"
                                     onClick={() => setCarouselIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
                                     className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"
                                 >
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6" /></svg>
                                 </button>
-                                <button
+                                <button aria-label="Foto siguiente"
                                     type="button"
                                     onClick={() => setCarouselIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
                                     className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"
@@ -147,18 +145,18 @@ export function InstagramPublishPersonalizeModal({
                             </>
                         ) : null}
                     </InstagramTemplatePreview>
-                    <p className="text-center text-[11px] text-(--fg-muted)">
+                    <p className="text-center text-2xs text-(--fg-muted)">
                         La portada usa tu diseño; las demás fotos llevan solo marca de agua.
                     </p>
                 </div>
 
                 <div className="flex min-h-0 w-full flex-1 flex-col md:w-1/2">
-                    <div className="mb-4 rounded-[1.25rem] border border-(--border) bg-(--surface) p-4">
+                    <div className="mb-4 rounded-2xl border border-(--border) bg-(--surface) p-4">
                         <div className="mb-3">
                             <div className="text-sm font-semibold text-(--fg)">Diseño de {brandLabel}</div>
-                            <div className="text-[11px] text-(--fg-secondary)">
+                            <div className="text-2xs text-(--fg-secondary)">
                                 {templatesLoading
-                                    ? 'Cargando plantillas...'
+                                    ? 'Cargando plantillas…'
                                     : activeTemplate
                                         ? `3:4 · ${activeTemplate.score}/100`
                                         : 'Sin plantilla'}
@@ -180,7 +178,7 @@ export function InstagramPublishPersonalizeModal({
                                         }}
                                     >
                                         <div className="text-sm font-semibold text-(--fg)">{template.name}</div>
-                                        <div className="mt-0.5 text-[11px] leading-snug text-(--fg-muted)">
+                                        <div className="mt-0.5 text-2xs leading-snug text-(--fg-muted)">
                                             {TEMPLATE_DESCRIPTIONS[template.id] ?? 'Diseño personalizado'}
                                         </div>
                                     </button>
@@ -193,20 +191,20 @@ export function InstagramPublishPersonalizeModal({
                         <label className="text-xs font-semibold tracking-wider text-(--fg-muted) uppercase">
                             Pie de foto
                         </label>
-                        <span className="text-[10px] text-(--fg-muted) opacity-70">
+                        <span className="text-2xs text-(--fg-muted) opacity-70">
                             {caption.length} / 2200
                         </span>
                     </div>
                     <textarea
                         value={caption}
                         onChange={(event) => onCaptionChange(event.target.value)}
-                        className="mb-2 min-h-[180px] w-full flex-1 resize-none rounded-xl border border-(--border) bg-(--surface-sunken) p-4 text-sm text-(--fg) focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        placeholder="Escribe el pie de foto que quieres reutilizar..."
+                        className="form-textarea mb-2 min-h-[180px] flex-1 resize-none"
+                        placeholder="Escribe el pie de foto que quieres reutilizar…"
                     />
                     {error ? (
                         <p className="mb-2 text-sm text-(--color-error)">{error}</p>
                     ) : null}
-                    <p className="text-[11px] leading-snug text-(--fg-muted)">
+                    <p className="text-2xs leading-snug text-(--fg-muted)">
                         Este estilo se guarda en tu cuenta. Después solo toca Publicar y usaremos tu diseño y pie de foto.
                     </p>
                 </div>

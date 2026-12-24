@@ -28,17 +28,17 @@ export default async function TableOrderPage({ params }: { params: Promise<{ slu
                 <div className="relative mx-auto flex w-full max-w-5xl items-start justify-between gap-4 px-5 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-8">
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-fg-secondary">{menu.location.name}</p>
-                        <h1 className="mt-1 flex items-center gap-3 font-display text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
+                        <h1 className="mt-1 flex items-center gap-3 text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
                             <IconArmchair size={30} stroke={1.8} aria-hidden className="shrink-0 text-accent-ink" />
                             {table.name}
                         </h1>
-                        <p className="mt-2 text-[15px] text-fg-secondary"><T>Elige, envía y te lo llevan a la mesa.</T></p>
+                        <p className="mt-2 text-base text-fg-secondary"><T>Elige, envía y te lo llevan a la mesa.</T></p>
                     </div>
                     <div className="flex items-center gap-2"><LanguagePicker /><ThemeToggle /></div>
                 </div>
             </header>
             <TableOrder tableToken={token} tableName={table.name} calls={calls} menu={menu} />
-            <footer className="rm-footer border-t px-5 py-10 text-center text-xs text-fg-muted">
+            <footer className="rm-footer border-t px-5 py-10 text-center text-sm text-fg-muted">
                 <T vars={{ currency: menu.location.currency }}>{menu.location.pricesIncludeTax ? 'Precios en {currency}, impuestos incluidos.' : 'Precios en {currency}, sin impuestos.'}</T> Menú creado con SimpleResto.
             </footer>
         </main>

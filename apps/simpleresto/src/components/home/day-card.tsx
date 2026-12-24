@@ -48,7 +48,7 @@ export function DayCard({ location }: { location: RestoLocation }) {
         <section className="rp-surface mt-8 grid grid-cols-1 overflow-hidden lg:grid-cols-2" aria-labelledby="tu-dia">
             <div className="min-w-0 p-6 sm:p-8">
                 <h2 id="tu-dia" className="rp-eyebrow">Tu día</h2>
-                <p className="mt-2 font-display text-3xl font-semibold tracking-tight tabular-nums">{money(forecast.actualMinor)}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{money(forecast.actualMinor)}</p>
                 <p className="mt-1 text-sm text-fg-secondary">
                     {!forecast.enough ? 'Con tres semanas de ventas verás cuánto esperar cada día.' : gap === null ? `Se esperan ${money(forecast.expectedMinor)} hoy.` : <><strong className="font-semibold text-fg">{gap === 0 ? 'Justo lo esperado' : `${Math.abs(gap)}% ${gap > 0 ? 'sobre' : 'bajo'} lo esperado`}</strong> a esta hora. Para hoy se esperan {money(forecast.expectedMinor)}.</>}
                 </p>
@@ -57,9 +57,9 @@ export function DayCard({ location }: { location: RestoLocation }) {
             <div className="flex min-w-0 flex-col gap-4 border-t border-border p-6 sm:p-8 lg:border-l lg:border-t-0">
                 {summary ? (
                     <>
-                        <div><p className="text-[13px] text-fg-muted">Resumen de las {clockLabel(summary.createdAt, location.timezone)}</p><p className="mt-1 text-lg font-semibold leading-snug tracking-tight">{summary.headline}</p></div>
+                        <div><p className="text-sm text-fg-muted">Resumen de las {clockLabel(summary.createdAt, location.timezone)}</p><p className="mt-1 text-lg font-semibold leading-snug tracking-tight">{summary.headline}</p></div>
                         <p className="text-sm text-fg-secondary">{summary.cause}</p>
-                        <div className="rounded-2xl bg-bg-muted p-4"><p className="text-[13px] font-semibold">Qué puedes hacer</p><p className="mt-1 text-sm">{summary.action}</p></div>
+                        <div className="rounded-2xl bg-bg-muted p-4"><p className="text-sm font-semibold">Qué puedes hacer</p><p className="mt-1 text-sm">{summary.action}</p></div>
                         <AiSources sources={summary.sources} unverified={summary.unverified} />
                         <div className="flex flex-wrap gap-2">
                             {summary.decided ? null : <PanelButton variant="secondary" className="h-10 px-4" onClick={() => void decide('accepted')}>Me sirve</PanelButton>}
@@ -99,9 +99,9 @@ function HourBars({ forecast, money }: { forecast: RestoForecast; money: (amount
                     </button>
                 ))}
             </div>
-            <div className="mt-2 flex text-xs text-fg-muted" aria-hidden>{slots.map((row, index) => <span key={row.hour} className="relative h-4 min-w-0 flex-1">{index % every === 0 ? <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{row.hour} h</span> : null}</span>)}</div>
-            <p className="mt-3 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fg-secondary tabular-nums">
-                {current ? <>{current.hour}:00 · vendido {money(current.actualMinor)} · esperado {money(current.expectedMinor)}</> : <><span className="flex items-center gap-1.5"><span className="ra-key" /> Vendido</span><span className="flex items-center gap-1.5"><span className="ra-key" data-kind="expected" /> Esperado, promedio de {forecast.weeks} semanas</span></>}
+            <div className="mt-2 flex text-sm text-fg-muted" aria-hidden>{slots.map((row, index) => <span key={row.hour} className="relative h-4 min-w-0 flex-1">{index % every === 0 ? <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{row.hour} h</span> : null}</span>)}</div>
+            <p className="mt-3 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-secondary tabular-nums">
+                {current ? <>{current.hour}:00, vendido {money(current.actualMinor)}, esperado {money(current.expectedMinor)}</> : <><span className="flex items-center gap-1.5"><span className="ra-key" /> Vendido</span><span className="flex items-center gap-1.5"><span className="ra-key" data-kind="expected" /> Esperado, promedio de {forecast.weeks} semanas</span></>}
             </p>
         </div>
     );

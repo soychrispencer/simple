@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { listings } from './listings.js';
+import { accounts, users } from './users.js';
 
 export const addressBook = pgTable('address_book', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -30,7 +30,6 @@ export const addressBook = pgTable('address_book', {
   userIdIdx: index('address_book_user_id_idx').on(table.userId),
 }));
 
-
 export const messageThreads = pgTable('message_threads', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id),
@@ -57,6 +56,8 @@ export const messageThreads = pgTable('message_threads', {
     .on(table.contextType, table.contextId, table.buyerUserId)
     .where(sql`${table.contextType} is not null and ${table.contextId} is not null`),
   contextIdx: index('message_threads_context_idx').on(table.contextType, table.contextId),
+  buyerUserFkIdx: index('message_threads_buyer_user_fk_idx').on(table.buyerUserId),
+  ownerUserFkIdx: index('message_threads_owner_user_fk_idx').on(table.ownerUserId),
 }));
 
 export const messageEntries = pgTable('message_entries', {
@@ -66,7 +67,10 @@ export const messageEntries = pgTable('message_entries', {
   senderRole: varchar('sender_role', { length: 20 }).notNull(),
   body: text('body').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  senderUserFkIdx: index('message_entries_sender_user_fk_idx').on(table.senderUserId).where(sql`${table.senderUserId} IS NOT NULL`),
+  threadFkIdx: index('message_entries_thread_fk_idx').on(table.threadId),
+}));
 
 export const adCampaigns = pgTable('ad_campaigns', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -95,4 +99,6 @@ export const adCampaigns = pgTable('ad_campaigns', {
   paidAt: timestamp('paid_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  userFkIdx: index('ad_campaigns_user_fk_idx').on(table.userId),
+}));

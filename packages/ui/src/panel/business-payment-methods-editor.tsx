@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
     IconAlertCircle,
@@ -23,6 +23,7 @@ import {
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
+import { usePanelConfirm } from './panel-confirm-provider.js';
 import { PanelField } from './panel-display.js';
 import { PanelNotice, PanelSwitch } from './panel-primitives.js';
 import { PUBLIC_PROFILE_SUBSCRIPTION_TOOL_NOTICE } from './business-copy.js';
@@ -31,7 +32,7 @@ export type BusinessPaymentMethodsMercadoPagoConfig = {
     mode: 'oauth' | 'toggle';
     connected?: boolean;
     integrationsHref?: string | null;
-    /** true cuando la tarjeta OAuth de MercadoPago está justo arriba en la misma vista. */
+    /** true cuando la tarjeta OAuth de Mercado Pago está justo arriba en la misma vista. */
     inlineCard?: boolean;
 };
 
@@ -67,8 +68,8 @@ const DEFAULT_COPY: Required<BusinessPaymentMethodsEditorCopy> = {
     advancePaymentDescription: 'Aplica a cualquier método activo. Tu cliente verá las instrucciones antes de confirmar.',
     advancePaymentInstructionsHint: 'Se muestran al cliente en la pantalla de confirmación.',
     transferDescription: 'El cliente recibirá tus datos para transferirte.',
-    mercadoPagoDescription: 'Cobros online con tarjeta o débito en tu cuenta de MercadoPago. Sin comisión de Simple.',
-    paymentLinkDescription: 'Comparte cualquier link: MercadoPago, Webpay, Flow, etc.',
+    mercadoPagoDescription: 'Cobros online con tarjeta o débito en tu cuenta de Mercado Pago. Sin comisión de Simple.',
+    paymentLinkDescription: 'Comparte cualquier link: Mercado Pago, Webpay, Flow, etc.',
 };
 
 function patchValue(
@@ -106,13 +107,14 @@ export function BusinessPaymentMethodsEditor({
     hideSaveButton = false,
     advancePaymentIsDeposit = false,
 }: BusinessPaymentMethodsEditorProps) {
+    const { confirm } = usePanelConfirm();
     const labels = {
         ...DEFAULT_COPY,
         ...copy,
         mercadoPagoDescription:
             copy?.mercadoPagoDescription
             ?? (mercadoPago.mode === 'toggle'
-                ? 'Indica que aceptas MercadoPago. El cobro lo coordinas directamente con tu cliente.'
+                ? 'Indica que aceptas Mercado Pago. El cobro lo coordinas directamente con tu cliente.'
                 : DEFAULT_COPY.mercadoPagoDescription),
     };
     const anyMethodActive = value.acceptsTransfer || value.acceptsMp || value.acceptsPaymentLink;
@@ -146,16 +148,15 @@ export function BusinessPaymentMethodsEditor({
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconCreditCard size={18} />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                            <p className="text-sm font-semibold text-(--fg)">
                                 {labels.advancePaymentTitle}
                             </p>
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs mt-0.5 text-(--fg-muted)">
                                 {labels.advancePaymentDescription}
                             </p>
                         </div>
@@ -168,17 +169,12 @@ export function BusinessPaymentMethodsEditor({
                 </div>
 
                 {value.requiresAdvancePayment ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
                         {!anyMethodActive ? (
                             <div
-                                className="flex items-start gap-2 mb-3 px-3 py-2 rounded-xl text-xs"
-                                style={{
-                                    background: 'var(--color-warning-bg)',
-                                    color: 'var(--color-warning-text)',
-                                    border: '1px solid var(--color-warning-border)',
-                                }}
+                                className="flex items-start gap-2 mb-3 px-3 py-2 rounded-xl text-xs bg-(--color-warning-bg) text-(--color-warning-text) border border-(--color-warning-border)"
                             >
-                                <IconAlertCircle size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+                                <IconAlertCircle size={13} className="shrink-0 mt-px" />
                                 Activa al menos un medio de pago abajo para que esto tenga efecto.
                             </div>
                         ) : null}
@@ -187,9 +183,9 @@ export function BusinessPaymentMethodsEditor({
                             <PanelButton
                                 variant="secondary"
                                 size="sm"
-                                onClick={() => {
+                                onClick={async () => {
                                     const current = value.advancePaymentInstructions.trim();
-                                    if (current && !window.confirm('¿Reemplazar tus instrucciones actuales por el texto sugerido?')) return;
+                                    if (current && !await confirm({ title: '¿Reemplazar tus instrucciones?', message: 'El texto sugerido ocupará el lugar del que escribiste.', confirmLabel: 'Reemplazar' })) return;
                                     onChange(patchValue(value, {
                                         advancePaymentInstructions: suggestAdvancePaymentInstructions(value, { isDeposit: advancePaymentIsDeposit }),
                                     }));
@@ -216,37 +212,31 @@ export function BusinessPaymentMethodsEditor({
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                            style={{
-                                background: value.acceptsTransfer ? 'var(--accent-soft)' : 'var(--accent-soft)',
-                                color: 'var(--accent-ink)',
-                            }}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink) ${value.acceptsTransfer ? 'bg-(--accent-soft)' : 'bg-(--accent-soft)'}`}
                         >
                             <IconBuildingBank size={18} />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-semibold text-(--fg)">
                                     Transferencia bancaria
                                 </p>
                                 {value.acceptsTransfer && hasBankData ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--accent-soft) text-(--accent-ink)"
                                     >
                                         <IconCheck size={10} /> Activo
                                     </span>
                                 ) : null}
                                 {value.acceptsTransfer && !hasBankData ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-bg) text-(--color-warning-text)"
                                     >
                                         <IconAlertCircle size={10} /> Incompleto
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs mt-0.5 text-(--fg-muted)">
                                 {labels.transferDescription}
                             </p>
                         </div>
@@ -259,11 +249,11 @@ export function BusinessPaymentMethodsEditor({
                 </div>
 
                 {value.acceptsTransfer ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                        <p className="text-xs font-semibold mb-3" style={{ color: 'var(--fg)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
+                        <p className="text-xs font-semibold mb-3 text-(--fg)">
                             Datos de tu cuenta
                         </p>
-                        <div className="grid sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <PanelField label="Banco">
                                 <select
                                     value={value.bankTransferData.bank}
@@ -344,37 +334,31 @@ export function BusinessPaymentMethodsEditor({
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                                 <div
-                                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                    style={{
-                                        background: value.acceptsMp ? 'rgba(0,158,227,0.12)' : 'var(--accent-soft)',
-                                        color: '#009EE3',
-                                    }}
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-[#009EE3] ${value.acceptsMp ? 'bg-[rgba(0,158,227,0.12)]' : 'bg-(--accent-soft)'}`}
                                 >
                                     <IconCash size={18} />
                                 </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                                    MercadoPago
+                                <p className="text-sm font-semibold text-(--fg)">
+                                    Mercado Pago
                                 </p>
                                 {mercadoPago.mode === 'oauth' && mpConnected ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--accent-soft) text-(--accent-ink)"
                                     >
                                         <IconCheck size={10} /> Conectado
                                     </span>
                                 ) : null}
                                 {value.acceptsMp && mercadoPago.mode === 'toggle' ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--bg-muted) text-(--fg-muted)"
                                     >
                                         Solo informativo
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs mt-0.5 text-(--fg-muted)">
                                 {labels.mercadoPagoDescription}
                             </p>
                         </div>
@@ -382,33 +366,32 @@ export function BusinessPaymentMethodsEditor({
                     <PanelSwitch
                         checked={value.acceptsMp}
                         onChange={(next: boolean) => onChange(patchValue(value, { acceptsMp: next }))}
-                        ariaLabel={value.acceptsMp ? 'Dejar de aceptar MercadoPago' : 'Aceptar MercadoPago'}
+                        ariaLabel={value.acceptsMp ? 'Dejar de aceptar Mercado Pago' : 'Aceptar Mercado Pago'}
                     />
                 </div>
 
                 {mercadoPagoSlot ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
                         {mercadoPagoSlot}
                     </div>
                 ) : null}
 
                 {!mercadoPagoSlot && value.acceptsMp && mercadoPago.mode === 'oauth' && !mpConnected ? (
-                    <div className="mt-4 pt-4 flex items-start gap-3" style={{ borderTop: '1px solid var(--border)' }}>
-                        <IconAlertCircle size={15} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: 1 }} />
+                    <div className="mt-4 pt-4 flex items-start gap-3 border-t border-(--border)">
+                        <IconAlertCircle size={15} className="text-(--color-warning) shrink-0 mt-px" />
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium mb-1" style={{ color: 'var(--fg)' }}>
+                            <p className="text-xs font-medium mb-1 text-(--fg)">
                                 Cuenta no conectada
                             </p>
-                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs text-(--fg-muted)">
                                 {mercadoPago.inlineCard
-                                    ? 'Para cobrar con checkout automático en reservas, conecta tu cuenta de MercadoPago en la tarjeta de arriba.'
-                                    : 'Para cobrar con checkout automático en reservas necesitas conectar tu cuenta de MercadoPago.'}
+                                    ? 'Para cobrar con checkout automático en reservas, conecta tu cuenta de Mercado Pago en la tarjeta de arriba.'
+                                    : 'Para cobrar con checkout automático en reservas necesitas conectar tu cuenta de Mercado Pago.'}
                             </p>
                             {!mercadoPago.inlineCard && mercadoPago.integrationsHref ? (
                                 <Link
                                     href={mercadoPago.integrationsHref}
-                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
-                                    style={{ background: '#009EE3', color: '#fff' }}
+                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80 bg-[#009EE3] text-white"
                                 >
                                     <IconExternalLink size={12} />
                                     Conectar en Integraciones
@@ -419,33 +402,33 @@ export function BusinessPaymentMethodsEditor({
                 ) : null}
 
                 {!mercadoPagoSlot && value.acceptsMp && mercadoPago.mode === 'oauth' && mpConnected ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
+                        <p className="text-xs text-(--fg-muted)">
                             {mercadoPago.inlineCard ? (
-                                'Los cobros van directo a la cuenta de MercadoPago conectada arriba.'
+                                'Los cobros van directo a la cuenta de Mercado Pago conectada arriba.'
                             ) : mercadoPago.integrationsHref ? (
                                 <>
-                                    Los cobros van directo a tu cuenta de MercadoPago. Puedes desconectarla en{' '}
+                                    Los cobros van directo a tu cuenta de Mercado Pago. Puedes desconectarla en{' '}
                                     <Link href={mercadoPago.integrationsHref} className="font-medium text-accent-ink hover:underline">
                                         Integraciones
                                     </Link>
                                     .
                                 </>
                             ) : (
-                                'Los cobros van directo a tu cuenta de MercadoPago.'
+                                'Los cobros van directo a tu cuenta de Mercado Pago.'
                             )}
                         </p>
                     </div>
                 ) : null}
 
                 {value.acceptsMp && mercadoPago.mode === 'toggle' ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
                         <PanelNotice tone="neutral">
                             <p>
-                                Esta app no conecta tu cuenta de MercadoPago. El switch solo indica en tu perfil público que aceptas ese medio; el cobro lo coordinas tú con el cliente.
+                                Esta app no conecta tu cuenta de Mercado Pago. El switch solo indica en tu perfil público que aceptas ese medio; el cobro lo coordinas tú con el cliente.
                             </p>
                             <p className="mt-2">
-                                Si quieres compartir un link de cobro, usa <strong>Link de pago</strong> con tu URL de MercadoPago, Flow u otro procesador.
+                                Si quieres compartir un link de cobro, usa <strong>Link de pago</strong> con tu URL de Mercado Pago, Flow u otro procesador.
                             </p>
                         </PanelNotice>
                     </div>
@@ -458,37 +441,31 @@ export function BusinessPaymentMethodsEditor({
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                            style={{
-                                background: value.acceptsPaymentLink ? 'var(--accent-soft)' : 'var(--accent-soft)',
-                                color: 'var(--accent-ink)',
-                            }}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink) ${value.acceptsPaymentLink ? 'bg-(--accent-soft)' : 'bg-(--accent-soft)'}`}
                         >
                             <IconLink size={18} />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-semibold text-(--fg)">
                                     Link de pago
                                 </p>
                                 {value.acceptsPaymentLink && value.paymentLinkUrl.trim() ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--accent-soft) text-(--accent-ink)"
                                     >
                                         <IconCheck size={10} /> Activo
                                     </span>
                                 ) : null}
                                 {value.acceptsPaymentLink && !value.paymentLinkUrl.trim() ? (
                                     <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-(--color-warning-bg) text-(--color-warning-text)"
                                     >
                                         <IconAlertCircle size={10} /> Falta URL
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="text-xs mt-0.5 text-(--fg-muted)">
                                 {labels.paymentLinkDescription}
                             </p>
                         </div>
@@ -501,7 +478,7 @@ export function BusinessPaymentMethodsEditor({
                 </div>
 
                 {value.acceptsPaymentLink ? (
-                    <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="mt-4 pt-4 border-t border-(--border)">
                         <PanelField label="URL del link de pago">
                             <input
                                 type="url"
@@ -521,7 +498,7 @@ export function BusinessPaymentMethodsEditor({
                 <div>
                     <PanelButton variant="accent" onClick={() => void handleSave()} disabled={saving}>
                         {saving ? <IconLoader2 size={14} className="animate-spin" /> : saved ? <IconCheck size={14} /> : null}
-                        {saving ? 'Guardando...' : saved ? 'Guardado' : 'Guardar cambios'}
+                        {saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}
                     </PanelButton>
                 </div>
             )}

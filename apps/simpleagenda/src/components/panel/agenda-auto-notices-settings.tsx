@@ -106,7 +106,7 @@ function MessageEditor({
                 disabled={disabled}
                 className="field-input"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-fg-muted">
                 <span>Puedes usar {placeholders.map((p) => `{${p}}`).join(', ')}.</span>
                 <span className="flex items-center gap-3">
                     {value !== DEFAULT_TEXTS[kind] ? (
@@ -256,7 +256,7 @@ export function AgendaAutoNoticesSettings({ remindersExtra }: { remindersExtra?:
                             id="survey-delay"
                             value={form.surveyDelayHours}
                             onChange={(event) => update({ surveyDelayHours: Number(event.target.value) })}
-                            className="field-input" style={{ width: 'auto', minWidth: '10rem' }}
+                            className="field-input w-auto! min-w-40"
                         >
                             {SURVEY_DELAYS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                         </select>
@@ -299,7 +299,7 @@ export function AgendaAutoNoticesSettings({ remindersExtra }: { remindersExtra?:
                                     id="winback-days"
                                     value={form.autoMessages.winback.days}
                                     onChange={(event) => updateMessage('winback', { days: Number(event.target.value) })}
-                                    className="field-input" style={{ width: 'auto', minWidth: '10rem' }}
+                                    className="field-input w-auto! min-w-40"
                                 >
                                     {WINBACK_DAYS.map((days) => <option key={days} value={days}>{days} días</option>)}
                                 </select>

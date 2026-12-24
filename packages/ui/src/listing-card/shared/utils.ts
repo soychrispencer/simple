@@ -1,27 +1,4 @@
-import type { ListingAccent, ListingBadgeTone, ListingPrice, ListingVariant, OwnerListingStatus } from '../types';
-
-const AUTOS_GRADIENTS: Array<[string, string]> = [
-    ['#111111', '#1a1a1a'],
-    ['#1a1a1a', '#525252'],
-    ['#292524', '#44403c'],
-    ['#171717', '#404040'],
-];
-
-const PROPIEDADES_GRADIENTS: Array<[string, string]> = [
-    ['#111111', '#312e81'],
-    ['#1a1a1a', '#4338ca'],
-    ['#171717', '#4f46e5'],
-    ['#312e81', '#4338ca'],
-];
-
-export function makeSeededGradients(seed: string, accent: ListingAccent, count = 3): string[] {
-    const palette = accent === 'propiedades' ? PROPIEDADES_GRADIENTS : AUTOS_GRADIENTS;
-    const value = Array.from(seed).reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return Array.from({ length: count }).map((_, index) => {
-        const [a, b] = palette[(value + index) % palette.length];
-        return `linear-gradient(135deg, ${a} 0%, ${b} 100%)`;
-    });
-}
+import type { ListingBadgeTone, ListingVariant, OwnerListingStatus } from '../types';
 
 export function initialsFromName(name: string): string {
     return name
@@ -33,24 +10,12 @@ export function initialsFromName(name: string): string {
         .toUpperCase();
 }
 
-export function formatChileanPeso(amount: number): string {
-    if (!Number.isFinite(amount)) return '$0';
-    return '$' + Math.round(amount).toLocaleString('es-CL');
-}
-
 export function formatMetric(value: number): string {
     if (value >= 1000) {
         const units = Math.round(value / 100) / 10;
         return `${units}k`;
     }
     return value.toLocaleString('es-CL');
-}
-
-export function variantBadgeTone(variant: ListingVariant): ListingBadgeTone {
-    if (variant === 'rent') return 'warning';
-    if (variant === 'auction') return 'info';
-    if (variant === 'project') return 'info';
-    return 'success';
 }
 
 export function variantBadgeLabel(variant: ListingVariant): string {
@@ -89,12 +54,4 @@ export function ownerStatusPalette(status: OwnerListingStatus, explicitLabel?: s
         default:
             return { tone: 'neutral', borderColor: 'var(--border-strong)', label: explicitLabel ?? 'Borrador' };
     }
-}
-
-export function priceHero(price: ListingPrice): { primary: string; original?: string; discount?: string } {
-    return {
-        primary: formatChileanPeso(price.amount),
-        original: price.original != null ? formatChileanPeso(price.original) : undefined,
-        discount: price.discountLabel,
-    };
 }

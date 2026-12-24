@@ -103,12 +103,6 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     const [contextDraft, setContextDraft] = useState('');
     const [contextSending, setContextSending] = useState(false);
 
-    const reloadThreads = async () => {
-        const items = await fetchMessageThreads(vertical, folder);
-        setThreads(items);
-        setLoading(false);
-    };
-
     const searchField = (
         <PanelSearchField
             className="w-full sm:w-64"
@@ -147,18 +141,24 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     }, [contextType, contextId, initialThreadId, vertical]);
 
     useEffect(() => {
+        let active = true;
         const interval = window.setInterval(() => {
             if (document.visibilityState !== 'visible') return;
-            void reloadThreads();
+            void fetchMessageThreads(vertical, folder).then((items) => {
+                if (active) setThreads(items);
+            });
             if (selectedId) {
                 void fetchMessageThreadDetail(vertical, selectedId).then((detail) => {
-                    if (!detail) return;
+                    if (!active || !detail) return;
                     setSelectedThread(detail.item);
                     setEntries(detail.entries);
                 });
             }
         }, 30_000);
-        return () => window.clearInterval(interval);
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+        };
     }, [folder, selectedId, vertical]);
 
     const filtered = useMemo(() => {
@@ -299,10 +299,10 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                 />
             </div>
 
-            <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
-                <PanelCard size="sm" className="overflow-hidden">
+            <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
+                <PanelCard size="sm" className="overflow-hidden self-start">
                     {loading ? (
-                        <div className="px-4 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="px-4 py-6 text-sm text-(--fg-muted)">
                             Cargando conversaciones...
                         </div>
                     ) : filtered.length === 0 ? (
@@ -320,37 +320,29 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                         key={thread.id}
                                         type="button"
                                         onClick={() => setSelectedId(thread.id)}
-                                        className="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left md:grid-cols-[1fr_70px] md:gap-4"
-                                        style={{
-                                            borderTop: index ? '1px solid var(--border)' : 'none',
-                                            background: selected ? 'var(--bg-subtle)' : 'transparent',
-                                        }}
+                                        className={`grid w-full grid-cols-1 gap-2 px-4 py-3 text-left md:grid-cols-[1fr_70px] md:gap-4 ${index ? 'border-t border-t-(--border)' : 'border-t-0'} ${selected ? 'bg-(--bg-subtle)' : 'bg-transparent'}`}
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <p className="min-w-0 truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                                <p className="min-w-0 truncate text-sm font-medium text-(--fg)">
                                                     {thread.listing?.title ?? text.contextLabel}
                                                 </p>
                                                 {thread.unreadCount > 0 ? (
                                                     <span
-                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-                                                        style={{
-                                                            background: 'var(--button-primary-bg)',
-                                                            color: 'var(--button-primary-color)',
-                                                        }}
+                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-medium bg-(--button-primary-bg) text-(--button-primary-color)"
                                                     >
                                                         {thread.unreadCount}
                                                     </span>
                                                 ) : null}
                                             </div>
-                                            <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="mt-0.5 text-xs text-(--fg-muted)">
                                                 {thread.counterpart?.name ?? 'Contacto'}
                                             </p>
-                                            <p className="mt-1 truncate text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                                            <p className="mt-1 truncate text-xs text-(--fg-secondary)">
                                                 {thread.lastMessagePreview || 'Conversación iniciada'}
                                             </p>
                                         </div>
-                                        <p className="text-xs md:text-right" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-xs md:text-right text-(--fg-muted)">
                                             {thread.lastMessageAgo}
                                         </p>
                                     </button>
@@ -360,7 +352,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                     )}
                 </PanelCard>
 
-                <PanelCard size="sm">
+                <PanelCard size="sm" className={!selectedId && !(contextType && contextId) ? 'hidden self-start xl:block' : undefined}>
                     {!selectedId && contextType && contextId ? (
                         <div className="space-y-4">
                             <PanelEmptyState
@@ -372,14 +364,14 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     className="form-textarea min-h-28 text-sm"
                                     value={contextDraft}
                                     onChange={(event) => setContextDraft(event.target.value)}
-                                    placeholder="Escribe tu mensaje..."
+                                    placeholder="Escribe tu mensaje…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={contextSending || !contextDraft.trim()}>
-                                        {contextSending ? 'Enviando...' : 'Enviar mensaje'}
+                                        {contextSending ? 'Enviando…' : 'Enviar mensaje'}
                                     </PanelButton>
                                 </div>
                             </form>
@@ -387,18 +379,18 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                     ) : !selectedId ? (
                         <PanelEmptyState title="Selecciona una conversación" description="El detalle del hilo aparecerá aquí." />
                     ) : detailLoading || !selectedThread ? (
-                        <div className="px-1 py-6 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                        <div className="px-1 py-6 text-sm text-(--fg-muted)">
                             Cargando mensajes...
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            <div className="flex flex-col gap-2 border-b pb-4" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex flex-col gap-2 border-b pb-4 border-(--border)">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                                        <p className="text-lg font-semibold text-(--fg)">
                                             {selectedThread.listing?.title ?? text.contextLabel}
                                         </p>
-                                        <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                        <p className="text-sm text-(--fg-muted)">
                                             {selectedThread.counterpart?.name ?? 'Contacto'}
                                             {selectedThread.listing?.location
                                                 ? ` · ${selectedThread.listing.location}`
@@ -429,7 +421,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     </div>
                                 </div>
                                 {selectedThread.listing?.href ? (
-                                    <Link href={selectedThread.listing.href} className="text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>
+                                    <Link href={selectedThread.listing.href} className="text-sm font-medium text-(--fg-secondary)">
                                         {text.viewContextLink}
                                     </Link>
                                 ) : null}
@@ -442,34 +434,29 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     entries.map((entry) => (
                                         <div key={entry.id} className={`flex ${entry.isMine ? 'justify-end' : 'justify-start'}`}>
                                             <div
-                                                className="max-w-[85%] rounded-card border px-3.5 py-3"
-                                                style={{
-                                                    borderColor: entry.isMine ? 'var(--button-primary-border)' : 'var(--border)',
-                                                    background: entry.isMine ? 'var(--button-primary-bg)' : 'var(--bg-subtle)',
-                                                    color: entry.isMine ? 'var(--button-primary-color)' : 'var(--fg)',
-                                                }}
+                                                className={`max-w-[85%] rounded-card border px-3.5 py-3 ${entry.isMine ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--button-primary-color)' : 'border-(--border) bg-(--bg-subtle) text-(--fg)'}`}
                                             >
                                                 <p className="whitespace-pre-wrap text-sm">{entry.body}</p>
-                                                <p className="mt-1 text-[11px] opacity-70">{entry.createdAgo}</p>
+                                                <p className="mt-1 text-2xs opacity-70">{entry.createdAgo}</p>
                                             </div>
                                         </div>
                                     ))
                                 )}
                             </div>
 
-                            <form className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border)' }} onSubmit={(event) => void handleSend(event)}>
+                            <form className="space-y-3 border-t pt-4 border-(--border)" onSubmit={(event) => void handleSend(event)}>
                                 <textarea
                                     className="form-textarea min-h-28 text-sm"
                                     value={draft}
                                     onChange={(event) => setDraft(event.target.value)}
-                                    placeholder="Escribe tu respuesta..."
+                                    placeholder="Escribe tu respuesta…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={sending || !draft.trim()}>
-                                        {sending ? 'Enviando...' : 'Enviar mensaje'}
+                                        {sending ? 'Enviando…' : 'Enviar mensaje'}
                                     </PanelButton>
                                 </div>
                             </form>

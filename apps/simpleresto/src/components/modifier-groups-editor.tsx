@@ -136,7 +136,7 @@ export function ModifierGroupsEditor({ groups, currency, products, disabled = fa
                             variant="ghost"
                             size="sm"
                             className="h-11 w-11 shrink-0 p-0!"
-                            aria-label={`Quitar el grupo ${group.name || groupIndex + 1}`}
+                            ariaLabel={`Quitar el grupo ${group.name || groupIndex + 1}`}
                             onClick={() => onChange(groups.filter((item) => item.key !== group.key))}
                         >
                             <IconTrash size={18} stroke={1.8} />
@@ -195,7 +195,7 @@ export function ModifierGroupsEditor({ groups, currency, products, disabled = fa
                                     size="sm"
                                     className="h-11 w-11 shrink-0 p-0!"
                                     disabled={group.options.length === 1}
-                                    aria-label={`Quitar ${option.name || `la opción ${optionIndex + 1}`}`}
+                                    ariaLabel={`Quitar ${option.name || `la opción ${optionIndex + 1}`}`}
                                     onClick={() => updateGroup(group.key, { options: group.options.filter((item) => item.key !== option.key) })}
                                 >
                                     <IconTrash size={16} stroke={1.8} />

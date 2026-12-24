@@ -47,7 +47,7 @@ function PlanDetail({ data: { plan, launch, subscription } }: { data: RestoPlan 
         <>
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <p className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight font-display">
+                    <p className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight">
                         {plan.name}
                         {free && launch ? <span className="rp-status" data-tone="success">Lanzamiento</span> : null}
                         {subscription ? <span className="rp-status" data-tone="success">Activo</span> : null}
@@ -56,7 +56,7 @@ function PlanDetail({ data: { plan, launch, subscription } }: { data: RestoPlan 
                 </div>
                 <p className="text-right">
                     <span className="rp-stat-value">{price}</span>
-                    <span className="mt-1 block text-xs text-fg-muted">{free ? 'por mes' : 'por mes + IVA'}</span>
+                    <span className="mt-1 block text-sm text-fg-muted">{free ? 'por mes' : 'por mes + IVA'}</span>
                 </p>
             </div>
             <ul className="mt-5 grid gap-2.5 border-t pt-5 text-sm border-border sm:grid-cols-2">
@@ -67,7 +67,7 @@ function PlanDetail({ data: { plan, launch, subscription } }: { data: RestoPlan 
                     </li>
                 ))}
             </ul>
-            <p className="mt-5 text-[13px] text-fg-muted">
+            <p className="mt-5 text-sm text-fg-muted">
                 {subscription
                     ? subscription.expiresAt ? `Vigente hasta el ${dateLabel(subscription.expiresAt)}.` : `Activo desde el ${dateLabel(subscription.startedAt)}.`
                     : 'No tienes ningún medio de pago registrado y no se te cobra nada. Si más adelante hay planes pagados, tú decides si contratas uno.'}

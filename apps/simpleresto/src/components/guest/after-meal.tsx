@@ -38,7 +38,7 @@ export function LoyaltyCard({ order, onChange }: { order: PublicOrder; onChange:
             <div className="flex items-start gap-3">
                 <IconGift size={22} stroke={1.7} aria-hidden className="mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-[15px] font-semibold">{program.joined ? t('Tu pedido suma para tu premio') : t(program.kind === 'visits' ? 'Con {n} visitas, {reward} de regalo' : 'Con {n} puntos, {reward} de regalo', { n: program.goal, reward })}</h2>
+                    <h2 className="text-base font-semibold">{program.joined ? t('Tu pedido suma para tu premio') : t(program.kind === 'visits' ? 'Con {n} visitas, {reward} de regalo' : 'Con {n} puntos, {reward} de regalo', { n: program.goal, reward })}</h2>
                     <p className="mt-0.5 text-sm text-fg-secondary">{program.joined ? t('Se acredita al pagar. Pide tu premio en el local con tu teléfono.') : earns}</p>
                 </div>
             </div>
@@ -82,11 +82,11 @@ export function FeedbackCard({ order, onChange }: { order: PublicOrder; onChange
     }
 
     if (order.feedback.rating !== null) {
-        return <section className="rm-ticket mt-4 text-center" role="status"><h2 className="text-[15px] font-semibold">{t('Gracias por tu opinión')}</h2><p className="mt-0.5 text-sm text-fg-secondary">{t('{name} la leerá.', { name: order.location.name })}</p>{google}</section>;
+        return <section className="rm-ticket mt-4 text-center" role="status"><h2 className="text-base font-semibold">{t('Gracias por tu opinión')}</h2><p className="mt-0.5 text-sm text-fg-secondary">{t('{name} la leerá.', { name: order.location.name })}</p>{google}</section>;
     }
     return (
         <section className="rm-ticket mt-4 text-center">
-            <h2 className="font-display text-xl font-semibold tracking-tight">{t('¿Cómo estuvo todo?')}</h2>
+            <h2 className="text-xl font-semibold tracking-tight">{t('¿Cómo estuvo todo?')}</h2>
             <p className="mt-0.5 text-sm text-fg-secondary">{t('Solo lo ve el local.')}</p>
             <form onSubmit={send} className="mt-3">
                 <div role="radiogroup" aria-label={t('¿Cómo estuvo todo?')} className="flex justify-center gap-1">

@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { IconSparkles } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
-import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
-import { agendaTrialDaysRemaining, fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
+import { isPlatformLaunchActive } from '@simple/utils';
+import { fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
 import Link from 'next/link';
 
 const AGENDA_PRO_ROUTES = [
@@ -50,7 +50,7 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
     if (freeAccount && isProFeaturePage) {
         return (
             <div className="container-app flex min-h-[55vh] flex-col items-center justify-center py-16 text-center">
-                <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent)">
+                <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink)">
                     <IconSparkles size={30} />
                 </div>
                 <h2 className="mb-3 text-2xl font-bold text-fg">Esta función está incluida en Pro</h2>

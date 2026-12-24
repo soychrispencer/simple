@@ -71,7 +71,7 @@ export function CategoryModal({ locationId, category, languages, stations, onClo
                 ) : null}
                 <div className="grid gap-3">
                     <label className="flex items-center justify-between gap-4 text-sm font-medium">
-                        <span>Ofrecer solo en un horario<span className="mt-0.5 block text-[13px] font-normal text-fg-muted">Fuera de él tus clientes no la ven. El equipo siempre puede venderla.</span></span>
+                        <span>Ofrecer solo en un horario<span className="mt-0.5 block text-sm font-normal text-fg-muted">Fuera de él tus clientes no la ven. El equipo siempre puede venderla.</span></span>
                         <PanelSwitch checked={schedule !== null} onChange={(on) => setSchedule(on ? { ...EVERY_DAY, from: '08:00', to: '12:00' } : null)} ariaLabel="Ofrecer solo en un horario" />
                     </label>
                     {schedule ? <ScheduleFields value={schedule} disabled={saving} onChange={setSchedule} /> : null}

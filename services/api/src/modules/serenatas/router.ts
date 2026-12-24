@@ -1,6 +1,6 @@
+import { logger } from '@simple/logger';
 import { Hono, type Context } from 'hono';
-import { canManageAccountRole } from '../accounts/permissions.js';
-import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getSerenatasGoogleCalendarOAuthClient } from '../../lib/google-auth.js';
 import { db } from '../../db/index.js';
@@ -34,7 +34,7 @@ import {
     registerRepertoireRoutes,
     syncOwnerSerenataSongSelections,
 } from './repertoire.js';
-import { listOwnerSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
+import { listOwnerSerenatas, listOwnerUpcomingSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
 import { filterOwnerContacts, getOwnerContactDetail, listOwnerContacts } from './contacts.js';
 import {
     emitSerenataTimelineAsync,
@@ -58,7 +58,6 @@ import {
     validateOwnerAvailability,
     validateGroupForSerenata,
     computeMarketplaceResponseDueAt,
-    resolveSlaHours,
 } from './availability.js';
 import { assignSerenataMusicianGroup } from './assign-group.js';
 import {
@@ -68,7 +67,6 @@ import {
 import { insertInAppNotifications } from '../../lib/platform-in-app-notifications.js';
 import { getUserNotificationPrefs, shouldCreateInAppNotification } from '../../lib/user-notification-prefs.js';
 import {
-    deliverSerenataAgendaNotification,
     deliverSerenataInvitation,
     deliverSerenataPaymentPendingNotification,
     deliverSerenataRequestNotification,
@@ -81,7 +79,7 @@ import {
 } from '../platform/notifications-service.js';
 import { isMercadoPagoConfigured } from '../mercadopago/service.js';
 import { APP_COMMISSION_FREE_BPS, COMMISSION_VAT_BPS, SERENATA_FREE_MONTHLY_SERENATAS, SERENATA_TRIAL_DAYS } from './plan-config.js';
-import { isPlatformLaunchActive } from '@simple/utils';
+import { isPlatformLaunchActive, todayKey } from '@simple/utils';
 import { SERENATA_TIMEZONE } from './lifecycle.js';
 import { listSerenataBillingHistory } from './billing-history.js';
 import {
@@ -103,6 +101,7 @@ import {
     createGroupInviteToken,
     normalizeChileWhatsAppNumber,
 } from '../../lib/serenata-group-invite.js';
+import { dateString } from './marketplace.js';
 
 type AuthUser = {
     id: string;
@@ -134,32 +133,7 @@ export function legacySerenataPackagesEnabled(): boolean {
 const emptyStringToNull = z.preprocess((value) => value === '' ? null : value, z.string().nullable().optional());
 const optionalNumber = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().finite().nullable().optional());
 const optionalInt = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().int().nullable().optional());
-const dateString = z.string().min(1).transform((value, ctx) => {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
-        ? new Date(`${value}T12:00:00.000Z`)
-        : new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        ctx.addIssue({ code: 'custom', message: 'Fecha inválida' });
-        return z.NEVER;
-    }
-    return date;
-});
 
-const musicianProfileSchema = z.object({
-    instrument: emptyStringToNull,
-    instruments: z.array(z.string().min(1)).default([]),
-    bio: emptyStringToNull,
-    comuna: emptyStringToNull,
-    region: emptyStringToNull,
-    lat: optionalNumber,
-    lng: optionalNumber,
-    isAvailable: z.boolean().default(true),
-    availableNow: z.boolean().default(false),
-    experienceYears: z.number().int().min(0).max(80).default(0),
-    workZones: z.array(z.string().min(1)).default([]),
-    hasInstrument: z.boolean().default(false),
-    hasMariachiAttire: z.boolean().default(false),
-});
 
 /** PUT parcial: solo valida campos enviados (sin defaults que pisen el perfil existente). */
 const musicianProfileUpdateSchema = z.object({
@@ -909,7 +883,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
             }
             plan = await resolveActiveSerenataBillingPlan(user.id, billingProfileType);
         } catch (err) {
-            console.error('[serenatas/me/plan] DB error:', err);
+            logger.error('[serenatas/me/plan] DB error:', err);
             return jsonError(
                 c,
                 'No pudimos consultar tu suscripción. Si acabas de actualizar el servidor, aplica las migraciones pendientes.',
@@ -1233,7 +1207,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         const serenataListDbError = (err: unknown, phase: string) => {
             const message = getNestedErrorMessage(err);
             const missingSchema = isSerenataSchemaError(message);
-            console.error('[serenatas] list failed', { phase, userId: user.id, message, err });
+            logger.error('[serenatas] list failed', undefined, { phase, userId: user.id, message, err });
             return jsonError(
                 c,
                 missingSchema
@@ -1259,12 +1233,16 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 await runPendingSerenataLifecycle();
             } catch (lifecycleErr) {
                 const msg = lifecycleErr instanceof Error ? lifecycleErr.message : String(lifecycleErr);
-                console.error('[serenatas] lifecycle on list failed (non-blocking)', { message: msg, err: lifecycleErr });
+                logger.error('[serenatas] lifecycle on list failed (non-blocking)', undefined, { message: msg, err: lifecycleErr });
             }
 
             try {
                 if (c.req.query('needsClosure') === '1') {
                     const items = await listOwnerSerenatasNeedingClosure(profiles.owner.id);
+                    return c.json({ ok: true, items });
+                }
+                if (c.req.query('upcoming') === '1') {
+                    const items = await listOwnerUpcomingSerenatas(profiles.owner.id);
                     return c.json({ ok: true, items });
                 }
                 const items = await listOwnerSerenatas(profiles.owner, range);
@@ -1276,7 +1254,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                     }
                 } catch (reminderErr) {
                     const msg = reminderErr instanceof Error ? reminderErr.message : String(reminderErr);
-                    console.error('[serenatas] closure reminders on list failed (non-blocking)', { message: msg, err: reminderErr });
+                    logger.error('[serenatas] closure reminders on list failed (non-blocking)', undefined, { message: msg, err: reminderErr });
                 }
                 return c.json({ ok: true, items });
             } catch (err) {
@@ -1894,7 +1872,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
     const groupDbError = (c: Context, err: unknown, phase: string, userId: string) => {
         const message = getNestedErrorMessage(err);
         const missingSchema = isSerenataSchemaError(message);
-        console.error('[serenatas] groups failed', { phase, userId, message, err });
+        logger.error('[serenatas] groups failed', undefined, { phase, userId, message, err });
         return jsonError(
             c,
             missingSchema
@@ -2217,7 +2195,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
                 });
             } catch (error) {
                 await db.delete(serenataGroupInvites).where(eq(serenataGroupInvites.id, invite.id));
-                console.error('[serenatas] group invite email failed', { email, error });
+                logger.error('[serenatas] group invite email failed', undefined, { email, error });
                 const detail = error instanceof Error ? error.message : '';
                 const message = detail && (detail.includes('SMTP') || detail.includes('rechazado') || detail.includes('configured'))
                     ? detail
@@ -2579,7 +2557,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
     app.get('/agenda', async (c) => {
         const user = await deps.authUser(c);
         if (!user) return jsonError(c, 'No autenticado', 401);
-        const date = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
+        const date = c.req.query('date') ?? todayKey(SERENATA_TIMEZONE);
         const range = toDateRange(date);
         if (!range) return jsonError(c, 'Fecha inválida');
         const profiles = await getProfiles(user.id);
@@ -2613,7 +2591,7 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
         if (!user) return jsonError(c, 'No autenticado', 401);
         const required = await requireOwner(c, user.id);
         if (!required.ok) return required.response;
-        const range = toDateRange(c.req.query('date') ?? new Date().toISOString().slice(0, 10));
+        const range = toDateRange(c.req.query('date') ?? todayKey(SERENATA_TIMEZONE));
         if (!range) return jsonError(c, 'Fecha inválida');
         const rows = await db.select().from(serenatas)
             .where(and(eq(serenatas.ownerId, required.owner.id), eq(serenatas.status, 'scheduled'), gte(serenatas.eventDate, range.start), lte(serenatas.eventDate, range.end)))

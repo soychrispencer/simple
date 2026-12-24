@@ -73,7 +73,7 @@ export function ReservationModal({ location, tables, kind, date: initialDate, re
                         <FieldControl error={errors.tableId}>
                             <PanelSelect value={tableId} disabled={busy} onChange={(event: { target: { value: string } }) => setTableId(event.target.value)}>
                                 <option value="">La elegimos cuando llegue</option>
-                                {tables.map((table) => <option key={table.id} value={table.id}>{table.name}{table.capacity ? ` · ${table.capacity} personas` : ''}</option>)}
+                                {tables.map((table) => <option key={table.id} value={table.id}>{table.name}{table.capacity ? `, ${table.capacity} personas` : ''}</option>)}
                             </PanelSelect>
                         </FieldControl>
                     </PanelField>

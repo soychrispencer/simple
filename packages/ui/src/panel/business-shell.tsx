@@ -36,8 +36,7 @@ export function PanelBusinessSubsectionLink({ href, label }: PanelBusinessSubsec
     return (
         <Link
             href={href}
-            className="inline-flex items-center gap-1 text-xs font-medium mb-3 transition-colors hover:opacity-80"
-            style={{ color: 'var(--fg-muted)' }}
+            className="inline-flex items-center gap-1 text-xs font-medium mb-3 transition-colors hover:opacity-80 text-(--fg-muted)"
         >
             <IconChevronLeft size={14} aria-hidden />
             {label}

@@ -61,9 +61,9 @@ export function MercadoPagoIntegrationCard({
             setError(null);
             void loadStatus();
         } else if (mpStatus === 'upgrade') {
-            setError(lockedHint || 'Tu plan actual no incluye conectar MercadoPago.');
+            setError(lockedHint || 'Tu plan actual no incluye conectar Mercado Pago.');
         } else if (mpStatus === 'error') {
-            setError(mpMessage || 'No se pudo completar la conexión con MercadoPago.');
+            setError(mpMessage || 'No se pudo completar la conexión con Mercado Pago.');
         }
 
         url.searchParams.delete('mp');
@@ -83,7 +83,7 @@ export function MercadoPagoIntegrationCard({
         const result = await disconnectMercadoPagoIntegration(vertical);
         setDisconnecting(false);
         if (!result.ok) {
-            setError(result.error ?? 'No pudimos desconectar MercadoPago.');
+            setError(result.error ?? 'No pudimos desconectar Mercado Pago.');
             return;
         }
         await loadStatus();
@@ -99,8 +99,8 @@ export function MercadoPagoIntegrationCard({
 
             {loading ? (
                 <IntegrationConnectRow
-                    icon={<IconCash size={18} style={{ color: '#009EE3' }} />}
-                    title="MercadoPago"
+                    icon={<IconCash size={18} className="text-[#009EE3]" />}
+                    title="Mercado Pago"
                     description={description}
                     connected={false}
                     loading
@@ -110,7 +110,7 @@ export function MercadoPagoIntegrationCard({
                     extraControl={extraControl}
                 />
             ) : !status ? (
-                <PanelNotice tone="warning">No pudimos cargar el estado de MercadoPago.</PanelNotice>
+                <PanelNotice tone="warning">No pudimos cargar el estado de Mercado Pago.</PanelNotice>
             ) : !status.configured ? (
                 <PanelNotice tone="warning">
                     No se pudo iniciar la conexión con Mercado Pago. Contacta a soporte para habilitarla.
@@ -118,17 +118,17 @@ export function MercadoPagoIntegrationCard({
             ) : !status.canManageIntegration ? (
                 <PanelNotice tone="neutral">
                     {connected
-                        ? 'MercadoPago está conectado para este espacio. Solo dueños y administradores pueden cambiar esta conexión.'
-                        : 'Solo dueños y administradores pueden conectar MercadoPago para este espacio.'}
+                        ? 'Mercado Pago está conectado para este espacio. Solo dueños y administradores pueden cambiar esta conexión.'
+                        : 'Solo dueños y administradores pueden conectar Mercado Pago para este espacio.'}
                 </PanelNotice>
             ) : missingTarget ? (
                 <PanelNotice tone="warning">
-                    Completa tu perfil de negocio antes de conectar MercadoPago.
+                    Completa tu perfil de negocio antes de conectar Mercado Pago.
                 </PanelNotice>
             ) : (
                 <IntegrationConnectRow
-                    icon={<IconCash size={18} style={{ color: '#009EE3' }} />}
-                    title="MercadoPago"
+                    icon={<IconCash size={18} className="text-[#009EE3]" />}
+                    title="Mercado Pago"
                     description={description}
                     connected={connected}
                     connectedAccountLabel={connected && status.userId ? `Cuenta #${status.userId}` : undefined}

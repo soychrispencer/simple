@@ -27,6 +27,7 @@ export function FinancePeriodFilter({
             activeKey={value}
             onChange={onChange}
             ariaLabel="Filtro de período"
+            mobileLabel="Período"
             size="sm"
         />
     );

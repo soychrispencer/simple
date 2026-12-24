@@ -56,6 +56,7 @@ export type PanelContentProps = {
     accountUser: SerenatasUser | null;
     serenatas: Serenata[];
     ownerSerenatas: Serenata[];
+    ownerUpcomingSerenatas: Serenata[];
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
     packages: SerenataPackage[];
@@ -99,9 +100,9 @@ export function PanelContent(props: PanelContentProps) {
             return <ClientMarketplaceRedirect />;
         }
         return (
-            <PanelSectionPage title="Mariachis" description="Disponible para cuentas cliente.">
+            <PanelSectionPage title="Mariachis" description="Busca y contrata mariachis para tu evento.">
                 <PanelNotice tone="warning">
-                    <strong>Explorar mariachis requiere una cuenta cliente</strong>
+                    Para explorar mariachis, cambia a tu perfil de cliente en “Trabajando como”.
                 </PanelNotice>
             </PanelSectionPage>
         );
@@ -153,9 +154,9 @@ export function PanelContent(props: PanelContentProps) {
     if (props.section === 'guardados') {
         if (props.mode !== 'client') {
             return (
-                <PanelSectionPage title="Guardados" description="Disponible para cuentas cliente.">
+                <PanelSectionPage title="Guardados" description="Los mariachis que marcaste con el corazón.">
                     <PanelNotice tone="warning">
-                        <strong>Los mariachis guardados están disponibles en el perfil de cliente.</strong>
+                        Para ver tus guardados, cambia a tu perfil de cliente en “Trabajando como”.
                     </PanelNotice>
                 </PanelSectionPage>
             );
@@ -163,7 +164,7 @@ export function PanelContent(props: PanelContentProps) {
         return (
             <PanelSectionPage title="Guardados" description="Mariachis que marcaste desde el catálogo.">
                 <div className="-mt-2 mb-1 flex justify-end">
-                    <Link href="/mariachis" className="text-sm font-medium text-accent hover:underline">
+                    <Link href="/mariachis" className="text-sm font-medium text-(--accent-ink) hover:underline">
                         Explorar catálogo
                     </Link>
                 </div>
@@ -313,29 +314,19 @@ export function PanelContent(props: PanelContentProps) {
 }
 
 function PanelHomePage(props: PanelContentProps) {
-    const title = props.mode === 'client' ? 'Mi portal' : 'Mi panel';
-    const description =
-        props.mode === 'work'
-            ? 'Resumen de invitaciones, serenatas y operación.'
-            : 'Tus serenatas, pagos y mensajes — lo contratado con tu cuenta.';
-
     return (
-        <PanelSectionPage title={title} description={description}>
-            <HomeView
-                mode={props.mode}
-                ownerFeaturesEnabled={props.ownerFeaturesEnabled}
-                profiles={props.profiles}
-                serenatas={props.serenatas}
-                ownerSerenatas={props.ownerSerenatas}
-                ownerClosureSerenatas={props.ownerClosureSerenatas}
-                agendaItems={props.agendaItems}
-                groups={props.groups}
-                invitations={props.invitations}
-                setSection={props.setSection}
-                openClientRequest={props.accountSuspended ? undefined : props.openClientRequest}
-                accountSuspended={props.accountSuspended}
-                refresh={props.refresh}
-            />
-        </PanelSectionPage>
+        <HomeView
+            mode={props.mode}
+            ownerFeaturesEnabled={props.ownerFeaturesEnabled}
+            profiles={props.profiles}
+            serenatas={props.serenatas}
+            ownerSerenatas={props.ownerSerenatas}
+            ownerUpcomingSerenatas={props.ownerUpcomingSerenatas}
+            ownerClosureSerenatas={props.ownerClosureSerenatas}
+            invitations={props.invitations}
+            setSection={props.setSection}
+            openClientRequest={props.accountSuspended ? undefined : props.openClientRequest}
+            refresh={props.refresh}
+        />
     );
 }

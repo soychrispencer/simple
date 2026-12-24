@@ -66,15 +66,15 @@ export default function GestionInmobiliariaPage() {
 
     return (
         <div className="flex flex-col">
-            <section style={{ background: 'var(--bg)' }}>
+            <section className="bg-(--bg)">
                 <div className="container-app py-10 sm:py-12">
-                    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]">
+                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]">
                         <div className="max-w-xl">
-                            <p className="mb-2 text-sm font-medium" style={{ color: 'var(--fg-muted)' }}>Servicio para propietarios</p>
-                            <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl text-(--fg)">
+                            <p className="mb-2 text-sm font-medium text-(--fg-muted)">Servicio para propietarios</p>
+                            <h1 className="type-public-title mb-3 text-(--fg)">
                                 Delega tu {serviceKind === 'arriendo' ? 'arriendo' : 'venta'}
                             </h1>
-                            <p className="text-sm sm:text-base" style={{ color: 'var(--fg-secondary)' }}>
+                            <p className="text-sm sm:text-base text-(--fg-secondary)">
                                 Publicamos, atendemos interesados y acompañamos la operación hasta la compraventa o la firma del arriendo, según el alcance acordado. Los honorarios se cotizan antes de comenzar.
                             </p>
                             <div className="panel-accent-pill mt-6">
@@ -83,8 +83,7 @@ export default function GestionInmobiliariaPage() {
                             </div>
                         </div>
                         <div
-                            className="overflow-hidden rounded-[1.5rem] border"
-                            style={{ borderColor: 'var(--border)', boxShadow: 'var(--shadow-lg)' }}
+                            className="overflow-hidden rounded-[1.5rem] border shadow-lg border-(--border)"
                         >
                             <img
                                 src="/hero/servicios-gestion.svg"
@@ -118,8 +117,8 @@ export default function GestionInmobiliariaPage() {
                                 </div>
                                 <ul className="mt-5 space-y-2">
                                     {['Evaluación de la propiedad', 'Publicación y difusión', 'Atención y filtro de interesados', 'Coordinación de visitas y acompañamiento al cierre'].map((item) => (
-                                        <li key={item} className="flex items-center gap-2 text-sm" style={{ color: 'var(--fg-secondary)' }}>
-                                            <IconCheck size={14} style={{ color: 'var(--fg-muted)' }} />
+                                        <li key={item} className="flex items-center gap-2 text-sm text-(--fg-secondary)">
+                                            <IconCheck size={14} className="text-(--fg-muted)" />
                                             {item}
                                         </li>
                                     ))}
@@ -128,7 +127,7 @@ export default function GestionInmobiliariaPage() {
 
                             <PanelCard size="md">
                                 <PanelBlockHeader title="Proceso" className="mb-4" />
-                                <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     {[
                                         { title: '1. Solicitud', desc: 'Nos cuentas de la propiedad.' },
                                         { title: '2. Publicación', desc: 'Activamos la gestión.' },
@@ -176,7 +175,7 @@ export default function GestionInmobiliariaPage() {
                                         onChange={(event) => setForm((c) => ({ ...c, notes: event.target.value }))}
                                     />
                                 </Field>
-                                <label className="flex items-start gap-2 text-xs leading-snug" style={{ color: 'var(--fg-muted)' }}>
+                                <label className="flex items-start gap-2 text-xs leading-snug text-(--fg-muted)">
                                     <input
                                         type="checkbox"
                                         className="mt-0.5"
@@ -190,14 +189,14 @@ export default function GestionInmobiliariaPage() {
                                     Enviar solicitud
                                     <IconArrowRight size={14} />
                                 </PanelButton>
-                                <p className="text-center text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-center text-xs text-(--fg-muted)">
                                     Las condiciones comerciales se informan y aceptan antes de iniciar la gestión.
                                 </p>
                             </form>
                         </PanelCard>
                     </div>
 
-                    <p className="mt-8 text-center text-sm" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-8 text-center text-sm text-(--fg-muted)">
                         ¿Representas una inmobiliaria? <Link href="/alianzas-inmobiliarias" className="underline underline-offset-2">Conoce nuestras modalidades de alianza</Link> · <Link href="/servicios" className="underline underline-offset-2">Volver a servicios</Link>
                     </p>
                 </div>
@@ -216,7 +215,7 @@ function Field(props: {
 }) {
     return (
         <div>
-            <label className="mb-1 block text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>{props.label}</label>
+            <label className="mb-1 block text-sm font-medium text-(--fg-secondary)">{props.label}</label>
             {props.children ?? (
                 <input
                     type={props.type ?? 'text'}

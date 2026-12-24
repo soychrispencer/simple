@@ -151,7 +151,7 @@ describe('SimpleTiendas core domain invariants (0% commission & plan rules)', ()
 
         const brand = getEmailBrandProfile('https://simpletiendas.app');
         expect(brand.appId).toBe('simpletiendas');
-        expect(brand.accent).toBe('#7C3AED');
+        expect(brand.accent).toBe('#7859FF');
         expect(brand.appName).toBe('SimpleTiendas');
     });
 

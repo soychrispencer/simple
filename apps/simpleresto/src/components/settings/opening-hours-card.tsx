@@ -104,7 +104,7 @@ export function OpeningHoursCard({ location, canManage, onUpdated }: {
                                                         <IconX size={16} stroke={2} />
                                                     </button>
                                                 ) : null}
-                                                {nextDay ? <span className="text-xs text-fg-muted">{period.closes === period.opens ? 'Todo el día' : 'Cierra al día siguiente'}</span> : null}
+                                                {nextDay ? <span className="text-sm text-fg-muted">{period.closes === period.opens ? 'Todo el día' : 'Cierra al día siguiente'}</span> : null}
                                             </div>
                                         );
                                     })}

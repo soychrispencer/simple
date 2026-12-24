@@ -260,7 +260,7 @@ export function PublicProfileShell({
                 className={`relative overflow-hidden rounded-[32px] border pp-hero ${heroStyle ? '' : 'pp-hero--fallback'}`}
                 style={heroStyle}
             >
-                <div className="grid gap-6 px-6 py-8 text-white md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+                <div className="grid grid-cols-1 gap-6 px-6 py-8 text-white md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
                     <div className="space-y-5">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-3 py-1 text-xs font-medium backdrop-blur">
@@ -270,15 +270,15 @@ export function PublicProfileShell({
 
                         <div className="flex flex-col gap-5 md:flex-row md:items-end">
                             {avatarSrc ? (
-                                <Image src={avatarSrc} alt={profile.name} width={96} height={96} className="h-24 w-24 rounded-[28px] object-cover ring-1 ring-white/20" />
+                                <Image src={avatarSrc} alt={profile.name} width={96} height={96} className="h-24 w-24 rounded-3xl object-cover ring-1 ring-white/20" />
                             ) : (
-                                <div className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/12 text-3xl font-semibold ring-1 ring-white/20 backdrop-blur">
+                                <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/12 text-3xl font-semibold ring-1 ring-white/20 backdrop-blur">
                                     {initials}
                                 </div>
                             )}
                             <div className="space-y-3">
                                 <div className="space-y-2">
-                                    <h1 className="text-3xl font-semibold md:text-4xl">{profile.name}</h1>
+                                    <h1 className="type-public-title">{profile.name}</h1>
                                     <p className="text-sm font-medium text-white/82">{profile.accountKindLabel}</p>
                                     {profile.bio ? (
                                         <p className="max-w-3xl text-sm leading-7 text-white/72">{profile.bio}</p>
@@ -317,14 +317,14 @@ export function PublicProfileShell({
                             </div>
 
                             {socialLinks.length > 0 ? (
-                                <div className="grid gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                                <div className="grid gap-2 border-t pt-3 border-(--border)">
                                     {socialLinks.map((item) => (
                                         <a
                                             key={item.key}
                                             href={item.href ?? '#'}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="flex items-center justify-between gap-3 rounded-[18px] border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
+                                            className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
                                         >
                                             <span className="inline-flex items-center gap-2">
                                                 {item.icon}
@@ -351,14 +351,14 @@ export function PublicProfileShell({
                 <PublicProfileStatCard label="Seguidores" value={profile.followers.toLocaleString('es-CL')} />
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_360px]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_360px]">
                 <div className="space-y-6">
                     {hasLocationDetails ? (
                         <PanelCard size="lg" className="space-y-4">
                             <PanelBlockHeader title="Ubicación" description="Zona de operación y dirección de atención." className="mb-0" />
                             <div className="space-y-3">
                                 {locationLines.map((line) => (
-                                    <div key={line} className="flex items-start gap-3 rounded-[18px] border px-4 py-3 pp-surface-row">
+                                    <div key={line} className="flex items-start gap-3 rounded-2xl border px-4 py-3 pp-surface-row">
                                         <div className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full pp-icon-well">
                                             <IconMapPin size={16} />
                                         </div>
@@ -403,7 +403,7 @@ export function PublicProfileShell({
                         ) : (
                             <div className="space-y-3">
                                 {profile.businessHours.map((item) => (
-                                    <div key={item.day} className="flex items-center justify-between gap-4 rounded-[18px] border px-4 py-3 text-sm pp-surface-row">
+                                    <div key={item.day} className="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-sm pp-surface-row">
                                         <span className="pp-fg">{PUBLIC_PROFILE_DAY_LABELS[item.day]}</span>
                                         <span className="pp-secondary">
                                             {item.closed
@@ -433,7 +433,7 @@ function PublicProfileActionLink({ href, label, icon, external = false }: { href
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noreferrer' : undefined}
-            className="flex items-center justify-between gap-3 rounded-[18px] border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
+            className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
         >
             <span className="inline-flex items-center gap-2">
                 {icon}

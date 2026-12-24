@@ -1,3 +1,5 @@
+import { logger } from '@simple/logger';
+import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
@@ -9,7 +11,6 @@ import type { WeeklySummary } from '../modules/agenda/month-goal.js';
 
 type SummaryProfile = { userId: string | null; timezone: string | null; displayName: string | null };
 
-const clp = (amount: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function weekLabel(summary: WeeklySummary, timezone: string | null): string {
@@ -25,7 +26,7 @@ export function weeklySummaryLines(summary: WeeklySummary): { lastWeek: [string,
         ['Canceladas', String(summary.cancelled)],
         ['Personas nuevas en tu lista', String(summary.newClients)],
     ];
-    if (summary.revenue !== null) lastWeek.push(['Cobrado', clp(summary.revenue)]);
+    if (summary.revenue !== null) lastWeek.push(['Cobrado', formatClp(summary.revenue)]);
     if (summary.reviews.count > 0) {
         lastWeek.push(['Encuestas respondidas', `${summary.reviews.count}${summary.reviews.average !== null ? ` · nota ${summary.reviews.average.toLocaleString('es-CL')} de 10` : ''}`]);
     }
@@ -38,8 +39,8 @@ export function weeklySummaryLines(summary: WeeklySummary): { lastWeek: [string,
         const pct = Math.min(999, Math.round((g.current / g.target) * 100));
         const left = g.daysInMonth - g.day;
         if (g.kind === 'revenue') {
-            goal = `Llevas ${clp(g.current)} de ${clp(g.target)} (${pct} %).`;
-            if (g.current < g.target && g.scheduled > 0) goal += ` Con las citas agendadas que faltan sumarías ${clp(g.current + g.scheduled)}.`;
+            goal = `Llevas ${formatClp(g.current)} de ${formatClp(g.target)} (${pct} %).`;
+            if (g.current < g.target && g.scheduled > 0) goal += ` Con las citas agendadas que faltan sumarías ${formatClp(g.current + g.scheduled)}.`;
         } else {
             goal = `Llevas ${plural(g.current, 'cita', 'citas')} de ${g.target} (${pct} %).`;
         }
@@ -93,7 +94,7 @@ export async function sendAgendaWeeklySummaryEmail(
     const transporter = getAuthMailerTransporter();
     if (!transporter) {
         if (isProduction) throw new Error('Agenda email delivery is not configured');
-        console.info(`[agenda-weekly-summary] (dev) ${subject} → ${prefs.email}\n${textBody}`);
+        logger.info(`[agenda-weekly-summary] (dev) ${subject} → ${prefs.email}\n${textBody}`);
         return 'sent';
     }
     const brand = getEmailBrandProfile(appUrl);

@@ -13,36 +13,8 @@ import {
     type AgendaAccountVisitsState,
 } from '@simple/utils';
 import { PanelButton, PanelCard, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
-import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
-
-function splitDateTimeParts(isoOrLocal: string) {
-    if (!isoOrLocal) return { date: '', time: '' };
-    if (isoOrLocal.includes('T')) {
-        const [d, t] = isoOrLocal.split('T');
-        return { date: d ?? '', time: (t ?? '').slice(0, 5) };
-    }
-    if (isoOrLocal.length === 10) return { date: isoOrLocal, time: '' };
-    return { date: '', time: '' };
-}
-
-function mergeDateTimeParts(date: string, time: string) {
-    const today = new Date().toISOString().slice(0, 10);
-    const d = date || today;
-    const t = time || '10:00';
-    return `${d}T${t}`;
-}
-
-const BASE_TIME_SLOT_OPTIONS = buildTimeSlotOptions(7, 23, 15);
-
-function getTimeSlotOptions(currentTime: string) {
-    if (!currentTime) return BASE_TIME_SLOT_OPTIONS;
-    if (BASE_TIME_SLOT_OPTIONS.some((o) => o.value === currentTime)) {
-        return BASE_TIME_SLOT_OPTIONS;
-    }
-    return [...BASE_TIME_SLOT_OPTIONS, { value: currentTime, label: currentTime }].sort((a, b) =>
-        a.value.localeCompare(b.value),
-    );
-}
+import { ModernDateInput, ModernTimeSelect, } from '@simple/ui';
+import { getTimeSlotOptions, mergeDateTimeParts, splitDateTimeParts } from '@/lib/date-time-fields';
 
 const STATUS_LABELS: Record<AgendaAccountVisit['status'], string> = {
     scheduled: 'Agendada',
@@ -178,13 +150,12 @@ function MemberPicker({
                     aria-expanded={expanded}
                     onClick={() => setExpanded((open) => !open)}
                     disabled={disabled}
-                    className="rounded-lg border px-2 py-2 text-left"
-                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                    className="rounded-lg border px-2 py-2 text-left bg-(--surface) text-(--fg) border-(--border)"
                 >
-                    <span className="block text-[11px]" style={{ color: 'var(--fg-muted)' }}>{label}</span>
+                    <span className="block text-2xs text-(--fg-muted)">{label}</span>
                     <span className="block truncate text-xs font-medium">{value ? selectedMemberName || 'Integrante asignado' : unassignedLabel}</span>
                 </button>
-            ) : <span className={`${textClass} font-medium`} style={{ color: 'var(--fg)' }}>{label}</span>}
+            ) : <span className={`text-(--fg) ${textClass} font-medium`}>{label}</span>}
             {expanded ? (
                 <>
                     <input
@@ -197,26 +168,24 @@ function MemberPicker({
                         disabled={disabled}
                         aria-label={`Buscar ${label.toLowerCase()}`}
                         placeholder="Buscar por nombre o correo"
-                        className={`h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className={`border-(--border) bg-(--surface) text-(--fg) h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
                     />
                     <select
                         aria-label={label}
                         value={value}
                         disabled={disabled || loading}
                         onChange={(event) => onChange(event.target.value)}
-                        className={`h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                        className={`border-(--border) bg-(--surface) text-(--fg) h-9 min-w-0 rounded-lg border px-2 ${textClass}`}
                     >
                         <option value="">{unassignedLabel}</option>
                         {value && !selectedMemberIsListed ? <option value={value}>{currentName || 'Integrante asignado'}</option> : null}
                         {members.map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
                     </select>
-                    {loading ? <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Buscando integrantes…</span> : null}
-                    {searchError ? <span className="text-xs" style={{ color: 'var(--danger)' }}>No pudimos buscar. Inténtalo nuevamente.</span> : null}
-                    {!query.trim() && initialMembersHaveMore ? <span className="text-xs" style={{ color: 'var(--fg-muted)' }}>Busca por nombre para encontrar a más integrantes.</span> : null}
+                    {loading ? <span className="text-xs text-(--fg-muted)">Buscando integrantes…</span> : null}
+                    {searchError ? <span className="text-xs text-(--danger)">No pudimos buscar. Inténtalo nuevamente.</span> : null}
+                    {!query.trim() && initialMembersHaveMore ? <span className="text-xs text-(--fg-muted)">Busca por nombre para encontrar a más integrantes.</span> : null}
                     {hasMore && query.trim() ? (
-                        <button type="button" disabled={loading} onClick={() => void loadMore()} className="text-left text-xs font-medium underline underline-offset-2" style={{ color: 'var(--fg-muted)' }}>
+                        <button type="button" disabled={loading} onClick={() => void loadMore()} className="text-left text-xs font-medium underline underline-offset-2 text-(--fg-muted)">
                             Mostrar más resultados
                         </button>
                     ) : null}
@@ -360,7 +329,7 @@ export default function TeamVisitsPage() {
             />
 
             {loading ? (
-                <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                <div className="flex items-center justify-center gap-2 py-16 text-sm text-(--fg-muted)">
                     <IconLoader2 size={18} className="animate-spin" /> Cargando visitas…
                 </div>
             ) : !state ? (
@@ -372,8 +341,8 @@ export default function TeamVisitsPage() {
                 </div>
             ) : !state.enabled ? (
                 <PanelCard size="md" className="space-y-2">
-                    <h2 className="font-semibold" style={{ color: 'var(--fg)' }}>Prepara tu espacio inmobiliario</h2>
-                    <p className="text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                    <h2 className="font-semibold text-(--fg)">Prepara tu espacio inmobiliario</h2>
+                    <p className="text-sm leading-6 text-(--fg-muted)">
                         Configura tu actividad en SimplePropiedades para coordinar visitas y reuniones desde SimpleAgenda.
                     </p>
                 </PanelCard>
@@ -384,11 +353,11 @@ export default function TeamVisitsPage() {
                     {openForm ? (
                         <PanelCard size="lg" className="space-y-4">
                             <div>
-                                <h2 className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>Nueva visita o reunión</h2>
-                                <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>Elige qué necesitas coordinar y con quién.</p>
+                                <h2 className="text-lg font-semibold text-(--fg)">Nueva visita o reunión</h2>
+                                <p className="mt-1 text-sm text-(--fg-muted)">Elige qué necesitas coordinar y con quién.</p>
                             </div>
-                            <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
-                                <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                            <form onSubmit={(event) => void submit(event)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     ¿Qué vas a coordinar?
                                     <select value={form.visitType} onChange={(event) => {
                                         const visitType = event.target.value as AgendaAccountVisit['visitType'];
@@ -397,35 +366,35 @@ export default function TeamVisitsPage() {
                                             visitType,
                                             listingId: visitType === 'brokerage_meeting' ? '' : current.listingId,
                                         }));
-                                    }} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    }} className="form-select w-auto">
                                         <option value="property_visit">Visita a propiedad o proyecto</option>
                                         <option value="brokerage_meeting">Reunión comercial</option>
                                     </select>
                                 </label>
-                                <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     {form.visitType === 'property_visit' ? 'Propiedad o proyecto' : 'Propiedad relacionada'}
-                                    <select required={form.visitType === 'property_visit'} value={form.listingId} onChange={(event) => setForm((current) => ({ ...current, listingId: event.target.value }))} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    <select required={form.visitType === 'property_visit'} value={form.listingId} onChange={(event) => setForm((current) => ({ ...current, listingId: event.target.value }))} className="form-select w-auto">
                                         <option value="">{form.visitType === 'property_visit' ? 'Selecciona una propiedad o proyecto' : 'Sin propiedad asociada'}</option>
                                         {state.listings.map((listing) => <option key={listing.id} value={listing.id}>{listing.title}</option>)}
                                     </select>
                                 </label>
-                                <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     Contacto
                                     <select value={form.contactUserId} onChange={(event) => {
                                         const contactUserId = event.target.value;
                                         const contact = state.contacts.find((item) => item.id === contactUserId);
                                         setForm((current) => ({ ...current, contactUserId, contactName: contact?.name ?? '' }));
-                                    }} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    }} className="form-select w-auto">
                                         <option value="">Otro interesado</option>
                                         {state.contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
                                     </select>
                                 </label>
-                                <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     Nombre del interesado
-                                    <input required value={form.contactName} readOnly={Boolean(form.contactUserId)} onChange={(event) => setForm((current) => ({ ...current, contactName: event.target.value }))} maxLength={160} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                    <input required value={form.contactName} readOnly={Boolean(form.contactUserId)} onChange={(event) => setForm((current) => ({ ...current, contactName: event.target.value }))} maxLength={160} className="form-input" />
                                 </label>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <div className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                         <span>Fecha</span>
                                         <ModernDateInput
                                             value={splitDateTimeParts(form.startsAt).date}
@@ -433,7 +402,7 @@ export default function TeamVisitsPage() {
                                             placeholder="Seleccionar fecha"
                                         />
                                     </div>
-                                    <div className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                    <div className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                         <span>Hora</span>
                                         <ModernTimeSelect
                                             value={splitDateTimeParts(form.startsAt).time}
@@ -443,9 +412,9 @@ export default function TeamVisitsPage() {
                                         />
                                     </div>
                                 </div>
-                                <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     Duración
-                                    <select value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                    <select value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: Number(event.target.value) }))} className="form-select w-auto">
                                         <option value={30}>30 minutos</option><option value={45}>45 minutos</option><option value={60}>1 hora</option><option value={90}>1 hora y media</option><option value={120}>2 horas</option>
                                     </select>
                                 </label>
@@ -459,20 +428,20 @@ export default function TeamVisitsPage() {
                                         onChange={(assignedUserId) => setForm((current) => ({ ...current, assignedUserId }))}
                                     />
                                 ) : null}
-                                <details className="sm:col-span-2 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
-                                    <summary className="cursor-pointer text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>Más detalles (opcionales)</summary>
-                                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                                        <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                <details className="sm:col-span-2 rounded-xl border px-4 py-3 border-(--border)">
+                                    <summary className="cursor-pointer text-sm font-medium text-(--fg-secondary)">Más detalles (opcionales)</summary>
+                                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                             Teléfono
-                                            <input value={form.contactPhone} onChange={(event) => setForm((current) => ({ ...current, contactPhone: event.target.value }))} maxLength={30} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <input value={form.contactPhone} onChange={(event) => setForm((current) => ({ ...current, contactPhone: event.target.value }))} maxLength={30} className="form-input" />
                                         </label>
-                                        <label className="grid gap-1.5 text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                                        <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                             Lugar
-                                            <input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} maxLength={255} placeholder={form.visitType === 'property_visit' ? 'Dirección de la propiedad' : 'Lugar de la reunión'} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <input value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} maxLength={255} placeholder={form.visitType === 'property_visit' ? 'Dirección de la propiedad' : 'Lugar de la reunión'} className="form-input" />
                                         </label>
-                                        <label className="grid gap-1.5 text-sm font-medium sm:col-span-2" style={{ color: 'var(--fg)' }}>
+                                        <label className="grid gap-1.5 text-sm font-medium sm:col-span-2 text-(--fg)">
                                             Nota para el equipo
-                                            <textarea value={form.internalNotes} onChange={(event) => setForm((current) => ({ ...current, internalNotes: event.target.value }))} maxLength={2000} rows={2} className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
+                                            <textarea value={form.internalNotes} onChange={(event) => setForm((current) => ({ ...current, internalNotes: event.target.value }))} maxLength={2000} rows={2} className="form-textarea min-h-0" />
                                         </label>
                                     </div>
                                 </details>
@@ -490,9 +459,9 @@ export default function TeamVisitsPage() {
 
                     {state.visits.length === 0 ? (
                         <PanelCard size="md" className="py-10 text-center">
-                            <IconCalendarEvent size={26} className="mx-auto" style={{ color: 'var(--fg-faint)' }} />
-                            <p className="mt-3 font-semibold" style={{ color: 'var(--fg)' }}>Aún no hay visitas ni reuniones</p>
-                            <p className="mt-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <IconCalendarEvent size={26} className="mx-auto text-(--fg-faint)" />
+                            <p className="mt-3 font-semibold text-(--fg)">Aún no hay visitas ni reuniones</p>
+                            <p className="mt-1 text-sm text-(--fg-muted)">
                                 {showTeamOverview
                                     ? 'Las visitas y reuniones de tu equipo aparecerán aquí.'
                                     : state.teamMode
@@ -509,16 +478,16 @@ export default function TeamVisitsPage() {
                                     ? `Reunión comercial${listingTitle ? ` · ${listingTitle}` : ''}`
                                     : listingTitle ?? 'Propiedad retirada';
                                 return (
-                                    <PanelCard key={visit.id} size="md" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                                    <PanelCard key={visit.id} size="md" className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                                         <div className="min-w-0">
-                                            <p className="truncate font-semibold" style={{ color: 'var(--fg)' }}>{visitTitle}</p>
-                                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="truncate font-semibold text-(--fg)">{visitTitle}</p>
+                                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--fg-muted)">
                                                 <span className="inline-flex items-center gap-1"><IconCalendarEvent size={14} /> {formatVisitDate(visit.startsAt)} · {visit.durationMinutes} min</span>
                                                 <span className="inline-flex items-center gap-1"><IconUser size={14} /> {visit.contactName}</span>
                                                 {visit.location ? <span className="inline-flex items-center gap-1"><IconMapPin size={14} /> {visit.location}</span> : null}
                                             </p>
-                                            {visit.internalNotes ? <p className="mt-2 text-sm" style={{ color: 'var(--fg-secondary)' }}>{visit.internalNotes}</p> : null}
-                                            <p className="mt-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                                            {visit.internalNotes ? <p className="mt-2 text-sm text-(--fg-secondary)">{visit.internalNotes}</p> : null}
+                                            <p className="mt-2 text-xs text-(--fg-muted)">
                                                 Responsable: {visit.assignedUserName ?? 'Sin asignar'}
                                             </p>
                                         </div>
@@ -536,7 +505,7 @@ export default function TeamVisitsPage() {
                                                     onChange={(assignedUserId) => void changeVisit(visit.id, { assignedUserId: assignedUserId || null })}
                                                 />
                                             ) : null}
-                                            <select aria-label={`Estado de la visita de ${visit.contactName}`} value={visit.status} disabled={busyVisitId === visit.id} onChange={(event) => void changeVisit(visit.id, { status: event.target.value as AgendaAccountVisit['status'] })} className="h-9 rounded-lg border px-2 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}>
+                                            <select aria-label={`Estado de la visita de ${visit.contactName}`} value={visit.status} disabled={busyVisitId === visit.id} onChange={(event) => void changeVisit(visit.id, { status: event.target.value as AgendaAccountVisit['status'] })} className="form-select form-input--sm w-auto">
                                                 {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                             </select>
                                         </div>

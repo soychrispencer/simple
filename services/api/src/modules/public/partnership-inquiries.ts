@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -47,7 +48,7 @@ export function createPartnershipInquiryRouter(deps: PartnershipInquiryDeps) {
         catch { return c.json({ ok: false, error: 'No pudimos registrar la solicitud. Intente nuevamente o contáctenos por WhatsApp.' }, 503); }
         if (saved === 'conflict') return c.json({ ok: false, error: 'La solicitud cambió. Actualice los datos e intente nuevamente.' }, 409);
         // The durable record is the source of truth; notification failure must not lose a lead.
-        if (saved === 'created') void deps.notify(parsed.data).catch(() => console.warn('[partnership-inquiry] notification failed', { requestId: parsed.data.requestId }));
+        if (saved === 'created') void deps.notify(parsed.data).catch(() => logger.warn('[partnership-inquiry] notification failed', { requestId: parsed.data.requestId }));
         return c.json({ ok: true }, saved === 'created' ? 201 : 200);
     });
     return app;

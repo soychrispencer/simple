@@ -134,10 +134,10 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         title: 'SimpleAutos | Marketplace de Vehículos en Chile',
         description: 'SimpleAutos simplifica la compra, venta y arriendo de vehículos en Chile.',
         category: 'automotive',
-        siteUrl: 'http://localhost:3002',
+        siteUrl: 'https://simpleautos.app',
         keywords: ['SimpleAutos', 'autos', 'vehículos', 'Chile', 'compra', 'venta', 'arriendo', 'subastas'],
-        accentLight: '#E84A1F',
-        accentDark: '#E84A1F',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simplepropiedades: {
         id: 'simplepropiedades',
@@ -146,10 +146,10 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         title: 'SimplePropiedades | Marketplace Inmobiliario en Chile',
         description: 'SimplePropiedades simplifica la compra, venta y arriendo de propiedades en Chile.',
         category: 'real_estate',
-        siteUrl: 'http://localhost:3003',
+        siteUrl: 'https://simplepropiedades.app',
         keywords: ['SimplePropiedades', 'propiedades', 'inmobiliaria', 'Chile', 'compra', 'venta', 'arriendo', 'proyectos'],
-        accentLight: '#4F46E5',
-        accentDark: '#4F46E5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleadmin: {
         id: 'simpleadmin',
@@ -158,22 +158,22 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         title: 'SimpleAdmin | Panel de administración',
         description: 'SimpleAdmin centraliza la administración del ecosistema Simple.',
         category: 'business',
-        siteUrl: 'http://localhost:3000',
+        siteUrl: 'https://simpleadmin.app',
         keywords: ['SimpleAdmin', 'admin', 'panel', 'moderación', 'ecosistema', 'Simple'],
-        accentLight: '#111111',
-        accentDark: '#F4F4F5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleplataforma: {
         id: 'simpleplataforma',
         name: 'SimplePlataforma',
         shortName: 'SimplePlataforma',
-        title: 'Simple | Apps para lo de todos los días',
-        description: 'Apps hechas en Chile para agendar horas, comprar o arrendar autos y propiedades, regalar serenatas y seguir creadores. Con una sola cuenta.',
+        title: 'Simple | Hazlo simple',
+        description: 'Apps hechas en Chile para reservar, vender, comprar y arrendar: agenda, autos, propiedades, tiendas y serenatas. Con una sola cuenta.',
         category: 'business',
-        siteUrl: 'http://localhost:3001',
+        siteUrl: 'https://simpleplataforma.app',
         keywords: ['Simple', 'SimplePlataforma', 'Chile', 'agenda online', 'autos', 'propiedades', 'serenatas'],
-        accentLight: '#111111',
-        accentDark: '#F4F4F5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleagenda: {
         id: 'simpleagenda',
@@ -196,20 +196,20 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
             'gestión de clientes',
             'Chile',
         ],
-        accentLight: '#002E32',
-        accentDark: '#002E32',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleserenatas: {
         id: 'simpleserenatas',
         name: 'SimpleSerenatas',
         shortName: 'Serenatas',
-        title: 'SimpleSerenatas | Operación de Mariachis en Chile',
-        description: 'SimpleSerenatas coordina músicos, grupos, serenatas, agenda y rutas para grupos de mariachis en Chile.',
+        title: 'SimpleSerenatas | Contrata mariachis en Chile',
+        description: 'Contrata mariachis y serenatas en Chile: compara grupos por comuna y fecha, y reserva en línea. Los grupos ordenan ahí su agenda, músicos y rutas.',
         category: 'business',
-        siteUrl: 'http://localhost:3005',
+        siteUrl: 'https://simpleserenatas.app',
         keywords: ['SimpleSerenatas', 'mariachis', 'serenatas', 'músicos', 'agenda', 'rutas', 'Chile'],
-        accentLight: '#E11D48',
-        accentDark: '#E11D48',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletickets: {
         id: 'simpletickets',
@@ -220,8 +220,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'events',
         siteUrl: 'http://localhost:3006',
         keywords: ['SimpleTickets', 'entradas', 'eventos', 'ticketera', 'QR', 'Chile', 'Mercado Pago'],
-        accentLight: '#0E7490',
-        accentDark: '#22D3EE',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleresto: {
         id: 'simpleresto',
@@ -232,8 +232,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'food_service',
         siteUrl: 'http://localhost:3007',
         keywords: ['SimpleResto', 'restaurante', 'POS', 'carta digital', 'pedidos', 'Chile'],
-        accentLight: '#FAB42F',
-        accentDark: '#FAB42F',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simplefans: {
         id: 'simplefans',
@@ -244,8 +244,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'social',
         siteUrl: 'https://simplefans.app',
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
-        accentLight: '#0284C7',
-        accentDark: '#38BDF8',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletiendas: {
         id: 'simpletiendas',
@@ -256,8 +256,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'shopping',
         siteUrl: 'https://simpletiendas.app',
         keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
-        accentLight: '#7C3AED',
-        accentDark: '#8B5CF6',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
 };
 
@@ -501,6 +501,17 @@ export function evaluatePublicationLifecycle(
     };
 }
 
+/** Pantalla del celular: permite acercar con los dedos y usa toda la superficie. Igual en todas las apps. */
+export const simpleAppViewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover' as const,
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#fafafa' },
+        { media: '(prefers-color-scheme: dark)', color: '#0e0e10' },
+    ],
+};
+
 export function buildSimpleAppMetadata(appId: SimpleAppId) {
     const brand = getSimpleAppBrand(appId);
 
@@ -513,29 +524,21 @@ export function buildSimpleAppMetadata(appId: SimpleAppId) {
         keywords: brand.keywords,
         category: brand.category,
         alternates: {
-            canonical: '/',
+            // Relativa a la página actual: cada una declara su propia dirección.
+            canonical: './',
         },
         openGraph: {
             type: 'website',
             locale: SHARED_THEME.locale,
-            url: brand.siteUrl,
+            url: './',
             siteName: brand.name,
             title: brand.title,
             description: brand.description,
-            images: [
-                {
-                    url: `${brand.siteUrl}/logo.png`,
-                    width: 512,
-                    height: 512,
-                    alt: `${brand.name} icon`,
-                },
-            ],
         },
         twitter: {
-            card: 'summary',
+            card: 'summary_large_image' as const,
             title: brand.title,
             description: brand.description,
-            images: [`${brand.siteUrl}/logo.png`],
         },
         appleWebApp: {
             capable: true,
@@ -552,6 +555,35 @@ export function buildSimpleAppMetadata(appId: SimpleAppId) {
             shortcut: ['/icon'],
         },
         manifest: '/manifest.webmanifest',
+    };
+}
+
+/** Título, descripción y vista previa al compartir de una página concreta de una app. */
+export function buildSimplePageMetadata(
+    appId: SimpleAppId,
+    page: { title: string; description: string; image?: string | null; index?: boolean },
+) {
+    const brand = getSimpleAppBrand(appId);
+    const title = page.title.includes(brand.name) ? page.title : `${page.title} | ${brand.name}`;
+    const text = page.description.replace(/\s+/g, ' ').trim();
+    const description = text.length > 160 ? `${text.slice(0, 159).trimEnd()}…` : text;
+    const images = [page.image || '/opengraph-image'];
+
+    return {
+        // Absoluto: el nombre de la app ya viene incluido.
+        title: { absolute: title },
+        description,
+        openGraph: {
+            type: 'website' as const,
+            locale: SHARED_THEME.locale,
+            url: './',
+            siteName: brand.name,
+            title,
+            description,
+            images,
+        },
+        twitter: { card: 'summary_large_image' as const, title, description, images },
+        ...(page.index === false ? { robots: { index: false, follow: false } } : {}),
     };
 }
 
@@ -585,14 +617,12 @@ export function buildSimpleAppManifest(appId: SimpleAppId) {
 }
 
 export function getSimpleBrandIconTokens(appId: SimpleAppId) {
-    const brand = getSimpleAppBrand(appId);
-
     return {
         canvas: SHARED_THEME.backgroundColorLight,
         tile: SHARED_THEME.foregroundLight,
-        // SimpleAgenda: cuadro teal profundo con el ícono en lima (la firma de la marca).
-        glyph: appId === 'simpleagenda' ? '#B8DB3A' : SIMPLE_BRAND_ARTWORK[appId].glyph,
-        accent: appId === 'simpleagenda' ? '#002E32' : brand.accentLight,
+        // Dibujo negro sobre el color de la app; la marca Simple va en blanco y negro.
+        glyph: SIMPLE_BRAND_ARTWORK[appId].glyph,
+        accent: SIMPLE_BRAND_ARTWORK[appId].color,
         ring: '#e7e5e4',
     };
 }

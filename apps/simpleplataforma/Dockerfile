@@ -26,18 +26,14 @@ COPY *.cjs ./
 COPY *.json ./
 COPY *.md ./
 
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 
 FROM deps AS builder
-
-ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY=
-ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=${NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
 
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build
 RUN pnpm --filter=@simple/utils run build
 RUN pnpm --filter=@simple/ui run build
-RUN pnpm --filter=@simple/auth run build
 RUN pnpm --filter=@simple/plataforma run build
 
 FROM node:22-bookworm-slim AS runner

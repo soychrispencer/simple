@@ -86,7 +86,7 @@ export function AgendaServiceKindSelector({
 
     return (
         <PanelField label="Tipo de servicio" className="md:col-span-2">
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {options.map((option) => {
                     const active = value === option.id;
                     const Icon = option.icon;
@@ -105,21 +105,21 @@ export function AgendaServiceKindSelector({
                                 option.disabled ? 'cursor-not-allowed opacity-65' : '',
                             ].join(' ')}
                         >
-                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-muted) text-fg-muted'}`}>
+                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-(--signal,var(--accent)) text-[color:var(--signal-contrast,var(--accent-contrast))]' : 'bg-(--bg-muted) text-fg-muted'}`}>
                                 <Icon size={16} />
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">
                                     {option.title}
                                     {option.proBadge ? (
-                                        <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                                        <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-semibold text-accent-ink">
                                             Pro
                                         </span>
                                     ) : null}
                                 </span>
                                 <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{option.subtitle}</span>
                             </span>
-                            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'border border-border'}`} aria-hidden>
+                            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-(--signal,var(--accent)) text-[color:var(--signal-contrast,var(--accent-contrast))]' : 'border border-border'}`} aria-hidden>
                                 {active ? <IconCheck size={13} stroke={3} /> : null}
                             </span>
                         </button>
@@ -259,7 +259,7 @@ export function BusinessCatalogAgendaServiceFields({
                                 onChange('isPresential', value !== 'online');
                             }}
                             className={`h-9 rounded-full text-sm transition-colors ${modality === value
-                                ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                ? 'bg-(--signal,var(--accent)) font-semibold text-[color:var(--signal-contrast,var(--accent-contrast))]'
                                 : 'text-fg-muted hover:text-fg'}`}
                         >
                             {label}

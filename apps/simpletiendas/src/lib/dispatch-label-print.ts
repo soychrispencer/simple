@@ -45,14 +45,14 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             margin: 0;
             padding: 24px;
-            color: #111827;
+            color: #0B0B0C;
             background: #f3f4f6;
         }
         .sheet {
             max-width: 720px;
             margin: 0 auto;
             background: #ffffff;
-            border: 2px solid #111827;
+            border: 2px solid #0B0B0C;
             border-radius: 16px;
             overflow: hidden;
         }
@@ -61,7 +61,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
             justify-content: space-between;
             align-items: center;
             padding: 18px 22px;
-            background: #111827;
+            background: #0B0B0C;
             color: #ffffff;
         }
         .brand {
@@ -75,7 +75,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
             width: 32px;
             height: 32px;
             border-radius: 9px;
-            background: #7C3AED;
+            background: #0B0B0C;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -86,7 +86,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
         .label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
         .dest-commune {
             display: inline-block;
-            background: #7C3AED;
+            background: #0B0B0C;
             color: #ffffff;
             padding: 4px 12px;
             border-radius: 999px;
@@ -99,7 +99,7 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         .actions { text-align: center; margin-bottom: 16px; }
         .btn {
-            background: #7C3AED; color: #fff; border: 0; border-radius: 10px;
+            background: #0B0B0C; color: #fff; border: 0; border-radius: 10px;
             padding: 10px 20px; font-weight: 700; cursor: pointer; font-size: 13px;
         }
         @media print {
@@ -111,13 +111,13 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
 </head>
 <body>
     <div class="actions">
-        <button class="btn" onclick="window.print()">Imprimir o Guardar como PDF</button>
+        <button class="btn" onclick="window.print()">Imprimir</button>
     </div>
     <div class="sheet">
         <div class="top">
             <div class="brand">
                 <span class="badge-bag">S</span>
-                <span>SimpleTiendas · Guía de Entrega</span>
+                <span>SimpleTiendas</span>
             </div>
             <div style="text-align:right;">
                 <div style="font-size:18px;font-weight:800;">${esc(order.orderNumber)}</div>
@@ -126,12 +126,12 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
         </div>
 
         <div class="section">
-            <div class="label">Remitente (Vitrina Directa)</div>
-            <div style="font-size:15px;font-weight:800;">${esc(order.storeName)} ${order.storeIsVerified ? '· Vitrina Verificada' : ''}</div>
+            <div class="label">Envía</div>
+            <div style="font-size:15px;font-weight:800;">${esc(order.storeName)}</div>
         </div>
 
         <div class="section">
-            <div class="label">${isShipping ? 'Destinatario de Despacho' : 'Retiro Presencial en Tienda'}</div>
+            <div class="label">${isShipping ? 'Entregar a' : 'Retira en tienda'}</div>
             ${
                 isShipping && addr
                     ? `
@@ -139,30 +139,30 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
                     <p class="dest-name">${esc(addr.recipientName)}</p>
                     <p class="dest-addr">${esc(addr.addressLine1)} ${addr.addressLine2 ? `(${esc(addr.addressLine2)})` : ''}</p>
                     <div style="font-size:13px;color:#374151;margin-top:6px;">
-                        Teléfono contacto: <strong>${esc(addr.recipientPhone)}</strong> · Email: ${esc(order.buyerEmail)}
+                        <strong>${esc(addr.recipientPhone)}</strong>, ${esc(order.buyerEmail)}
                     </div>
                     `
                     : `
                     <div class="dest-commune">RETIRO EN TIENDA</div>
                     <p class="dest-name">${esc(order.buyerName)}</p>
                     <div style="font-size:13px;color:#374151;">
-                        Email verificado: <strong>${esc(order.buyerEmail)}</strong>
-                        ${order.buyerPhone ? ` · Teléfono: <strong>${esc(order.buyerPhone)}</strong>` : ''}
+                        <strong>${esc(order.buyerEmail)}</strong>
+                        ${order.buyerPhone ? `, <strong>${esc(order.buyerPhone)}</strong>` : ''}
                     </div>
                     `
             }
             ${
                 order.trackingCode
                     ? `<div style="margin-top:12px;padding:8px 12px;background:#f3f4f6;border-radius:8px;font-size:13px;">
-                        Courier: <strong>${esc(order.courierName || 'Despacho')}</strong> · Seguimiento: <strong style="font-family:monospace;font-size:15px;">${esc(order.trackingCode)}</strong>
+                        <strong>${esc(order.courierName || 'Despacho')}</strong> , seguimiento <strong style="font-family:monospace;font-size:15px;">${esc(order.trackingCode)}</strong>
                        </div>`
                     : ''
             }
-            ${order.buyerNotes ? `<div style="margin-top:8px;font-size:12px;color:#4b5563;">Nota comprador: "${esc(order.buyerNotes)}"</div>` : ''}
+            ${order.buyerNotes ? `<div style="margin-top:8px;font-size:12px;color:#4b5563;">Nota: "${esc(order.buyerNotes)}"</div>` : ''}
         </div>
 
         <div style="padding: 18px 22px;">
-            <div class="label" style="margin-bottom:8px;">Detalle de Productos (${order.items.length})</div>
+            <div class="label" style="margin-bottom:8px;">Productos</div>
             <table>
                 <thead>
                     <tr style="background:#f9fafb;text-align:left;">
@@ -173,9 +173,8 @@ export function openPrintableOrderDispatchLabel(order: TiendaOrderView) {
                 </thead>
                 <tbody>${itemsRows}</tbody>
             </table>
-            <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:13px;border-top:1px solid #e5e7eb;padding-top:10px;">
-                <span>Comisión SimpleTiendas: <strong>$0 (0%)</strong></span>
-                <span style="font-size:15px;font-weight:800;">Total orden: ${esc(formatClp(order.totalClp))}</span>
+            <div style="margin-top:14px;display:flex;justify-content:flex-end;font-size:13px;border-top:1px solid #e5e7eb;padding-top:10px;">
+                <span style="font-size:15px;font-weight:800;">Total ${esc(formatClp(order.totalClp))}</span>
             </div>
         </div>
     </div>

@@ -123,7 +123,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
         const sale: QueuedSale = {
             id: crypto.randomUUID(), userId: state.context.user.id, locationId: location.id, createdAt: new Date().toISOString(),
             title: table?.name ?? body.customerName ?? (body.channel === 'takeaway' ? 'Para llevar' : 'En el local'),
-            lines: cart.lines.map((line) => `${line.quantity} × ${line.name}${line.options.length > 0 ? ` (${line.options.join(', ')})` : ''}${line.note ? ` · ${line.note}` : ''}`),
+            lines: cart.lines.map((line) => `${line.quantity} × ${line.name}${line.options.length > 0 ? ` (${line.options.join(', ')})` : ''}${line.note ? `, ${line.note}` : ''}`),
             totalMinor: cart.estimateMinor + (pricesIncludeTax ? 0 : Math.round((cart.estimateMinor * taxRateBasisPoints) / 10_000)),
             order: { body, key: cart.keyFor(body) }, sent: null, payment: null, error: null,
         };
@@ -243,7 +243,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
                 ) : null}
                 {sections.length === 0 ? <p className="rp-surface rp-dashed mt-5 px-5 py-8 text-center text-sm text-fg-muted">Nada coincide con “{query}”.</p> : sections.map((section) => (
                     <section key={section.id ?? 'otros'} className="mt-6">
-                        <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">{section.name}</h2>
+                        <h2 className="mb-3 text-lg font-semibold tracking-tight">{section.name}</h2>
                         <ul className="rs-grid">
                             {section.products.map((product) => {
                                 const quantity = cart.quantities.get(product.id) ?? 0;

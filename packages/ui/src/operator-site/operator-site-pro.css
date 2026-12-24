@@ -49,9 +49,12 @@
     list-style: none;
 }
 
-.sp-site :where(button) {
-    font: inherit;
-    color: inherit;
+/* En la capa base: los botones de la reserva traen su propio color. */
+@layer base {
+    .sp-site :where(button) {
+        font: inherit;
+        color: inherit;
+    }
 }
 
 .sp-site :where(a, button):focus-visible {
@@ -127,6 +130,26 @@
     box-shadow: 0 16px 36px -12px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
+/* Acción principal: cápsula con la flecha en el color de la app. */
+.sp-btn--action {
+    justify-content: space-between;
+    min-height: 3.75rem;
+    padding: 0.375rem 0.375rem 0.375rem 1.5rem;
+    box-shadow: none;
+}
+
+.sp-btn__circle {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--app-color, var(--accent-contrast));
+    color: var(--app-color-contrast, var(--accent));
+}
+
 .sp-btn--ghost {
     border-color: var(--sp-line);
     background: color-mix(in srgb, var(--surface) 70%, transparent);
@@ -150,7 +173,7 @@
 
 .sp-btn--invert {
     background: var(--accent-contrast);
-    color: var(--accent);
+    color: var(--accent-ink);
 }
 
 .sp-btn--invert:hover {
@@ -176,6 +199,7 @@
 }
 
 .sp-link {
+    min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -532,169 +556,6 @@
 }
 
 /* ── Portada «Agenda» ────────────────────────────────────────────────────── */
-
-.sp-hero--booking {
-    padding: clamp(2rem, 6vw, 4.5rem) 0 clamp(3.5rem, 8vw, 6.5rem);
-}
-
-.sp-hero__glow {
-    position: absolute;
-    inset: -20% -10% auto;
-    height: 120%;
-    z-index: 0;
-    background:
-        radial-gradient(40% 50% at 80% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
-        radial-gradient(35% 40% at 10% 60%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
-    pointer-events: none;
-}
-
-.sp-hero__split {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: clamp(2.5rem, 6vw, 4rem);
-    align-items: center;
-}
-
-.sp-hero__visual {
-    position: relative;
-    width: min(100%, 30rem);
-    justify-self: center;
-}
-
-.sp-hero__portrait {
-    aspect-ratio: 4 / 5;
-    width: 100%;
-    border-radius: calc(var(--sp-radius) + 0.5rem);
-    box-shadow: var(--sp-shadow-lg);
-    container-type: inline-size;
-}
-
-.sp-quickbook {
-    position: relative;
-    z-index: 2;
-    margin: -5.5rem 0.75rem 0;
-    padding: 1.1rem;
-    border: 1px solid var(--sp-line);
-    border-radius: var(--sp-radius-md);
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    box-shadow: var(--sp-shadow-lg);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-}
-
-.sp-quickbook__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.6rem;
-    padding: 0 0.35rem;
-}
-
-.sp-quickbook__title {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--fg-secondary);
-}
-
-.sp-quickbook__badge {
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    color: var(--accent-ink, var(--accent));
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.sp-quickbook__list {
-    display: grid;
-    gap: 0.25rem;
-}
-
-.sp-quickbook__item {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0.1rem 0.75rem;
-    width: 100%;
-    padding: 0.7rem 0.75rem;
-    border: 0;
-    border-radius: 0.875rem;
-    background: none;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.2s ease;
-}
-
-.sp-quickbook__item:hover {
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-
-.sp-quickbook__name {
-    overflow: hidden;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sp-quickbook__meta {
-    grid-column: 1;
-    color: var(--fg-muted);
-    font-size: 0.8125rem;
-}
-
-.sp-quickbook__arrow {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    color: var(--accent-ink, var(--accent));
-    transition: transform 0.25s var(--sp-ease);
-}
-
-.sp-quickbook__item:hover .sp-quickbook__arrow {
-    transform: translateX(3px);
-}
-
-.sp-quickbook__all {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    margin: 0.5rem 0.75rem 0.25rem;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent-ink, var(--accent));
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-@media (min-width: 960px) {
-    .sp-hero--booking {
-        display: flex;
-        align-items: center;
-        min-height: calc(100svh - 5rem);
-    }
-
-    .sp-hero__split {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    }
-
-    .sp-hero__visual {
-        justify-self: end;
-    }
-
-    .sp-quickbook {
-        position: absolute;
-        bottom: 1.5rem;
-        left: -3.5rem;
-        width: min(21rem, 85%);
-        margin: 0;
-    }
-}
 
 /* ── Portada «Portafolio» ────────────────────────────────────────────────── */
 
@@ -1810,24 +1671,26 @@
 .sp-mobilebar__inner {
     display: flex;
     gap: 0.5rem;
-    padding: 0.5rem;
-    border: 1px solid var(--sp-line);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-    box-shadow: var(--sp-shadow-lg);
-    backdrop-filter: blur(18px) saturate(1.5);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+
+.sp-mobilebar__inner .sp-btn {
+    min-width: 0;
 }
 
 .sp-mobilebar__wa {
-    width: 2.75rem;
-    height: 2.75rem;
+    flex-shrink: 0;
+    align-self: center;
+    width: 3.75rem;
+    height: 3.75rem;
     border: 0;
     background: #25d366;
     color: #fff;
 }
 
 .sp-mobilebar__hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 500;
     opacity: 0.75;
 }
@@ -1954,18 +1817,6 @@
 }
 
 /* ── Portada «Agenda» con imagen de portada ──────────────────────────────── */
-
-.sp-hero__avatar-badge {
-    position: absolute;
-    top: 1.25rem;
-    right: 1.25rem;
-    z-index: 2;
-    width: clamp(4.5rem, 22%, 6.5rem);
-    aspect-ratio: 1;
-    border: 4px solid var(--surface);
-    border-radius: 999px;
-    box-shadow: var(--sp-shadow-lg);
-}
 
 /* ── Portada «Agenda» como sitio web ─────────────────────────────────────── */
 
@@ -2147,6 +1998,80 @@
         left: -2rem;
         bottom: 2.5rem;
     }
+}
+
+/* En el celular la foto abre la página y el nombre va sobre ella. */
+@media (max-width: 959px) {
+    .sp-hero__web { gap: 0; padding-top: 0.5rem; }
+    .sp-hero__web-copy { display: contents; }
+    .sp-hero__web-copy > * { margin-inline: var(--sp-gutter); }
+    .sp-hero__web-media,
+    .sp-hero__identity { grid-area: 1 / 1; }
+    .sp-hero__web-media { padding-inline: 0.75rem; }
+
+    .sp-hero__web-frame {
+        aspect-ratio: 4 / 5;
+        max-height: 36rem;
+        width: 100%;
+        border-radius: 2.25rem;
+        box-shadow: none;
+    }
+
+    .sp-hero__web-frame::after {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.3) 38%, transparent 62%);
+        content: '';
+    }
+
+    .sp-hero__identity {
+        z-index: 1;
+        align-self: end;
+        margin: 0 2.25rem 1.75rem;
+        color: #fff;
+    }
+
+    .sp-hero__identity-avatar { display: none; }
+
+    .sp-hero__identity-name {
+        font-size: 2.75rem;
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+        text-wrap: balance;
+    }
+
+    .sp-hero__identity-role { margin-top: 0.5rem; color: rgb(255 255 255 / 0.86); font-size: 1rem; }
+
+    .sp-hero__web-badge {
+        top: 1rem;
+        right: auto;
+        bottom: auto;
+        left: 1.75rem;
+        max-width: calc(100% - 3.5rem);
+        padding: 0.375rem 1rem 0.375rem 0.375rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--surface);
+        box-shadow: none;
+    }
+
+    .sp-hero__web-badge-icon { width: 2.25rem; height: 2.25rem; border-radius: 999px; }
+    .sp-hero__web-badge-text span { display: none; }
+
+    .sp-hero__statement,
+    .sp-hero__statement--long {
+        max-width: none;
+        margin-top: 1.75rem;
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+    }
+
+    .sp-hero--web .sp-hero__sub { margin-top: 0.75rem; }
+    .sp-hero--web .sp-hero__actions { margin-top: 1.5rem; }
+    .sp-hero--web .sp-hero__actions .sp-btn { width: 100%; min-height: 3.75rem; }
 }
 
 /* Franja de datos */
@@ -2444,3 +2369,9 @@
 
 .sp-lightbox__nav--prev { left: 1rem; }
 .sp-lightbox__nav--next { right: 1rem; }
+
+/* Con un color propio del profesional, la flecha va neutra para no sumar un segundo color. */
+.os-page[data-os-accent] {
+    --app-color: var(--surface);
+    --app-color-contrast: var(--fg);
+}

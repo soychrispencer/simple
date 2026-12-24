@@ -30,7 +30,7 @@ export function ProductDietFields({ allergens, diets, disabled, onAllergens, onD
                         <button key={id} type="button" className="rt-chip" aria-pressed={Boolean(allergens?.includes(id))} onClick={() => toggleAllergen(id)}>{label}</button>
                     ))}
                 </div>
-                <p className="mt-3 text-[13px] text-fg-muted">
+                <p className="mt-3 text-sm text-fg-muted">
                     {allergens === null ? 'Sin informar: tu carta pedirá consultar al personal.' : allergens.length === 0 ? 'Tu carta dirá que no contiene los alérgenos habituales.' : 'Se muestran en la ficha del producto y en los filtros.'}
                 </p>
             </div>

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { PanelButton, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { ReplyForm } from '@/components/panel/reply-form';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 type QuestionRow = {
@@ -18,7 +20,7 @@ type QuestionRow = {
 
 export default function SellerQuestionsPage() {
     const [questions, setQuestions] = useState<QuestionRow[]>([]);
-    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
@@ -31,59 +33,39 @@ export default function SellerQuestionsPage() {
         void load();
     }, [load]);
 
-    const handleReply = async (id: string) => {
-        const answer = (drafts[id] ?? '').trim();
-        if (!answer) return;
+    const handleReply = async (id: string, answer: string) => {
+        setError('');
         const res = await tiendasFetch(`/api/tiendas/panel/questions/${id}/answer`, {
             method: 'POST',
             body: JSON.stringify({ answer }),
         });
-        if (res.ok) void load();
+        if (res.ok) await load();
+        else setError(res.error || 'No pudimos enviar tu respuesta.');
     };
 
-    return (
-        <div className="space-y-4">
-            <PanelPageHeader
-                title="Preguntas de compradores"
-                description="Responder rápido aumenta la confianza y la conversión de tu tienda."
-            />
+    const waiting = questions.filter((item) => !item.answer).length;
 
-            {loading ? (
-                <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
-            ) : questions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-sm text-(--fg-muted)">
-                    No tienes preguntas registradas por ahora.
-                </div>
+    return (
+        <div className="grid gap-4">
+            <PanelPageHeader title="Preguntas" description={waiting > 0 ? `${waiting} sin responder` : 'Lo que te preguntan antes de comprar.'} />
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+
+            {loading ? <SimpleLoading /> : questions.length === 0 ? (
+                <PanelEmptyState title="Sin preguntas" description="Cuando alguien pregunte por un producto, le respondes aquí." />
             ) : (
-                <div className="space-y-3">
-                    {questions.map((q) => (
-                        <div key={q.id} className="rounded-2xl border border-(--border) bg-(--surface) p-5 text-xs">
-                            <div className="mb-1 flex items-center justify-between text-(--fg-muted)">
-                                <Link href={`/producto/${q.productSlug}`} className="font-semibold text-(--accent) hover:underline">
-                                    {q.productTitle}
-                                </Link>
-                                <span>{q.authorName}</span>
+                <ul className="grid gap-3">
+                    {[...questions].sort((a, b) => Number(Boolean(a.answer)) - Number(Boolean(b.answer))).map((item) => (
+                        <li key={item.id} className="simple-card grid gap-3 p-5">
+                            <div>
+                                <p className="text-lg leading-snug font-semibold tracking-tight">{item.question}</p>
+                                <p className="mt-1 text-sm text-(--fg-muted)">{item.authorName}, sobre <Link href={`/producto/${item.productSlug}`} className="underline underline-offset-4">{item.productTitle}</Link></p>
                             </div>
-                            <p className="text-sm font-semibold text-(--fg)">{q.question}</p>
-                            {q.answer ? (
-                                <p className="mt-2 border-l-2 border-(--accent) pl-3 text-(--fg-muted)">Respuesta: {q.answer}</p>
-                            ) : (
-                                <div className="mt-3 flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={drafts[q.id] ?? ''}
-                                        onChange={(e) => setDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
-                                        placeholder="Escribe tu respuesta…"
-                                        className="h-9 flex-1 rounded-xl border border-(--border) bg-(--bg) px-3"
-                                    />
-                                    <PanelButton type="button" variant="primary" onClick={() => void handleReply(q.id)} className="h-9 px-4 text-xs">
-                                        Responder
-                                    </PanelButton>
-                                </div>
-                            )}
-                        </div>
+                            {item.answer
+                                ? <p className="text-(--fg-secondary)">{item.answer}</p>
+                                : <ReplyForm label="Tu respuesta" onSend={(text) => handleReply(item.id, text)} />}
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
         </div>
     );

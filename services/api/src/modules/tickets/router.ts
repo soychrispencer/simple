@@ -1,7 +1,7 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { canManageAccountRole } from '../accounts/permissions.js';
 import { isMercadoPagoOperatorOAuthConfigured } from '../mercadopago/operator-oauth.js';
 import { optimizeImageForStorage } from '../media/image-optimize.js';
 import { getStorageProvider } from '../../storage-providers/index.js';
@@ -21,7 +21,6 @@ import {
     getOrganizerEventDetail,
     listOrganizerEvents,
     listOrganizerVenues,
-    TicketDomainError,
     updateTicketEvent,
 } from './events.js';
 import {
@@ -51,6 +50,7 @@ import {
     updateOrganizerSchema,
 } from './router-shared.js';
 import { mountGrowthTicketsRoutes } from './routes-growth.js';
+import { mountModernTicketsRoutes } from './routes-modern.js';
 
 export { createPublicTicketsRouter } from './routes-public.js';
 export type { TicketsRouterDeps } from './router-shared.js';
@@ -119,8 +119,8 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
             if (!isMercadoPagoOperatorOAuthConfigured()) {
                 blockers.push('Faltan credenciales OAuth de plataforma Mercado Pago (MP_OPERATOR_APP_ID / SECRET).');
             }
-            if (!organizer.mpAccessToken) {
-                blockers.push('Conecta tu cuenta de Mercado Pago para publicar y cobrar entradas pagadas.');
+            if (!organizer.mpAccessToken && !organizer.acceptsBankTransfer) {
+                blockers.push('Conecta Mercado Pago o activa la transferencia bancaria para cobrar entradas.');
             }
             if (process.env.NODE_ENV === 'production' && !process.env.MERCADO_PAGO_WEBHOOK_SECRET) {
                 blockers.push('Falta MERCADO_PAGO_WEBHOOK_SECRET para validar notificaciones de pago.');
@@ -389,7 +389,7 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
                 period: (c.req.query('period') as any) || 'all',
                 eventId: c.req.query('eventId') || null,
                 cursor: c.req.query('cursor') || null,
-                limit: c.req.query('limit') ? Number(c.req.query('limit')) : undefined,
+                limit: parseLimit(c.req.query('limit'), 30, 100),
             });
             return c.json(res);
         } catch (error) {
@@ -422,8 +422,9 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
 
     app.get('/sales/:publicId', async (c) => {
         try {
-            const { accountId } = await resolveWorkspaceContext(c);
-            const order = await getOrganizerSaleDetail(accountId, c.req.param('publicId'));
+            const ctx = await resolveWorkspaceContext(c);
+            await assertAnyCapability(ctx, ['manage_finance', 'manage_events']);
+            const order = await getOrganizerSaleDetail(ctx.accountId, c.req.param('publicId'));
             if (!order) return c.json({ ok: false, error: 'Orden no encontrada.' }, 404);
             return c.json({ ok: true, order });
         } catch (error) {
@@ -433,8 +434,9 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
 
     app.post('/sales/:publicId/resend', async (c) => {
         try {
-            const { user, accountId } = await resolveWorkspaceContext(c);
-            const outcome = await resendOrderTicketsByOrganizer(accountId, user.id, c.req.param('publicId'));
+            const ctx = await resolveWorkspaceContext(c);
+            await assertAnyCapability(ctx, ['manage_finance', 'manage_events']);
+            const outcome = await resendOrderTicketsByOrganizer(ctx.accountId, ctx.user.id, c.req.param('publicId'));
             return c.json({ ok: true, deliveryStatus: outcome.status });
         } catch (error) {
             return handleTicketsError(c, error);
@@ -463,6 +465,8 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
             const schema = z.object({
                 reason: z.string().trim().min(3).max(500),
                 confirm: z.literal(true),
+                asCredit: z.boolean().optional(),
+                ticketIds: z.array(z.string().uuid()).max(500).optional(),
             });
             const parsed = schema.safeParse(await c.req.json().catch(() => null));
             if (!parsed.success) return c.json({ ok: false, error: 'Debes confirmar el reembolso e indicar un motivo.' }, 400);
@@ -472,6 +476,8 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
                 actorUserId: ctx.user.id,
                 publicId: c.req.param('publicId'),
                 reason: parsed.data.reason,
+                ticketIds: parsed.data.ticketIds,
+                asCredit: parsed.data.asCredit,
             });
             const detail = await getOrganizerSaleDetail(ctx.accountId, c.req.param('publicId'));
             return c.json({ ok: true, order: detail, refund: { status: 'approved' } });
@@ -581,6 +587,7 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
     });
 
     mountGrowthTicketsRoutes(app, workspaceHelpers);
+    mountModernTicketsRoutes(app, workspaceHelpers);
 
     return app;
 }

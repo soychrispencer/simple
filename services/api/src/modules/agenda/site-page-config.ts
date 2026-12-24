@@ -23,7 +23,7 @@ export const landingBriefSchema = z.object({
 }).strict();
 
 const brandImageSchema = z.string().trim().min(1).max(500).refine((value) => (
-    /^(https?:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]+)$/i.test(value)
+    /^(https?:\/\/[^\s\\]+|\/(?![/\\])[^\s\\]+)$/i.test(value)
 )).nullable();
 
 export const landingContentSchema = z.object({

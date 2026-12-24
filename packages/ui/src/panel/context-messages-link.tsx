@@ -43,7 +43,7 @@ export function ContextMessagesLink({
 
     if (loading) {
         return (
-            <span className={className} style={{ color: 'var(--fg-muted)' }}>
+            <span className={`${className ?? ''} text-(--fg-muted)`}>
                 Cargando mensajes...
             </span>
         );
@@ -86,7 +86,7 @@ export function ContextMessagesInlineLink({
         : `/panel/mensajes?contextType=${encodeURIComponent(contextType)}&contextId=${encodeURIComponent(contextId)}`;
 
     return (
-        <Link href={href} className={className} style={{ color: 'var(--accent-ink)' }}>
+        <Link href={href} className={`${className ?? ''} text-(--accent-ink)`}>
             {threadId ? openLabel : startLabel}
         </Link>
     );

@@ -3,5 +3,9 @@
 import { MarketplaceContactsView } from '@simple/ui/panel';
 
 export default function ContactosPage() {
-    return <MarketplaceContactsView vertical="autos" />;
+    return (
+        <div className="container-app panel-page py-4 lg:py-8">
+            <MarketplaceContactsView vertical="autos" />
+        </div>
+    );
 }

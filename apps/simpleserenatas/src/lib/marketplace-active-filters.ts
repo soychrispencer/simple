@@ -46,10 +46,6 @@ export function marketplaceActiveFilterChips(filters: MarketplaceSearchFilters):
     return chips;
 }
 
-export function hasActiveMarketplaceFilters(filters: MarketplaceSearchFilters): boolean {
-    return marketplaceActiveFilterChips(filters).length > 0;
-}
-
 export function clearAllMarketplaceFiltersHref(): string {
     return marketplaceCatalogHref(EMPTY_MARKETPLACE_SEARCH);
 }

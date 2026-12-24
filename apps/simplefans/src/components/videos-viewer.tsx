@@ -5,27 +5,26 @@ import { useEffect, useRef, useState } from 'react';
 import {
     IconBookmark,
     IconBookmarkFilled,
+    IconCheck,
     IconCoin,
     IconHeart,
     IconHeartFilled,
     IconLock,
-    IconMessageCircle,
-    IconPlayerPause,
-    IconPlayerPlay,
+    IconPlayerPlayFilled,
     IconShare3,
-    IconUsers,
     IconVolume,
     IconVolumeOff,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import {
+    convertFansAmount,
     fansFetch,
-    formatApproximateCurrency,
+    formatFansMoney,
     trackFansPostView,
     type FansCurrencyCode,
     type FansFeedPost,
 } from '@/lib/fans-api';
-import { CreatorKindBadge } from './creator-badge';
+import { CreatorAvatar } from './fans-ui';
 import type { CheckoutTarget } from './checkout-sheet';
 
 function VideoSlideCard({
@@ -66,6 +65,9 @@ function VideoSlideCard({
 
     const media = post.media[0];
     const src = post.isUnlocked ? (media?.url || media?.previewUrl) : media?.previewUrl;
+    const isVideo = media?.mediaType === 'video';
+    const price = formatFansMoney(convertFansAmount(post.ppvPriceAmount, post.currency, displayCurrency), displayCurrency);
+    const actionClass = 'grid justify-items-center gap-1 text-sm font-semibold';
 
     useEffect(() => {
         const el = containerRef.current;
@@ -111,142 +113,54 @@ function VideoSlideCard({
     }
 
     return (
-        <section
-            ref={containerRef}
-            className="relative h-full w-full snap-start shrink-0 overflow-hidden bg-slate-950 text-white flex items-center justify-center select-none"
-            onDoubleClick={handleDoubleLike}
-        >
-            {media?.mediaType === 'video' && post.isUnlocked && src ? (
+        <section ref={containerRef} className="relative flex size-full shrink-0 snap-start items-center justify-center overflow-hidden bg-black text-white select-none" onDoubleClick={handleDoubleLike}>
+            {isVideo && post.isUnlocked && src ? (
                 <video
                     ref={videoRef}
                     src={src}
                     muted={muted}
                     loop
                     playsInline
-                    onClick={() => setPausedManual((p) => !p)}
+                    onClick={() => setPausedManual((paused) => !paused)}
                     onTimeUpdate={(e) => {
-                        const v = e.currentTarget;
-                        if (v.duration > 0) setProgressPct(Math.round((v.currentTime / v.duration) * 100));
+                        const video = e.currentTarget;
+                        if (video.duration > 0) setProgressPct(Math.round((video.currentTime / video.duration) * 100));
                     }}
-                    className="h-full w-full object-cover cursor-pointer"
+                    className="size-full cursor-pointer object-cover"
                 />
-            ) : src ? (
-                <img
-                    src={src}
-                    alt={post.caption || post.creator.displayName}
-                    className={`h-full w-full object-contain ${!post.isUnlocked ? 'blur-xl scale-105 opacity-70' : ''}`}
-                />
-            ) : null}
+            ) : src ? <img src={src} alt={post.caption || post.creator.displayName} className={`size-full ${post.isUnlocked ? 'object-contain' : 'scale-110 object-cover opacity-70 blur-xl'}`} /> : null}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
 
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30 pointer-events-none" />
-
-            {/* Subtle Anti-Leak Watermark Overlay */}
-            {post.isUnlocked && media?.mediaType === 'video' ? (
-                <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white/75 backdrop-blur-sm">
-                    {watermarkLabel}
-                </div>
-            ) : null}
-
-            {/* Tap Play / Pause Badge for videos */}
-            {media?.mediaType === 'video' && post.isUnlocked ? (
-                <button
-                    type="button"
-                    onClick={() => setPausedManual((p) => !p)}
-                    className={`absolute z-20 h-14 w-14 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center transition-opacity ${pausedManual ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                    aria-label={pausedManual ? 'Reproducir' : 'Pausar'}
-                >
-                    {pausedManual ? <IconPlayerPlay size={28} /> : <IconPlayerPause size={28} />}
-                </button>
-            ) : null}
-
-            {/* Double-tap Heart Burst */}
-            {heartBurst ? (
-                <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center animate-ping">
-                    <IconHeartFilled size={72} className="text-rose-500 drop-shadow-xl" />
-                </div>
-            ) : null}
-
-            {media?.mediaType === 'video' ? (
-                <button
-                    type="button"
-                    onClick={onToggleMute}
-                    className="absolute top-4 right-4 z-20 h-9 w-9 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center border border-white/20"
-                    aria-label={muted ? 'Activar sonido' : 'Silenciar'}
-                >
-                    {muted ? <IconVolumeOff size={17} /> : <IconVolume size={17} />}
-                </button>
-            ) : null}
+            {post.isUnlocked && isVideo ? <p className="pointer-events-none absolute top-4 left-5 text-xs text-white/70">{watermarkLabel}</p> : null}
+            {isVideo && post.isUnlocked && pausedManual ? <button type="button" onClick={() => setPausedManual(false)} className="simple-round absolute z-20 size-16! bg-white! text-black!" aria-label="Reproducir"><IconPlayerPlayFilled size={26} /></button> : null}
+            {heartBurst ? <IconHeartFilled size={88} className="fans-heart-pop pointer-events-none absolute z-30" aria-hidden /> : null}
+            {isVideo && post.isUnlocked ? <button type="button" onClick={onToggleMute} className="simple-round absolute top-4 right-4 z-20 bg-white! text-black!" aria-label={muted ? 'Activar sonido' : 'Silenciar'}>{muted ? <IconVolumeOff size={20} /> : <IconVolume size={20} />}</button> : null}
 
             {!post.isUnlocked ? (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center">
-                    <div className="h-14 w-14 rounded-full bg-white/15 border border-white/25 flex items-center justify-center mb-3">
-                        <IconLock size={26} />
-                    </div>
-                    <div className="text-sm font-bold mb-1">
-                        {post.visibility === 'ppv'
-                            ? `Desbloquear por ${formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}`
-                            : 'Exclusivo para suscriptores'}
-                    </div>
+                <div className="absolute inset-x-6 z-10 grid justify-items-center gap-4 text-center">
+                    <IconLock size={32} aria-hidden />
+                    <p className="text-lg font-semibold">{post.visibility === 'ppv' ? 'Se compra aparte' : 'Solo para suscriptores'}</p>
                     {post.visibility === 'ppv' ? (
                         <button
                             type="button"
                             onClick={() => {
                                 if (!user) return openAuth('login');
-                                onOpenCheckout({
-                                    kind: 'ppv_post',
-                                    creator: post.creator,
-                                    postId: post.id,
-                                    amount: post.ppvPriceAmount,
-                                    currency: post.currency,
-                                    title: post.caption.slice(0, 60),
-                                });
+                                onOpenCheckout({ kind: 'ppv_post', creator: post.creator, postId: post.id, amount: post.ppvPriceAmount, currency: post.currency, title: post.caption.slice(0, 60) });
                             }}
-                            className="mt-2 h-10 rounded-full px-5 text-xs font-bold shadow-lg"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="simple-chip bg-white! text-black!"
                         >
-                            Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
+                            Ver por {price}
                         </button>
-                    ) : (
-                        <Link
-                            href={`/creador/${post.creator.handle}`}
-                            className="mt-2 h-10 inline-flex items-center rounded-full px-5 text-xs font-bold shadow-lg"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                        >
-                            Ver suscripciones
-                        </Link>
-                    )}
+                    ) : <Link href={`/creador/${post.creator.handle}`} className="simple-chip bg-white! text-black!">Suscribirme</Link>}
                 </div>
             ) : null}
 
-            {/* Right Vertical Action Rail */}
-            <div className="absolute right-3 bottom-16 z-20 flex flex-col items-center gap-3.5">
-                <Link href={`/creador/${post.creator.handle}`} className="relative">
-                    <div className="h-11 w-11 rounded-full overflow-hidden border-2 border-white bg-slate-900">
-                        {post.creator.avatarUrl ? (
-                            <img src={post.creator.avatarUrl} alt={post.creator.displayName} className="h-full w-full object-cover" />
-                        ) : null}
-                    </div>
-                </Link>
-                <button type="button" onClick={onToggleLike} className="flex flex-col items-center gap-0.5 text-xs font-bold">
-                    <span className="h-10 w-10 rounded-full bg-black/45 flex items-center justify-center">
-                        {liked ? <IconHeartFilled size={21} className="text-rose-500" /> : <IconHeart size={21} />}
-                    </span>
-                    <span>{totalLikes}</span>
-                </button>
-                <button type="button" onClick={onToggleBookmark} className="flex flex-col items-center gap-0.5 text-xs font-bold">
-                    <span className="h-10 w-10 rounded-full bg-black/45 flex items-center justify-center">
-                        {bookmarked ? <IconBookmarkFilled size={20} className="text-amber-400" /> : <IconBookmark size={20} />}
-                    </span>
-                    <span>{bookmarked ? 'Guardado' : 'Guardar'}</span>
-                </button>
-                <Link href={`/mensajes?creatorId=${post.creator.id}`} className="flex flex-col items-center gap-0.5 text-xs font-bold">
-                    <span className="h-10 w-10 rounded-full bg-black/45 flex items-center justify-center">
-                        <IconMessageCircle size={20} />
-                    </span>
-                    <span>Chat</span>
-                </Link>
+            <div className="absolute right-3 bottom-8 z-20 grid justify-items-center gap-3">
+                <button type="button" onClick={onToggleLike} aria-pressed={liked} aria-label={liked ? 'Quitar me gusta' : 'Me gusta'} className={actionClass}><span className="simple-round bg-white! text-black!">{liked ? <IconHeartFilled size={20} /> : <IconHeart size={20} />}</span>{totalLikes}</button>
+                <button type="button" onClick={onToggleBookmark} aria-pressed={bookmarked} aria-label={bookmarked ? 'Quitar de guardados' : 'Guardar'} className={actionClass}><span className="simple-round bg-white! text-black!">{bookmarked ? <IconBookmarkFilled size={20} /> : <IconBookmark size={20} />}</span></button>
                 <button
                     type="button"
+                    aria-label="Dar una propina"
                     onClick={() => {
                         if (!user) return openAuth('login');
                         onOpenCheckout({
@@ -258,57 +172,21 @@ function VideoSlideCard({
                             title: `Propina para @${post.creator.handle}`,
                         });
                     }}
-                    className="flex flex-col items-center gap-0.5 text-xs font-bold"
+                    className="simple-round bg-(--app-color)! text-black!"
                 >
-                    <span className="h-10 w-10 rounded-full bg-sky-500/85 flex items-center justify-center">
-                        <IconCoin size={20} />
-                    </span>
-                    <span>Propina</span>
+                    <IconCoin size={20} />
                 </button>
-                <button type="button" onClick={() => void handleShare()} className="flex flex-col items-center gap-0.5 text-xs font-bold">
-                    <span className="h-9 w-9 rounded-full bg-black/45 flex items-center justify-center">
-                        <IconShare3 size={18} />
-                    </span>
-                    <span className="text-[10px]">{copied ? 'Copiado' : 'Compartir'}</span>
-                </button>
+                <button type="button" onClick={() => void handleShare()} aria-label={copied ? 'Enlace copiado' : 'Compartir'} className="simple-round bg-white! text-black!">{copied ? <IconCheck size={20} /> : <IconShare3 size={20} />}</button>
             </div>
 
-            {/* Bottom Caption & Tags */}
-            <div className="absolute left-4 right-16 bottom-6 z-20 space-y-1.5 text-left">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/creador/${post.creator.handle}`} className="font-extrabold text-sm">
-                        @{post.creator.handle}
-                    </Link>
-                    <CreatorKindBadge creatorKind={post.creator.creatorKind} verificationStatus={post.creator.verificationStatus} compact />
-                    {post.collaborators.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold">
-                            <IconUsers size={11} /> Con {post.collaborators.map((c) => `@${c.handle}`).join(', ')}
-                        </span>
-                    ) : null}
-                </div>
-                <p className="text-xs text-white/90 line-clamp-2">{post.caption}</p>
-                {post.tags.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                        {post.tags.map((t) => (
-                            <button
-                                key={t}
-                                type="button"
-                                onClick={() => onTagClick?.(t)}
-                                className="text-[11px] font-semibold text-sky-300 hover:underline"
-                            >
-                                #{t}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
+            <div className="absolute right-20 bottom-8 left-5 z-20 grid gap-2">
+                <Link href={`/creador/${post.creator.handle}`} className="flex items-center gap-3 font-semibold"><CreatorAvatar src={post.creator.avatarUrl} name={post.creator.displayName} /> {post.creator.displayName}</Link>
+                {post.collaborators.length > 0 ? <p className="text-sm">Con {post.collaborators.map((person) => `@${person.handle}`).join(', ')}</p> : null}
+                <p className="line-clamp-2">{post.caption}</p>
+                {post.tags.length > 0 && onTagClick ? <div className="flex flex-wrap gap-x-3">{post.tags.slice(0, 3).map((tag) => <button key={tag} type="button" onClick={() => onTagClick(tag)} className="text-sm text-white/80">#{tag}</button>)}</div> : null}
             </div>
 
-            {/* Bottom Video Progress Scrubber */}
-            {media?.mediaType === 'video' && post.isUnlocked ? (
-                <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20 z-20">
-                    <div className="h-full bg-sky-400 transition-all duration-150" style={{ width: `${progressPct}%` }} />
-                </div>
-            ) : null}
+            {isVideo && post.isUnlocked ? <progress className="simple-progress absolute inset-x-0 bottom-0 z-20 h-1! rounded-none! bg-white/25! [&::-webkit-progress-bar]:bg-transparent! [&::-webkit-progress-value]:bg-white!" max={100} value={progressPct} aria-label="Avance del video" /> : null}
         </section>
     );
 }
@@ -349,16 +227,14 @@ export function VideosVerticalViewer({
 
     if (posts.length === 0) {
         return (
-            <div className="rounded-3xl border p-8 text-center text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}>
-                No hay videos ni publicaciones con este filtro.
-            </div>
+            <p className="text-(--fg-muted)">Todavía no hay videos aquí.</p>
         );
     }
 
-    const watermarkLabel = user ? `SimpleFans · UID ${user.id.slice(0, 8)}` : 'SimpleFans · Vista Protegida';
+    const watermarkLabel = user ? `SimpleFans ${user.id.slice(0, 8)}` : 'SimpleFans';
 
     return (
-        <div className="h-[calc(100vh-11.5rem)] sm:h-[78vh] overflow-y-auto snap-y snap-mandatory no-scrollbar rounded-3xl border border-(--border) bg-slate-950">
+        <div className="no-scrollbar h-[calc(100dvh-13rem)] snap-y snap-mandatory overflow-y-auto rounded-[2.25rem] bg-black sm:mx-auto sm:h-[80dvh] sm:max-w-md">
             {posts.map((post) => (
                 <VideoSlideCard
                     key={post.id}

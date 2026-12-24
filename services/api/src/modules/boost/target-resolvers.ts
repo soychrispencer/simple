@@ -308,9 +308,3 @@ export async function listBoostTargetsForAccount(
     const catalogTargets = await listMarketplaceCatalogTargetsForAccount(vertical, accountId, legacyOwnerUserId);
     return [...listings, ...catalogTargets];
 }
-
-export function inferBoostTargetType(vertical: VerticalType): BoostTargetType {
-    if (vertical === 'serenatas') return 'serenata_group';
-    if (vertical === 'agenda') return 'operator_profile';
-    return 'listing';
-}

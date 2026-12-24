@@ -73,10 +73,10 @@ export const FANS_SAAS_PLANS: Record<FansSaasPlanId, FansSaasPlanDefinition> = {
         coStreamingAllowed: false,
         description: 'Para comenzar a monetizar directo a tus cuentas después de tus 14 días de prueba.',
         features: [
-            '0% comisión siempre sobre suscripciones y ventas',
-            '1 perfil de creador verificado y cobro directo (MP y USDC)',
-            'Suscripciones, contenido pago, propinas y mensajería',
-            '25 GB incluidos con optimización automática',
+            'Sin comisión por lo que vendes',
+            'Tu página, con pagos directo a tus cuentas',
+            'Suscripciones, contenido con precio, propinas y mensajes',
+            '25 GB para tus fotos y videos',
         ],
     },
     creator: {
@@ -98,15 +98,15 @@ export const FANS_SAAS_PLANS: Record<FansSaasPlanId, FansSaasPlanDefinition> = {
         popular: true,
         description: 'Para creadores individuales que quieren escalar ventas e ingresos sin comisiones.',
         features: [
-            'Todo lo del plan Inicial + 100 GB incluidos',
-            'CRM avanzado, notas por fan, respuestas rápidas y pases exclusivos gratis',
-            'Co-streaming en vivo, colecciones y enlace propio',
-            '1 perfil individual Pro + 4 colaboradores por publicación',
+            'Todo lo del plan Inicial, con 100 GB',
+            'Notas de cada fan, respuestas rápidas y pases gratis',
+            'Transmisiones con invitados, packs y tu propia dirección',
+            'Hasta 4 colaboradores por publicación',
         ],
     },
     studio: {
         id: 'studio',
-        name: 'Estudio / Agencia',
+        name: 'Estudio',
         priceMonthlyUsd: 79,
         simpleCommissionPct: 0,
         storageQuotaBytes: 500 * 1024 * 1024 * 1024,
@@ -122,10 +122,10 @@ export const FANS_SAAS_PLANS: Record<FansSaasPlanId, FansSaasPlanDefinition> = {
         coStreamingAllowed: true,
         description: 'Gestión centralizada para agencias, equipos y hasta 5 creadores.',
         features: [
-            'Todo lo del plan Creador + 500 GB compartidos',
-            'Hasta 5 perfiles de creadores bajo una sola cuenta',
-            'Equipos de hasta 15 miembros con roles y permisos',
-            'CRM centralizado, repartos automáticos y analítica consolidada',
+            'Todo lo del plan Creador, con 500 GB para compartir',
+            'Hasta 5 páginas en una sola cuenta',
+            'Un equipo de hasta 15 personas, cada una con sus permisos',
+            'Comisiones de tu equipo y ventas de todos en un solo lugar',
         ],
     },
 };
@@ -338,7 +338,7 @@ export const FANS_STUDIO_EXTRA_PROFILE_ADDON = {
     priceUsd: 15,
     extraProfiles: 1,
     extraStorageBytes: 100 * 1024 * 1024 * 1024,
-    description: 'Suma 1 perfil de creador adicional y +100 GB compartidos al plan Estudio / Agencia.',
+    description: 'Suma 1 página adicional y 100 GB más al plan Estudio.',
 } as const;
 
 export const FANS_FEATURED_BOOSTS = [

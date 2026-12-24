@@ -75,13 +75,13 @@ export function BillSheet({ trackingToken, onPaid, onClose }: { trackingToken: s
                         <button type="submit" className="rm-cta w-full justify-center tabular-nums" disabled={!ready || paying} aria-busy={paying}>
                             {paying ? t('Abriendo Mercado Pago…') : ready ? t('Pagar {amount}', { amount: show(amount + (tipMinor ?? 0)) }) : t('Pagar ahora')}
                         </button>
-                        <p className="text-center text-xs text-fg-muted">{t('Pagas en Mercado Pago y vuelves a esta página.')} {t('Este resumen no es una boleta.')}</p>
+                        <p className="text-center text-sm text-fg-muted">{t('Pagas en Mercado Pago y vuelves a esta página.')} {t('Este resumen no es una boleta.')}</p>
                     </>
                 ) : <button type="button" className="rm-cta w-full justify-center" onClick={onClose}>{t('Volver')}</button>}
             >
                 <ul className="mt-5 grid gap-3">
                     {bill.orders.flatMap((order) => order.items).map((item) => (
-                        <li key={item.id} className="flex items-start gap-3 text-[15px]" data-paid={item.paidQuantity >= item.quantity}>
+                        <li key={item.id} className="flex items-start gap-3 text-base" data-paid={item.paidQuantity >= item.quantity}>
                             <span className="ro-qty">{item.quantity}</span>
                             <span className="min-w-0 flex-1">
                                 <span className="block font-medium">{item.name}</span>
@@ -102,7 +102,7 @@ export function BillSheet({ trackingToken, onPaid, onClose }: { trackingToken: s
                         {bill.tableName ? <SplitPicker legend="¿Qué quieres pagar?" draft={draft} orders={bill.orders} dueMinor={bill.dueMinor} currency={currency} money={show} disabled={paying} onChange={setDraft} /> : null}
                         <TipPicker value={tip} baseMinor={amount} currency={currency} suggestedPercent={bill.tipSuggestionPercent} money={show} disabled={paying} onChange={setTip} />
                     </div>
-                ) : <p className="mt-5 text-center text-[15px] font-semibold">{t('La cuenta ya está pagada.')}</p>}
+                ) : <p className="mt-5 text-center text-base font-semibold">{t('La cuenta ya está pagada.')}</p>}
             </SheetForm>
         </SheetFrame>
     );

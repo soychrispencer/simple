@@ -101,7 +101,7 @@ const DICTIONARY: Record<string, Record<MenuLanguage, string>> = {
     'Elige {n}': { en: 'Choose {n}', pt: 'Escolha {n}' },
     'Elige de {n} a {m}': { en: 'Choose {n} to {m}', pt: 'Escolha de {n} a {m}' },
     'Opcional': { en: 'Optional', pt: 'Opcional' },
-    'Opcional · hasta {n}': { en: 'Optional · up to {n}', pt: 'Opcional · até {n}' },
+    'Opcional, hasta {n}': { en: 'Optional, up to {n}', pt: 'Opcional, até {n}' },
     'opcional': { en: 'optional', pt: 'opcional' },
     'Falta elegir': { en: 'Choose one', pt: 'Falta escolher' },
     'Nota para la cocina': { en: 'Note for the kitchen', pt: 'Observação para a cozinha' },

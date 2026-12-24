@@ -31,7 +31,7 @@ COPY *.cjs ./
 COPY *.json ./
 COPY *.md ./
 
-RUN pnpm install
+RUN pnpm install --frozen-lockfile
 RUN pnpm --filter=@simple/types run build
 RUN pnpm --filter=@simple/config run build
 RUN pnpm --filter=@simple/utils run build

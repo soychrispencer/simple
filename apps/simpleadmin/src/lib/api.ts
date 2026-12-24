@@ -294,13 +294,6 @@ export async function updateAdminUserSubscriptions(userId: string, accountId: st
     });
 }
 
-export async function updateAdminUserRole(userId: string, role: AdminUserRole): Promise<void> {
-    await expectOk(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
-        method: 'PATCH',
-        body: JSON.stringify({ role }),
-    });
-}
-
 export async function updateAdminUserStatus(userId: string, status: AdminUserStatus): Promise<void> {
     await expectOk(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
         method: 'PATCH',

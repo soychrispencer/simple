@@ -46,7 +46,7 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
         <section key={optionId ?? 'base'} className="grid gap-3">
             <div>
                 <h3 className="text-sm font-semibold">{title}</h3>
-                {hint ? <p className="text-[13px] text-fg-muted">{hint}</p> : null}
+                {hint ? <p className="text-sm text-fg-muted">{hint}</p> : null}
             </div>
             <IngredientLines
                 lines={lines.filter((line) => line.optionId === optionId)}
@@ -61,11 +61,11 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
         <PanelScrollModal
             open
             onClose={() => (busy ? undefined : onClose())}
-            title={`Receta · ${product.name}`}
+            title={`Receta: ${product.name}`}
             size="lg"
             footer={(
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-fg-secondary tabular-nums">{base.length === 0 ? 'Sin ingredientes' : base.some((line) => !quantityOf(line)) ? 'Completa las cantidades' : cost === null ? 'Falta el costo de algún ingrediente' : <>Costo <strong className="text-fg">{money(Math.round(cost))}</strong>{margin === null ? '' : ` · margen ${margin}%`}</>}</p>
+                    <p className="text-sm text-fg-secondary tabular-nums">{base.length === 0 ? 'Sin ingredientes' : base.some((line) => !quantityOf(line)) ? 'Completa las cantidades' : cost === null ? 'Falta el costo de algún ingrediente' : <>Costo <strong className="text-fg">{money(Math.round(cost))}</strong>{margin === null ? '' : `, margen ${margin}%`}</>}</p>
                     <FormSubmit formId="recipe-form" className="h-11 px-6" loading={busy}>Guardar receta</FormSubmit>
                 </div>
             )}
@@ -73,7 +73,7 @@ export function RecipeModal({ locationId, product, ingredients, money, onClose, 
             <form id="recipe-form" onSubmit={submit} noValidate className="grid gap-7">
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
                 {section(null, 'Una porción lleva', null)}
-                {product.options.map((option) => section(option.id, `Con “${option.name}”`, `${option.group} · se suma solo si el cliente lo elige`))}
+                {product.options.map((option) => section(option.id, `Con “${option.name}”`, `${option.group}, se suma solo si el cliente lo elige`))}
             </form>
         </PanelScrollModal>
     );

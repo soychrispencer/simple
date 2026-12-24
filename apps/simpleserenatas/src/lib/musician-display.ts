@@ -23,13 +23,6 @@ export function musicianLocationShort(profile: Pick<MusicianPublicProfile, 'comu
     return musicianLocationLabel(profile);
 }
 
-export function musicianInitials(name: string | null | undefined): string {
-    const { firstName, lastName } = splitMusicianName(name);
-    const first = firstName.charAt(0).toUpperCase();
-    const last = lastName.trim().charAt(0).toUpperCase();
-    return `${first}${last}`.trim() || 'M';
-}
-
 export function toMusicianPublicProfile(input: {
     id: string;
     musicianId?: string;

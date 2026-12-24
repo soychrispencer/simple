@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import type { Context } from 'hono';
 import { db } from '../db/index.js';
 import { agendaAuditEvents, agendaNotificationEvents } from '../db/schema.js';
@@ -80,7 +81,7 @@ export async function logAudit(input: AuditInput): Promise<void> {
             createdAt: new Date(),
         });
     } catch (err) {
-        console.error('[audit] failed to log event', err);
+        logger.error('[audit] failed to log event', err);
         // Never throw — audit must not break the caller.
     }
 }
@@ -130,6 +131,6 @@ export async function logNotification(input: NotificationInput): Promise<void> {
             payload: input.payload ?? {},
         });
     } catch (err) {
-        console.error('[notification-log] failed to log event', err);
+        logger.error('[notification-log] failed to log event', err);
     }
 }

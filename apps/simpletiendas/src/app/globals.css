@@ -1,84 +1,13 @@
 @import "tailwindcss";
 
-/* SimpleTiendas — Marketplace & Vitrina 0% Comisión · Accent Morado #7C3AED / #8B5CF6 */
-
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
+@import "../../../../packages/ui/src/theme-simple.css";
 
-body.simpletiendas-root :is(h1, h2, h3) {
-    font-family: var(--font-display, var(--font-sans));
-    letter-spacing: -0.02em;
-}
-
-@layer base {
-    :root {
-        color-scheme: light;
-        --bg: #ffffff;
-        --bg-canvas: #f2f3f7;
-        --bg-subtle: #f5f5f8;
-        --surface: #ffffff;
-        --accent: #7C3AED;
-        --accent-ink: #6D28D9;
-        --accent-subtle: rgba(124, 58, 237, 0.10);
-        --accent-soft: rgba(124, 58, 237, 0.06);
-        --accent-border: rgba(124, 58, 237, 0.24);
-        --accent-contrast: #ffffff;
-        --accent-surface: #7C3AED;
-        --accent-surface-fg: #ffffff;
-        --tiendas-logo-bg: #7C3AED;
-        --tiendas-logo-fg: #ffffff;
-    }
-
-    .dark,
-    [data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #0E0E11;
-        --bg-canvas: #0A0A0D;
-        --bg-subtle: #17171B;
-        --bg-muted: #222228;
-        --bg-elevated: #17171B;
-        --surface: #151519;
-        --surface-hover: #222226;
-        --accent: #8B5CF6;
-        --accent-ink: #A78BFA;
-        --accent-subtle: rgba(139, 92, 246, 0.15);
-        --accent-soft: rgba(139, 92, 246, 0.09);
-        --accent-border: rgba(139, 92, 246, 0.30);
-        --accent-contrast: #ffffff;
-        --accent-surface: #7C3AED;
-        --accent-surface-fg: #ffffff;
-        --tiendas-logo-bg: #7C3AED;
-        --tiendas-logo-fg: #ffffff;
-    }
-}
-
-@layer components {
-    .marketplace-header {
-        background-color: color-mix(in srgb, var(--bg) 96%, transparent);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-
-    .marketplace-header--scrolled {
-        background-color: var(--bg) !important;
-    }
-
-    select.form-input:not([multiple]):not([size]),
-    select.form-select:not([multiple]):not([size]) {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        -moz-appearance: none !important;
-        padding-right: 2.25rem !important;
-    }
-}
-
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+:root {
+    /* El color de la app: ícono, acción principal o un bloque por pantalla. Encima va texto negro. */
+    --app-color: #B497FF;
 }

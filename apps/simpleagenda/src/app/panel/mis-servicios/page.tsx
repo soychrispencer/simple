@@ -28,7 +28,7 @@ import {
     mercadoPagoFeeEstimate,
     parseClpDigits,
 } from '@simple/utils';
-import { fmtCLPExact } from '@/lib/format';
+import { formatClp } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
@@ -378,8 +378,8 @@ function ServiciosConfigPageContent() {
                                     {profile?.acceptsMp && Number(form.price) > 0 ? (() => {
                                         const fee = mercadoPagoFeeEstimate(Number(form.price));
                                         return (
-                                            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                                                Si te pagan con Mercado Pago recibes aprox. {fmtCLPExact(fee.net)}: la comisión de Mercado Pago ({fmtCLPExact(fee.fee)}, 3,19% + IVA) va incluida en el precio.
+                                            <p className="text-xs text-(--fg-muted)">
+                                                Si te pagan con Mercado Pago recibes aprox. {formatClp(fee.net)}: la comisión de Mercado Pago ({formatClp(fee.fee)}, 3,19% + IVA) va incluida en el precio.
                                             </p>
                                         );
                                     })() : null}

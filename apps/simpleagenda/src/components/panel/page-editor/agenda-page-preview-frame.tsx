@@ -75,7 +75,7 @@ export function AgendaPagePreviewFrame({ src, frameRef, onOpenFull, openingFull 
                     />
                 </div>
             </div>
-            <p className="text-center text-[11px] text-fg-muted">Vista previa: así se verá al publicar. No se pueden hacer reservas aquí.</p>
+            <p className="text-center text-2xs text-fg-muted">Vista previa: así se verá al publicar. No se pueden hacer reservas aquí.</p>
         </div>
     );
 }

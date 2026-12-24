@@ -54,10 +54,9 @@ export function MarketplacePublishWizard({
     }));
 
     return (
-        <div className="min-h-screen bg-(--bg)">
+        <div className="min-h-dvh bg-(--bg)">
             <header
-                className="sticky top-0 z-50 border-b border-(--border) backdrop-blur-md"
-                style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)' }}
+                className="sticky top-0 z-50 border-b border-(--border) backdrop-blur-md bg-(--surface)/92"
             >
                 <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 lg:max-w-5xl lg:px-8">
                     <button
@@ -103,8 +102,7 @@ export function MarketplacePublishWizard({
                         ) : null}
                     </div>
                     <div
-                        className="rounded-2xl border border-(--border) p-3"
-                        style={{ background: 'color-mix(in oklab, var(--bg) 78%, transparent)' }}
+                        className="rounded-2xl border border-(--border) p-3 bg-(--bg)/78"
                     >
                         <PanelStepNav
                             items={stepNavItems}
@@ -121,9 +119,7 @@ export function MarketplacePublishWizard({
 
             <footer
                 className={joinClasses(
-                    'fixed bottom-0 left-0 right-0 z-50 border-t border-(--border) p-4 backdrop-blur-md',
-                )}
-                style={{ background: 'color-mix(in oklab, var(--surface) 94%, transparent)', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                    'fixed bottom-0 left-0 right-0 z-50 border-t border-(--border) p-4 backdrop-blur-md', 'bg-(--surface)/94 pb-[max(1rem,env(safe-area-inset-bottom))]')}
             >
                 <div className="mx-auto max-w-3xl lg:max-w-5xl">{footer}</div>
             </footer>

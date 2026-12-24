@@ -70,9 +70,9 @@ export function OrderProductSheet({
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto">
                 {product.imageUrl ? <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="h-10" />}
                 <div className="px-6 pb-6 pt-5">
-                    <h2 className="pr-10 font-display text-2xl font-semibold tracking-tight">{product.name}</h2>
+                    <h2 className="pr-10 text-2xl font-semibold tracking-tight">{product.name}</h2>
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums"><span><ProductPrice product={product} /></span>{product.promo ? <span className="rm-tag">{product.promo}</span> : null}<LeftTag product={product} /></p>
-                    {product.description ? <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">{product.description}</p> : null}
+                    {product.description ? <p className="mt-3 text-base leading-relaxed text-fg-secondary">{product.description}</p> : null}
                     <ProductFacts product={product} />
 
                     {product.modifierGroups.map((group) => {

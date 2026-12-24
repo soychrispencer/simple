@@ -97,8 +97,8 @@ export function ProviderGroupPacksEditor({
         },
         toggle: async (pack) => {
             if (!group?.id) return { ok: false };
-            await serenatasApi.updateProviderGroupServicePack(group.id, pack.id, { isActive: !pack.isActive });
-            return { ok: true };
+            const result = await serenatasApi.updateProviderGroupServicePack(group.id, pack.id, { isActive: !pack.isActive });
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo actualizar el pack.' };
         },
         remove: async (pack) => {
             if (!group?.id) return { ok: false, error: 'No se pudo eliminar el pack.' };

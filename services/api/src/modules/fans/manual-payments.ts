@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { DrizzleDb } from '../../db/index.js';
 import {
@@ -760,7 +761,7 @@ export async function sendFansRenewalReminders(input: {
             try {
                 await input.sendEmail(target);
             } catch (error) {
-                console.error('[fans] renewal reminder email failed', error);
+                logger.error('[fans] renewal reminder email failed', error);
             }
         }
         sent += 1;

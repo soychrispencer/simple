@@ -74,7 +74,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
                     : 'border-(--border) bg-(--surface) text-fg-secondary hover:border-(--border-strong) hover:text-fg'
             }`}
         >
-            {active ? <IconCheck size={15} stroke={2.6} className="text-(--signal,var(--accent))" /> : null}
+            {active ? <IconCheck size={15} stroke={2.6} className="text-(--accent)" /> : null}
             {children}
         </button>
     );
@@ -275,7 +275,7 @@ export function BookingRulesEditor({
             </Card>
 
             <Card title="¿Qué pasa cuando reservan?">
-                <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Confirmación de citas">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Confirmación de citas">
                     {[
                         { value: true, icon: <IconBolt size={18} />, title: 'Se confirma sola', text: 'Si la hora está libre, queda tomada. No tienes que hacer nada.' },
                         { value: false, icon: <IconUserCheck size={18} />, title: 'La apruebo yo', text: 'Queda pendiente hasta que la aceptes o la rechaces en el panel.' },

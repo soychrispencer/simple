@@ -80,16 +80,3 @@ export async function fetchActivePublicListingRowsForMarketplace(input: {
         .orderBy(desc(listings.updatedAt))
         .limit(input.fetchLimit);
 }
-
-/** Listings activos de un vendedor para perfil público (sin iterar Map). */
-export async function fetchActivePublicListingRowsForOwner(ownerId: string, vertical: string) {
-    return db
-        .select()
-        .from(listings)
-        .where(and(
-            eq(listings.ownerId, ownerId),
-            eq(listings.vertical, vertical),
-            eq(listings.status, 'active'),
-        ))
-        .orderBy(desc(listings.updatedAt));
-}

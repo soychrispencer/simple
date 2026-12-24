@@ -80,7 +80,7 @@ export function BusinessBookingRulesFields({
                 className="mb-0"
             />
 
-            <div className={`grid gap-4 ${showResponseSla ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}>
+            <div className={`grid grid-cols-1 gap-4 ${showResponseSla ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}>
                 <PanelField
                     label={BUSINESS_BOOKING_WINDOW_FIELD.label}
                     hint={BUSINESS_BOOKING_WINDOW_FIELD.hint}
@@ -230,7 +230,7 @@ export function BusinessBookingRulesFields({
             </div>
 
             {showRecurrent ? (
-                <div className="flex items-start gap-3 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+                <div className="flex items-start gap-3 pt-2 border-t border-(--border)">
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-fg">{BUSINESS_BOOKING_RECURRENT_FIELD.title}</p>
                         <p className="mt-0.5 text-xs text-fg-muted">

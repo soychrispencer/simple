@@ -3,20 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-    IconBadgeTm,
-    IconBrandFacebook,
-    IconBrandInstagram,
-    IconBrandLinkedin,
-    IconBrandTiktok,
-    IconBrandX,
-    IconBrandYoutube,
-    IconMail,
     IconNotebook,
-    IconPhone,
     IconUser,
-    IconWorld,
 } from '@tabler/icons-react';
-import { getSimpleAppBrand, type SimpleAppId } from '@simple/config';
 import {
     fetchAccountPublicProfile as fetchAccountPublicProfileForVertical,
     formatStructuredLocationLabel,
@@ -48,7 +37,6 @@ import {
     normalizeOperatorSiteColorMode,
 } from '@simple/utils';
 import type { AddressBookEntry } from '@simple/types';
-import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelField } from './panel-display.js';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
@@ -69,6 +57,7 @@ import {
     businessProfileSaveSuccessMessage,
     type BusinessProfileSaveSection,
 } from './business-copy.js';
+import { normalizeProfileSlug } from '@simple/utils';
 
 export type PublicProfileVertical = 'autos' | 'propiedades';
 
@@ -120,7 +109,7 @@ function buildPublicProfileSavePayload(
         headline: null,
         specialties: [],
         isPublished,
-        slug: normalizeSlug(payload.slug || payload.displayName),
+        slug: normalizeProfileSlug(payload.slug || payload.displayName),
         addressLine: payload.primaryAddressId ? null : payload.addressLine,
     };
 }
@@ -159,18 +148,6 @@ function normalizeLoadedProfile(profile: BaseEditablePublicProfile): EditablePub
     };
 }
 
-function normalizeSlug(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9._-]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^[-._]+|[-._]+$/g, '')
-        .slice(0, 80);
-}
-
 function uploadPublicProfileImage(purpose: 'logo' | 'cover', file: File): Promise<{ url: string }> {
     return uploadMediaFile(file, { fileType: 'image', purpose }).then((result) => {
         const url = result.result?.publicUrl ?? result.result?.url;
@@ -188,24 +165,20 @@ function previewUrl(pathname: string | null): string | null {
 
 function SummaryItem({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
-            <span style={{ color: 'var(--fg-secondary)' }}>{label}</span>
-            <span className="text-right font-medium break-all" style={{ color: 'var(--fg)' }}>{value}</span>
+        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm bg-(--surface) border-(--border)">
+            <span className="text-(--fg-secondary)">{label}</span>
+            <span className="text-right font-medium break-all text-(--fg)">{value}</span>
         </div>
     );
 }
 
 export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }: PublicProfileEditorProps) {
-    const appId: SimpleAppId = vertical === 'autos' ? 'simpleautos' : 'simplepropiedades';
-    const brand = getSimpleAppBrand(appId);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [featureEnabled, setFeatureEnabled] = useState(false);
     const [currentPlanName, setCurrentPlanName] = useState('Gratis');
-    const [currentPlanId, setCurrentPlanId] = useState<'free' | 'basic' | 'pro' | 'enterprise'>('free');
     const [form, setForm] = useState<EditablePublicProfile | null>(null);
     const [businessAddresses, setBusinessAddresses] = useState<AddressBookEntry[]>([]);
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [profileSaved, setProfileSaved] = useState(false);
     const [brandSaving, setBrandSaving] = useState(false);
@@ -238,9 +211,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
             const response = await fetchAccountPublicProfile(vertical);
             if (!active) return;
             if (response?.ok) {
-                setFeatureEnabled(response.featureEnabled);
                 setCurrentPlanName(response.currentPlanName);
-                setCurrentPlanId(response.currentPlanId);
                 const loaded = normalizeLoadedProfile(response.profile);
                 setForm(loaded);
                 setScheduleSavedSnapshot(buildScheduleSnapshot(loaded));
@@ -330,21 +301,19 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
         );
         setBrandSaving(false);
         if (!response.ok) {
-            setNotice(response.error ?? 'No pudimos guardar la imagen.');
+            setNotice({ tone: 'error', text: response.error ?? 'No pudimos guardar la imagen.' });
             return;
         }
-        setFeatureEnabled(response.featureEnabled);
-        setCurrentPlanId(response.currentPlanId);
         setCurrentPlanName(response.currentPlanName);
         setForm(response.profile);
-        setNotice(businessBrandImageSavedMessage(kind));
+        setNotice({ tone: 'success', text: businessBrandImageSavedMessage(kind) });
         window.dispatchEvent(new CustomEvent('simple:marketplace-profile-changed', { detail: { vertical } }));
     }, [vertical]);
 
     const publicPreviewPath = useMemo(() => {
         if (!form) return null;
         if (form.publicUrl) return form.publicUrl;
-        if (form.isPublished && form.slug) return `/perfil/${normalizeSlug(form.slug)}`;
+        if (form.isPublished && form.slug) return `/perfil/${normalizeProfileSlug(form.slug)}`;
         return null;
     }, [form?.publicUrl, form?.isPublished, form?.slug]);
 
@@ -460,8 +429,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
             setSaveError(response.error ?? 'No pudimos guardar tu perfil público.');
             return;
         }
-        setFeatureEnabled(response.featureEnabled);
-        setCurrentPlanId(response.currentPlanId);
         setCurrentPlanName(response.currentPlanName);
         const saved = normalizeLoadedProfile(response.profile);
         setForm(saved);
@@ -528,8 +495,9 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                         : new File([croppedBlob], 'cover.webp', { type: 'image/webp' });
                     return uploadPublicProfileImage('cover', uploadFile);
                 }}
-                onError={(message) => setNotice(message)}
+                onError={(message) => setNotice({ tone: 'error', text: message })}
             />
+            {notice ? <PanelNotice tone={notice.tone} className="mt-4">{notice.text}</PanelNotice> : null}
         </PanelCard>
     );
 
@@ -550,17 +518,17 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                             <input className="form-input" value={form.displayName} onChange={(event) => handleDisplayNameChange(event.target.value)} placeholder={vertical === 'propiedades' ? 'Ej: Inmobiliaria Las Condes' : 'Ej: Ignacio Autos Boutique'} />
                         </PanelField>
 
-                        <div className="rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
-                            <p className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Actividad del espacio</p>
+                        <div className="rounded-xl border px-4 py-3 bg-(--bg-subtle) border-(--border)">
+                            <p className="text-xs font-medium text-(--fg-muted)">Actividad del espacio</p>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
+                                <p className="text-sm font-semibold text-(--fg)">
                                     {resolveOperatorDisplayLabel(vertical, form.accountKind, form.operatorSubtype, form.operatorSubtypeCustom)}
                                 </p>
-                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2" style={{ color: 'var(--accent)' }}>
+                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2 text-(--accent-ink)">
                                     Cambiar en Mi negocio
                                 </Link>
                             </div>
-                            <p className="mt-1 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="mt-1 text-xs text-(--fg-muted)">
                                 Simple usa esta actividad para adaptar tu espacio y presentar tu negocio.
                             </p>
                         </div>
@@ -789,7 +757,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
         setForm(saved);
         setScheduleSavedSnapshot(buildScheduleSnapshot(saved));
         setScheduleStatus('Guardado');
-        setNotice(businessProfileSaveSuccessMessage('horarios'));
         window.dispatchEvent(new CustomEvent('simple:marketplace-profile-changed', { detail: { vertical } }));
     };
 
@@ -886,19 +853,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                     </PanelCard>
     );
 
-    const appearanceLinkCard = (
-        <Link
-            href="/panel/mi-negocio/apariencia"
-            className="group flex items-center justify-between rounded-xl border p-4 transition-colors hover:bg-[var(--bg-subtle)]"
-            style={{ borderColor: 'var(--border)' }}
-        >
-            <div className="min-w-0">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Apariencia</p>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--fg-muted)' }}>Personaliza el diseño y colores de tu página pública.</p>
-            </div>
-            <svg className="ml-3 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: 'var(--fg-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </Link>
-    );
 
     const saveSection: BusinessProfileSaveSection | undefined = section === 'horarios'
         ? section
@@ -933,7 +887,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                 </>
             ) : (
                 <>
-                    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.9fr)]">
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.9fr)]">
                         <div className="space-y-6">
             {brandImagesCard}
             {publicLinkBelowBrand}

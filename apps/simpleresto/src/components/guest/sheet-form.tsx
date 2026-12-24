@@ -13,7 +13,7 @@ export function SheetForm({ title, subtitle, onBack, onSubmit, footer, children 
                         <IconArrowLeft size={18} stroke={1.8} aria-hidden /> {t('Volver')}
                     </button>
                 ) : null}
-                <h2 className="pr-12 font-display text-2xl font-semibold tracking-tight">{title}</h2>
+                <h2 className="pr-12 text-2xl font-semibold tracking-tight">{title}</h2>
                 {subtitle ? <p className="mt-1 text-sm text-fg-secondary">{subtitle}</p> : null}
                 {children}
             </div>

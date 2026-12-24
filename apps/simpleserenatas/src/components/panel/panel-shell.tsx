@@ -2,12 +2,17 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { useSerenata } from '@/context/serenata-context';
+import { useLogoutAndGoHome } from '@/hooks/use-logout-and-go-home';
 import {
+    fetchAllPanelNotifications,
     getPanelNavItems,
     isPanelNavActive,
+    markAllPanelNotificationsRead,
+    markNotificationReadAndRefresh,
     panelAccountTypeLabel,
 } from '@/components/panel/panel-nav-config';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
@@ -19,6 +24,7 @@ const STORAGE_COLLAPSED = 'simpleserenatas:panel:collapsed';
 export function PanelShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const { user, accountUser, mode, activeRole, profiles, solicitudesPendingCount } = useSerenata();
+    const logout = useLogoutAndGoHome();
     const section = sectionFromPanelPath(pathname);
 
     const navItems = useMemo(
@@ -55,6 +61,18 @@ export function PanelShell({ children }: { children: ReactNode }) {
             footerIcon={IconArrowLeft}
             accountHref={panelSectionHref('profile')}
             bottomNav={<PanelBottomNav />}
+            frame={{
+                appId: 'simpleserenatas',
+                notificationSlot: (
+                    <MarketplaceNotificationBell
+                        fetchPanelNotifications={fetchAllPanelNotifications}
+                        panelLinkPrefetch={false}
+                        onNotificationOpened={(item) => markNotificationReadAndRefresh(item.id)}
+                        onMarkAllNotificationsRead={markAllPanelNotificationsRead}
+                    />
+                ),
+                onLogout: () => void logout(),
+            }}
             chromeEnabled
             isVerified={user?.status === 'verified'}
             activeHref={activeHref}

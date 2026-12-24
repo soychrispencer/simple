@@ -8,7 +8,7 @@ import {
     fmtDateTz,
     fmtTime,
 } from './format.js';
-import { normalizeTimezone, resolveDisplayTimezone } from './timezones.js';
+import { normalizeTimezone } from './timezones.js';
 
 export type PanelFormatters = {
     timezone: string;
@@ -36,12 +36,4 @@ export function createPanelFormatters(timezone?: string | null): PanelFormatters
         dateTimeLong: (iso) => fmtDateTimeLong(iso, tz),
         calendarDate: (ymd) => fmtCalendarDateYmd(ymd, tz),
     };
-}
-
-export function resolvePanelFormatters(
-    context: 'personal' | 'business',
-    userTimezone?: string | null,
-    businessTimezone?: string | null,
-): PanelFormatters {
-    return createPanelFormatters(resolveDisplayTimezone(context, userTimezone, businessTimezone));
 }

@@ -53,7 +53,7 @@ function AuditList({ location, money, group }: FinanceProps & { group: AuditGrou
                             return (
                                 <li key={entry.seq} className="rp-row flex-row! items-center gap-4 px-4 py-3">
                                     <span className="rr-dot" data-tone={text.tone ?? 'plain'} aria-hidden />
-                                    <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{text.title}</span><span className="block text-[13px] text-fg-muted">{at(entry.at, { hour: '2-digit', minute: '2-digit' })} · {entry.by ?? 'Automático'}{entry.approvedBy ? `, con autorización de ${entry.approvedBy}` : ''}{text.detail ? ` · ${text.detail}` : ''}</span></span>
+                                    <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{text.title}</span><span className="block text-sm text-fg-muted">{at(entry.at, { hour: '2-digit', minute: '2-digit' })}, {entry.by ?? 'Automático'}{entry.approvedBy ? `, con autorización de ${entry.approvedBy}` : ''}{text.detail ? `, ${text.detail}` : ''}</span></span>
                                     {text.amount ? <span className="shrink-0 text-sm font-semibold tabular-nums">{text.amount}</span> : null}
                                 </li>
                             );

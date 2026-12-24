@@ -23,11 +23,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ slug: 
                 <ThemeToggle />
             </header>
             <div className="mx-auto w-full max-w-lg px-5 pb-16 pt-10 sm:px-8">
-                <h1 className="font-display text-3xl font-semibold tracking-tight">{receipt.kind === 'receipt' ? 'Tu boleta' : 'Nota de crédito'}</h1>
-                <p className="mt-2 text-[15px] text-fg-secondary">N.º {receipt.folio} · {date}</p>
+                <h1 className="text-3xl font-semibold tracking-tight">{receipt.kind === 'receipt' ? 'Tu boleta' : 'Nota de crédito'}</h1>
+                <p className="mt-2 text-base text-fg-secondary">N.º {receipt.folio}, {date}</p>
                 <section className="rm-ticket mt-8">
                     <p className="text-sm text-fg-secondary">Total</p>
-                    <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums">{amount(receipt.totalMinor)}</p>
+                    <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{amount(receipt.totalMinor)}</p>
                     <dl className="mt-5 grid gap-1.5 border-t border-border pt-4 text-sm text-fg-secondary">
                         {receipt.exemptMinor > 0 ? <div className="flex justify-between"><dt>Exento</dt><dd className="tabular-nums">{amount(receipt.exemptMinor)}</dd></div> : (
                             <>
@@ -38,7 +38,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ slug: 
                     </dl>
                 </section>
                 <a href={restoFiscalApi.pdfUrl(token)} target="_blank" rel="noopener noreferrer" className="rm-cta mt-6 w-full justify-center"><IconFileTypePdf size={20} stroke={1.8} aria-hidden /> Ver documento</a>
-                <p className="mt-4 text-center text-xs text-fg-muted">{receipt.testMode ? 'Documento de prueba, sin validez tributaria.' : 'El documento oficial con timbre del SII es el PDF.'}</p>
+                <p className="mt-4 text-center text-sm text-fg-muted">{receipt.testMode ? 'Documento de prueba, sin validez tributaria.' : 'El documento oficial con timbre del SII es el PDF.'}</p>
             </div>
         </main>
     );

@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { asObject, asString } from '../shared/index.js';
+import { asObject } from '../shared/index.js';
 import type { VerticalType } from '@simple/types';
 
 export type PortalKey = 'yapo' | 'chileautos' | 'mercadolibre' | 'facebook';
@@ -31,13 +30,6 @@ export type ListingLeadSource =
 export type ListingLeadChannel = 'lead' | 'message' | 'social' | 'portal';
 
 export const LISTING_INTEGRATIONS_STORAGE_KEY = '__simpleIntegrations';
-
-export const PORTAL_LABELS: Record<PortalKey, string> = {
-    yapo: 'Yapo',
-    chileautos: 'Chileautos',
-    mercadolibre: 'MercadoLibre',
-    facebook: 'Facebook Marketplace',
-};
 
 export const REQUIRED_SPECIFIC_FIELDS_BY_VEHICLE: Record<string, string[]> = {
     motorcycle: ['moto_type', 'engine_cc'],
@@ -102,114 +94,6 @@ export function getPortalLabel(vertical: VerticalType, portal: PortalKey): strin
     if (portal === 'chileautos') return 'Chileautos';
     if (portal === 'mercadolibre') return 'MercadoLibre';
     return 'Facebook Marketplace';
-}
-
-const LISTING_LEAD_SOURCE_LABELS: Record<ListingLeadSource, string> = {
-    internal_form: 'Formulario',
-    direct_message: 'Mensaje',
-    whatsapp: 'WhatsApp',
-    phone_call: 'Llamada',
-    email: 'Correo',
-    instagram: 'Instagram',
-    facebook: 'Facebook',
-    mercadolibre: 'MercadoLibre',
-    yapo: 'Yapo',
-    chileautos: 'Chileautos',
-    portal: 'Portal',
-};
-
-function listingLeadSourceLabel(source: ListingLeadSource, _vertical?: VerticalType): string {
-    return LISTING_LEAD_SOURCE_LABELS[source] ?? source;
-}
-
-export function inferPortalFromLeadImportSource(
-    source: ListingLeadSource,
-    explicitPortal?: PortalKey | null,
-): PortalKey | null {
-    if (explicitPortal) return explicitPortal;
-    if (source === 'yapo') return 'yapo';
-    if (source === 'chileautos') return 'chileautos';
-    if (source === 'mercadolibre') return 'mercadolibre';
-    if (source === 'facebook') return 'facebook';
-    return null;
-}
-
-export function inferListingLeadChannel(
-    source: ListingLeadSource,
-    explicitChannel?: ListingLeadChannel,
-): ListingLeadChannel {
-    if (explicitChannel) return explicitChannel;
-    if (source === 'direct_message') return 'message';
-    if (source === 'instagram' || source === 'facebook') return 'social';
-    if (source === 'mercadolibre' || source === 'yapo' || source === 'portal' || source === 'chileautos') return 'portal';
-    return 'lead';
-}
-
-export function getImportedLeadSourceLabel(
-    vertical: VerticalType,
-    source: ListingLeadSource,
-    portal: PortalKey | null,
-): string {
-    if (source === 'portal' && portal) return getPortalLabel(vertical, portal);
-    if (source === 'mercadolibre') return getPortalLabel(vertical, 'mercadolibre');
-    return listingLeadSourceLabel(source, vertical);
-}
-
-export function parseImportedLeadTimestamp(value: string | number | null | undefined): number {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim()) {
-        const numeric = Number(value);
-        if (Number.isFinite(numeric)) return numeric;
-        const parsed = Date.parse(value);
-        if (!Number.isNaN(parsed)) return parsed;
-    }
-    return Date.now();
-}
-
-export function sanitizeSyntheticLeadEmailToken(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 48) || 'externo';
-}
-
-export function normalizeImportedLeadName(
-    source: ListingLeadSource,
-    value: string | null | undefined,
-    fallbackEmail: string | null,
-    fallbackPhone: string | null,
-    fallbackWhatsapp: string | null,
-): string {
-    const trimmed = value?.trim();
-    if (trimmed) return trimmed;
-    if (fallbackPhone?.trim()) return `Lead ${fallbackPhone.trim()}`;
-    if (fallbackWhatsapp?.trim()) return `Lead ${fallbackWhatsapp.trim()}`;
-    if (fallbackEmail?.trim()) return fallbackEmail.trim().split('@')[0] || 'Lead externo';
-    return `Lead ${listingLeadSourceLabel(source)}`;
-}
-
-export function normalizeImportedLeadEmail(input: {
-    source: ListingLeadSource;
-    externalSourceId?: string | null;
-    contactEmail?: string | null;
-    contactPhone?: string | null;
-    contactWhatsapp?: string | null;
-}): string {
-    const email = input.contactEmail?.trim().toLowerCase();
-    if (email) return email;
-
-    const token = [
-        input.source,
-        input.externalSourceId,
-        input.contactPhone,
-        input.contactWhatsapp,
-        Date.now(),
-    ].find((value) => Boolean(asString(value))) ?? randomUUID();
-
-    return `${sanitizeSyntheticLeadEmailToken(String(token))}@lead.simpleplataforma.invalid`;
 }
 
 export function normalizeListingPortalSyncRecord(

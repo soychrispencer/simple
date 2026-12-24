@@ -3,6 +3,8 @@
 import { forwardRef, useImperativeHandle, useState, useCallback, useEffect } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 import { IconPlus } from '@tabler/icons-react';
+import { PanelButton } from './panel/panel-button';
+import { PanelScrollModal } from './panel/panel-scroll-modal';
 import { IMAGE_FILE_ACCEPT, formatImageMaxSizeKb, isLikelyImageFile } from '@simple/utils';
 
 export type AvatarUploadConfig = {
@@ -14,7 +16,7 @@ export type AvatarUploadConfig = {
     aspectRatio?: number;
     /** @deprecated Usa `shape`. */
     circular?: boolean;
-    /** `panel` coincide con el avatar del sidebar (rounded-[10px]). */
+    /** `panel` coincide con el avatar del sidebar (rounded-button). */
     shape?: 'circle' | 'panel' | 'card';
     onUpload?: (file: File, croppedBlob: Blob) => Promise<{ url: string }>;
 };
@@ -67,7 +69,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
     } = config;
 
     const shape = shapeInput ?? (circular ? 'circle' : 'card');
-    const shapeClass = shape === 'circle' ? 'rounded-full' : shape === 'panel' ? 'rounded-[10px]' : 'rounded-[28px]';
+    const shapeClass = shape === 'circle' ? 'rounded-full' : shape === 'panel' ? 'rounded-button' : 'rounded-3xl';
     const cropShape = shape === 'circle' ? 'round' as const : 'rect' as const;
 
     useEffect(() => {
@@ -230,8 +232,8 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
 
     const avatarPreview = (
         <div
-            className={`relative shrink-0 overflow-hidden ${shapeClass}`}
-            style={{ width: previewSize, height: previewSize, background: 'var(--bg-muted)' }}
+            className={`relative shrink-0 overflow-hidden ${shapeClass} bg-(--bg-muted)`}
+            style={{ width: previewSize, height: previewSize }}
         >
             {imageUrl && !imageFailed ? (
                 <img
@@ -242,8 +244,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                 />
             ) : (
                 <div
-                    className={`flex h-full w-full items-center justify-center ${shapeClass}`}
-                    style={{ color: 'var(--fg-muted)' }}
+                    className={`text-(--fg-muted) flex h-full w-full items-center justify-center ${shapeClass}`}
                 >
                     <svg className="h-1/2 w-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
                         <path
@@ -266,12 +267,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                     <button
                         type="button"
                         onClick={openFilePicker}
-                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-opacity hover:opacity-90"
-                        style={{
-                            borderColor: 'var(--surface, #fff)',
-                            background: 'var(--accent)',
-                            color: 'var(--accent-contrast, #fff)',
-                        }}
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-opacity hover:opacity-90 bg-(--accent) border-[color:var(--surface,#fff)] text-[color:var(--accent-contrast,#fff)]"
                         aria-label={imageUrl ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}
                     >
                         <IconPlus size={14} stroke={2.5} aria-hidden />
@@ -284,8 +280,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                         <button
                             type="button"
                             onClick={openFilePicker}
-                            className="panel-button rounded-button border px-4 py-2 text-sm font-medium"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                            className="panel-button rounded-button border px-4 py-2 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Cambiar foto
                         </button>
@@ -293,8 +288,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             <button
                                 type="button"
                                 onClick={handleRemove}
-                                className="panel-button rounded-button border px-4 py-2 text-sm font-medium"
-                                style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}
+                                className="panel-button rounded-button border px-4 py-2 text-sm font-medium bg-(--bg-subtle) text-(--fg-muted)"
                             >
                                 Eliminar
                             </button>
@@ -304,20 +298,27 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
             ) : null}
 
             {isModalOpen && imageUrl ? (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div
-                        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl p-6"
-                        style={{ background: 'var(--bg)' }}
-                    >
-                        <div className="mb-4 flex items-center justify-between">
-                            <h3 className="text-xl font-semibold" style={{ color: 'var(--fg)' }}>
-                                Ajustar foto
-                            </h3>
+                <PanelScrollModal
+                    title="Ajustar foto"
+                    onClose={handleCancel}
+                    size="lg"
+                    footer={(
+                        <div className="modal-actions">
+                            <PanelButton variant="secondary" onClick={handleCancel}>
+                                Cancelar
+                            </PanelButton>
+                            <PanelButton onClick={handleSave} disabled={isUploading}>
+                                {isUploading ? 'Guardando…' : 'Guardar'}
+                            </PanelButton>
+                        </div>
+                    )}
+                >
+                    <div>
+                        <div className="mb-3 flex justify-end">
                             <button
                                 type="button"
                                 onClick={() => setShowGrid(!showGrid)}
-                                className="rounded-lg px-3 py-1 text-xs"
-                                style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="rounded-lg px-3 py-1 text-xs bg-(--bg-subtle) text-(--fg)"
                             >
                                 {showGrid ? 'Ocultar guía' : 'Mostrar guía'}
                             </button>
@@ -327,7 +328,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             style={{
                                 position: 'relative',
                                 width: '100%',
-                                height: '400px',
+                                height: 'min(400px, 46dvh)',
                                 backgroundColor: 'var(--bg-subtle)',
                                 borderRadius: '8px',
                                 overflow: 'hidden',
@@ -346,45 +347,21 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             />
                         </div>
                         <div className="mt-4">
-                            <label className="mb-2 block text-sm" style={{ color: 'var(--fg-muted)' }}>
+                            <label htmlFor="avatar-upload-zoom" className="mb-2 block text-sm text-(--fg-muted)">
                                 Zoom
                             </label>
-                            <input
+                            <input id="avatar-upload-zoom"
                                 type="range"
                                 min={1}
                                 max={3}
                                 step={0.1}
                                 value={zoom}
                                 onChange={(e) => setZoom(Number(e.target.value))}
-                                className="w-full"
-                                style={{ accentColor: 'var(--accent)' }}
+                                className="w-full accent-(--accent)"
                             />
                         </div>
-                        <div className="mt-4 flex justify-end gap-3">
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                className="panel-button rounded-button border px-4 py-2 text-sm font-medium"
-                                style={{ background: 'var(--bg-subtle)', color: 'var(--fg)' }}
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSave}
-                                disabled={isUploading}
-                                className="panel-button rounded-button border px-4 py-2 text-sm font-medium"
-                                style={{
-                                    background: 'var(--accent)',
-                                    color: 'var(--accent-contrast)',
-                                    opacity: isUploading ? 0.5 : 1,
-                                }}
-                            >
-                                {isUploading ? 'Guardando...' : 'Guardar'}
-                            </button>
-                        </div>
                     </div>
-                </div>
+                </PanelScrollModal>
             ) : null}
         </>
     );

@@ -35,10 +35,10 @@ export function MenuFilters({ filter, products, onChange, onClose }: { filter: M
     return (
         <SheetFrame label={t('Filtros')} onClose={onClose}>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-7">
-                <h2 className="font-display text-2xl font-semibold tracking-tight">{t('Filtros')}</h2>
+                <h2 className="text-2xl font-semibold tracking-tight">{t('Filtros')}</h2>
                 {group('Prefiero', diets, DIET_LABEL, 'diets')}
                 {group('Evitar', allergens, ALLERGEN_LABEL, 'avoid')}
-                <p className="mt-6 text-[13px] leading-relaxed text-fg-muted">{t('Si tienes una alergia, avisa siempre al personal: en la cocina puede haber trazas.')}</p>
+                <p className="mt-6 text-sm leading-relaxed text-fg-muted">{t('Si tienes una alergia, avisa siempre al personal: en la cocina puede haber trazas.')}</p>
             </div>
             <div className="rm-sheet-footer">
                 {filterCount(filter) > 0 ? <button type="button" className="h-11 px-2 text-sm font-semibold underline underline-offset-4" onClick={() => onChange(NO_FILTER)}>{t('Quitar filtros')}</button> : null}

@@ -99,10 +99,6 @@ export function agendaDirectoryActiveFilterChips(filters: AgendaDirectoryFilters
     return chips;
 }
 
-export function hasActiveAgendaDirectoryFilters(filters: AgendaDirectoryFilters): boolean {
-    return agendaDirectoryActiveFilterChips(filters).length > 0;
-}
-
 export const AGENDA_DIRECTORY_SORT_OPTIONS = [
     { value: 'recommended', label: 'Recomendados' },
     { value: 'name_asc', label: 'Nombre A-Z' },
@@ -110,8 +106,6 @@ export const AGENDA_DIRECTORY_SORT_OPTIONS = [
 
 export const AGENDA_DIRECTORY_SEARCH_COPY = {
     queryPlaceholder: 'Nombre o palabra clave',
-    queryAriaLabel: 'Buscar profesional',
-    footerHint: 'Filtra por rubro, zona y modalidad. Agenda una cita directamente desde el perfil de cada profesional.',
     submitLabel: 'Buscar',
     localityPlaceholder: 'Comuna / ciudad',
     professionPlaceholder: 'Psicólogo, nutricionista…',

@@ -7,7 +7,7 @@ export default function NotFound() {
         <ErrorView
             code="404"
             title="Página no encontrada"
-            description="La página que buscas no existe en SimplePlataforma."
+            description="La página que buscas no existe en Simple."
             primaryAction={<ErrorHomeLink />}
         />
     );

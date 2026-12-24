@@ -49,8 +49,8 @@ export function StockList({ location, inventory, canManage, money, onChanged }: 
         return (
             <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
                 <span className="rp-empty-icon"><IconClipboardCheck size={26} stroke={1.6} /></span>
-                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Empieza por lo que más usas</h2>
-                <p className="max-w-md text-[15px] text-fg-secondary">Con diez ingredientes ya sabes cuánto te cuesta tu plato más vendido. También se crean solos cuando ingresas una compra.</p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight">Empieza por lo que más usas</h2>
+                <p className="max-w-md text-base text-fg-secondary">Con diez ingredientes ya sabes cuánto te cuesta tu plato más vendido. También se crean solos cuando ingresas una compra.</p>
                 {canManage ? <PanelButton variant="primary" className="mt-4 h-11 px-5" onClick={() => setAction({ kind: 'create' })}><IconPlus size={18} stroke={2} /> Agregar ingrediente</PanelButton> : null}
                 {action?.kind === 'create' ? <IngredientModal location={location} ingredient={null} canSeeCosts={canSeeCosts} onClose={() => setAction(null)} onSaved={() => done('Ingrediente agregado.')} /> : null}
             </div>
@@ -60,7 +60,7 @@ export function StockList({ location, inventory, canManage, money, onChanged }: 
     return (
         <>
             <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <StatTile label="Por reponer" value={low.length} hint={low.length === 0 ? 'Todo sobre el mínimo' : 'Agotados o bajo el mínimo'} tone={low.length > 0 ? 'warning' : 'default'} active={onlyLow} onClick={() => setOnlyLow((current) => !current)} />
+                <StatTile label="Por reponer" value={low.length} hint={low.length === 0 ? 'Todo sobre el mínimo' : 'Agotados o bajo el mínimo'} active={onlyLow} onClick={() => setOnlyLow((current) => !current)} />
                 <StatTile label="Ingredientes" value={ingredients.length} hint={`${ingredients.filter((item) => item.recipes > 0).length} en recetas`} />
                 {inventory.valueMinor === null ? null : <StatTile label="Valor de lo que hay" value={money(inventory.valueMinor)} hint="Sin IVA, a costo promedio" />}
             </div>
@@ -75,11 +75,11 @@ export function StockList({ location, inventory, canManage, money, onChanged }: 
                         <li key={item.id} className="rp-row flex items-center gap-4 px-4 py-3">
                             <div className="min-w-0 flex-1">
                                 <p className="flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="truncate">{item.name}</span>{item.level === 'ok' ? null : <span className="ro-status" data-tone={item.level === 'out' ? 'danger' : 'accent'}>{item.level === 'out' ? 'Agotado' : 'Queda poco'}</span>}</p>
-                                <p className="text-[13px] text-fg-muted">{item.preparation ? 'Se prepara aquí · ' : ''}{item.minimum > 0 ? `Mínimo ${formatQuantity(item.minimum, item.unit)}` : 'Sin mínimo'}{item.recipes > 0 ? ` · en ${item.recipes} ${item.recipes === 1 ? 'producto' : 'productos'}` : ''}</p>
+                                <p className="text-sm text-fg-muted">{item.preparation ? 'Se prepara aquí. ' : ''}{item.minimum > 0 ? `Mínimo ${formatQuantity(item.minimum, item.unit)}` : 'Sin mínimo'}{item.recipes > 0 ? `, en ${item.recipes} ${item.recipes === 1 ? 'producto' : 'productos'}` : ''}</p>
                             </div>
                             <div className="shrink-0 text-right tabular-nums">
                                 <p className="text-sm font-semibold">{formatQuantity(item.onHand, item.unit)}</p>
-                                {canSeeCosts ? <p className="text-[13px] text-fg-muted">{item.unitCostMinor === null ? 'Sin costo' : `${money(Math.round(item.unitCostMinor * PRICE_UNIT[item.unit].factor))} / ${PRICE_UNIT[item.unit].label}`}</p> : null}
+                                {canSeeCosts ? <p className="text-sm text-fg-muted">{item.unitCostMinor === null ? 'Sin costo' : `${money(Math.round(item.unitCostMinor * PRICE_UNIT[item.unit].factor))} / ${PRICE_UNIT[item.unit].label}`}</p> : null}
                             </div>
                             <RowMenu
                                 label={`Acciones de ${item.name}`}

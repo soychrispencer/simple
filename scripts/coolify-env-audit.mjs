@@ -163,7 +163,7 @@ const EXPECTED = {
     checks: [
       { key: 'NEXT_PUBLIC_API_URL', expected: '' },
       { key: 'API_INTERNAL_URL', expected: API_INTERNAL },
-      { key: 'NEXT_PUBLIC_APP_URL', expected: 'https://simpletickets.app' },
+      // Falta elegir el dominio propio: simpletickets.app es de un tercero.
     ],
   },
   simplefans: {

@@ -701,7 +701,7 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                 ))}
             </div>
 
-            <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
+            <div className="grid grid-cols-1 min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
                 <div className={`min-w-0 space-y-5 ${mobilePane === 'preview' ? 'hidden xl:block' : ''}`}>
                     {tab === 'contenido' && wizardOpen ? (
                         <AgendaPageWizard

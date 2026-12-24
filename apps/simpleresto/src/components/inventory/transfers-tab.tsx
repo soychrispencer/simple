@@ -51,14 +51,14 @@ export function TransfersTab({ location, locations, inventory, onChanged }: { lo
             </div>
             {incoming.length > 0 ? (
                 <section className="mt-6" aria-label="Por recibir">
-                    <h2 className="font-display text-lg font-semibold tracking-tight">Por recibir</h2>
+                    <h2 className="text-lg font-semibold tracking-tight">Por recibir</h2>
                     <ul className="rp-surface rp-list mt-3">
                         {incoming.map((item) => (
                             <li key={item.id} className="rp-row flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
                                 <div className="min-w-0 flex-1 basis-56">
                                     <p className="text-sm font-semibold">Desde {item.otherLocation}</p>
-                                    <p className="text-[13px] text-fg-muted">{date.format(new Date(item.sentAt))} · {summary(item)}</p>
-                                    {item.note ? <p className="mt-0.5 text-[13px] text-fg-secondary">“{item.note}”</p> : null}
+                                    <p className="text-sm text-fg-muted">{date.format(new Date(item.sentAt))}, {summary(item)}</p>
+                                    {item.note ? <p className="mt-0.5 text-sm text-fg-secondary">“{item.note}”</p> : null}
                                 </div>
                                 <PanelButton variant="primary" className="h-10 px-4" onClick={() => setReceiving(item)}>Recibir</PanelButton>
                             </li>
@@ -75,8 +75,8 @@ export function TransfersTab({ location, locations, inventory, onChanged }: { lo
                                 <span className="text-fg-muted" aria-hidden>{item.direction === 'out' ? <IconArrowUpRight size={18} stroke={1.8} /> : <IconArrowDownLeft size={18} stroke={1.8} />}</span>
                                 <div className="min-w-0 flex-1 basis-56">
                                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{item.direction === 'out' ? 'A' : 'Desde'} {item.otherLocation}<span className="ro-status" data-tone={item.status === 'sent' ? 'accent' : item.status === 'cancelled' ? 'neutral' : missing.length > 0 ? 'danger' : 'success'}>{item.status === 'sent' ? 'En camino' : item.status === 'cancelled' ? 'Cancelado' : missing.length > 0 ? 'Llegó incompleto' : 'Recibido'}</span></p>
-                                    <p className="text-[13px] text-fg-muted">{date.format(new Date(item.sentAt))}{item.sentBy ? ` · ${item.sentBy}` : ''} · {summary(item)}</p>
-                                    {missing.length > 0 ? <p className="mt-0.5 text-[13px] text-fg-secondary">Faltaron {missing.map((line) => `${formatQuantity(line.quantity - (line.received ?? 0), line.unit)} de ${line.name.toLocaleLowerCase('es')}`).join(', ')}</p> : null}
+                                    <p className="text-sm text-fg-muted">{date.format(new Date(item.sentAt))}{item.sentBy ? `, ${item.sentBy}` : ''}, {summary(item)}</p>
+                                    {missing.length > 0 ? <p className="mt-0.5 text-sm text-fg-secondary">Faltaron {missing.map((line) => `${formatQuantity(line.quantity - (line.received ?? 0), line.unit)} de ${line.name.toLocaleLowerCase('es')}`).join(', ')}</p> : null}
                                 </div>
                                 {item.direction === 'out' && item.status === 'sent' ? <button type="button" className="rp-text-button" onClick={() => void cancel(item)}>Cancelar</button> : null}
                             </li>
@@ -160,7 +160,7 @@ function ReceiveModal({ locationId, transfer, onClose, onSaved }: { locationId: 
                 <ul className="rp-settings-list grid">
                     {lines.map((line) => (
                         <li key={line.ingredientId} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
-                            <div className="min-w-0"><p className="truncate text-sm font-semibold">{line.name}</p><p className="text-[13px] text-fg-muted tabular-nums">Enviaron {formatQuantity(line.quantity, line.unit)}</p></div>
+                            <div className="min-w-0"><p className="truncate text-sm font-semibold">{line.name}</p><p className="text-sm text-fg-muted tabular-nums">Enviaron {formatQuantity(line.quantity, line.unit)}</p></div>
                             <QuantityInput value={drafts[line.ingredientId]} unit={line.unit} label={`Recibido de ${line.name}`} disabled={busy} onChange={(value) => setDrafts((current) => ({ ...current, [line.ingredientId]: value }))} />
                         </li>
                     ))}

@@ -37,7 +37,7 @@ export function OfflineSale({ sale, location, canCharge, money, onNew }: {
         <div className="grid gap-5" role="status">
             <div className="grid justify-items-center gap-1 text-center">
                 <span className="rp-quick-icon"><IconCloudOff size={22} stroke={1.8} /></span>
-                <p className="mt-3 font-display text-2xl font-semibold tracking-tight">Guardado en este equipo</p>
+                <p className="mt-3 text-2xl font-semibold tracking-tight">Guardado en este equipo</p>
                 <p className="text-sm text-fg-secondary">Se enviará al volver internet. La cocina aún no lo ve: avísale o imprime la comanda.</p>
                 <p className="rt-total mt-3">{money(sale.totalMinor)}</p>
                 {paid ? <span className="ro-status" data-tone="success">Pagado en efectivo</span> : null}
@@ -46,7 +46,7 @@ export function OfflineSale({ sale, location, canCharge, money, onNew }: {
             {canCharge && !paid ? (
                 <div className="grid gap-3">
                     <MoneyInput value={received} currency={location.currency} onChange={(value) => { setReceived(value); setError(null); }} label="Efectivo recibido" invalid={short} />
-                    <p className="text-center text-[13px] text-fg-muted">Cuánto te entregó el cliente. Déjalo vacío si pagó justo.</p>
+                    <p className="text-center text-sm text-fg-muted">Cuánto te entregó el cliente. Déjalo vacío si pagó justo.</p>
                     {error ? <FormError>{error}</FormError> : null}
                     <PanelButton variant="primary" className="h-12 w-full" onClick={charge}>Cobrar en efectivo</PanelButton>
                 </div>

@@ -208,7 +208,7 @@ $catalog.source_details = [pscustomobject]@{
 $catalog.brands = @($brandsByKey.Values | Sort-Object name)
 $catalog.models = @($modelsByKey.Values | Sort-Object brand_id, name)
 
-$json = $catalog | ConvertTo-Json -Depth 8
+$json = $catalog | ConvertTo-Json -Depth 8 -Compress
 [System.IO.File]::WriteAllText($seedPath, "$json`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Output "Catalog written to $seedPath"

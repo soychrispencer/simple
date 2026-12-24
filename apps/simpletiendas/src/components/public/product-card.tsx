@@ -2,55 +2,36 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import {
-    IconArrowRight,
-    IconCheck,
-    IconHeart,
-    IconHeartFilled,
-    IconMapPin,
-    IconShieldCheck,
-    IconShoppingBag,
-    IconStarFilled,
-    IconTruck,
-} from '@tabler/icons-react';
+import { IconCheck, IconHeart, IconHeartFilled, IconPlus } from '@tabler/icons-react';
 import type { TiendaProductCardView } from '@simple/types';
-import { conditionLabel, formatClp } from '@/lib/format';
+import { BrandIcon } from '@simple/ui/brand';
+import { MediaImage } from '@simple/ui/content';
 import { useCart } from '@/context/cart-context';
+import { conditionLabel, discountPercent, formatClp, shippingRateFor } from '@/lib/format';
 
-export function ProductCard({
-    product,
-}: {
-    product: TiendaProductCardView;
-    variant?: 'default' | 'deal';
-}) {
+/** Tarjeta de producto: foto cuadrada y limpia; nombre, tienda, precio y envío debajo. */
+export function ProductCard({ product }: { product: TiendaProductCardView }) {
     const { addItem, deliveryLocation, isFavorite, toggleFavorite } = useCart();
     const [justAdded, setJustAdded] = useState(false);
-
+    const { store } = product;
     const liked = isFavorite(product.id);
-    const hasDiscount = Boolean(product.compareAtPriceClp && product.compareAtPriceClp > product.priceClp);
-    const savingsClp = hasDiscount ? product.compareAtPriceClp! - product.priceClp : 0;
-    const discountPct = hasDiscount
-        ? Math.round((savingsClp / product.compareAtPriceClp!) * 100)
-        : 0;
+    const discount = discountPercent(product.priceClp, product.compareAtPriceClp);
+    const soldOut = product.stock <= 0;
+    const tags = [
+        product.isBoosted ? 'Destacado' : null,
+        soldOut ? 'Agotado' : discount > 0 ? `-${discount}%` : null,
+    ].filter((tag): tag is string => Boolean(tag));
 
-    // Cálculo 100% real de envío hacia la región/comuna seleccionada por el comprador
-    const isSameRegion = !product.store.regionId || product.store.regionId === deliveryLocation.regionId;
-    const realShippingRateClp = isSameRegion
-        ? (product.store.localRateClp ?? 3490)
-        : (product.store.nationalRateClp ?? 5490);
-
-    const handleQuickAdd = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+    const quickAdd = () => {
         addItem({
-            storeId: product.store.id,
-            storeSlug: product.store.slug,
-            storeName: product.store.displayName,
-            storeIsVerified: product.store.isVerified,
-            storeRegionId: product.store.regionId ?? null,
-            storeFreeShippingOverClp: product.store.freeShippingOverClp ?? null,
-            storeLocalRateClp: product.store.localRateClp,
-            storeNationalRateClp: product.store.nationalRateClp,
+            storeId: store.id,
+            storeSlug: store.slug,
+            storeName: store.displayName,
+            storeIsVerified: store.isVerified,
+            storeRegionId: store.regionId ?? null,
+            storeFreeShippingOverClp: store.freeShippingOverClp ?? null,
+            storeLocalRateClp: store.localRateClp,
+            storeNationalRateClp: store.nationalRateClp,
             productId: product.id,
             productSlug: product.slug,
             variantId: null,
@@ -66,161 +47,42 @@ export function ProductCard({
         window.setTimeout(() => setJustAdded(false), 1400);
     };
 
-    const handleToggleLike = async (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        await toggleFavorite(product.id);
-    };
-
     return (
-        <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-(--border) bg-(--surface) transition-all duration-200 hover:-translate-y-0.5 hover:border-(--accent-border) hover:shadow-lg">
-            {/* Marco fotográfico editorial Simple */}
-            <div className="relative aspect-square w-full overflow-hidden border-b border-(--border)/60 bg-[#F7F7FA] dark:bg-[#1A1A20]">
-                <Link href={`/producto/${product.slug}`} className="block h-full w-full">
-                    {product.primaryImageUrl ? (
-                        <img
-                            src={product.primaryImageUrl}
-                            alt={product.title}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                            loading="lazy"
-                        />
-                    ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-(--fg-muted)">
-                            <IconShoppingBag size={32} stroke={1.6} />
-                            <span className="text-xs">Sin foto</span>
-                        </div>
-                    )}
-                </Link>
-
-                {/* Sello real de ahorro, destacado o condición */}
-                <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                    {product.isBoosted ? (
-                        <span className="rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-xs">
-                            Destacado
-                        </span>
-                    ) : null}
-                    {hasDiscount ? (
-                        <span className="rounded-full bg-(--accent) px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
-                            -{discountPct}% · Ahorras {formatClp(savingsClp)}
-                        </span>
-                    ) : null}
-                    {product.condition !== 'new' ? (
-                        <span className="rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
-                            {conditionLabel(product.condition)}
-                        </span>
-                    ) : null}
-                </div>
-
-                {/* Botón Guardar sincronizado con PostgreSQL */}
-                <button
-                    type="button"
-                    onClick={handleToggleLike}
-                    aria-label={liked ? 'Quitar de guardados' : 'Guardar producto'}
-                    aria-pressed={liked}
-                    className={`absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border bg-(--surface)/95 shadow-xs backdrop-blur-xs transition-all ${
-                        liked
-                            ? 'border-(--accent) text-(--accent) opacity-100'
-                            : 'border-(--border) text-(--fg-muted) opacity-100 hover:border-(--accent) hover:text-(--accent) sm:opacity-0 sm:group-hover:opacity-100'
-                    }`}
-                >
-                    {liked ? <IconHeartFilled size={15} /> : <IconHeart size={15} />}
-                </button>
-
-                {/* Acción directa real: Agregar a Mi Bolsa o Elegir variante */}
-                {product.stock > 0 ? (
-                    product.hasVariants ? (
-                        <Link
-                            href={`/producto/${product.slug}`}
-                            className="absolute right-2.5 bottom-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-(--border) bg-(--surface)/95 px-3 text-[11px] font-bold text-(--fg) shadow-sm backdrop-blur-xs transition-all hover:border-(--accent) hover:text-(--accent)"
-                        >
-                            <span>Opciones</span>
-                            <IconArrowRight size={13} />
-                        </Link>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={handleQuickAdd}
-                            title="Agregar a Mi Bolsa Simple"
-                            className="absolute right-2.5 bottom-2.5 inline-flex h-8 items-center gap-1 rounded-full border border-(--border) bg-(--surface)/95 px-3 text-[11px] font-bold text-(--fg) shadow-sm backdrop-blur-xs transition-all hover:border-(--accent) hover:bg-(--accent) hover:text-white"
-                        >
-                            {justAdded ? <IconCheck size={14} /> : <IconShoppingBag size={14} />}
-                            <span>{justAdded ? 'En tu bolsa' : 'A la bolsa'}</span>
-                        </button>
-                    )
-                ) : (
-                    <span className="absolute right-2.5 bottom-2.5 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white">
-                        Sin stock
-                    </span>
-                )}
+        <article className="simple-listing" data-size="compact">
+            <div className="simple-listing__media">
+                {product.primaryImageUrl
+                    ? <MediaImage src={product.primaryImageUrl} alt="" className="size-full object-cover" loading="lazy" />
+                    : <div className="simple-listing__empty"><BrandIcon appId="simpletiendas" size="xl" variant="ghost" /></div>}
+                {tags.length > 0 ? <div className="simple-listing__chips">{tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
+                {/* Con opciones (talla, color) se elige en la ficha. */}
+                {!soldOut && !product.hasVariants ? (
+                    <button type="button" className="simple-listing__save" data-side="bottom" onClick={quickAdd} aria-label={`Agregar ${product.title} al carro`}>
+                        {justAdded ? <IconCheck size={20} aria-hidden /> : <IconPlus size={20} aria-hidden />}
+                    </button>
+                ) : null}
             </div>
-
-            {/* Cuerpo editorial SimpleTiendas */}
-            <div className="flex flex-1 flex-col p-3.5">
-                {/* Vitrina origen + calificación real */}
-                <div className="flex items-center justify-between gap-1.5 text-[11px] text-(--fg-muted)">
-                    <Link
-                        href={`/tienda/${product.store.slug}`}
-                        className="inline-flex min-w-0 items-center gap-1 font-semibold text-(--fg-muted) transition-colors hover:text-(--accent)"
-                    >
-                        <span className="truncate">{product.store.displayName}</span>
-                        {product.store.isVerified ? (
-                            <IconShieldCheck size={13} className="shrink-0 text-(--accent)" title="Vitrina Verificada con RUT" />
-                        ) : null}
-                    </Link>
-
-                    {product.store.ratingCount > 0 ? (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-(--fg)">
-                            <IconStarFilled size={10} className="text-amber-500" />
-                            {product.store.ratingAvg.toFixed(1)}
-                        </span>
-                    ) : null}
-                </div>
-
-                {/* Título del producto */}
-                <Link
-                    href={`/producto/${product.slug}`}
-                    className="mt-1 line-clamp-2 min-h-[2.25rem] text-xs leading-4.5 font-semibold text-(--fg) transition-colors group-hover:text-(--accent) sm:text-[13px]"
-                >
-                    {product.title}
-                </Link>
-
-                {/* Precio Directo Transparente */}
-                <div className="mt-2">
-                    {hasDiscount ? (
-                        <p className="text-[11px] leading-none text-(--fg-muted) line-through">
-                            {formatClp(product.compareAtPriceClp)}
-                        </p>
-                    ) : null}
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                        <span className="text-lg font-extrabold tracking-tight text-(--fg) sm:text-xl">
-                            {formatClp(product.priceClp)}
-                        </span>
-                        <span className="rounded-md bg-(--accent-subtle) px-1.5 py-0.5 text-[10px] font-bold text-(--accent-ink)">
-                            0% comisión
-                        </span>
-                    </div>
-                </div>
-
-                {/* Despacho real calculado según la comuna elegida por el usuario */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-(--border)/60 pt-2.5 text-[11px]">
-                    {product.freeShippingEligible ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-400">
-                            <IconTruck size={12} /> Despacho gratis
-                        </span>
-                    ) : (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-(--bg-subtle) px-2 py-0.5 font-medium text-(--fg-muted)">
-                            <IconTruck size={12} /> Envío {formatClp(realShippingRateClp)}
-                        </span>
-                    )}
-
-                    {product.pickupAvailable && product.store.communeName ? (
-                        <span className="inline-flex items-center gap-0.5 truncate text-[10px] text-(--fg-muted)">
-                            <IconMapPin size={11} className="shrink-0 text-(--accent)" />
-                            {product.store.communeName}
-                        </span>
-                    ) : null}
-                </div>
+            <Link href={`/producto/${product.slug}`} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={product.title} />
+            <button type="button" className="simple-listing__save" onClick={() => void toggleFavorite(product.id)} aria-pressed={liked} aria-label={liked ? 'Quitar de guardados' : 'Guardar'}>
+                {liked ? <IconHeartFilled size={20} aria-hidden /> : <IconHeart size={20} aria-hidden />}
+            </button>
+            <div className="simple-listing__body">
+                <h3 className="simple-listing__title">{product.title}</h3>
+                <p className="simple-listing__detail truncate">{product.condition !== 'new' ? `${conditionLabel(product.condition)}, ` : ''}{store.displayName}</p>
+                <p className="simple-listing__price mt-auto pt-1">{formatClp(product.priceClp)}</p>
+                <p className="simple-listing__detail">
+                    {product.freeShippingEligible ? 'Envío gratis' : `Envío ${formatClp(shippingRateFor(store, deliveryLocation.regionId))}`}
+                </p>
             </div>
         </article>
+    );
+}
+
+export function ProductGrid({ products, loading = false }: { products: TiendaProductCardView[]; loading?: boolean }) {
+    return (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5 xl:grid-cols-4" aria-hidden={loading || undefined}>
+            {loading
+                ? Array.from({ length: 8 }, (_, index) => <div key={index} className="simple-listing min-h-72 animate-pulse" data-size="compact" />)
+                : products.map((product) => <ProductCard key={product.id} product={product} />)}
+        </div>
     );
 }

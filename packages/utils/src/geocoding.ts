@@ -3,7 +3,7 @@ import type { ListingLocation, GeocodeLocationResponse } from '@simple/types';
 
 export async function geocodeListingLocation(location: ListingLocation): Promise<GeocodeLocationResponse> {
     try {
-        const response = await fetch(`${API_BASE}/api/geo/geocode`, {
+        const response = await fetch(`${API_BASE}/api/public/locations/geocode`, {
             method: 'POST',
             credentials: 'include',
             headers: {

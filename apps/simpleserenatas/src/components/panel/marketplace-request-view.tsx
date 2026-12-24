@@ -1,12 +1,13 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import { useEffect, useMemo, useState } from 'react';
-import { IconArrowLeft, IconCheck, IconClock, IconCreditCard, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft, IconCheck, IconClock, IconCreditCard } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelField, PanelNotice } from '@simple/ui/panel';
 import { ListingLocationEditor } from '@simple/ui/location';
 import type { AddressBookEntry, ListingLocation } from '@simple/types';
-import { bookingTermsFromRecord, createAddressBookEntry, fetchAddressBook, getCommunesForRegion, LOCATION_REGIONS, maxBookingInputDate } from '@simple/utils';
+import { bookingTermsFromRecord, createAddressBookEntry, fetchAddressBook, getCommunesForRegion, LOCATION_REGIONS, maxBookingInputDate, todayKey } from '@simple/utils';
 import { serenatasApi, type ProviderGroup, type ProviderGroupService } from '@/lib/serenatas-api';
 import {
     CollapsibleRepertoireSection,
@@ -31,8 +32,6 @@ import {
     FormFeedback,
     money,
     serenataLocation,
-    today,
-    toInputDate,
     type FormStatus,
 } from './shared';
 
@@ -61,7 +60,7 @@ function ServiceSummaryCard({
                 </div>
                 <div className="shrink-0 text-right">
                     {hasPromo ? <p className="text-xs font-semibold text-fg-muted line-through">{money(service.price)}</p> : null}
-                    <p className="text-lg font-bold text-accent">{money(displayPrice)}</p>
+                    <p className="text-lg font-bold text-(--accent-ink)">{money(displayPrice)}</p>
                 </div>
             </div>
         );
@@ -77,7 +76,7 @@ function ServiceSummaryCard({
                     <span className="text-sm text-fg-muted">Precio</span>
                     <span className="text-right">
                         {hasPromo ? <span className="mr-2 text-sm font-semibold text-fg-muted line-through">{money(service.price)}</span> : null}
-                        <span className="text-lg font-semibold text-accent">{money(displayPrice)}</span>
+                        <span className="text-lg font-semibold text-(--accent-ink)">{money(displayPrice)}</span>
                     </span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
@@ -188,7 +187,7 @@ export function MarketplaceRequestView({
             setSlotsLoading(false);
             return;
         }
-        const day = toInputDate(eventDate);
+        const day = eventDateYmd(eventDate);
         if (!day) {
             setAvailableSlots([]);
             setEventTime('');
@@ -281,7 +280,7 @@ export function MarketplaceRequestView({
             region: regionName,
             lat,
             lng,
-            eventDate: toInputDate(eventDate) ?? eventDate,
+            eventDate: eventDateYmd(eventDate) ?? eventDate,
             eventTime: flexibleSchedule ? null : eventTime,
             flexibleSchedule,
             message: message.trim() || null,
@@ -315,7 +314,7 @@ export function MarketplaceRequestView({
             });
             return;
         }
-        setStatus({ loading: true, error: null, ok: 'Redirigiendo al pago...' });
+        setStatus({ loading: true, error: null, ok: 'Redirigiendo al pago…' });
         window.location.assign(checkout.checkoutUrl);
     }
 
@@ -361,11 +360,11 @@ export function MarketplaceRequestView({
                 />
             </PanelField>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
-                        value={toInputDate(eventDate) ?? ''}
-                        min={toInputDate(today) ?? undefined}
+                        value={eventDateYmd(eventDate) ?? ''}
+                        min={todayKey()}
                         max={maxEventDate}
                         onChange={setEventDate}
                     />
@@ -459,7 +458,7 @@ export function MarketplaceRequestView({
                 {bookingTerms}
             </div>
             <label className="flex items-start gap-3 cursor-pointer">
-                <button
+                <button aria-label="Acepto las condiciones de la reserva"
                     type="button"
                     onClick={() => setPolicyAgreed((current) => !current)}
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${policyAgreed ? 'border-accent bg-accent' : 'border-border bg-bg'}`}
@@ -503,7 +502,7 @@ export function MarketplaceRequestView({
             onSubmit={() => void submit()}
             continueDisabled={slotsLoading}
             submitDisabled={status.loading || slotsLoading || pendingCreated || (requiresPolicyAcceptance && !policyAgreed)}
-            submitLabel={status.loading ? 'Procesando...' : 'Pagar y solicitar'}
+            submitLabel={status.loading ? 'Procesando…' : 'Pagar y solicitar'}
             submitIcon={<IconCreditCard size={16} />}
         />
     );
@@ -539,14 +538,14 @@ export function MarketplaceRequestView({
                             </PanelButton>
                         ) : null}
                         {payFooter}
-                        <p className="text-center text-[11px] leading-snug text-fg-muted lg:block">
+                        <p className="text-center text-2xs leading-snug text-fg-muted lg:block">
                             Al pagar, enviamos la solicitud al dueño. Si no puede cubrirla, lo verás en Mis serenatas.
                         </p>
                     </>
                 }
             >
                 <div className="hidden lg:block">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Servicio</p>
+                    <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-fg-muted">Servicio</p>
                     <div className="mt-2">
                         <ServiceSummaryCard group={group} service={service} compact />
                     </div>
@@ -564,7 +563,7 @@ export function MarketplaceRequestView({
                 Volver al grupo
             </PanelButton>
 
-            <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+            <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
                 <PanelCard size="lg">
                     <div>
                         <p className="text-lg font-semibold text-fg">Solicitar serenata</p>
@@ -594,7 +593,8 @@ export function MarketplaceRequestView({
 }
 
 function initialRequestDate(value?: string) {
-    const inputDate = toInputDate(value);
+    const inputDate = eventDateYmd(value);
+    const today = todayKey();
     if (!inputDate) return today;
     return inputDate < today ? today : inputDate;
 }

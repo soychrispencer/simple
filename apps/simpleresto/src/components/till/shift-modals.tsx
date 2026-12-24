@@ -87,7 +87,7 @@ export function CloseShiftModal({ open, location, shift, unpaidAccounts, onClose
                         <ul className="mt-2 grid gap-1 text-fg-secondary">
                             {shift.tipsByPerson.map((person) => <li key={person.name ?? 'sin-persona'} className="flex justify-between gap-4"><span>{person.name ?? 'Sin asignar'}</span><span className="tabular-nums">{money(person.totalMinor)}</span></li>)}
                         </ul>
-                        {shift.cashTipsMinor > 0 ? <p className="mt-2 text-[13px] text-fg-muted">Si ya repartiste propinas desde la caja, regístralo antes como retiro en “Mover efectivo”.</p> : null}
+                        {shift.cashTipsMinor > 0 ? <p className="mt-2 text-sm text-fg-muted">Si ya repartiste propinas desde la caja, regístralo antes como retiro en “Mover efectivo”.</p> : null}
                     </section>
                 ) : null}
                 <div>

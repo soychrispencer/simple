@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 const GEMINI_TEXT_MODEL = 'gemini-3.8-flash';
 /** Respaldo más liviano para cuando el principal está saturado (503) o no responde a tiempo. */
 const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -5,6 +6,11 @@ const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
 type GeminiGenerateContentResponse = {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
 };
+
+/** Llave de Gemini para toda la API; vacía si no está configurada. */
+export function geminiApiKey(): string {
+    return (process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+}
 
 /** Si el principal está saturado, durante este rato se pide directo al respaldo en vez de esperarlo cada vez. */
 const PRIMARY_REST_MS = 5 * 60_000;
@@ -32,7 +38,7 @@ export async function generateGeminiText(
             failure = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError') ? 'sin respuesta a tiempo' : 'sin conexión';
             return null;
         });
-        console.info(`[gemini] ${model} ${response?.status ?? failure} en ${Date.now() - started} ms`);
+        logger.info(`[gemini] ${model} ${response?.status ?? failure} en ${Date.now() - started} ms`);
         return response;
     };
     let response: Response | null = null;

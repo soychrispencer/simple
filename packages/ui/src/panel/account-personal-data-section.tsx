@@ -13,6 +13,7 @@ import { PanelField } from './panel-display.js';
 import { PanelPersonalDataList, PanelPersonalDataRow } from './panel-personal-data-list.js';
 import { PanelBlockHeader, PanelNotice, PanelStatusBadge } from './panel-primitives.js';
 import { PanelScrollModal } from './panel-scroll-modal.js';
+import { isValidPhoneForMode, normalizePhoneInput } from './phone-input.js';
 
 export type PanelAccountPersonalDataUser = {
     name?: string | null;
@@ -102,25 +103,6 @@ type NoticeState = { tone: 'success' | 'warning' | 'error'; text: string } | nul
 function splitDisplayName(name: string) {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') };
-}
-
-function normalizePhoneInput(phone: string, mode: 'cl' | 'international') {
-    const cleaned = phone.replace(/[^\d+]/g, '');
-    if (!cleaned) return '';
-    if (mode === 'international') {
-        const digits = cleaned.replace(/\+/g, '');
-        return digits ? `+${digits}` : '';
-    }
-    if (cleaned.startsWith('+')) return cleaned;
-    if (cleaned.startsWith('569')) return `+${cleaned}`;
-    if (cleaned.startsWith('9')) return `+56${cleaned}`;
-    return cleaned;
-}
-
-function isValidPhoneForMode(phone: string, mode: 'cl' | 'international') {
-    if (phone === '') return true;
-    if (mode === 'international') return /^\+\d{7,15}$/.test(phone);
-    return /^\+569\d{8}$/.test(phone);
 }
 
 function isValidEmail(email: string) {
@@ -458,8 +440,7 @@ export function PanelAccountPersonalDataSection({
 
                 <div className="flex flex-col gap-5">
                     <div
-                        className="flex w-full items-start gap-3 rounded-xl border p-2.5"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="flex w-full items-start gap-3 rounded-xl border p-2.5 border-(--border)"
                     >
                         <AvatarUpload
                             currentUrl={displayAvatarUrl}
@@ -491,9 +472,9 @@ export function PanelAccountPersonalDataSection({
                             onError={(error) => setNotice({ tone: 'error', text: error })}
                         />
                         <div className="min-w-0 flex-1 pt-0.5">
-                            <p className="truncate text-sm font-medium text-[var(--fg)]">{user?.name || 'Usuario Simple'}</p>
-                            <p className="truncate text-xs text-[var(--fg-muted)]">{accountRole || 'Usuario'}</p>
-                            <p className="mt-1.5 text-xs leading-relaxed text-[var(--fg-muted)]">
+                            <p className="truncate text-sm font-medium text-(--fg)">{user?.name || 'Usuario Simple'}</p>
+                            <p className="truncate text-xs text-(--fg-muted)">{accountRole || 'Usuario'}</p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-(--fg-muted)">
                                 JPG, PNG o WebP · máx. 5&nbsp;MB · cuadrada hasta 512×512&nbsp;px.
                             </p>
                         </div>
@@ -570,7 +551,7 @@ export function PanelAccountPersonalDataSection({
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <PanelButton variant="accent" onClick={() => void saveProfile()} disabled={saving || !canSavePersonal}>
-                        {saving ? 'Guardando...' : canSavePersonal ? 'Guardar datos personales' : 'Datos guardados'}
+                        {saving ? 'Guardando…' : canSavePersonal ? 'Guardar datos personales' : 'Datos guardados'}
                     </PanelButton>
                     {!canSavePersonal && !notice ? (
                         <p className="text-sm text-(--fg-muted)" role="status">
@@ -686,7 +667,7 @@ export function PanelAccountPersonalDataSection({
                             Ya tienes una Cuenta Simple. Activa esta plataforma para usarla con la misma cuenta, o cierra sesión si prefieres entrar con otro correo.
                         </PanelNotice>
                     ) : null}
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {platformAccesses.map((platform) => {
                             const isActive = platform.status === 'active';
                             const isCurrent = platform.app === currentApp;
@@ -695,11 +676,11 @@ export function PanelAccountPersonalDataSection({
                             return (
                                 <div
                                     key={platform.app}
-                                    className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-4 rounded-card border border-(--border) bg-(--surface) p-4 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <p className="font-semibold text-[var(--fg)]">{platform.label}</p>
+                                            <p className="font-semibold text-(--fg)">{platform.label}</p>
                                             {isCurrent ? (
                                                 <PanelStatusBadge label="Actual" tone="neutral" size="sm" />
                                             ) : null}
@@ -709,7 +690,7 @@ export function PanelAccountPersonalDataSection({
                                                 size="sm"
                                             />
                                         </div>
-                                        <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                                        <p className="mt-1 text-sm text-(--fg-muted)">
                                             {platformRoleLabel(platform.role)}
                                             {activatedDate ? ` · Activada ${activatedDate}` : ''}
                                             {!activatedDate && lastLoginDate ? ` · Último ingreso ${lastLoginDate}` : ''}
@@ -723,7 +704,7 @@ export function PanelAccountPersonalDataSection({
                                             onClick={() => void handleActivatePlatform(platform.app)}
                                             disabled={Boolean(busyAction)}
                                         >
-                                            {busyAction === `platform-${platform.app}` ? 'Activando...' : 'Activar aquí'}
+                                            {busyAction === `platform-${platform.app}` ? 'Activando…' : 'Activar aquí'}
                                         </PanelButton>
                                     ) : null}
                                 </div>
@@ -775,7 +756,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitEmailChange()}
                         disabled={busyAction === 'email-change'}
                     >
-                        {busyAction === 'email-change' ? 'Enviando...' : 'Enviar confirmación'}
+                        {busyAction === 'email-change' ? 'Enviando…' : 'Enviar confirmación'}
                     </PanelButton>
                 </AccountModal>
             ) : null}
@@ -819,7 +800,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitPasswordChange()}
                         disabled={busyAction === 'password'}
                     >
-                        {busyAction === 'password' ? 'Guardando...' : hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
+                        {busyAction === 'password' ? 'Guardando…' : hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
                     </PanelButton>
                 </AccountModal>
             ) : null}
@@ -858,7 +839,7 @@ export function PanelAccountPersonalDataSection({
                         onClick={() => void submitDeleteAccount()}
                         disabled={busyAction === 'delete'}
                     >
-                        {busyAction === 'delete' ? 'Eliminando...' : 'Eliminar definitivamente'}
+                        {busyAction === 'delete' ? 'Eliminando…' : 'Eliminar definitivamente'}
                     </PanelButton>
                 </AccountModal>
             ) : null}

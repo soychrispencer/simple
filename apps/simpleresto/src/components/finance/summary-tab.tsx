@@ -18,7 +18,7 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
     const thisMonth = today.slice(0, 7);
     const [month, setMonth] = useState(thisMonth);
     const { data, fallback } = useFinance(useCallback(() => financeApi.summary(location.id, month), [location.id, month]));
-    const signed = (amountMinor: number) => (amountMinor < 0 ? `−${money(-amountMinor)}` : money(amountMinor));
+    const signed = (amountMinor: number) => (amountMinor < 0 ? `−${money(-amountMinor)}` : money(amountMinor || 0));
     const picker = <div className="mt-6"><MonthPicker value={month} max={thisMonth} onChange={setMonth} /></div>;
     if (!data) return <>{picker}{fallback}</>;
 
@@ -38,9 +38,9 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
         <>
             {picker}
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <StatTile label="Ventas netas" value={<span className="rr-figure">{money(now.netSalesMinor)}</span>} hint="Sin impuesto ni propinas" icon={<IconReceipt size={16} stroke={2} />} />
-                <StatTile label={now.resultMinor < 0 ? 'Pérdida' : 'Ganancia'} value={<span className="rr-figure">{signed(now.resultMinor)}</span>} hint={now.netSalesMinor > 0 ? `${share(now.resultMinor)} de la venta neta` : 'Todavía sin ventas'} icon={<IconScale size={16} stroke={2} />} tone={now.resultMinor < 0 ? 'warning' : 'accent'} />
-                <StatTile label="Dinero que quedó" value={<span className="rr-figure">{signed(flow)}</span>} hint={`Entró ${money(now.cashInMinor)}, salió ${money(now.cashOutMinor)}`} icon={<IconWallet size={16} stroke={2} />} tone={flow < 0 ? 'warning' : 'default'} />
+                <StatTile label="Ventas netas" value={<span className="rr-figure">{money(now.netSalesMinor)}</span>} hint="Sin impuesto ni propinas" />
+                <StatTile label={now.resultMinor < 0 ? 'Pérdida' : 'Ganancia'} value={<span className="rr-figure">{signed(now.resultMinor)}</span>} hint={now.netSalesMinor > 0 ? `${share(now.resultMinor)} de la venta neta` : 'Todavía sin ventas'} />
+                <StatTile label="Dinero que quedó" value={<span className="rr-figure">{signed(flow)}</span>} hint={`Entró ${money(now.cashInMinor)}, salió ${money(now.cashOutMinor)}`} />
             </div>
             {data.withoutRecipePercent > 0 && now.netSalesMinor > 0 ? <PanelNotice tone="info" className="mt-4">El {data.withoutRecipePercent}% de lo vendido no tiene receta, así que su costo no está descontado. La ganancia real es menor.</PanelNotice> : null}
 
@@ -55,8 +55,8 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
                             {lines.map((line) => (
                                 <tr key={line.label} className={line.total ? 'border-t border-border font-semibold' : 'text-fg-secondary'}>
                                     <th scope="row" className={`py-2.5 pr-3 text-left ${line.total ? '' : 'font-normal'}`}>{line.label}</th>
-                                    <td className="py-2.5 text-right">{signed(line.amount)}</td>
-                                    <td className="w-14 py-2.5 text-right text-[13px] text-fg-muted">{line.gross ? '' : share(Math.abs(line.amount))}</td>
+                                    <td className="py-2.5 text-right whitespace-nowrap">{signed(line.amount)}</td>
+                                    <td className="w-14 py-2.5 text-right text-sm text-fg-muted">{line.gross ? '' : share(Math.abs(line.amount))}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -71,10 +71,10 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
                         {now.cashIn.length ? <RankedBars of={now.cashInMinor} items={now.cashIn.map((row) => ({ key: row.source, label: SOURCE[row.source], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
                         <h3 className="mb-3 mt-7 flex items-center gap-1.5 text-sm font-semibold"><IconArrowUpRight size={16} aria-hidden /> Salió {money(now.cashOutMinor)}</h3>
                         {now.cashOut.length ? <RankedBars of={now.cashOutMinor} items={now.cashOut.map((row) => ({ key: row.category, label: EXPENSE_CATEGORY[row.category], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
-                        {data.tipsMinor > 0 ? <p className="mt-6 text-[13px] text-fg-muted">Las propinas ({money(data.tipsMinor)}) no se incluyen: son del equipo.</p> : null}
+                        {data.tipsMinor > 0 ? <p className="mt-6 text-sm text-fg-muted">Las propinas ({money(data.tipsMinor)}) no se incluyen: son del equipo.</p> : null}
                     </section>
             </div>
-            <p className="mt-6 text-[13px] text-fg-muted">Te ayuda a decidir; no reemplaza tu contabilidad. Los retiros de caja no cuentan como gasto hasta que los registras en Gastos.</p>
+            <p className="mt-6 text-sm text-fg-muted">Te ayuda a decidir; no reemplaza tu contabilidad. Los retiros de caja no cuentan como gasto hasta que los registras en Gastos.</p>
         </>
     );
 }

@@ -4,8 +4,10 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { IconChartBar, IconHome, IconListDetails, IconSettings, IconShoppingBagPlus, IconToolsKitchen2, IconUsers } from '@tabler/icons-react';
+import { useAuth } from '@simple/auth';
+import { SimpleBar } from '@simple/ui/layout';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { openPanelMobileMenu, PanelBottomNav, PanelButton, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
+import { openPanelMobileMenu, PanelButton, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
 import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
@@ -39,11 +41,14 @@ function Header() {
     return (
         <MarketplaceHeader
             brandAppId="simpleresto"
+            appSwitcher
+            desktopNavigationAt="lg"
             homeHref="/panel"
             publicLinks={[]}
             getPanelNavItems={() => []}
             isPanelNavActive={() => false}
             fetchPanelNotifications={async () => []}
+            notificationSlot={<></>}
             showPrimaryAction={false}
         />
     );
@@ -126,6 +131,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
 
 function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
     const { state, activeLocation, can } = useResto();
+    const { logout } = useAuth();
     const pathname = usePathname() ?? '/panel';
     const manyLocations = state.status === 'ready' && state.context.locations.length > 1;
     const seesSales = can('sales:read');
@@ -150,8 +156,9 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     // En el teléfono: lo de todos los días a un toque; el resto, en «Más».
     const daily = areas.filter((area) => area.id === 'home' || area.id === 'sell' || area.id === 'orders' || area.id === 'menu');
     const bottomNav = (
-        <PanelBottomNav
+        <SimpleBar
             LinkComponent={Link}
+            ariaLabel="Navegación del panel"
             onMoreClick={() => openPanelMobileMenu()}
             moreActive={!daily.some((area) => area.id === current?.area.id)}
             items={daily.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], active: area.id === current?.area.id }))}
@@ -159,9 +166,7 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     );
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
-            <div className="shrink-0">
-                <Header />
-            </div>
+            <div className="shrink-0 lg:hidden"><Header /></div>
             <PanelShell
                 navItems={navItems}
                 activeHref={activeHref}
@@ -173,6 +178,7 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 footerLabel="Ajustes"
                 footerIcon={IconSettings}
                 bottomNav={bottomNav}
+                frame={{ appId: 'simpleresto', onLogout: () => void logout() }}
                 commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}
             >
                 <div className="container-app print:hidden">

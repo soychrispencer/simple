@@ -1,5 +1,7 @@
+import { logger } from '@simple/logger';
+import { parsePosition } from '../../lib/query-params.js';
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { DrizzleDb } from '../../db/index.js';
@@ -9,7 +11,7 @@ import { enqueueKycAutoChecks } from './kyc-auto-checks-runner.js';
 import { agendaProfessionalProfiles, agendaServices } from '../../db/schema/agenda.js';
 import { fansAgencies, fansAgencyTeam, fansCheckoutOrders } from '../../db/schema/fans.js';
 import type { AppUser } from '../../lib/domain-types.js';
-import { verifyMercadoPagoWebhookSignature, getPaymentById, isMercadoPagoConfigured } from '../mercadopago/service.js';
+import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import {
     USDC_NETWORKS,
     buildCreatorPaymentOptions,
@@ -29,6 +31,7 @@ import {
     verifyUsdcOrder,
     type FansPaymentProviderId,
 } from './checkout-service.js';
+import { processFansMercadoPagoPayment } from './mercadopago-webhook.js';
 import {
     PREPAID_PERIOD_OPTIONS,
     isManualPaymentProvider,
@@ -44,7 +47,6 @@ import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
     FANS_PREPAID_PACKS,
-    FANS_SAAS_PLANS,
     FANS_STUDIO_EXTRA_PROFILE_ADDON,
     calculateFansSavingsComparison,
     formatFansMoney,
@@ -55,7 +57,6 @@ import {
     type FansContentLane,
     type FansCreatorKind,
     type FansCurrencyCode,
-    type FansSaasPlanId,
 } from './pricing.js';
 import {
     appendLiveChatMessage,
@@ -102,7 +103,6 @@ import {
     fansPostMedia,
     fansPosts,
     fansPromoLinks,
-    fansSaasPlanConfigs,
     fansStoryVotes,
     fansStudioAuditLogs,
     fansSubscriptions,
@@ -112,13 +112,13 @@ import {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
     formatKycDocumentRefs,
     getChatterSalesAttribution,
     getCreatorAnalyticsSummary,
     getCreatorCrmFans,
     getCreatorProfileAccess,
     getCreatorWalletSummary,
-    getDefaultSaasQuota,
     getFanLibrary,
     getFansUserSettings,
     getStudioConsolidatedSummary,
@@ -322,7 +322,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const category = c.req.query('category')?.trim() || undefined;
         const onlyVideos = c.req.query('media') === 'videos';
         const limit = Math.min(30, Math.max(2, Number.parseInt(c.req.query('limit') ?? '12', 10) || 12));
-        const offset = Math.max(0, Number.parseInt(c.req.query('offset') ?? '0', 10) || 0);
+        const offset = parsePosition(c.req.query('offset'));
 
         const [rawPagedPosts, stories, creatorRows, liveRooms, viewerPrefs, viewerBlockRows] = await Promise.all([
             listFansFeedPosts({
@@ -1892,8 +1892,8 @@ export function createFansRouter(deps: FansRouterDeps) {
                 ok: false,
                 code: 'PROFILE_LIMIT_REACHED',
                 error: studioCoverage.active
-                    ? `Tu Estudio / Agencia alcanzó el límite de ${studioCoverage.maxProfiles} perfil(es). Suma un perfil adicional (+US$15/mes) en Mi cuenta → Mi plan.`
-                    : 'Los planes individuales permiten 1 perfil creador. Activa Estudio / Agencia para operar múltiples perfiles.',
+                    ? `Tu Estudio llegó al límite de ${studioCoverage.maxProfiles} páginas. Suma otra (+US$15/mes) en Mi cuenta → Mi plan.`
+                    : 'Los planes individuales permiten 1 página. Con Estudio manejas varias.',
             }, 402);
         }
 
@@ -2090,10 +2090,10 @@ export function createFansRouter(deps: FansRouterDeps) {
         }
 
         const contentType = c.req.header('content-type') ?? '';
-        let kind: 'avatar' | 'cover' = 'avatar';
+        let kind: 'avatar' | 'cover';
         let fileName = 'avatar.jpg';
         let mimeType = 'image/jpeg';
-        let buffer: Buffer | null = null;
+        let buffer: Buffer;
 
         if (contentType.includes('multipart/form-data')) {
             const form = await c.req.formData();
@@ -2247,7 +2247,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             }).where(eq(fansCreatorVerifications.id, existingPending.id)).returning();
 
             void enqueueKycAutoChecks(db, existingPending.id)
-                .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
+                .catch((err) => logger.error('[kyc-auto] no se pudo analizar la verificación', err));
             return c.json({ ok: true, verification: updated, updated: true }, 200);
         }
 
@@ -2269,7 +2269,7 @@ export function createFansRouter(deps: FansRouterDeps) {
 
         // Ayudas automáticas para el revisor (en segundo plano, no bloquea la respuesta).
         void enqueueKycAutoChecks(db, submission.id)
-            .catch((err) => console.error('[kyc-auto] no se pudo analizar la verificación', err));
+            .catch((err) => logger.error('[kyc-auto] no se pudo analizar la verificación', err));
 
         // Aviso al equipo revisor; si el correo falla, la solicitud igual queda registrada.
         void sendFansKycReviewRequestEmail(db, {
@@ -2277,7 +2277,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             displayName: access.profile.displayName,
             kind: parsed.data.kind,
             documentCountry: parsed.data.documentCountry.toUpperCase(),
-        }).catch((err) => console.error('[fans-kyc-email] no se pudo enviar el aviso', err));
+        }).catch((err) => logger.error('[fans-kyc-email] no se pudo enviar el aviso', err));
 
         return c.json({ ok: true, verification: submission }, 201);
     });
@@ -2294,10 +2294,10 @@ export function createFansRouter(deps: FansRouterDeps) {
         const contentType = c.req.header('content-type') ?? '';
         let fileName = 'archivo.jpg';
         let mimeType = 'image/jpeg';
-        let mediaType: 'image' | 'video' | 'audio' = 'image';
-        let folderName = 'General';
-        let title = 'Nuevo archivo';
-        let buffer: Buffer | null = null;
+        let mediaType: 'image' | 'video' | 'audio';
+        let folderName: string;
+        let title: string;
+        let buffer: Buffer;
         let posterBuffer: Buffer | null = null;
 
         if (contentType.includes('multipart/form-data')) {
@@ -2342,7 +2342,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             }
         }
 
-        if (!buffer || buffer.byteLength === 0) {
+        if (buffer.byteLength === 0) {
             return c.json({ ok: false, error: 'Archivo vacío.' }, 400);
         }
         const effectivePlans = await loadEffectiveFansSaasPlans(db);
@@ -3345,7 +3345,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3410,7 +3410,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3506,7 +3506,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const access = await getCreatorProfileAccess(db, profileId, user.id);
         if (!access || !access.isOwnerOrOperator) return c.json({ ok: false, error: 'No autorizado.' }, 403);
         if (normalizeFansSaasPlanId(access.profile.saasPlan) !== 'studio') {
-            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio / Agencia activo.' }, 422);
+            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio activo.' }, 422);
         }
         const body = await c.req.json().catch(() => null) as { paymentMethodId?: string; returnPath?: string } | null;
         const provider = resolvePlatformProvider(body?.paymentMethodId);
@@ -3838,19 +3838,20 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansFollows).where(eq(fansFollows.id, existing.id));
-            await db.update(fansCreatorProfiles)
+            const removed = await db.delete(fansFollows).where(eq(fansFollows.id, existing.id)).returning({ id: fansFollows.id });
+            if (removed.length > 0) await db.update(fansCreatorProfiles)
                 .set({ followersCount: sql`GREATEST(0, ${fansCreatorProfiles.followersCount} - 1)` })
                 .where(eq(fansCreatorProfiles.id, creatorId));
             return c.json({ ok: true, following: false });
         }
 
-        await db.insert(fansFollows).values({
+        // Un doble toque no debe fallar ni sumar dos veces.
+        const added = await db.insert(fansFollows).values({
             fanUserId: user.id,
             creatorProfileId: creatorId,
             promoCode,
-        });
-        await db.update(fansCreatorProfiles)
+        }).onConflictDoNothing().returning({ id: fansFollows.id });
+        if (added.length > 0) await db.update(fansCreatorProfiles)
             .set({ followersCount: sql`${fansCreatorProfiles.followersCount} + 1` })
             .where(eq(fansCreatorProfiles.id, creatorId));
         return c.json({ ok: true, following: true });
@@ -3888,15 +3889,15 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansPostLikes).where(eq(fansPostLikes.id, existing.id));
-            await db.update(fansPosts)
+            const removed = await db.delete(fansPostLikes).where(eq(fansPostLikes.id, existing.id)).returning({ id: fansPostLikes.id });
+            if (removed.length > 0) await db.update(fansPosts)
                 .set({ likesCount: sql`GREATEST(0, ${fansPosts.likesCount} - 1)` })
                 .where(eq(fansPosts.id, postId));
             return c.json({ ok: true, liked: false });
         }
 
-        await db.insert(fansPostLikes).values({ postId, userId: user.id });
-        await db.update(fansPosts)
+        const added = await db.insert(fansPostLikes).values({ postId, userId: user.id }).onConflictDoNothing().returning({ id: fansPostLikes.id });
+        if (added.length > 0) await db.update(fansPosts)
             .set({ likesCount: sql`${fansPosts.likesCount} + 1` })
             .where(eq(fansPosts.id, postId));
         return c.json({ ok: true, liked: true });
@@ -3954,15 +3955,15 @@ export function createFansRouter(deps: FansRouterDeps) {
         )).limit(1);
 
         if (existing) {
-            await db.delete(fansCommentLikes).where(eq(fansCommentLikes.id, existing.id));
-            await db.update(fansPostComments)
+            const removed = await db.delete(fansCommentLikes).where(eq(fansCommentLikes.id, existing.id)).returning({ id: fansCommentLikes.id });
+            if (removed.length > 0) await db.update(fansPostComments)
                 .set({ likesCount: sql`GREATEST(0, ${fansPostComments.likesCount} - 1)` })
                 .where(eq(fansPostComments.id, commentId));
             return c.json({ ok: true, liked: false });
         }
 
-        await db.insert(fansCommentLikes).values({ commentId, userId: user.id });
-        await db.update(fansPostComments)
+        const added = await db.insert(fansCommentLikes).values({ commentId, userId: user.id }).onConflictDoNothing().returning({ id: fansCommentLikes.id });
+        if (added.length > 0) await db.update(fansPostComments)
             .set({ likesCount: sql`${fansPostComments.likesCount} + 1` })
             .where(eq(fansPostComments.id, commentId));
         return c.json({ ok: true, liked: true });
@@ -4047,6 +4048,27 @@ export function createFansRouter(deps: FansRouterDeps) {
             .orderBy(fansTiers.sortOrder, fansTiers.priceAmount)
             .limit(1);
 
+        // Primero se toma el cupo: si dos personas canjean el último, solo entra una.
+        // El registro por persona impide volver a canjear el mismo pase cuando vence.
+        const claim = await db.transaction(async (tx) => {
+            const [redemption] = await tx.insert(fansVipPassRedemptions)
+                .values({ passId: pass.id, userId: user.id })
+                .onConflictDoNothing()
+                .returning({ id: fansVipPassRedemptions.id });
+            if (!redemption) return 'used' as const;
+            const [claimed] = await tx.update(fansVipPasses).set({
+                redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
+            }).where(and(
+                eq(fansVipPasses.id, pass.id),
+                lt(fansVipPasses.redemptionsCount, fansVipPasses.maxRedemptions),
+            )).returning({ id: fansVipPasses.id });
+            if (claimed) return 'ok' as const;
+            await tx.delete(fansVipPassRedemptions).where(eq(fansVipPassRedemptions.id, redemption.id));
+            return 'full' as const;
+        });
+        if (claim === 'used') return c.json({ ok: false, error: 'Ya usaste este pase. Suscríbete para seguir viendo el contenido.' }, 409);
+        if (claim === 'full') return c.json({ ok: false, error: 'Se agotaron los cupos de este pase exclusivo.' }, 410);
+
         if (existingSub) {
             await db.update(fansSubscriptions).set({
                 tierId: firstTier?.id ?? existingSub.tierId,
@@ -4071,10 +4093,6 @@ export function createFansRouter(deps: FansRouterDeps) {
                 expiresAt: passEndsAt,
             });
         }
-
-        await db.update(fansVipPasses).set({
-            redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
-        }).where(eq(fansVipPasses.id, pass.id));
 
         const activeSubs = await db.select({ id: fansSubscriptions.id }).from(fansSubscriptions).where(and(
             eq(fansSubscriptions.creatorProfileId, creator.id),
@@ -4116,7 +4134,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: true, bookmarked: false });
         }
 
-        await db.insert(fansBookmarks).values({ fanUserId: user.id, postId });
+        await db.insert(fansBookmarks).values({ fanUserId: user.id, postId }).onConflictDoNothing();
         return c.json({ ok: true, bookmarked: true });
     });
 
@@ -5480,36 +5498,12 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({ ok: true, ignored: true });
         }
 
-        let orderId: string | null = null;
-        try {
-            const mpCollectorId = body?.user_id !== undefined ? String(body.user_id).trim() : '';
-            if (mpCollectorId) {
-                const [creator] = await db
-                    .select({ mpAccessToken: fansCreatorProfiles.mpAccessToken })
-                    .from(fansCreatorProfiles)
-                    .where(eq(fansCreatorProfiles.mpUserId, mpCollectorId))
-                    .limit(1);
-                if (creator?.mpAccessToken) {
-                    const payment = await getPaymentById(dataId, { accessToken: creator.mpAccessToken });
-                    orderId = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : null;
-                }
-            }
-            if (!orderId && isMercadoPagoConfigured()) {
-                const payment = await getPaymentById(dataId);
-                orderId = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : null;
-            }
-        } catch {
-            return c.json({ ok: true, deferred: true });
-        }
-
-        if (!orderId) return c.json({ ok: true, ignored: true });
-
-        await confirmMercadoPagoOrder({
+        const result = await processFansMercadoPagoPayment({
             db,
-            orderId,
             paymentId: dataId,
+            collectorId: body?.user_id !== undefined ? String(body.user_id).trim() : '',
         });
-        return c.json({ ok: true });
+        return c.json(result.body, result.status);
     });
 
     // ─── Live Co-Streaming Rooms & Goal Split Boosts (DB + SSE) ─────────────

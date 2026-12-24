@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import { db } from '../../db/index.js';
 import { accountUsers, accounts } from '../../db/schema.js';
 import { canManageAccountRole } from '../accounts/permissions.js';
 

@@ -83,13 +83,13 @@ export function WhatsappCard({ location, onUpdated }: { location: RestoLocation;
                 <div className="grid grid-cols-1 gap-6">
                     <div className="flex min-w-0 items-center gap-4">
                         <span className="rp-quick-icon"><IconBrandWhatsapp size={20} stroke={1.8} /></span>
-                        <div className="min-w-0"><p className="truncate text-sm font-semibold">{connection.displayPhone}</p><p className="truncate text-[13px] text-fg-muted">{connection.verifiedName}{lastWebhookAt ? ` · último aviso hace ${shortElapsedLabel(lastWebhookAt, now)}` : ''}</p></div>
+                        <div className="min-w-0"><p className="truncate text-sm font-semibold">{connection.displayPhone}</p><p className="truncate text-sm text-fg-muted">{connection.verifiedName}{lastWebhookAt ? `, último aviso hace ${shortElapsedLabel(lastWebhookAt, now)}` : ''}</p></div>
                     </div>
                     {webhook && !receiving ? (
                         <div className="grid grid-cols-1 gap-4 rounded-2xl border border-border p-4">
                             <p className="text-sm">En Meta, abre tu app, entra a WhatsApp → Configuración y pega estos datos en Webhook. Después suscribe el campo <strong>messages</strong>.</p>
                             {webhook.url ? [['Dirección', webhook.url], ['Token de verificación', webhook.verifyToken]].map(([label, value]) => (
-                                <div key={label} className="flex min-w-0 items-center gap-3"><div className="min-w-0 flex-1"><p className="text-[13px] text-fg-muted">{label}</p><p className="truncate font-mono text-[13px]">{value}</p></div><PanelButton variant="secondary" className="h-10 px-4" onClick={() => copy(value)}><IconCopy size={16} /> Copiar</PanelButton></div>
+                                <div key={label} className="flex min-w-0 items-center gap-3"><div className="min-w-0 flex-1"><p className="text-sm text-fg-muted">{label}</p><p className="truncate font-mono text-sm">{value}</p></div><PanelButton variant="secondary" className="h-10 px-4" onClick={() => copy(value)}><IconCopy size={16} /> Copiar</PanelButton></div>
                             )) : <PanelNotice tone="warning">Este servidor todavía no tiene una dirección pública para recibir mensajes.</PanelNotice>}
                         </div>
                     ) : null}
@@ -109,7 +109,7 @@ export function WhatsappCard({ location, onUpdated }: { location: RestoLocation;
                                     </PanelField>
                                     {knowledge.trim() !== whatsapp.knowledge ? <PanelButton type="submit" variant="secondary" className="h-11 justify-self-start px-5" loading={saving}>Guardar</PanelButton> : null}
                                 </form>
-                                <p className="text-[13px] text-fg-muted">Cada respuesta escrita cuenta en tu tope mensual de IA. Al llegar al tope, sigue respondiendo horario, carta y estado del pedido.</p>
+                                <p className="text-sm text-fg-muted">Cada respuesta escrita cuenta en tu tope mensual de IA. Al llegar al tope, sigue respondiendo horario, carta y estado del pedido.</p>
                             </>
                         ) : null}
                     </div>

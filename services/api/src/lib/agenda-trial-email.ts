@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { AGENDA_PRICING, formatAgendaProMonthlyPrice } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getAgendaEmailBrand } from './email-brand.js';
@@ -74,10 +75,10 @@ export async function sendAgendaTrialEmail(input: {
 
     if (!transporter) {
         if (isProduction) {
-            console.error('[agenda-trial-email] SMTP no configurado');
+            logger.error('[agenda-trial-email] SMTP no configurado');
             return 'failed';
         }
-        console.info(`[agenda-trial-email] ${input.kind} → ${input.email}: ${actionUrl}`);
+        logger.info(`[agenda-trial-email] ${input.kind} → ${input.email}: ${actionUrl}`);
         return 'sent';
     }
 
@@ -113,7 +114,7 @@ export async function sendAgendaTrialEmail(input: {
         });
         return 'sent';
     } catch (err) {
-        console.error('[agenda-trial-email] send failed', err);
+        logger.error('[agenda-trial-email] send failed', err);
         return 'failed';
     }
 }

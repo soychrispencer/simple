@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { TiendaProductCardView } from '@simple/types';
+import { LOCATION_COMMUNES } from '@simple/utils';
 import { useAuth } from '@simple/auth';
 import { trackAddToCart } from '@/lib/analytics';
 import { tiendasFetch } from '@/lib/tiendas-api';
@@ -80,9 +81,9 @@ const RECENT_KEY = 'simpletiendas.recent.v1';
 const COUPONS_KEY = 'simpletiendas.coupons.v1';
 
 const DEFAULT_LOCATION: DeliveryLocationPref = {
-    regionId: 'metropolitana',
-    regionName: 'Metropolitana de Santiago',
-    communeId: 'providencia',
+    regionId: 'cl-13',
+    regionName: 'Región Metropolitana',
+    communeId: 'rm-providencia',
     communeName: 'Providencia',
 };
 
@@ -108,7 +109,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             const rawLoc = window.localStorage.getItem(LOCATION_KEY);
             if (rawLoc) {
                 const parsedLoc = JSON.parse(rawLoc) as DeliveryLocationPref;
-                if (parsedLoc?.regionId && parsedLoc?.communeName) {
+                // Las ubicaciones con un código antiguo que ya no existe vuelven a la inicial.
+                if (parsedLoc?.communeName && LOCATION_COMMUNES.some((commune) => commune.id === parsedLoc.communeId && commune.regionId === parsedLoc.regionId)) {
                     setDeliveryLocationState(parsedLoc);
                 }
             }
@@ -283,7 +285,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 storeName: item.storeName,
                 storeIsVerified: item.storeIsVerified,
                 storeRegionId: item.storeRegionId ?? null,
-                freeShippingOverClp: item.storeFreeShippingOverClp === undefined ? 39990 : item.storeFreeShippingOverClp,
+                freeShippingOverClp: item.storeFreeShippingOverClp ?? null,
                 localRateClp: item.storeLocalRateClp ?? 3490,
                 nationalRateClp: item.storeNationalRateClp ?? 5490,
                 items: [],

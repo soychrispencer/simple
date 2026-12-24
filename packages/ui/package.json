@@ -16,6 +16,10 @@
       "types": "./dist/address-book/index.d.ts",
       "default": "./dist/address-book/index.js"
     },
+    "./og-image": {
+      "types": "./dist/brand/og-image.d.ts",
+      "default": "./dist/brand/og-image.js"
+    },
     "./brand": {
       "types": "./dist/brand/index.d.ts",
       "default": "./dist/brand/index.js"
@@ -44,6 +48,10 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./marketplace": {
+      "types": "./dist/marketplace/index.d.ts",
+      "default": "./dist/marketplace/index.js"
+    },
     "./listings": {
       "types": "./dist/listings/index.d.ts",
       "default": "./dist/listings/index.js"
@@ -52,13 +60,9 @@
       "types": "./dist/location/index.d.ts",
       "default": "./dist/location/index.js"
     },
-    "./marketplace": {
-      "types": "./dist/marketplace/index.d.ts",
-      "default": "./dist/marketplace/index.js"
-    },
-    "./media": {
-      "types": "./dist/media/index.d.ts",
-      "default": "./dist/media/index.js"
+    "./maps": {
+      "types": "./dist/maps/index.d.ts",
+      "default": "./dist/maps/index.js"
     },
     "./panel": {
       "types": "./dist/panel/index.d.ts",
@@ -88,10 +92,6 @@
       "types": "./dist/public-advertising/index.d.ts",
       "default": "./dist/public-advertising/index.js"
     },
-    "./sidebar": {
-      "types": "./dist/sidebar/index.d.ts",
-      "default": "./dist/sidebar/index.js"
-    },
     "./navigation": {
       "types": "./dist/navigation/index.d.ts",
       "default": "./dist/navigation/index.js"
@@ -103,6 +103,10 @@
     "./fonts": {
       "types": "./dist/fonts.d.ts",
       "default": "./dist/fonts.js"
+    },
+    "./fonts-simple": {
+      "types": "./dist/fonts-simple.d.ts",
+      "default": "./dist/fonts-simple.js"
     },
     "./theme-provider": {
       "types": "./dist/theme-provider.d.ts",
@@ -117,31 +121,32 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
     "@simple/config": "workspace:*",
     "@simple/types": "workspace:*",
     "@simple/utils": "workspace:*",
     "@teispace/next-themes": "^2.0.4",
     "clsx": "^2.1.1",
-    "react-easy-crop": "^6.0.2"
+    "leaflet": "catalog:",
+    "react-easy-crop": "^6.3.0",
+    "react-leaflet": "catalog:",
+    "swiper": "^14.5.0"
   },
   "peerDependencies": {
-    "@tabler/icons-react": "^3.44.0",
-    "@teispace/next-themes": "^2.0.4",
-    "next": "^16.0.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "swiper": "^12.1.2"
+    "@tabler/icons-react": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@tabler/icons-react": "^3.44.0",
-    "@types/node": "^26.0.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "next": "^16.2.9",
-    "swiper": "^14.0.1",
-    "typescript": "^6.0.3"
+    "@tabler/icons-react": "catalog:",
+    "@types/leaflet": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "next": "catalog:",
+    "typescript": "catalog:"
   }
 }

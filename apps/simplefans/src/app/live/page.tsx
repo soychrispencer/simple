@@ -4,30 +4,30 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
-    IconCoin,
-    IconLivePhoto,
+    IconArrowUp,
     IconMicrophone,
     IconMicrophoneOff,
     IconPlayerStop,
     IconScreenShare,
-    IconSend,
-    IconUsers,
     IconVideo,
     IconVideoOff,
     IconVolume,
     IconVolumeOff,
-    IconX,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
-    formatApproximateCurrency,
+    convertFansAmount,
+    formatFansMoney,
     useFansDisplayCurrency,
+    type FansCurrencyCode,
     type FansLiveBroadcaster,
     type FansLiveRoom,
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
+import { SimpleAction, SimpleTabs } from '@simple/ui/layout';
+import { PanelButton, PanelField, PanelScrollModal, PanelSwitchRow } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar } from '@/components/fans-ui';
 
@@ -460,7 +460,7 @@ function LiveCoStreamContent() {
 
         try {
             if (typeof navigator === 'undefined' || !navigator.mediaDevices) {
-                setMediaError('Tu navegador o contexto actual no permite capturar cámara o pantalla (requiere HTTPS o localhost).');
+                setMediaError('Tu navegador no deja usar la cámara aquí. Prueba con otro.');
                 setStartingMedia(false);
                 return;
             }
@@ -518,7 +518,7 @@ function LiveCoStreamContent() {
         } catch (err) {
             const msg = err instanceof Error ? err.message : '';
             if (msg.toLowerCase().includes('denied') || msg.toLowerCase().includes('permission')) {
-                setMediaError('Permiso denegado. Habilita cámara/micrófono en tu navegador para transmitir en vivo.');
+                setMediaError('Permite el uso de la cámara y el micrófono en tu navegador para transmitir.');
             } else {
                 setMediaError('No encontramos cámara o micrófono disponibles en este dispositivo.');
             }
@@ -564,6 +564,8 @@ function LiveCoStreamContent() {
         if (res.ok) {
             setChatDraft('');
             void loadRooms();
+        } else {
+            setNotice(res.error || 'No pudimos enviar tu mensaje.');
         }
     }
 
@@ -606,7 +608,7 @@ function LiveCoStreamContent() {
             amount: Math.max(1, Number(tipAmount) || 5),
             currency: activeRoom.currency,
             liveRoomId: activeRoom.id,
-            title: `Aporte en vivo · ${activeRoom.title}`,
+            title: `Aporte en vivo, ${activeRoom.title}`,
             returnPath: '/live',
         });
     }
@@ -677,542 +679,157 @@ function LiveCoStreamContent() {
     const hasActiveVideoOnStage = Boolean(hostStageStream || coHostStageStream);
     const hasCoHostVideo = Boolean(coHostStageStream);
 
+    const onAir = liveBroadcasters.length > 0 || Boolean(localStream);
+    const canMuteStage = hasActiveVideoOnStage && !(isHost && !coHostStageStream) && !(isCoHost && !hostStageStream);
+    const price = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, currency), currency);
+    const openHostForm = () => {
+        setHostFormError(null);
+        setShowHostForm(true);
+    };
+    const guestShare = Math.max(5, Math.min(70, Math.round(Number(coHostPct) || 30)));
+
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h1 className="text-xl font-extrabold flex items-center gap-2">
-                            <IconLivePhoto size={22} className="text-rose-500" /> Transmisiones en vivo
-                        </h1>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                            Transmite en directo con tus fans, define metas y comparte pantalla o co-stream.
-                        </p>
-                    </div>
-                    {studioProfiles.length > 0 ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setHostFormError(null);
-                                setShowHostForm(true);
-                            }}
-                            className="h-9 rounded-full px-4 text-xs font-bold cursor-pointer transition hover:opacity-90"
-                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                        >
-                            + Iniciar transmisión
-                        </button>
-                    ) : null}
+            <div className="container-app simple-enter grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:py-8">
+                <div className="flex items-center justify-between gap-4">
+                    <h1 className="type-page-title">En vivo</h1>
+                    {studioProfiles.length > 0 && !isHost ? <button type="button" onClick={openHostForm} className="simple-chip simple-chip--ink"><IconVideo size={18} aria-hidden /> Transmitir</button> : null}
                 </div>
 
-                {notice ? (
-                    <div className="rounded-2xl border px-4 py-2 text-xs font-semibold" style={{ borderColor: 'var(--accent)', background: 'var(--accent-subtle)', color: 'var(--accent)' }}>
-                        {notice}
-                    </div>
-                ) : null}
-
-                {mediaError ? (
-                    <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
-                        {mediaError}
-                    </div>
-                ) : null}
+                {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
+                {mediaError ? <p className="simple-notice simple-notice--error" role="alert">{mediaError}</p> : null}
 
                 {rooms.length > 1 ? (
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                        {rooms.map((r) => (
-                            <button
-                                key={r.id}
-                                type="button"
-                                onClick={() => setSelectedRoomId(r.id)}
-                                className="shrink-0 h-8 rounded-full border px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                                style={{
-                                    borderColor: r.id === activeRoom?.id ? 'var(--accent)' : 'var(--border)',
-                                    background: r.id === activeRoom?.id ? 'var(--accent-subtle)' : 'var(--surface)',
-                                    color: r.id === activeRoom?.id ? 'var(--accent)' : 'var(--fg)',
-                                }}
-                            >
-                                <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                @{r.hostHandle} · {r.viewersCount}
-                            </button>
-                        ))}
-                    </div>
+                    <SimpleTabs filter label="En vivo ahora" items={rooms.map((room) => ({ id: room.id, label: room.hostDisplayName }))} value={activeRoom?.id ?? null} onChange={setSelectedRoomId} />
                 ) : null}
 
                 {activeRoom ? (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {/* Live Stage Video & Split Goal Bar */}
-                        <div className="md:col-span-2 relative rounded-3xl border border-(--border) bg-slate-950 text-white overflow-hidden flex flex-col justify-between min-h-[440px]">
-                            {/* Real WebRTC Video Layer */}
-                            {hasActiveVideoOnStage ? (
-                                <div className={`absolute inset-0 grid ${hostStageStream && hasCoHostVideo ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-                                    {hostStageStream ? (
-                                        <div className="relative h-full w-full overflow-hidden bg-black">
-                                            <StreamVideo
-                                                stream={hostStageStream}
-                                                muted={isHost ? true : viewerMuted}
-                                                mirror={isHost && broadcastSource === 'camera'}
-                                                className="h-full w-full object-cover"
-                                            />
-                                            <span className="absolute top-14 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-xs">
-                                                @{activeRoom.hostHandle}
-                                            </span>
+                    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                        <div className="grid gap-5">
+                            <div className="relative aspect-[4/5] overflow-hidden rounded-[2.25rem] bg-(--bg-subtle) sm:aspect-video">
+                                {hasActiveVideoOnStage ? (
+                                    <div className={`grid size-full bg-black ${hostStageStream && hasCoHostVideo ? 'grid-rows-2 sm:grid-cols-2 sm:grid-rows-1' : ''}`}>
+                                        {hostStageStream ? <StreamVideo stream={hostStageStream} muted={isHost ? true : viewerMuted} mirror={isHost && broadcastSource === 'camera'} className="size-full min-h-0 object-cover" /> : null}
+                                        {coHostStageStream ? <StreamVideo stream={coHostStageStream} muted={isCoHost ? true : viewerMuted} mirror={isCoHost && broadcastSource === 'camera'} className="size-full min-h-0 object-cover" /> : null}
+                                    </div>
+                                ) : (
+                                    <div className="flex size-full flex-col items-center justify-center gap-5 p-6 text-center">
+                                        <div className="flex -space-x-4">
+                                            <CreatorAvatar src={activeRoom.hostAvatarUrl} name={activeRoom.hostDisplayName || activeRoom.hostHandle} size="xl" className="ring-4 ring-(--bg-subtle)" />
+                                            {activeRoom.coHostHandle ? <CreatorAvatar name={activeRoom.coHostDisplayName || activeRoom.coHostHandle} size="xl" className="ring-4 ring-(--bg-subtle)" /> : null}
+                                        </div>
+                                        {canBroadcast ? (
+                                            <>
+                                                <p className="max-w-sm">Tu sala ya está abierta. Enciende la cámara cuando quieras empezar.</p>
+                                                <div className="grid w-full max-w-sm gap-2">
+                                                    <SimpleAction disabled={startingMedia} onClick={() => void startBroadcast('camera')}>{startingMedia ? 'Conectando…' : 'Encender cámara'}</SimpleAction>
+                                                    <button type="button" disabled={startingMedia} onClick={() => void startBroadcast('screen')} className="simple-chip simple-chip--soft w-full"><IconScreenShare size={18} aria-hidden /> Compartir pantalla</button>
+                                                </div>
+                                            </>
+                                        ) : <p className="text-(--fg-muted)">El video está por empezar. Mientras, puedes conversar.</p>}
+                                    </div>
+                                )}
+                                <div className="simple-listing__chips"><span>{onAir ? 'En vivo' : 'Por empezar'}</span><span>{displayViewers} viendo</span></div>
+                                {canMuteStage ? <button type="button" onClick={() => setViewerMuted((muted) => !muted)} className="simple-round absolute top-4 right-4 bg-white! text-black!" aria-label={viewerMuted ? 'Activar sonido' : 'Silenciar'}>{viewerMuted ? <IconVolumeOff size={20} /> : <IconVolume size={20} />}</button> : null}
+                                {canBroadcast && localStream ? (
+                                    <div className="absolute inset-x-4 bottom-4 flex justify-center gap-2">
+                                        <button type="button" onClick={toggleMic} className="simple-round bg-white! text-black!" aria-pressed={!micEnabled} aria-label={micEnabled ? 'Silenciar micrófono' : 'Activar micrófono'}>{micEnabled ? <IconMicrophone size={20} /> : <IconMicrophoneOff size={20} />}</button>
+                                        <button type="button" onClick={toggleCam} className="simple-round bg-white! text-black!" aria-pressed={!camEnabled} aria-label={camEnabled ? 'Apagar cámara' : 'Encender cámara'}>{camEnabled ? <IconVideo size={20} /> : <IconVideoOff size={20} />}</button>
+                                        <button type="button" onClick={() => void startBroadcast(broadcastSource === 'camera' ? 'screen' : 'camera')} className="simple-round bg-white! text-black!" aria-label={broadcastSource === 'camera' ? 'Compartir pantalla' : 'Volver a la cámara'}><IconScreenShare size={20} /></button>
+                                        <button type="button" onClick={() => void stopBroadcast(true)} className="simple-chip bg-white! text-black!"><IconPlayerStop size={18} aria-hidden /> Parar</button>
+                                    </div>
+                                ) : null}
+                            </div>
+
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <h2 className="type-section-title text-pretty">{activeRoom.title}</h2>
+                                    <p className="mt-1 text-(--fg-muted)"><Link href={`/creador/${activeRoom.hostHandle}`}>{activeRoom.hostDisplayName}</Link>{activeRoom.coHostHandle ? <> y <Link href={`/creador/${activeRoom.coHostHandle}`}>{activeRoom.coHostDisplayName || `@${activeRoom.coHostHandle}`}</Link></> : null}</p>
+                                </div>
+                                {isHost ? <button type="button" disabled={endingRoom} onClick={() => void handleEndLive(activeRoom.id)} className="simple-chip shrink-0">{endingRoom ? 'Cerrando…' : 'Terminar'}</button> : null}
+                            </div>
+
+                            {activeRoom.goalAmount > 0 ? (
+                                <div className="simple-card simple-card--signal grid gap-5 p-5 lg:p-6">
+                                    <div>
+                                        <p>{activeRoom.goalTitle}</p>
+                                        <p className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">{price(activeRoom.raisedAmount, activeRoom.currency)} <span className="text-base font-normal tracking-normal">de {price(activeRoom.goalAmount, activeRoom.currency)}</span></p>
+                                    </div>
+                                    <progress className="simple-progress bg-black/15! [&::-webkit-progress-bar]:bg-transparent! [&::-webkit-progress-value]:bg-black!" max={100} value={goalPct} aria-label="Avance de la meta" />
+                                    {!isHost ? (
+                                        <div className="flex gap-2">
+                                            <label className="flex h-14 w-32 items-center gap-1.5 rounded-full bg-white px-5 text-black">
+                                                <span className="text-sm">{activeRoom.currency}</span>
+                                                <input aria-label={`Monto del aporte en ${activeRoom.currency}`} type="number" min={1} inputMode="numeric" value={tipAmount} onChange={(e) => setTipAmount(e.target.value)} className="w-full min-w-0 bg-transparent font-semibold outline-none" />
+                                            </label>
+                                            <button type="button" onClick={handleLiveTip} className="simple-card__button w-auto! flex-1">Aportar</button>
                                         </div>
                                     ) : null}
-                                    {coHostStageStream ? (
-                                        <div className="relative h-full w-full overflow-hidden bg-black border-t sm:border-t-0 sm:border-l border-white/10">
-                                            <StreamVideo
-                                                stream={coHostStageStream}
-                                                muted={isCoHost ? true : viewerMuted}
-                                                mirror={isCoHost && broadcastSource === 'camera'}
-                                                className="h-full w-full object-cover"
-                                            />
-                                            {activeRoom.coHostHandle ? (
-                                                <span className="absolute top-14 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-xs">
-                                                    @{activeRoom.coHostHandle}
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    ) : null}
-                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/75" />
                                 </div>
                             ) : null}
-
-                            {/* Top Stage Bar */}
-                            <div className="relative z-10 p-4 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent">
-                                <div className="flex items-center gap-2">
-                                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${liveBroadcasters.length > 0 || localStream ? 'bg-rose-600 animate-pulse' : 'bg-white/20'}`}>
-                                        {liveBroadcasters.length > 0 || localStream ? 'EN VIVO' : 'SALA ABIERTA'}
-                                    </span>
-                                    <span className="text-xs font-semibold">
-                                        {displayViewers} {displayViewers === 1 ? 'espectador' : 'espectadores'}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    {hasActiveVideoOnStage && !(isHost && !coHostStageStream) && !(isCoHost && !hostStageStream) ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setViewerMuted((m) => !m)}
-                                            className="rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                        >
-                                            {viewerMuted ? <IconVolumeOff size={13} /> : <IconVolume size={13} />}
-                                            {viewerMuted ? 'Activar sonido' : 'Sonido activo'}
-                                        </button>
-                                    ) : null}
-                                    {activeRoom.coHostHandle ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
-                                            <IconUsers size={12} /> Co-Stream con @{activeRoom.coHostHandle}
-                                        </span>
-                                    ) : null}
-                                    {isHost ? (
-                                        <button
-                                            type="button"
-                                            disabled={endingRoom}
-                                            onClick={() => void handleEndLive(activeRoom.id)}
-                                            className="rounded-full bg-white/15 hover:bg-rose-600 px-3 py-1 text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
-                                        >
-                                            {endingRoom ? 'Cerrando...' : 'Finalizar sala'}
-                                        </button>
-                                    ) : null}
-                                </div>
-                            </div>
-
-                            {/* Center Stage Placeholder / Broadcaster Studio Controls */}
-                            {!hasActiveVideoOnStage ? (
-                                <div className="relative z-10 p-6 text-center space-y-3 my-auto">
-                                    <div className="flex justify-center -space-x-3 mb-2">
-                                        <div className="rounded-full border-2 border-white shadow-lg">
-                                            <CreatorAvatar
-                                                src={activeRoom.hostAvatarUrl}
-                                                name={activeRoom.hostDisplayName || activeRoom.hostHandle}
-                                                size="lg"
-                                                isLive={liveBroadcasters.length > 0}
-                                                isAi={activeRoom.isAiProfile}
-                                            />
-                                        </div>
-                                        {activeRoom.coHostHandle ? (
-                                            <div className="rounded-full border-2 border-white shadow-lg">
-                                                <CreatorAvatar
-                                                    name={activeRoom.coHostHandle}
-                                                    size="lg"
-                                                />
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                    <h2 className="text-lg font-extrabold">{activeRoom.title}</h2>
-                                    {canBroadcast ? (
-                                        <>
-                                            <p className="text-xs text-white/75 max-w-sm mx-auto">
-                                                Tu sala y el chat ya están activos. Enciende tu cámara o comparte tu pantalla para emitir video y audio en tiempo real.
-                                            </p>
-                                            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                                                <button
-                                                    type="button"
-                                                    disabled={startingMedia}
-                                                    onClick={() => void startBroadcast('camera')}
-                                                    className="h-9 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                                >
-                                                    <IconVideo size={15} /> {startingMedia ? 'Conectando...' : 'Encender cámara y audio'}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={startingMedia}
-                                                    onClick={() => void startBroadcast('screen')}
-                                                    className="h-9 rounded-full border border-white/25 bg-white/10 hover:bg-white/15 px-4 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
-                                                >
-                                                    <IconScreenShare size={15} /> Compartir pantalla
-                                                </button>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <p className="text-xs text-white/75 max-w-sm mx-auto">
-                                            Esperando señal de video de @{activeRoom.hostHandle}
-                                            {activeRoom.coHostHandle ? ` y @${activeRoom.coHostHandle}` : ''} · El chat y los aportes en vivo ya están activos.
-                                        </p>
-                                    )}
-                                </div>
-                            ) : canBroadcast && localStream ? (
-                                <div className="relative z-10 mt-auto px-4 pb-2 flex flex-wrap items-center justify-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={toggleMic}
-                                        className={`h-8 rounded-full px-3 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
-                                            micEnabled ? 'bg-black/65 text-white border border-white/20' : 'bg-rose-600 text-white'
-                                        }`}
-                                    >
-                                        {micEnabled ? <IconMicrophone size={13} /> : <IconMicrophoneOff size={13} />}
-                                        {micEnabled ? 'Mic activo' : 'Mic silenciado'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={toggleCam}
-                                        className={`h-8 rounded-full px-3 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
-                                            camEnabled ? 'bg-black/65 text-white border border-white/20' : 'bg-rose-600 text-white'
-                                        }`}
-                                    >
-                                        {camEnabled ? <IconVideo size={13} /> : <IconVideoOff size={13} />}
-                                        {camEnabled ? 'Cámara on' : 'Cámara off'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => void startBroadcast(broadcastSource === 'camera' ? 'screen' : 'camera')}
-                                        className="h-8 rounded-full bg-black/65 border border-white/20 px-3 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                        <IconScreenShare size={13} />
-                                        {broadcastSource === 'camera' ? 'Cambiar a pantalla' : 'Volver a cámara'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => void stopBroadcast(true)}
-                                        className="h-8 rounded-full bg-rose-600/90 hover:bg-rose-600 px-3 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                        <IconPlayerStop size={13} /> Detener cámara
-                                    </button>
-                                </div>
-                            ) : <div className="my-auto" />}
-
-                            {/* Interactive Goal Progress */}
-                            <div className="relative z-10 p-4 bg-black/55 backdrop-blur-xs space-y-2">
-                                <div className="flex justify-between text-xs font-semibold gap-2">
-                                    <span className="truncate">{activeRoom.goalTitle}</span>
-                                    <span className="shrink-0">
-                                        {formatApproximateCurrency(activeRoom.raisedAmount, activeRoom.currency, currency)} / {formatApproximateCurrency(activeRoom.goalAmount, activeRoom.currency, currency)} ({goalPct}%)
-                                    </span>
-                                </div>
-                                <div className="h-2 rounded-full bg-white/15 overflow-hidden">
-                                    <div className="h-full rounded-full transition-all" style={{ width: `${goalPct}%`, background: 'var(--accent)' }} />
-                                </div>
-                                <div className="flex items-center gap-2 pt-1">
-                                    <input
-                                        type="number"
-                                        value={tipAmount}
-                                        onChange={(e) => setTipAmount(e.target.value)}
-                                        className="w-28 h-9 rounded-full border border-white/20 bg-white/10 px-3.5 text-xs font-bold text-white outline-none"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={handleLiveTip}
-                                        className="flex-1 h-9 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 transition hover:opacity-90 cursor-pointer"
-                                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                    >
-                                        <IconCoin size={15} /> Aportar a la meta
-                                    </button>
-                                </div>
-                            </div>
                         </div>
 
-                        {/* Live Chat Column */}
-                        <div className="min-w-0 rounded-3xl border border-(--border) bg-(--surface) flex flex-col justify-between p-3.5 min-h-[440px]">
-                            <div className="text-xs font-bold pb-2 border-b border-(--border)">Chat en vivo</div>
-                            <div className="flex-1 overflow-y-auto space-y-2 py-2 max-h-80">
-                                {activeRoom.messages.map((m) => (
-                                    <div key={m.id} className={`rounded-2xl px-3 py-2 text-xs break-words ${m.tipAmount ? 'bg-amber-500/15 border border-amber-500/30' : 'bg-(--bg-subtle)'}`}>
-                                        <span className="font-bold mr-1.5">{m.senderName}:</span>
-                                        <span>{m.body}</span>
-                                    </div>
+                        <section className="simple-card flex max-h-[32rem] min-h-72 flex-col gap-4 p-5 lg:sticky lg:top-8 lg:h-[calc(100dvh-8rem)] lg:max-h-[46rem]" aria-label="Conversación">
+                            <h2 className="text-xl font-semibold tracking-tight">Conversación</h2>
+                            <div className="grid flex-1 content-start gap-3 overflow-y-auto">
+                                {activeRoom.messages.length === 0 ? <p className="text-(--fg-muted)">Saluda, eres de los primeros.</p> : activeRoom.messages.map((message) => (
+                                    <p key={message.id} className={`break-words ${message.tipAmount ? 'rounded-[1.25rem] bg-(--bg-subtle) px-4 py-3' : ''}`}><strong className="font-semibold">{message.senderName}</strong> {message.body}</p>
                                 ))}
                             </div>
-                            <form onSubmit={handleSendChat} className="flex min-w-0 gap-1.5 pt-2 border-t border-(--border)">
-                                <input
-                                    value={chatDraft}
-                                    onChange={(e) => setChatDraft(e.target.value)}
-                                    placeholder="Comentar en vivo..."
-                                    className="min-w-0 flex-1 h-9 rounded-full border border-(--border) bg-(--bg) px-3.5 text-xs outline-none"
-                                />
-                                <button type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
-                                    <IconSend size={15} />
-                                </button>
+                            <form onSubmit={handleSendChat} className="flex gap-2">
+                                <input value={chatDraft} onChange={(e) => setChatDraft(e.target.value)} aria-label="Tu mensaje" placeholder="Escribe algo" className="form-input min-w-0 flex-1" />
+                                <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
                             </form>
-                        </div>
+                        </section>
                     </div>
                 ) : (
-                    <div className="rounded-3xl border border-(--border) bg-(--surface) p-8 text-center space-y-3">
-                        <div className="mx-auto h-12 w-12 rounded-full bg-rose-500/12 text-rose-500 flex items-center justify-center">
-                            <IconLivePhoto size={24} />
-                        </div>
-                        <h2 className="text-base font-extrabold">Sin transmisiones en vivo ahora</h2>
-                        <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--fg-muted)' }}>
-                            Cuando un creador inicie una sala en vivo o co-streaming aparecerá aquí para ver video/audio en tiempo real, chatear y aportar a metas.
-                        </p>
-                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                            <Link
-                                href="/explorar"
-                                className="h-9 rounded-full px-5 text-xs font-bold inline-flex items-center"
-                                style={{ background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
-                            >
-                                Explorar creadores
-                            </Link>
-                            {studioProfiles.length > 0 ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowHostForm(true)}
-                                    className="h-9 rounded-full px-5 text-xs font-bold cursor-pointer"
-                                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                                >
-                                    + Iniciar transmisión
-                                </button>
-                            ) : null}
-                        </div>
+                    <div className="grid justify-items-start gap-4">
+                        <p className="max-w-md text-lg text-(--fg-muted)">Nadie está transmitiendo ahora. Sigue a tus creadores y te avisaremos cuando empiecen.</p>
+                        <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>
                     </div>
                 )}
             </div>
 
             {showHostForm ? (
-                <div
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-md"
-                    onClick={() => setShowHostForm(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="start-live-modal-title"
+                <PanelScrollModal
+                    title="Transmitir en vivo"
+                    description="Abres la sala con la cámara apagada. La enciendes cuando estés listo."
+                    onClose={() => setShowHostForm(false)}
+                    height="tall"
+                    footer={(
+                        <div className="modal-actions">
+                            <PanelButton variant="secondary" onClick={() => setShowHostForm(false)}>Cancelar</PanelButton>
+                            <PanelButton type="submit" form="fans-live-form" disabled={startingRoom || !liveTitle.trim()}>{startingRoom ? 'Abriendo…' : 'Abrir sala'}</PanelButton>
+                        </div>
+                    )}
                 >
-                    <form
-                        onSubmit={handleStartLive}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-(--border) bg-(--surface) p-4 sm:p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto"
-                        style={{ color: 'var(--fg)' }}
-                    >
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="space-y-0.5">
-                                <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/12 text-rose-500 px-2.5 py-0.5 text-[11px] font-bold">
-                                    <IconLivePhoto size={13} /> Nueva sala en vivo
-                                </div>
-                                <h2 id="start-live-modal-title" className="text-base font-extrabold tracking-tight">
-                                    Iniciar transmisión en vivo
-                                </h2>
-                                <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                    Tu cámara permanecerá apagada al crear la sala para que puedas probar antes de salir al aire.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowHostForm(false)}
-                                className="h-8 w-8 rounded-full border border-(--border) inline-flex items-center justify-center shrink-0 hover:bg-(--bg-subtle) cursor-pointer"
-                                aria-label="Cerrar"
-                            >
-                                <IconX size={16} />
-                            </button>
-                        </div>
-
+                    <form id="fans-live-form" onSubmit={handleStartLive} className="grid gap-5">
                         {studioProfiles.length > 1 ? (
-                            <label className="block space-y-1">
-                                <span className="text-xs font-semibold">Perfil anfitrión</span>
-                                <select
-                                    value={hostProfileId}
-                                    onChange={(e) => setHostProfileId(e.target.value)}
-                                    className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium outline-none"
-                                >
-                                    {studioProfiles.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            @{p.handle} · {p.displayName}
-                                        </option>
-                                    ))}
+                            <PanelField label="Quién transmite">
+                                <select value={hostProfileId} onChange={(e) => setHostProfileId(e.target.value)} className="form-select">
+                                    {studioProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}
                                 </select>
-                            </label>
-                        ) : studioProfiles[0] ? (
-                            <div className="flex items-center gap-2.5 rounded-2xl bg-(--bg-subtle) px-3 py-2 text-xs">
-                                <CreatorAvatar
-                                    src={studioProfiles[0].avatarUrl}
-                                    name={studioProfiles[0].displayName || studioProfiles[0].handle}
-                                    size="sm"
-                                />
-                                <div>
-                                    <span style={{ color: 'var(--fg-muted)' }}>Transmitiendo como </span>
-                                    <span className="font-bold">@{studioProfiles[0].handle}</span>
-                                </div>
-                            </div>
+                            </PanelField>
                         ) : null}
-
-                        <label className="block space-y-1">
-                            <span className="text-xs font-semibold">¿De qué trata tu transmisión? *</span>
-                            <input
-                                required
-                                maxLength={120}
-                                value={liveTitle}
-                                onChange={(e) => setLiveTitle(e.target.value)}
-                                placeholder="Ej: Q&A en vivo, entrenamiento y detrás de escena"
-                                className="w-full h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs outline-none focus:border-(--accent)"
-                            />
-                        </label>
-
-                        {/* Optional Goal Section */}
-                        <div className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2">
-                            <label className="flex items-center justify-between gap-2 cursor-pointer">
-                                <div>
-                                    <div className="text-xs font-bold">Meta de aportes (propinas)</div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                        Muestra una barra de progreso para que tus fans apoyen un objetivo.
-                                    </div>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={enableGoal}
-                                    onChange={(e) => setEnableGoal(e.target.checked)}
-                                    className="h-4 w-4 rounded accent-sky-600 shrink-0"
-                                />
-                            </label>
-                            {enableGoal ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                                    <label className="sm:col-span-2 block space-y-1">
-                                        <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
-                                            Objetivo de la meta
-                                        </span>
-                                        <input
-                                            value={liveGoalTitle}
-                                            onChange={(e) => setLiveGoalTitle(e.target.value)}
-                                            placeholder="Ej: Set especial al llegar"
-                                            className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs outline-none"
-                                        />
-                                    </label>
-                                    <label className="block space-y-1">
-                                        <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
-                                            Monto meta (USD)
-                                        </span>
-                                        <div className="relative">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold" style={{ color: 'var(--fg-muted)' }}>
-                                                US$
-                                            </span>
-                                            <input
-                                                type="number"
-                                                min={5}
-                                                step={1}
-                                                value={liveGoalAmount}
-                                                onChange={(e) => setLiveGoalAmount(e.target.value)}
-                                                className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-10 pr-3 text-xs font-semibold outline-none"
-                                            />
-                                        </div>
-                                    </label>
-                                </div>
-                            ) : null}
+                        <PanelField label="De qué se trata">
+                            <input required maxLength={120} value={liveTitle} onChange={(e) => setLiveTitle(e.target.value)} placeholder="Entrenamos juntos 20 minutos" className="form-input" />
+                        </PanelField>
+                        <div className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-1">
+                            <PanelSwitchRow title="Poner una meta" detail="Tus fans ven cuánto falta y pueden aportar." checked={enableGoal} onChange={setEnableGoal}>
+                                    <PanelField label="Para qué"><input value={liveGoalTitle} onChange={(e) => setLiveGoalTitle(e.target.value)} placeholder="Una clase extra" className="form-input bg-(--surface)!" /></PanelField>
+                                    <PanelField label="Cuánto, en dólares"><input type="number" min={5} step={1} inputMode="numeric" value={liveGoalAmount} onChange={(e) => setLiveGoalAmount(e.target.value)} className="form-input bg-(--surface)!" /></PanelField>
+                            </PanelSwitchRow>
                         </div>
-
-                        {/* Optional Co-Stream Section */}
-                        <div className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2">
-                            <label className="flex items-center justify-between gap-2 cursor-pointer">
-                                <div>
-                                    <div className="text-xs font-bold">Invitar a otro creador (Co-Stream)</div>
-                                    <div className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                        Transmite en pantalla dividida y reparte las propinas automáticamente.
-                                    </div>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={enableCoHost}
-                                    onChange={(e) => setEnableCoHost(e.target.checked)}
-                                    className="h-4 w-4 rounded accent-sky-600 shrink-0"
-                                />
-                            </label>
-                            {enableCoHost ? (() => {
-                                const guestShare = Math.max(5, Math.min(70, Math.round(Number(coHostPct) || 30)));
-                                return (
-                                    <div className="space-y-2 pt-1">
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                            <label className="sm:col-span-2 block space-y-1">
-                                                <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
-                                                    Usuario del invitado
-                                                </span>
-                                                <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>
-                                                        @
-                                                    </span>
-                                                    <input
-                                                        value={coHostHandle}
-                                                        onChange={(e) => setCoHostHandle(e.target.value)}
-                                                        placeholder="camila_twin"
-                                                        className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-7 pr-3 text-xs outline-none"
-                                                    />
-                                                </div>
-                                            </label>
-                                            <label className="block space-y-1">
-                                                <span className="text-[11px] font-semibold" style={{ color: 'var(--fg-muted)' }}>
-                                                    % para invitado
-                                                </span>
-                                                <div className="relative">
-                                                    <input
-                                                        type="number"
-                                                        min={5}
-                                                        max={70}
-                                                        value={coHostPct}
-                                                        onChange={(e) => setCoHostPct(e.target.value)}
-                                                        className="w-full h-9 rounded-xl border border-(--border) bg-(--surface) pl-3 pr-7 text-xs font-semibold outline-none"
-                                                    />
-                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold" style={{ color: 'var(--fg-muted)' }}>
-                                                        %
-                                                    </span>
-                                                </div>
-                                            </label>
-                                        </div>
-                                        <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                                            Reparto de propinas en esta sala: tú <strong>{100 - guestShare}%</strong> · invitado <strong>{guestShare}%</strong>.
-                                        </p>
-                                    </div>
-                                );
-                            })() : null}
+                        <div className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-1">
+                            <PanelSwitchRow title="Invitar a otro creador" detail="Salen los dos y se reparten los aportes." checked={enableCoHost} onChange={setEnableCoHost}>
+                                        <PanelField label="Su usuario"><input value={coHostHandle} onChange={(e) => setCoHostHandle(e.target.value)} placeholder="@usuario" className="form-input bg-(--surface)!" /></PanelField>
+                                        <PanelField label="Su parte, en %"><input type="number" min={5} max={70} inputMode="numeric" value={coHostPct} onChange={(e) => setCoHostPct(e.target.value)} className="form-input bg-(--surface)!" /></PanelField>
+                                <p className="text-(--fg-muted) sm:col-span-2">Tú recibes el {100 - guestShare}% y tu invitado el {guestShare}%.</p>
+                            </PanelSwitchRow>
                         </div>
-
-                        {hostFormError ? (
-                            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-600 dark:text-rose-400">
-                                {hostFormError}
-                            </div>
-                        ) : null}
-
-                        <div className="flex items-center justify-end gap-2 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => setShowHostForm(false)}
-                                className="h-10 rounded-full border border-(--border) px-5 text-xs font-semibold transition hover:bg-(--bg-subtle) cursor-pointer"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={startingRoom || !liveTitle.trim()}
-                                className="h-10 rounded-full px-6 text-xs font-bold transition hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                                style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                            >
-                                {startingRoom ? 'Creando sala...' : 'Crear sala y entrar'}
-                            </button>
-                        </div>
+                        {hostFormError ? <p className="simple-notice simple-notice--error" role="alert">{hostFormError}</p> : null}
                     </form>
-                </div>
+                </PanelScrollModal>
             ) : null}
 
             <CheckoutBottomSheet
@@ -1228,9 +845,10 @@ function LiveCoStreamContent() {
     );
 }
 
+
 export default function LivePage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando salas en vivo…</div>}>
+        <Suspense fallback={null}>
             <LiveCoStreamContent />
         </Suspense>
     );

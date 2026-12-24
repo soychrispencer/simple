@@ -82,7 +82,7 @@ export function TerminalWait({ locationId, payment, title, money, onClose, onCha
         onChange(result.data);
     }
     return (
-        <PanelScrollModal open onClose={onClose} title={`${title} · Terminal`} size="md">
+        <PanelScrollModal open onClose={onClose} title={`${title}, Terminal`} size="md">
             <div className="grid justify-items-center gap-1 py-4 text-center">
                 <span className="rp-quick-icon mb-3"><IconDeviceMobileDollar size={22} stroke={1.8} /></span>
                 <p className="text-sm text-fg-secondary">Total a pagar</p>

@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@simple/ui/theme';
-import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
     IconBell, IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconMessage, IconChevronDown,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { resolveAccountAvatarUrl } from '@simple/utils';
-import { BrandLogo } from '@simple/ui/brand';
+import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
 import { PanelButton } from '@simple/ui/panel';
 
 export type MarketplacePanelNavItem = {
@@ -42,7 +42,7 @@ function notificationListIcon(type: PanelNotification['type']) {
 function HeaderAccountAvatar({
   avatar,
   name,
-  sizeClass = 'h-8 w-8 rounded-[10px]',
+  sizeClass = 'h-8 w-8 rounded-button',
   bordered = true,
 }: {
   avatar?: string | null;
@@ -50,7 +50,7 @@ function HeaderAccountAvatar({
   sizeClass?: string;
   bordered?: boolean;
 }) {
-  const borderClass = bordered ? 'border border-[var(--border)]' : '';
+  const borderClass = bordered ? 'border border-(--border)' : '';
   const avatarSrc = resolveAccountAvatarUrl(avatar);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -60,7 +60,7 @@ function HeaderAccountAvatar({
 
   if (avatarSrc && !imageFailed) {
     return (
-      <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-subtle)] ${borderClass} ${sizeClass}`}>
+      <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-(--bg-subtle) ${borderClass} ${sizeClass}`}>
         <img
           src={avatarSrc}
           alt=""
@@ -72,17 +72,11 @@ function HeaderAccountAvatar({
   }
 
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ${borderClass} ${sizeClass}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center bg-(--bg-subtle) text-(--fg-secondary) ${borderClass} ${sizeClass}`}>
       <IconUser size={16} stroke={1.9} />
     </span>
   );
 }
-
-/** Evita que overflow-x del layout recorte popovers en móvil (fixed bajo el header). */
-const HEADER_POPOVER_MOBILE =
-  'max-md:fixed max-md:inset-x-3 max-md:top-[calc(4rem+env(safe-area-inset-top,0px))] max-md:w-auto';
-const HEADER_POPOVER_DESKTOP = 'md:absolute md:right-0 md:top-[calc(100%+8px)]';
-const MOBILE_ACCOUNT_POPOVER_TOP = 'calc(4.75rem + env(safe-area-inset-top, 0px))';
 
 export type MarketplacePublicLinkItem = {
   href: string;
@@ -117,12 +111,16 @@ export type MarketplaceHeaderProps = {
     clearCache: () => void;
     syncFromApi: () => Promise<unknown>;
   };
+  /** En celular y tablet, tocar el ícono abre la pantalla para cambiar de app. */
+  appSwitcher?: boolean;
   /** Ruta de inicio al hacer clic en el logo (default "/"). */
   homeHref?: string;
   /** Contenido central opcional. Si se entrega, reemplaza la navegación pública en desktop. */
   centerSlot?: ReactNode;
   /** Acciones personalizadas opcionales a la derecha. Si se entrega, reemplaza el bloque por defecto. */
   rightSlot?: ReactNode;
+  /** Botón propio de la app, antes de los avisos (el carro de Tiendas). También lo ve quien no ha ingresado. */
+  extraAction?: ReactNode;
   /** Contenido opcional para el menú hamburguesa mobile. */
   renderMobileMenu?: (closeMenu: () => void) => ReactNode;
   /** Slot opcional para notificaciones cuando una vertical ya tiene su propio flujo. */
@@ -144,6 +142,146 @@ export type MarketplaceHeaderProps = {
     guestRegisterLabel?: string;
 };
 
+/** Campana con las novedades de la cuenta; también se usa en el menú lateral del panel. */
+export function MarketplaceNotificationBell({
+  fetchPanelNotifications,
+  panelLinkPrefetch = true,
+  onNotificationOpened,
+  onMarkAllNotificationsRead,
+}: Pick<MarketplaceHeaderProps, 'fetchPanelNotifications' | 'panelLinkPrefetch' | 'onNotificationOpened' | 'onMarkAllNotificationsRead'>) {
+  const pathname = usePathname() ?? '';
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<PanelNotification[]>([]);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
+  const unreadNotifications = notifications.length;
+
+  useEffect(() => {
+    let active = true;
+    const run = async () => {
+      const items = await fetchPanelNotifications();
+      if (active) setNotifications(items);
+    };
+    const onRefresh = () => void run();
+    void run();
+    window.addEventListener('simple:panel-notifications-changed', onRefresh);
+    return () => {
+      active = false;
+      window.removeEventListener('simple:panel-notifications-changed', onRefresh);
+    };
+  }, [pathname, fetchPanelNotifications]);
+
+  useEffect(() => {
+    setNotificationsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (!notificationsRef.current?.contains(event.target as Node)) setNotificationsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNotificationsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  return (
+    <div className="relative" ref={notificationsRef}>
+      <button
+        type="button"
+        onClick={() => {
+          setNotificationsOpen((prev) => !prev);
+        }}
+        className="relative header-icon-chip"
+        aria-label="Notificaciones"
+        aria-expanded={notificationsOpen}
+      >
+        <IconBell size={16} stroke={1.9} />
+        {unreadNotifications > 0 ? (
+          <span className="simple-count">
+            {unreadNotifications > 9 ? '9+' : unreadNotifications}
+          </span>
+        ) : null}
+      </button>
+
+      {notificationsOpen ? (
+        <div
+          className="header-popover header-popover--wide p-3 animate-slide-down"
+        >
+          <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
+            <p className="text-sm font-semibold text-(--fg)">
+              Notificaciones
+            </p>
+            <span className="shrink-0 text-xs text-(--fg-muted)">
+              {unreadNotifications} sin leer
+            </span>
+          </div>
+          <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto overscroll-contain px-0.5">
+            {notifications.length === 0 ? (
+              <div className="rounded-lg px-3 py-5 text-sm leading-relaxed text-(--fg-muted)">
+                Sin novedades por ahora.
+              </div>
+            ) : (
+              notifications.map((item) => {
+                const ItemIcon = notificationListIcon(item.type);
+                return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  prefetch={panelLinkPrefetch}
+                  onClick={() => {
+                    void onNotificationOpened?.(item);
+                    setNotificationsOpen(false);
+                  }}
+                  className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-(--bg-subtle)"
+                >
+                  <span
+                    className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card bg-(--bg-subtle) text-(--fg-muted)"
+                  >
+                    <ItemIcon size={17} stroke={1.75} />
+                  </span>
+                  <span className="min-w-0 flex-1 space-y-1">
+                    {item.categoryLabel ? (
+                      <p className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
+                        {item.categoryLabel}
+                      </p>
+                    ) : null}
+                    <p className="text-sm leading-relaxed text-(--fg)">
+                      {item.title}
+                    </p>
+                    <p className="text-xs leading-relaxed text-(--fg-muted)">
+                      {item.time}
+                    </p>
+                  </span>
+                </Link>
+                );
+              })
+            )}
+          </div>
+          {onMarkAllNotificationsRead && notifications.length > 0 ? (
+            <div className="mt-2 border-t border-(--border) pt-2">
+              <button
+                type="button"
+                className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg)"
+                onClick={() => {
+                  void onMarkAllNotificationsRead();
+                  setNotificationsOpen(false);
+                }}
+              >
+                Marcar todas como leídas
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function MarketplaceHeader({
   brandAppId,
   publicLinks,
@@ -152,9 +290,11 @@ export function MarketplaceHeader({
   isPanelNavActive,
   fetchPanelNotifications,
   savedListings,
+  appSwitcher = false,
   homeHref = '/',
   centerSlot,
   rightSlot,
+  extraAction,
   renderMobileMenu,
   notificationSlot,
   primaryActionLabel = 'Publicar',
@@ -166,25 +306,21 @@ export function MarketplaceHeader({
     onMarkAllNotificationsRead,
     panelLinkPrefetch = true,
     guestLoginLabel = 'Iniciar sesión',
-    guestRegisterLabel = 'Registrarse',
+    guestRegisterLabel = 'Crear cuenta',
 }: MarketplaceHeaderProps) {
   const desktopNavigationClass = desktopNavigationAt === 'xl' ? 'hidden xl:flex' : desktopNavigationAt === 'lg' ? 'hidden lg:flex' : 'hidden md:flex';
   const mobileNavigationClass = desktopNavigationAt === 'xl' ? 'relative xl:hidden' : desktopNavigationAt === 'lg' ? 'relative lg:hidden' : 'relative md:hidden';
-  const smallViewportMaxWidth = desktopNavigationAt === 'xl' ? 1279 : desktopNavigationAt === 'lg' ? 1023 : 767;
   const pathname = usePathname() ?? '';
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [publicNavOpen, setPublicNavOpen] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState<PanelNotification[]>([]);
-  const [isSmallViewport, setIsSmallViewport] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const accountRef = useRef<HTMLDivElement | null>(null);
-  const notificationsRef = useRef<HTMLDivElement | null>(null);
   const publicNavRef = useRef<HTMLDivElement | null>(null);
   const { user, isLoggedIn, requireAuth, logout: authLogout, openAuth } = useAuth();
   const logout = onLogout ?? authLogout;
@@ -192,15 +328,6 @@ export function MarketplaceHeader({
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    const updateViewport = () => {
-      setIsSmallViewport(window.matchMedia(`(max-width: ${smallViewportMaxWidth}px)`).matches);
-    };
-    updateViewport();
-    window.addEventListener('resize', updateViewport);
-    return () => window.removeEventListener('resize', updateViewport);
-  }, [smallViewportMaxWidth]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -214,7 +341,6 @@ export function MarketplaceHeader({
   useEffect(() => {
     setMenuOpen(false);
     setAccountOpen(false);
-    setNotificationsOpen(false);
     setPublicNavOpen(null);
   }, [pathname, isLoggedIn]);
 
@@ -227,37 +353,24 @@ export function MarketplaceHeader({
   }, [isLoggedIn, savedListings]);
 
   useEffect(() => {
-    let active = true;
-    if (notificationSlot || !isLoggedIn) {
-      setNotifications([]);
-      return;
-    }
-    const run = async () => {
-      const items = await fetchPanelNotifications();
-      if (!active) return;
-      setNotifications(items);
-    };
-    void run();
-    const onRefresh = () => {
-      void run();
-    };
-    window.addEventListener('simple:panel-notifications-changed', onRefresh);
-    return () => {
-      active = false;
-      window.removeEventListener('simple:panel-notifications-changed', onRefresh);
-    };
-  }, [isLoggedIn, pathname, fetchPanelNotifications, notificationSlot]);
-
-  useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target)) setMenuOpen(false);
       if (!accountRef.current?.contains(target)) setAccountOpen(false);
-      if (!notificationsRef.current?.contains(target)) setNotificationsOpen(false);
       if (!publicNavRef.current?.contains(target)) setPublicNavOpen(null);
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      setAccountOpen(false);
+      setPublicNavOpen(null);
+    };
     document.addEventListener('pointerdown', handleOutside);
-    return () => document.removeEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   // Solo desde la portada: en una publicación o en la página de un profesional, se queda donde está.
@@ -272,63 +385,20 @@ export function MarketplaceHeader({
   const panelItems = useMemo(() => getPanelNavItems(), [getPanelNavItems]);
   const userName = user?.name?.trim() || 'Usuario';
   const userAvatar = user?.avatar ?? null;
-  const unreadNotifications = notifications.length;
-  const accountPopoverStyle: CSSProperties = isSmallViewport
-    ? {
-        position: 'fixed',
-        top: MOBILE_ACCOUNT_POPOVER_TOP,
-        left: '0.75rem',
-        right: '0.75rem',
-        width: 'auto',
-        maxHeight: 'calc(100dvh - 6rem)',
-        overflowY: 'auto',
-        background: 'var(--surface)',
-        borderColor: 'var(--border)',
-        boxShadow: 'var(--shadow-md)',
-      }
-    : {
-        position: 'absolute',
-        top: 'calc(100% + 10px)',
-        right: 0,
-        width: 'min(290px, calc(100vw - 1rem))',
-        maxHeight: 'calc(100dvh - 6rem)',
-        overflowY: 'auto',
-        background: 'var(--surface)',
-        borderColor: 'var(--border)',
-        boxShadow: 'var(--shadow-md)',
-      };
-  const menuPopoverStyle: CSSProperties = isSmallViewport
-    ? {
-        position: 'fixed',
-        top: MOBILE_ACCOUNT_POPOVER_TOP,
-        left: '0.75rem',
-        right: '0.75rem',
-        width: 'auto',
-        maxHeight: 'calc(100dvh - 6rem)',
-        overflowY: 'auto',
-        background: 'var(--surface)',
-        borderColor: 'var(--border)',
-        boxShadow: 'var(--shadow-md)',
-      }
-    : {
-        position: 'absolute',
-        top: 'calc(100% + 10px)',
-        right: 0,
-        width: 'min(290px, calc(100vw - 1rem))',
-        background: 'var(--surface)',
-        borderColor: 'var(--border)',
-        boxShadow: 'var(--shadow-md)',
-      };
-
   return (
     <header
-      className={`marketplace-header relative z-40 transition-all duration-300${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
-      style={{ borderBottom: '1px solid var(--border)' }}
+      className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
     >
-      <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
-        <Link href={homeHref} className="flex items-center gap-2 group shrink-0">
+      <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-2 py-2 sm:gap-3 md:min-h-[4.5rem]">
+        {appSwitcher ? (
+          <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
+            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+          </button>
+        ) : null}
+        <Link href={homeHref} className={`items-center gap-2 group shrink-0 ${appSwitcher ? 'hidden lg:flex' : 'flex'}`}>
           <BrandLogo appId={brandAppId} />
         </Link>
+        {switcherOpen ? <AppSwitcher currentAppId={brandAppId} onClose={() => setSwitcherOpen(false)} /> : null}
 
         {centerSlot ? (
           <div className="flex min-w-0 flex-1 justify-center px-2">
@@ -337,7 +407,7 @@ export function MarketplaceHeader({
             </div>
           </div>
         ) : (
-          <nav className={`${desktopNavigationClass} flex-1 items-center justify-center gap-1.5 px-2 lg:gap-2 lg:px-4`} ref={publicNavRef}>
+          <nav className={`${desktopNavigationClass} flex-1 items-center justify-center gap-1 px-2 min-[1400px]:gap-2 min-[1400px]:px-4`} ref={publicNavRef}>
             {publicLinks.map((l) => {
               const active = isPublicLinkActive(pathname, l);
               if (l.items?.length) {
@@ -349,10 +419,9 @@ export function MarketplaceHeader({
                       onClick={() => {
                         setPublicNavOpen((prev) => (prev === l.href ? null : l.href));
                         setAccountOpen(false);
-                        setNotificationsOpen(false);
                         setMenuOpen(false);
                       }}
-                      className="header-nav-link inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors duration-200"
+                      className="header-nav-link inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
                       data-active={active ? 'true' : 'false'}
                       aria-expanded={open}
                       aria-haspopup="menu"
@@ -363,8 +432,7 @@ export function MarketplaceHeader({
                     {open ? (
                       <div
                         role="menu"
-                        className="header-nav-dropdown absolute left-0 z-[60] animate-slide-down"
-                        style={{ top: 'calc(100% + 12px)' }}
+                        className="header-nav-dropdown absolute left-0 z-[60] animate-slide-down top-[calc(100%_+_12px)]"
                       >
                         <div className="flex flex-col gap-1.5 p-1.5">
                         {l.items.map((item) => {
@@ -396,13 +464,13 @@ export function MarketplaceHeader({
               <Link
                 key={l.href}
                 href={l.href}
-                className="header-nav-link whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors duration-200"
+                className="header-nav-link whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
                 data-active={active ? 'true' : 'false'}
               >
                 <span className="inline-flex items-center gap-1.5">
                   <span>{l.label}</span>
                   {l.isNew ? (
-                    <span className="header-nav-link-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium">
+                    <span className="header-nav-link-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-medium">
                       <IconSparkles size={10} />
                       Nuevo
                     </span>
@@ -414,117 +482,28 @@ export function MarketplaceHeader({
           </nav>
         )}
 
-        <div className="flex items-center gap-2" style={{ minWidth: rightSlot ? 'auto' : '120px', justifyContent: 'flex-end' }}>
+        <div className={`flex items-center justify-end gap-1.5 sm:gap-2 ${rightSlot ? '' : 'min-w-28'}`}>
           {rightSlot ? (
             <div className="flex items-center gap-2">{rightSlot}</div>
           ) : (
             <>
+          {extraAction}
           {isLoggedIn && notificationSlot ? notificationSlot : null}
 
           {isLoggedIn && !notificationSlot && (
-            <div className="relative" ref={notificationsRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotificationsOpen((prev) => !prev);
-                  setAccountOpen(false);
-                  setMenuOpen(false);
-                }}
-                className="relative header-icon-chip"
-                aria-label="Notificaciones"
-                aria-expanded={notificationsOpen}
-              >
-                <IconBell size={16} stroke={1.9} />
-                {unreadNotifications > 0 ? (
-                  <span
-                    className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full px-1 flex items-center justify-center text-[10px] font-semibold"
-                    style={{ background: 'var(--fg)', color: 'var(--bg)' }}
-                  >
-                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                  </span>
-                ) : null}
-              </button>
-
-              {notificationsOpen ? (
-                <div
-                  className={`z-[60] rounded-card border p-3 animate-slide-down ${HEADER_POPOVER_MOBILE} ${HEADER_POPOVER_DESKTOP} md:w-[min(380px,calc(100vw-1.5rem))]`}
-                  style={{ background: 'var(--surface)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-md)' }}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
-                    <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                      Notificaciones
-                    </p>
-                    <span className="shrink-0 text-xs" style={{ color: 'var(--fg-muted)' }}>
-                      {unreadNotifications} sin leer
-                    </span>
-                  </div>
-                  <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto overscroll-contain px-0.5">
-                    {notifications.length === 0 ? (
-                      <div className="rounded-lg px-3 py-5 text-sm leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                        Sin novedades por ahora.
-                      </div>
-                    ) : (
-                      notifications.map((item) => {
-                        const ItemIcon = notificationListIcon(item.type);
-                        return (
-                        <Link
-                          key={item.id}
-                          href={item.href}
-                          prefetch={panelLinkPrefetch}
-                          onClick={() => {
-                            void onNotificationOpened?.(item);
-                            setNotificationsOpen(false);
-                          }}
-                          className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)]"
-                        >
-                          <span
-                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card"
-                            style={{ background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}
-                          >
-                            <ItemIcon size={17} stroke={1.75} />
-                          </span>
-                          <span className="min-w-0 flex-1 space-y-1">
-                            {item.categoryLabel ? (
-                              <p className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
-                                {item.categoryLabel}
-                              </p>
-                            ) : null}
-                            <p className="text-sm leading-relaxed" style={{ color: 'var(--fg)' }}>
-                              {item.title}
-                            </p>
-                            <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-muted)' }}>
-                              {item.time}
-                            </p>
-                          </span>
-                        </Link>
-                        );
-                      })
-                    )}
-                  </div>
-                  {onMarkAllNotificationsRead && notifications.length > 0 ? (
-                    <div className="mt-2 border-t border-[var(--border)] pt-2">
-                      <button
-                        type="button"
-                        className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
-                        onClick={() => {
-                          void onMarkAllNotificationsRead();
-                          setNotificationsOpen(false);
-                        }}
-                      >
-                        Marcar todas como leídas
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+            <MarketplaceNotificationBell
+              fetchPanelNotifications={fetchPanelNotifications}
+              panelLinkPrefetch={panelLinkPrefetch}
+              onNotificationOpened={onNotificationOpened}
+              onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+            />
           )}
 
           {mounted && (
             <button
               type="button"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              className="header-icon-chip"
+              className={`header-icon-chip ${isLoggedIn || appSwitcher ? 'header-theme-toggle' : ''}`}
               aria-label="Cambiar tema"
             >
               {resolvedTheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
@@ -537,28 +516,26 @@ export function MarketplaceHeader({
                 type="button"
                 onClick={() => {
                   setAccountOpen((prev) => !prev);
-                  setNotificationsOpen(false);
                   setMenuOpen(false);
                 }}
                 className="header-icon-chip overflow-hidden"
                 aria-label="Panel de usuario"
                 aria-expanded={accountOpen}
               >
-                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-[10px]" bordered={false} />
+                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-button" bordered={false} />
               </button>
 
               {accountOpen && (
                 <div
-                  className="z-[60] rounded-card border p-2 animate-slide-down"
-                  style={accountPopoverStyle}
+                  className="header-popover p-2 animate-slide-down"
                 >
-                  <div className="mb-1 flex items-center gap-3 rounded-lg px-2.5 py-2" style={{ background: 'var(--bg-subtle)' }}>
+                  <div className="mb-1 flex items-center gap-3 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
                     <HeaderAccountAvatar avatar={userAvatar} name={userName} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                      <p className="truncate text-sm font-medium text-(--fg)">
                         {userName}
                       </p>
-                      <p className="truncate text-xs" style={{ color: 'var(--fg-muted)' }}>
+                      <p className="truncate text-xs text-(--fg-muted)">
                         {user?.email}
                       </p>
                     </div>
@@ -575,9 +552,9 @@ export function MarketplaceHeader({
                           {showSectionDivider ? (
                             <div className="my-2 px-2.5">
                               {item.sectionHidden ? (
-                                <div className="border-t" style={{ borderColor: 'var(--border)' }} />
+                                <div className="border-t border-(--border)" />
                               ) : (
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--fg-muted)' }}>
+                                <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
                                   {item.section}
                                 </p>
                               )}
@@ -587,33 +564,17 @@ export function MarketplaceHeader({
                           href={item.href}
                           prefetch={panelLinkPrefetch}
                           onClick={() => setAccountOpen(false)}
-                          className="group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                          style={{
-                            color: active ? 'var(--fg)' : 'var(--fg-secondary)',
-                            background: active ? 'var(--bg-subtle)' : 'transparent',
-                          }}
+                          className={`group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) ${active ? 'text-(--fg) bg-(--bg-subtle)' : 'text-(--fg-secondary) bg-transparent'}`}
                         >
                           <span
-                            className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors group-hover:border-[var(--border-strong)] group-hover:text-[var(--fg)]"
-                            style={{
-                              borderColor: active
-                                ? 'var(--panel-nav-active-icon-border, var(--button-primary-border))'
-                                : 'var(--border)',
-                              background: active
-                                ? 'var(--panel-nav-active-icon-background, var(--button-primary-bg))'
-                                : 'color-mix(in srgb, var(--bg-subtle) 70%, transparent)',
-                              color: active
-                                ? 'var(--panel-nav-active-icon-color, var(--button-primary-color))'
-                                : 'var(--fg-secondary)',
-                            }}
+                            className={`w-9 h-9 rounded-button border flex items-center justify-center transition-colors ${active ? 'border-[color:var(--panel-nav-active-icon-border,var(--button-primary-border))] bg-[color:var(--panel-nav-active-icon-background,var(--button-primary-bg))] text-[color:var(--panel-nav-active-icon-color,var(--button-primary-color))]' : 'group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) bg-(--bg-subtle)/70 text-(--fg-secondary)'}`}
                           >
                             <ItemIcon size={17} stroke={1.9} />
                           </span>
                           <span className="flex-1 truncate font-medium">{item.label}</span>
                           {item.badge ? (
                             <span
-                              className="text-[10px] font-medium px-1.5 py-[0.2rem] rounded-[5px] border uppercase tracking-[0.04em]"
-                              style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                              className="text-2xs font-medium px-1.5 py-[0.2rem] rounded-md border uppercase tracking-[0.04em] text-(--fg-muted) border-(--border)"
                             >
                               {item.badge}
                             </span>
@@ -624,19 +585,27 @@ export function MarketplaceHeader({
                     })}
                   </nav>
 
-                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2 border-(--border) bg-(--surface)">
+                    <button
+                      type="button"
+                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                      className="group flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-button border border-(--border)">
+                        {resolvedTheme === 'dark' ? <IconSun size={17} stroke={1.9} /> : <IconMoon size={17} stroke={1.9} />}
+                      </span>
+                      <span className="font-medium">{resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
                         setAccountOpen(false);
                         void logout();
                       }}
-                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                      style={{ color: 'var(--fg-secondary)' }}
+                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                     >
                       <span
-                        className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors group-hover:border-[var(--border-strong)] group-hover:text-[var(--fg)]"
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) text-(--fg-secondary)"
                       >
                         <IconLogout size={17} stroke={1.9} />
                       </span>
@@ -651,15 +620,15 @@ export function MarketplaceHeader({
           {showPrimaryAction ? (
           <div className={desktopNavigationClass}>
             {isLoggedIn ? (
-              <PanelButton onClick={handlePrimaryAction} variant="primary" size="sm" className="h-9 px-4 text-sm">
+              <PanelButton onClick={handlePrimaryAction} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                 <PrimaryActionIcon size={13} /> {primaryActionLabel}
               </PanelButton>
             ) : (
               <div className="flex items-center gap-2">
-                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button">
+                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm header-login-button">
                   {guestLoginLabel}
                 </PanelButton>
-                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 px-4 text-sm">
+                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestRegisterLabel}
                 </PanelButton>
               </div>
@@ -667,6 +636,23 @@ export function MarketplaceHeader({
           </div>
           ) : null}
 
+          {isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
+            // Con la barra de abajo (appSwitcher), la acción principal ya está ahí.
+            showPrimaryAction && !appSwitcher ? (
+              /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */
+              <div className={mobileNavigationClass}>
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="header-icon-chip"
+                  aria-label={primaryActionLabel}
+                  title={primaryActionLabel}
+                >
+                  <PrimaryActionIcon size={18} />
+                </button>
+              </div>
+            ) : null
+          ) : (
           <div className={mobileNavigationClass} ref={menuRef}>
             <button
               type="button"
@@ -680,8 +666,7 @@ export function MarketplaceHeader({
 
             {menuOpen && (
               <div
-                className="z-[60] rounded-card border p-2 animate-slide-down"
-                style={menuPopoverStyle}
+                className="header-popover p-2 animate-slide-down"
               >
                 {renderMobileMenu ? (
                   renderMobileMenu(() => setMenuOpen(false))
@@ -723,7 +708,17 @@ export function MarketplaceHeader({
                   </div>
                 ) : null}
 
-                <div className="my-2 border-t" style={{ borderColor: 'var(--border)' }} />
+                {appSwitcher && !isLoggedIn ? (
+                  <button
+                    type="button"
+                    onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
+                  >
+                    {resolvedTheme === 'dark' ? <IconSun size={17} aria-hidden /> : <IconMoon size={17} aria-hidden />}
+                    {resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                  </button>
+                ) : null}
+                {publicLinks.length > 0 ? <div className="my-2 border-t border-(--border)" /> : null}
 
                 {publicLinks.map((l) => {
                   if (l.items?.length) {
@@ -754,14 +749,12 @@ export function MarketplaceHeader({
                     key={l.href}
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
-                    style={{ color: 'var(--fg-secondary)' }}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                   >
                     <span>{l.label}</span>
                     {l.isNew ? (
                       <span
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
-                        style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-medium bg-(--bg-muted) text-(--fg-muted)"
                       >
                         <IconSparkles size={10} />
                         Nuevo
@@ -775,6 +768,7 @@ export function MarketplaceHeader({
               </div>
             )}
           </div>
+          )}
             </>
           )}
         </div>

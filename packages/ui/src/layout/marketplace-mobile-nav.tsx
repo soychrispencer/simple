@@ -2,97 +2,39 @@
 
 import type { ComponentType, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconBookmark, IconHome, IconPlus, IconSearch, IconUser } from '@tabler/icons-react';
-import { BottomNavPrimaryAction, BottomNavStandardItem } from './bottom-nav-primary-action';
-import {
-    BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_ITEM_CLASS,
-    BOTTOM_NAV_LABEL_CLASS,
-    BOTTOM_NAV_LABEL_COMPACT_CLASS,
-    BOTTOM_NAV_PRIMARY_LIFT_CLASS,
-    bottomNavIsCompact,
-    bottomNavMarketplaceVisibilityClass,
-    bottomNavShellClassName,
-    bottomNavShellStyle,
-} from './bottom-nav-styles';
+import { IconHeart, IconHome, IconMessageCircle, IconPlus, IconSearch } from '@tabler/icons-react';
+import { SimpleBar, type SimpleBarItem } from './simple-bar';
 import { shouldHideMarketplaceMobileNav } from './bottom-nav-utils';
 
-export type MarketplaceMobileNavLinkProps = {
-    href: string;
-    className?: string;
-    children: ReactNode;
-    'aria-current'?: 'page' | undefined;
+export type MarketplaceMobileNavProps = {
+    LinkComponent: ComponentType<{ href: string; className?: string; children: ReactNode }>;
+    /** Listados que cuentan como «Buscar». */
+    searchPaths: string[];
+    /** Fichas con su propia acción abajo: ahí la barra no aparece. */
+    hiddenPrefixes?: string[];
 };
 
-export type MarketplaceMobileNavItem = {
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>;
-    primary?: boolean;
-};
-
-const DEFAULT_ITEMS: MarketplaceMobileNavItem[] = [
+const ITEMS: SimpleBarItem[] = [
     { href: '/', icon: IconHome, label: 'Inicio' },
     { href: '/ventas', icon: IconSearch, label: 'Buscar' },
-    { href: '/panel/publicar', icon: IconPlus, label: 'Publicar', primary: true },
-    { href: '/panel/mi-cuenta/guardados', icon: IconBookmark, label: 'Guardados' },
-    { href: '/panel/mi-cuenta', icon: IconUser, label: 'Mi cuenta' },
+    { href: '/panel/publicar', icon: IconPlus, label: 'Publicar' },
+    { href: '/panel/mi-cuenta/guardados', icon: IconHeart, label: 'Guardado' },
+    { href: '/panel/mensajes', icon: IconMessageCircle, label: 'Chat' },
 ];
 
-export type MarketplaceMobileNavProps = {
-    LinkComponent: ComponentType<MarketplaceMobileNavLinkProps>;
-    items?: MarketplaceMobileNavItem[];
-    ariaLabel?: string;
-};
-
-export function MarketplaceMobileNav({
-    LinkComponent,
-    items = DEFAULT_ITEMS,
-    ariaLabel = 'Navegación principal',
-}: MarketplaceMobileNavProps) {
+/** Barra de abajo de Autos y Propiedades fuera del panel. */
+export function MarketplaceMobileNav({ LinkComponent, searchPaths, hiddenPrefixes = [] }: MarketplaceMobileNavProps) {
     const pathname = usePathname() ?? '';
-    if (shouldHideMarketplaceMobileNav(pathname)) return null;
+    if (shouldHideMarketplaceMobileNav(pathname) || hiddenPrefixes.some((prefix) => pathname.startsWith(prefix))) return null;
 
-    const compact = bottomNavIsCompact(items.length, false);
-    const itemClass = compact ? `${BOTTOM_NAV_ITEM_CLASS} px-0.5 py-1` : `${BOTTOM_NAV_ITEM_CLASS}`;
-    const labelClass = compact ? BOTTOM_NAV_LABEL_COMPACT_CLASS : BOTTOM_NAV_LABEL_CLASS;
+    const items = ITEMS.map((item) => ({
+        ...item,
+        active: item.href === '/ventas' ? searchPaths.includes(pathname) : pathname === item.href,
+    }));
 
     return (
-        <nav
-            className={`${bottomNavShellClassName} ${bottomNavMarketplaceVisibilityClass}`}
-            style={bottomNavShellStyle}
-            aria-label={ariaLabel}
-        >
-            <div className={BOTTOM_NAV_BAR_CLASS}>
-                {items.map((item) => {
-                    const active = pathname === item.href;
-                    const Icon = item.icon;
-
-                    if (item.primary) {
-                        return (
-                            <LinkComponent
-                                key={item.href}
-                                href={item.href}
-                                className={`${itemClass} ${BOTTOM_NAV_PRIMARY_LIFT_CLASS}`}
-                                aria-current={active ? 'page' : undefined}
-                            >
-                                <BottomNavPrimaryAction icon={Icon} label={item.label} active={active} labelClassName={labelClass} />
-                            </LinkComponent>
-                        );
-                    }
-
-                    return (
-                        <LinkComponent
-                            key={item.href}
-                            href={item.href}
-                            className={itemClass}
-                            aria-current={active ? 'page' : undefined}
-                        >
-                            <BottomNavStandardItem icon={Icon} label={item.label} active={active} labelClassName={labelClass} />
-                        </LinkComponent>
-                    );
-                })}
-            </div>
-        </nav>
+        <div className="lg:hidden">
+            <SimpleBar items={items} LinkComponent={LinkComponent} />
+        </div>
     );
 }

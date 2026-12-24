@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { IconCreditCard, IconLock, IconPhotoPlus, IconShieldCheck } from '@tabler/icons-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { IconPhotoPlus } from '@tabler/icons-react';
 import type { TiendaBankTransferDetails, TiendaShippingConfig } from '@simple/types';
+import { BrandIcon } from '@simple/ui/brand';
+import { MediaImage } from '@simple/ui/content';
+import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { PanelField, PanelNotice, PanelSwitchRow } from '@simple/ui/panel';
 import {
     buildMercadoPagoConnectUrl,
     disconnectMercadoPagoIntegration,
@@ -11,7 +15,6 @@ import {
     LOCATION_REGIONS,
     type MercadoPagoIntegrationStatus,
 } from '@simple/utils';
-import { PanelButton, PanelNotice, SkeletonCard } from '@simple/ui/panel';
 import { TiendasSettingsShell } from '@/components/panel/tiendas-settings-shell';
 import { tiendasFetch, uploadTiendaImage } from '@/lib/tiendas-api';
 
@@ -21,7 +24,6 @@ export default function ConfigurarMiTiendaPage() {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
 
-    // Identidad
     const [displayName, setDisplayName] = useState('');
     const [slug, setSlug] = useState('');
     const [bio, setBio] = useState('');
@@ -30,18 +32,16 @@ export default function ConfigurarMiTiendaPage() {
     const [regionId, setRegionId] = useState(LOCATION_REGIONS[0]?.id ?? '');
     const [communeId, setCommuneId] = useState('');
 
-    // Verificación Antifraude (RUT)
     const [legalName, setLegalName] = useState('');
     const [taxId, setTaxId] = useState('');
     const [verificationStatus, setVerificationStatus] = useState('none');
     const [isVerified, setIsVerified] = useState(false);
 
-    // Mercado Pago OAuth + Transferencia
     const [mpStatus, setMpStatus] = useState<MercadoPagoIntegrationStatus | null>(null);
     const [acceptsBankTransfer, setAcceptsBankTransfer] = useState(false);
     const [bankDetails, setBankDetails] = useState<TiendaBankTransferDetails>({
         bankName: 'BancoEstado',
-        accountType: 'Cuenta Corriente / Vista',
+        accountType: 'Cuenta corriente',
         accountNumber: '',
         holderName: '',
         holderTaxId: '',
@@ -49,7 +49,6 @@ export default function ConfigurarMiTiendaPage() {
     });
     const [acceptsCashOnPickup, setAcceptsCashOnPickup] = useState(false);
 
-    // Envíos
     const [shipping, setShipping] = useState<TiendaShippingConfig>({
         pickupEnabled: true,
         pickupAddressLabel: '',
@@ -99,6 +98,7 @@ export default function ConfigurarMiTiendaPage() {
         if (!file) return;
         const res = await uploadTiendaImage(file, 'logo');
         if (res.ok && res.data?.url) setLogoUrl(res.data.url);
+        else setError(res.error || 'No pudimos subir la imagen.');
     };
 
     const handleSave = async (requestVerification = false) => {
@@ -139,7 +139,7 @@ export default function ConfigurarMiTiendaPage() {
             setVerificationStatus(res.data.store.verificationStatus);
             setIsVerified(Boolean(res.data.store.isVerified));
         }
-        setMessage(requestVerification ? 'Solicitud de Tienda Verificada enviada a revisión.' : 'Configuración de tienda guardada.');
+        setMessage(requestVerification ? 'Recibimos tus datos. Te avisaremos cuando esté lista la verificación.' : 'Guardamos los cambios.');
     };
 
     const handleDisconnectMp = async () => {
@@ -150,334 +150,108 @@ export default function ConfigurarMiTiendaPage() {
     };
 
     if (loading) {
-        return (
-            <TiendasSettingsShell
-                activeKey="tienda"
-                description="Identidad de tu vitrina, cobros directos 0% comisión, envíos y verificación RUT."
-            >
-                <SkeletonCard />
-            </TiendasSettingsShell>
-        );
+        return <TiendasSettingsShell activeKey="tienda"><SimpleLoading /></TiendasSettingsShell>;
     }
 
+    const patchBank = (patch: Partial<TiendaBankTransferDetails>) => setBankDetails((prev) => ({ ...prev, ...patch }));
+    const patchShipping = (patch: Partial<TiendaShippingConfig>) => setShipping((prev) => ({ ...prev, ...patch }));
+    const inReview = !isVerified && verificationStatus === 'pending';
+
     return (
-        <TiendasSettingsShell
-            activeKey="tienda"
-            description="Identidad de tu vitrina, cobros directos 0% comisión, envíos y verificación RUT."
-        >
-        <div className="space-y-6">
-            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
+        <TiendasSettingsShell activeKey="tienda">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                <Block title="Tu tienda">
+                    <div className="flex items-center gap-4">
+                        <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--bg-muted) text-(--fg-muted)">
+                            {logoUrl ? <MediaImage src={logoUrl} alt="Logo" className="size-full object-cover" /> : <BrandIcon appId="simpletiendas" size="md" variant="ghost" />}
+                        </span>
+                        <label className="simple-chip simple-chip--soft cursor-pointer"><IconPhotoPlus size={18} aria-hidden /> {logoUrl ? 'Cambiar logo' : 'Subir logo'}<input type="file" accept="image/*" onChange={handleUploadLogo} className="sr-only" /></label>
+                    </div>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <PanelField label="Nombre"><input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="form-input" /></PanelField>
+                        <PanelField label="Dirección web" hint={`simpletiendas.app/tienda/${slug || 'tu-tienda'}`}><input type="text" value={slug} onChange={(event) => setSlug(event.target.value)} className="form-input" /></PanelField>
+                        <PanelField label="Región">
+                            <select value={regionId} onChange={(event) => setRegionId(event.target.value)} className="form-select">
+                                {LOCATION_REGIONS.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+                            </select>
+                        </PanelField>
+                        <PanelField label="Comuna">
+                            <select value={communeId} onChange={(event) => setCommuneId(event.target.value)} className="form-select">
+                                <option value="">Elige una</option>
+                                {communes.map((commune) => <option key={commune.id} value={commune.id}>{commune.name}</option>)}
+                            </select>
+                        </PanelField>
+                        <PanelField label="Presentación" className="sm:col-span-2"><textarea rows={3} value={bio} onChange={(event) => setBio(event.target.value)} placeholder="Qué vendes y en qué horario atiendes" className="form-textarea" /></PanelField>
+                    </div>
+                </Block>
 
-            {/* 1. Identidad de Vitrina */}
-            <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <h1 className="text-lg font-bold">1. Identidad de tu tienda</h1>
-                <div className="flex items-center gap-4">
-                    <div className="h-16 w-16 overflow-hidden rounded-2xl border border-(--border) bg-(--bg-subtle)">
-                        {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" /> : null}
-                    </div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-(--border) px-3.5 py-2 text-xs font-semibold hover:border-(--accent)">
-                        <IconPhotoPlus size={16} /> Subir logo
-                        <input type="file" accept="image/*" onChange={handleUploadLogo} className="hidden" />
-                    </label>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label className="mb-1 block text-xs font-semibold">Nombre de tu tienda</label>
-                        <input
-                            type="text"
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-semibold">Enlace público (/tienda/...)</label>
-                        <input
-                            type="text"
-                            value={slug}
-                            onChange={(e) => setSlug(e.target.value)}
-                            className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-semibold">Región</label>
-                        <select
-                            value={regionId}
-                            onChange={(e) => setRegionId(e.target.value)}
-                            className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                        >
-                            {LOCATION_REGIONS.map((r) => (
-                                <option key={r.id} value={r.id}>{r.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-semibold">Comuna</label>
-                        <select
-                            value={communeId}
-                            onChange={(e) => setCommuneId(e.target.value)}
-                            className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                        >
-                            <option value="">Selecciona comuna</option>
-                            {communes.map((c) => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-semibold">Presentación breve</label>
-                        <textarea
-                            rows={2}
-                            value={bio}
-                            onChange={(e) => setBio(e.target.value)}
-                            placeholder="Qué vendes, horarios y compromiso con tus clientes…"
-                            className="w-full rounded-xl border border-(--border) bg-(--bg) p-3 text-sm"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            {/* 2. Cobros Directos 0% Comisión */}
-            <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <div>
-                    <h2 className="text-lg font-bold">2. Cómo recibes tus pagos (0% comisión Simple)</h2>
-                    <p className="text-xs text-(--fg-muted)">El dinero llega directo a tu cuenta sin pasar por Simple.</p>
-                </div>
-
-                {/* Mercado Pago OAuth */}
-                <div className="flex flex-col justify-between gap-3 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4 sm:flex-row sm:items-center">
-                    <div className="flex items-start gap-3">
-                        <IconCreditCard size={22} className="mt-0.5 shrink-0 text-(--accent)" />
-                        <div className="text-xs">
-                            <p className="font-bold text-(--fg)">
-                                Mercado Pago OAuth · {mpStatus?.connected ? 'Conectado' : 'Sin conectar'}
-                            </p>
-                            <p className="text-(--fg-muted)">
-                                Permite a tus clientes pagar con tarjetas de débito, crédito y cuotas directo a tu cuenta Mercado Pago.
-                            </p>
-                        </div>
-                    </div>
-                    {mpStatus?.connected ? (
-                        <PanelButton type="button" variant="secondary" onClick={handleDisconnectMp} className="h-9 shrink-0 px-4 text-xs">
-                            Desconectar
-                        </PanelButton>
-                    ) : (
-                        <a
-                            href={buildMercadoPagoConnectUrl('tiendas', typeof window !== 'undefined' ? window.location.href : '/panel/mi-tienda')}
-                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-(--accent) px-4 text-xs font-semibold text-white"
-                        >
-                            Conectar Mercado Pago
-                        </a>
-                    )}
-                </div>
-
-                {/* Transferencia Bancaria */}
-                <div className="space-y-3 rounded-xl border border-(--border) p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className={`flex items-center gap-2 text-xs font-bold ${!isVerified ? 'cursor-not-allowed opacity-60' : ''}`}>
-                            <input
-                                type="checkbox"
-                                checked={isVerified && acceptsBankTransfer}
-                                disabled={!isVerified}
-                                onChange={(e) => setAcceptsBankTransfer(e.target.checked)}
-                                className="accent-(--accent)"
-                            />
-                            Aceptar transferencia bancaria electrónica
-                        </label>
-                        {isVerified ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                                <IconShieldCheck size={13} /> Habilitado por RUT Verificado
+                <Block title="Cómo cobras" detail="El dinero llega directo a ti.">
+                    <ul>
+                        <li className="simple-row">
+                            <span className="min-w-0 flex-1">
+                                <span className="simple-row__title">Mercado Pago</span>
+                                <span className="simple-row__detail whitespace-normal!">{mpStatus?.connected ? 'Conectado' : 'Tarjetas de débito, crédito y cuotas'}</span>
                             </span>
-                        ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                                <IconLock size={13} /> Requiere Tienda Verificada
-                            </span>
-                        )}
+                            {mpStatus?.connected
+                                ? <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleDisconnectMp()}>Desconectar</button>
+                                : <a href={buildMercadoPagoConnectUrl('tiendas', typeof window !== 'undefined' ? window.location.href : '/panel/mi-tienda')} className="simple-chip simple-chip--ink">Conectar</a>}
+                        </li>
+                    </ul>
+                    <div className="border-t border-(--border)">
+                        <PanelSwitchRow title="Transferencia" detail={isVerified ? 'El comprador sube su comprobante' : 'Se activa al verificar tu RUT, para evitar estafas'} checked={isVerified && acceptsBankTransfer} disabled={!isVerified} onChange={setAcceptsBankTransfer} />
+                        <PanelSwitchRow title="Pago al retirar" detail="Reservan y te pagan en la tienda" checked={acceptsCashOnPickup} onChange={setAcceptsCashOnPickup} />
                     </div>
-
-                    {!isVerified ? (
-                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
-                            <p className="font-bold">Protección Antifraude Simple</p>
-                            <p className="mt-0.5 leading-relaxed opacity-90">
-                                Para erradicar estafas por transferencia, este medio de cobro directo solo se activa cuando tu RUT está verificado (sección 4). Mientras tanto, puedes vender hoy mismo con <strong>Mercado Pago OAuth</strong> o <strong>pago presencial en retiro</strong>.
-                            </p>
-                        </div>
-                    ) : null}
-
                     {isVerified && acceptsBankTransfer ? (
-                        <div className="grid gap-3 pt-2 sm:grid-cols-2">
-                            <input
-                                type="text"
-                                value={bankDetails.bankName}
-                                onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
-                                placeholder="Banco (ej. Banco de Chile)"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.accountType}
-                                onChange={(e) => setBankDetails({ ...bankDetails, accountType: e.target.value })}
-                                placeholder="Tipo de cuenta (Corriente / Vista)"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.accountNumber}
-                                onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
-                                placeholder="Número de cuenta"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.holderTaxId}
-                                onChange={(e) => setBankDetails({ ...bankDetails, holderTaxId: e.target.value })}
-                                placeholder="RUT titular"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                            />
-                            <input
-                                type="text"
-                                value={bankDetails.holderName}
-                                onChange={(e) => setBankDetails({ ...bankDetails, holderName: e.target.value })}
-                                placeholder="Nombre titular"
-                                className="h-9 rounded-lg border border-(--border) bg-(--bg) px-3 text-xs sm:col-span-2"
-                            />
+                        <div className="animate-scale-in grid gap-5 border-t border-(--border) pt-5 sm:grid-cols-2">
+                            <PanelField label="Banco"><input type="text" value={bankDetails.bankName} onChange={(event) => patchBank({ bankName: event.target.value })} className="form-input" /></PanelField>
+                            <PanelField label="Tipo de cuenta"><input type="text" value={bankDetails.accountType} onChange={(event) => patchBank({ accountType: event.target.value })} className="form-input" /></PanelField>
+                            <PanelField label="Número de cuenta"><input type="text" inputMode="numeric" value={bankDetails.accountNumber} onChange={(event) => patchBank({ accountNumber: event.target.value })} className="form-input" /></PanelField>
+                            <PanelField label="RUT del titular"><input type="text" value={bankDetails.holderTaxId} onChange={(event) => patchBank({ holderTaxId: event.target.value })} placeholder="76.123.456-7" className="form-input" /></PanelField>
+                            <PanelField label="Nombre del titular" className="sm:col-span-2"><input type="text" value={bankDetails.holderName} onChange={(event) => patchBank({ holderName: event.target.value })} className="form-input" /></PanelField>
                         </div>
                     ) : null}
+                </Block>
 
-                    <label className="flex items-center gap-2 pt-1 text-xs font-semibold">
-                        <input
-                            type="checkbox"
-                            checked={acceptsCashOnPickup}
-                            onChange={(e) => setAcceptsCashOnPickup(e.target.checked)}
-                            className="accent-(--accent)"
-                        />
-                        Permitir pago presencial cuando el comprador elige retiro en tienda
-                    </label>
-                </div>
-            </section>
-
-            {/* 3. Reglas simples de entrega */}
-            <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <h2 className="text-lg font-bold">3. Despacho y retiro en tienda</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="flex items-center gap-2 text-xs font-semibold">
-                        <input
-                            type="checkbox"
-                            checked={shipping.shippingEnabled}
-                            onChange={(e) => setShipping({ ...shipping, shippingEnabled: e.target.checked })}
-                            className="accent-(--accent)"
-                        />
-                        Habilitar despacho a domicilio
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-semibold">
-                        <input
-                            type="checkbox"
-                            checked={shipping.pickupEnabled}
-                            onChange={(e) => setShipping({ ...shipping, pickupEnabled: e.target.checked })}
-                            className="accent-(--accent)"
-                        />
-                        Habilitar retiro gratis en tienda
-                    </label>
-
+                <Block title="Cómo entregas">
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Tarifa despacho misma región (CLP)</label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={shipping.localRateClp}
-                            onChange={(e) => setShipping({ ...shipping, localRateClp: Number(e.target.value) })}
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                        />
+                        <PanelSwitchRow title="Envío a domicilio" checked={shipping.shippingEnabled} onChange={(shippingEnabled) => patchShipping({ shippingEnabled })} />
+                        <PanelSwitchRow title="Retiro en tu tienda" detail="Siempre gratis" checked={shipping.pickupEnabled} onChange={(pickupEnabled) => patchShipping({ pickupEnabled })} />
                     </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-medium">Tarifa despacho otras regiones (CLP)</label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={shipping.nationalRateClp}
-                            onChange={(e) => setShipping({ ...shipping, nationalRateClp: Number(e.target.value) })}
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-medium">Envío gratis desde (CLP · vacío si no aplica)</label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={shipping.freeShippingOverClp ?? ''}
-                            onChange={(e) =>
-                                setShipping({
-                                    ...shipping,
-                                    freeShippingOverClp: e.target.value === '' ? null : Number(e.target.value),
-                                })
-                            }
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-xs font-medium">Plazo estimado de entrega</label>
-                        <input
-                            type="text"
-                            value={shipping.estimatedDaysLabel ?? ''}
-                            onChange={(e) => setShipping({ ...shipping, estimatedDaysLabel: e.target.value })}
-                            placeholder="2 a 4 días hábiles"
-                            className="h-9 w-full rounded-lg border border-(--border) bg-(--bg) px-3 text-xs"
-                        />
-                    </div>
-                </div>
-            </section>
+                    {shipping.shippingEnabled ? (
+                        <div className="grid gap-5 border-t border-(--border) pt-5 sm:grid-cols-2">
+                            <PanelField label="Envío en tu región"><input type="number" min={0} inputMode="numeric" value={shipping.localRateClp} onChange={(event) => patchShipping({ localRateClp: Number(event.target.value) })} className="form-input" /></PanelField>
+                            <PanelField label="Envío a otras regiones"><input type="number" min={0} inputMode="numeric" value={shipping.nationalRateClp} onChange={(event) => patchShipping({ nationalRateClp: Number(event.target.value) })} className="form-input" /></PanelField>
+                            <PanelField label="Envío gratis desde" hint="Déjalo vacío si no ofreces."><input type="number" min={0} inputMode="numeric" value={shipping.freeShippingOverClp ?? ''} onChange={(event) => patchShipping({ freeShippingOverClp: event.target.value === '' ? null : Number(event.target.value) })} className="form-input" /></PanelField>
+                            <PanelField label="Cuánto demora"><input type="text" value={shipping.estimatedDaysLabel ?? ''} onChange={(event) => patchShipping({ estimatedDaysLabel: event.target.value })} placeholder="2 a 4 días hábiles" className="form-input" /></PanelField>
+                        </div>
+                    ) : null}
+                    {shipping.pickupEnabled ? <PanelField label="Indicaciones para retirar"><input type="text" value={shipping.pickupInstructions ?? ''} onChange={(event) => patchShipping({ pickupInstructions: event.target.value })} className="form-input" /></PanelField> : null}
+                </Block>
 
-            {/* 4. Verificación Antifraude (Tienda Verificada) */}
-            <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <IconShieldCheck size={20} className="text-(--accent)" />
-                        <h2 className="text-lg font-bold">4. Sello Tienda Verificada (Antifraude)</h2>
+                <Block title={isVerified ? 'Tienda verificada' : 'Verifica tu tienda'} detail={isVerified ? 'Los compradores ven que tu RUT está confirmado.' : inReview ? 'Estamos revisando tus datos.' : 'Confirma tu RUT para dar confianza y recibir transferencias.'}>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <PanelField label="RUT"><input type="text" value={taxId} onChange={(event) => setTaxId(event.target.value)} placeholder="76.543.210-K" className="form-input" /></PanelField>
+                        <PanelField label="Razón social o nombre completo"><input type="text" value={legalName} onChange={(event) => setLegalName(event.target.value)} className="form-input" /></PanelField>
                     </div>
-                    <span className="rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
-                        {isVerified ? 'Verificada' : verificationStatus === 'pending' ? 'En revisión' : 'Sin verificar'}
-                    </span>
-                </div>
-                <p className="text-xs text-(--fg-muted)">
-                    Valida tu RUT y nombre legal o razón social para mostrar el sello oficial de confianza en todas tus publicaciones.
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                        type="text"
-                        value={taxId}
-                        onChange={(e) => setTaxId(e.target.value)}
-                        placeholder="RUT (ej. 76.543.210-K)"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
-                    />
-                    <input
-                        type="text"
-                        value={legalName}
-                        onChange={(e) => setLegalName(e.target.value)}
-                        placeholder="Razón social o nombre completo"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
-                    />
-                </div>
-                {!isVerified && verificationStatus !== 'pending' ? (
-                    <PanelButton
-                        type="button"
-                        variant="secondary"
-                        disabled={saving}
-                        onClick={() => void handleSave(true)}
-                        className="h-9 px-4 text-xs"
-                    >
-                        Solicitar sello Tienda Verificada
-                    </PanelButton>
-                ) : null}
-            </section>
+                    {!isVerified && !inReview ? <button type="button" className="simple-chip simple-chip--soft justify-self-start" disabled={saving || !taxId.trim() || !legalName.trim()} onClick={() => void handleSave(true)}>Pedir verificación</button> : null}
+                </Block>
 
-            <div className="flex justify-end">
-                <PanelButton type="button" variant="primary" disabled={saving} onClick={() => void handleSave(false)} className="h-11 px-6 text-sm">
-                    {saving ? 'Guardando…' : 'Guardar configuración'}
-                </PanelButton>
+                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+                {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
+                <SimpleAction disabled={saving} onClick={() => void handleSave(false)}>{saving ? 'Guardando…' : 'Guardar'}</SimpleAction>
             </div>
-        </div>
         </TiendasSettingsShell>
+    );
+}
+
+function Block({ title, detail, children }: { title: string; detail?: string; children: ReactNode }) {
+    return (
+        <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5">
+            <div>
+                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                {detail ? <p className="mt-1 text-(--fg-muted)">{detail}</p> : null}
+            </div>
+            {children}
+        </section>
     );
 }

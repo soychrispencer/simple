@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { logger } from '@simple/logger';
 import { asString } from '../shared/index.js';
 
@@ -106,7 +107,7 @@ export function buildTikTokAuthorizationUrl(input: { state: string; scopes?: str
 }
 
 async function requestTikTok<T>(url: string, init: RequestInit): Promise<T> {
-    const response = await fetch(url, init);
+    const response = await fetchExternal(url, init, 30_000);
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
         const message = payload && typeof payload === 'object'

@@ -7,26 +7,30 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowRight, IconCheck, IconCar, IconMotorbike, IconTruck, IconBus, IconTractor, IconAnchor, IconPlane, IconTag, IconKey, IconHammer, IconTool, IconBox, IconSparkles, IconPlus, IconRocket, IconCalculator } from '@tabler/icons-react';
 import {
-    DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent, } from '@dnd-kit/core';
-import {
-    arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import {
-    IconArrowLeft, IconArrowRight, IconCheck, IconCamera, IconPhoto, IconX, IconUpload, IconMapPin, IconCurrencyDollar, IconCar, IconMotorbike, IconTruck, IconBus, IconTractor, IconAnchor, IconPlane, IconTag, IconKey, IconHammer, IconTool, IconBox, IconSparkles, IconShare3, IconBrandWhatsapp, IconLoader2, IconPlus, IconTrash, IconGripVertical, IconStar, IconGauge, IconEngine, IconSteeringWheel, IconRocket, IconCalendar, IconGasStation, IconManualGearbox, IconBrandInstagram, IconExternalLink, IconLock, IconVideo, IconCalculator,
-} from '@tabler/icons-react';
-import Link from 'next/link';
-import {
-    type PublishWizardCatalog, type VehicleCatalogType, getBrandsForVehicleType, getModelsForBrand, loadPublishWizardCatalog, } from '@/lib/publish-wizard-catalog';
+    type PublishWizardCatalog,
+    type VehicleCatalogType,
+    getBrandsForVehicleType,
+    getModelsForBrand,
+    loadPublishWizardCatalog,
+} from '@/lib/publish-wizard-catalog';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
 import {
-    createPanelListing, updatePanelListing, fetchPanelListingDetail, fetchPanelListingDraft, savePanelListingDraft, deletePanelListingDraft, type CreatePanelListingInput, } from '@/lib/panel-listings';
+    createPanelListing,
+    updatePanelListing,
+    fetchPanelListingDetail,
+    fetchPanelListingDraft,
+    savePanelListingDraft,
+    deletePanelListingDraft,
+    type CreatePanelListingInput,
+} from '@simple/utils';
 import { mergeAutosPublishDraft, prepareAutosDraftMedia, serializeAutosPublishDraft, type AutosPublishStep } from '@/lib/autos-publish-draft';
 import { useAuth } from '@simple/auth';
 import { mapPanelListingToPublishForm } from '@/lib/map-listing-to-publish-form';
-import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelIconButton, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
-import { PanelCard, PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
-import { MarketplaceOperatorPublishHint, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
+import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
+import { PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
+import { MarketplaceOperatorPublishHint, MarketplacePublishContactSection, useMarketplacePublishContact, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishPriceBlock, SimplePublishRequiredMark, formatClPriceInput, parseDigits, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { generateAutosListingDescription, generateAutosListingTitle, isSupportedExternalVideoUrl, validatePublishVideoFile, fetchSubscriptionCatalog, type DraftMediaUploadProgress, estimateVehicleValue, buildVehicleFeatureCodes, getVehicleEquipmentLabels, vehicleAppearanceOptionsForType, vehicleTechEquipmentOptionsForType, DEFAULT_VEHICLE_CONDITION, vehicleConditionsForPublisher, type VehicleConditionValue, buildVehicleCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, type PublishType } from '@simple/utils';
 import type { AutosOperatorPublishContext } from '@simple/utils';
@@ -42,7 +46,7 @@ import { useGoogleMapsBrowserKey } from '@simple/ui/address-book';
 import { AUTOS_PUBLISH_STEPS } from '@/components/panel/publish/publish-steps';
 import dynamic from 'next/dynamic';
 
-const PublishLocationMap = dynamic(() => import('@/components/map/publish-location-map'), {
+const LocationPinMap = dynamic(() => import('@simple/ui/maps').then((module) => module.LocationPinMap), {
     ssr: false,
     loading: () => <div className="mt-3 h-52 animate-pulse rounded-xl border bg-(--bg-subtle)" />,
 });
@@ -239,7 +243,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         const priceDigits = parseDigits(form.price);
         const price = form.listingType === 'service' && form.servicePricingMode === 'quote'
             ? 'A cotizar'
-            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar');
+            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar');
         return {
             title: form.title.trim() || (form.listingType === 'service' ? 'Nuevo servicio' : 'Nuevo producto'),
             location: form.listingType === 'service' ? 'Servicio' : 'Producto',
@@ -247,7 +251,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
             price,
             coverUrl: form.photos.find((p) => p.isCover)?.preview || form.photos[0]?.preview,
             specs: [],
-            ctaLabel: 'Ver detalle',
         };
     }
     const brandName = form.brandId === '__custom__' ? form.customBrand : catalog?.brands.find((b) => b.id === form.brandId)?.name || '';
@@ -266,10 +269,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         offerPriceMode: form.offerPriceMode,
     }));
     const priceDigits = offerPriceDigits || mainPriceDigits;
-    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar';
-    const priceOriginal = offerPriceDigits && mainPriceDigits && offerPriceDigits !== mainPriceDigits
-        ? `$${formatClPriceInput(mainPriceDigits)}`
-        : undefined;
+    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar';
     const discountPercent = offerPriceDigits && mainPriceDigits && Number(offerPriceDigits) < Number(mainPriceDigits)
         ? Math.round((1 - Number(offerPriceDigits) / Number(mainPriceDigits)) * 100)
         : undefined;
@@ -297,7 +297,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
     return {
         badge,
         price,
-        priceOriginal,
         discountPercent: discountPercent && discountPercent > 0 && discountPercent < 100 ? discountPercent : undefined,
         title,
         location,
@@ -306,8 +305,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         videoUrl: form.reelVideo?.preview ?? null,
         specs,
         extraChips,
-        ctaLabel: form.listingType === 'rent' ? 'Ver disponibilidad' : form.listingType === 'auction' ? 'Ver subasta' : 'Ver detalle',
-        sellerName: 'Tu negocio',
     };
 }
 
@@ -511,16 +508,6 @@ function formatClpAmount(value: number): string {
     return `$${Math.round(value).toLocaleString('es-CL')}`;
 }
 
-function formatSignedPercent(value: number | null): string {
-    if (value == null || !Number.isFinite(value)) return 'Sin dato';
-    const rounded = Math.round(value * 10) / 10;
-    return `${rounded > 0 ? '+' : ''}${rounded}%`;
-}
-
-function formatSeriesLabel(timestamp: number): string {
-    return new Date(timestamp).toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
-}
-
 function parseMileageKm(mileage: string): number | null {
     const digits = mileage.replace(/\D/g, '');
     if (!digits) return null;
@@ -581,9 +568,11 @@ function buildVehicleValuationRequest(form: FormData, catalog: PublishWizardCata
 // =============================================================================
 
 export default function PublicarPage() {
+    const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { requireAuth } = useAuth();
+    const { requireAuth, user } = useAuth();
+    const contact = useMarketplacePublishContact('autos', user);
     
     const editingId = searchParams.get('edit');
     const isEditing = Boolean(editingId);
@@ -607,6 +596,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
     const [addressBookLoading, setAddressBookLoading] = useState(true);
     const [geocoding, setGeocoding] = useState(false);
     const [estimate, setEstimate] = useState<VehicleValuationEstimate | null>(null);
+    const [valuationNotice, setValuationNotice] = useState<string | null>(null);
     const [estimating, setEstimating] = useState(false);
     const locationCommunes = useMemo(
         () => getCommunesForRegion(form.location.regionId || ''),
@@ -770,6 +760,9 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
         }
     }, [form.location, updateForm]);
 
+    // El aviso corresponde a los datos con que se calculó: si cambian, se borra.
+    useEffect(() => setValuationNotice(null), [valuationRequest]);
+
     const runValuation = useCallback(async () => {
         if (!valuationRequest) {
             setStorageError('Completa marca, modelo, año y ubicación para usar el tasador.');
@@ -777,13 +770,14 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
         }
         setEstimating(true);
         setStorageError(null);
+        setValuationNotice(null);
         const result = await estimateVehicleValue(valuationRequest);
         setEstimating(false);
+        setEstimate(result.estimate ?? null);
         if (!result.ok || !result.estimate) {
-            setStorageError(result.error || 'No se pudo calcular la estimación.');
+            setValuationNotice(result.message || result.error || 'No se pudo calcular la estimación.');
             return;
         }
-        setEstimate(result.estimate);
         setDraftSavedNote('Estimación calculada correctamente.');
     }, [valuationRequest]);
     
@@ -822,7 +816,9 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
     };
 
     const resetWizard = async (options?: { confirm?: boolean }) => {
-        if (options?.confirm !== false && !window.confirm('¿Reiniciar el borrador? Se borrarán todos los datos y volverás al paso 1.')) {
+        if (options?.confirm !== false && !await confirm({
+            title: '¿Reiniciar el borrador?', message: 'Se borrarán todos los datos y volverás al paso 1.', confirmLabel: 'Reiniciar', tone: 'danger',
+        })) {
             return;
         }
         setResettingWizard(true);
@@ -883,6 +879,11 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                     scrollToFirstPublishError({ delayMs: 80 });
                     return;
                 }
+            }
+
+            if (!(await contact.save())) {
+                scrollToFirstPublishError({ delayMs: 80 });
+                return;
             }
 
             if (isCatalogPublishType(form.listingType)) {
@@ -1379,7 +1380,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                 <>
                     <MarketplacePublishPlanLimitNotice vertical="autos" isEditing={isEditing} planLimit={planLimit} />
                     {!isEditing ? <MarketplaceOperatorPublishHint message={operatorHint} /> : null}
-                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar...</PanelNotice> : null}
+                    {editingLoading ? <PanelNotice tone="neutral">Cargando publicación para editar…</PanelNotice> : null}
                     {publishError ? <MarketplacePublishMessageNotice message={publishError} /> : null}
                     {storageError ? <PanelNotice tone="error">{storageError}</PanelNotice> : null}
                     <SimplePublishMediaUploadNotice progress={mediaUploadProgress} />
@@ -1428,6 +1429,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                                             updateForm={updateForm}
                                             estimate={estimate}
                                             estimating={estimating}
+                                            notice={valuationNotice}
                                             valuationRequest={valuationRequest}
                                             onRunValuation={runValuation}
                                             fieldErrors={fieldErrors}
@@ -1460,6 +1462,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                             />
                             )
                         )}
+                        {step === 4 ? <MarketplacePublishContactSection contact={contact} disabled={loading} /> : null}
                         <SimplePublishCtaCard
                             label={step === 4
                                 ? (isEditing ? 'Guardar en Simple' : 'Publicar en Simple')
@@ -1469,8 +1472,8 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                             loadingLabel={processingPhotos
                                 ? 'Optimizando fotos…'
                                 : step === 4
-                                    ? (isEditing ? 'Guardando...' : 'Publicando...')
-                                    : 'Avanzando...'}
+                                    ? (isEditing ? 'Guardando…' : 'Publicando…')
+                                    : 'Avanzando…'}
                             onClick={() => {
                                 if (step === 4) void handlePublish();
                                 else void goNext();
@@ -1495,77 +1498,6 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
 // =============================================================================
 
 // Sortable photo item component
-function SortablePhotoItem({
-    photo,
-    index,
-    onRemove,
-    isCover,
-}: {
-    photo: { id: string; preview: string };
-    index: number;
-    onRemove: (id: string) => void;
-    isCover: boolean;
-}) {
-    const {
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-        attributes,
-        listeners,
-    } = useSortable({ id: photo.id });
-
-    return (
-        <div
-            ref={setNodeRef}
-            style={{
-                transform: CSS.Transform.toString(transform),
-                transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
-                touchAction: 'none',
-            }}
-            className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all group cursor-move
-                ${isCover ? 'border-[var(--accent)] shadow-md' : 'border-[var(--border)]'}
-                ${isDragging ? 'opacity-30 shadow-none z-50' : ''}`}
-            {...attributes}
-            {...listeners}
-        >
-            <img
-                src={photo.preview}
-                alt={`Foto ${index + 1}`}
-                className="w-full h-full object-cover pointer-events-none"
-            />
-            {/* Badge Portada */}
-            {index === 0 && (
-                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-contrast)]">
-                    <IconStar size={8} fill="currentColor" />
-                    Portada
-                </div>
-            )}
-            {/* Número de orden con drag hint */}
-            <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1">
-                <div className="w-5 h-5 rounded-full bg-black/50 text-white text-[10px] flex items-center justify-center font-medium">
-                    {index + 1}
-                </div>
-                <span className="text-[9px] text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
-                    ⠿
-                </span>
-            </div>
-            {/* Botón eliminar */}
-            <button
-                onClick={(e) => { e.stopPropagation(); onRemove(photo.id); }}
-                onPointerDown={(e) => e.stopPropagation()}
-                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white 
-                    flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-                <IconX size={12} />
-            </button>
-            {/* Drag overlay hint */}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                <IconGripVertical size={20} className="text-white" />
-            </div>
-        </div>
-    );
-}
 
 // =============================================================================
 // CAMPOS DEL VEHÍCULO (paso 2)
@@ -1688,10 +1620,8 @@ function Step1PhotosAndIdentity({
     fieldErrors?: Record<string, string>;
     onPhotoProcessProgressChange?: (progress: SimplePublishPhotoProcessProgress | null) => void;
 }) {
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const videoGalleryInputRef = useRef<HTMLInputElement>(null);
     const videoCameraInputRef = useRef<HTMLInputElement>(null);
-    const [dragOver, setDragOver] = useState(false);
     const [processingPhotos, setProcessingPhotos] = useState(false);
     const [maxPhotos, setMaxPhotos] = useState(20);
     const [photoProcessError, setPhotoProcessError] = useState<string | null>(null);
@@ -1715,11 +1645,6 @@ function Step1PhotosAndIdentity({
     };
 
     // DnD sensors
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
 
     const handleFiles = async (files: FileList | null) => {
         if (!files || processingPhotos) return;
@@ -1831,20 +1756,6 @@ function Step1PhotosAndIdentity({
         };
     }, []);
 
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-        if (over && active.id !== over.id) {
-            const oldIndex = form.photos.findIndex(p => p.id === active.id);
-            const newIndex = form.photos.findIndex(p => p.id === over.id);
-            const newPhotos = arrayMove(form.photos, oldIndex, newIndex);
-            // Ensure first photo is marked as cover
-            if (newPhotos.length > 0) {
-                newPhotos[0].isCover = true;
-                newPhotos.slice(1).forEach(p => p.isCover = false);
-            }
-            updateForm('photos', newPhotos);
-        }
-    };
     
     const brands = catalog ? getBrandsForVehicleType(catalog, form.vehicleType) : [];
     const models = catalog && form.brandId && form.brandId !== '__custom__'
@@ -1988,8 +1899,8 @@ function Step1PhotosAndIdentity({
                         ) : null}
                         {form.listingType === 'product' || form.servicePricingMode === 'fixed' ? (
                             <div>
-                                <label className="mb-1.5 block text-sm font-medium text-(--fg)">Precio promo (opcional)</label>
-                                <input
+                                <label htmlFor="autos-publicar-precio-promo-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Precio promo (opcional)</label>
+                                <input id="autos-publicar-precio-promo-opcional"
                                     type="text"
                                     inputMode="numeric"
                                     value={form.catalogPromoPrice}
@@ -2002,8 +1913,8 @@ function Step1PhotosAndIdentity({
                         {form.listingType === 'service' ? (
                             <>
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">Duración (min, opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-duracion-min-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Duración (min, opcional)</label>
+                                    <input id="autos-publicar-duracion-min-opcional"
                                         type="text"
                                         inputMode="numeric"
                                         value={form.serviceDurationMinutes}
@@ -2035,8 +1946,8 @@ function Step1PhotosAndIdentity({
                         ) : (
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">Stock (opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-stock-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Stock (opcional)</label>
+                                    <input id="autos-publicar-stock-opcional"
                                         type="text"
                                         inputMode="numeric"
                                         value={form.productStock}
@@ -2046,8 +1957,8 @@ function Step1PhotosAndIdentity({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">SKU (opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-sku-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">SKU (opcional)</label>
+                                    <input id="autos-publicar-sku-opcional"
                                         type="text"
                                         value={form.productSku}
                                         onChange={(e) => updateForm('productSku', e.target.value.slice(0, 40))}
@@ -2069,8 +1980,8 @@ function Step1PhotosAndIdentity({
                             />
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Descripción</label>
-                            <textarea
+                            <label htmlFor="autos-publicar-descripcion" className="mb-1.5 block text-sm font-medium text-(--fg)">Descripción</label>
+                            <textarea id="autos-publicar-descripcion"
                                 rows={3}
                                 value={form.description}
                                 onChange={(e) => updateForm('description', e.target.value.slice(0, 1000))}
@@ -2313,8 +2224,8 @@ function StepAutosDetails({
                 >
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Versión / trim</label>
-                            <input
+                            <label htmlFor="autos-publicar-version-trim" className="mb-1.5 block text-sm font-medium text-(--fg)">Versión / trim</label>
+                            <input id="autos-publicar-version-trim"
                                 className="form-input"
                                 value={form.version}
                                 onChange={(event) => updateForm('version', event.target.value)}
@@ -2322,8 +2233,8 @@ function StepAutosDetails({
                             />
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Cilindrada</label>
-                            <input
+                            <label htmlFor="autos-publicar-cilindrada" className="mb-1.5 block text-sm font-medium text-(--fg)">Cilindrada</label>
+                            <input id="autos-publicar-cilindrada"
                                 className="form-input"
                                 value={form.engineSize}
                                 onChange={(event) => updateForm('engineSize', event.target.value)}
@@ -2524,11 +2435,12 @@ function VehicleValuationModal(props: {
     listingType: ListingType;
     estimate: VehicleValuationEstimate | null;
     estimating: boolean;
+    notice: string | null;
     valuationRequest: VehicleValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
     onApplyPrice: (price: number) => void;
 }) {
-    const { open, onClose, listingType, estimate, estimating, valuationRequest, onRunValuation, onApplyPrice } = props;
+    const { open, onClose, listingType, estimate, estimating, notice, valuationRequest, onRunValuation, onApplyPrice } = props;
     const isAuction = listingType === 'auction';
 
     return (
@@ -2548,12 +2460,15 @@ function VehicleValuationModal(props: {
                         <h3 id="vehicle-valuation-modal-title" className="text-base font-semibold text-(--fg)">Tasador online</h3>
                     </div>
                     <p className="mt-2 text-sm text-(--fg-secondary)">
-                        Referencia de mercado con rango, confianza y tendencia para ayudarte a fijar el precio.
+                        Referencia de mercado con rango y confianza, según avisos publicados, para ayudarte a fijar el precio.
                     </p>
                 </div>
             )}
             footer={estimate && !isAuction ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="modal-actions">
+                    <PanelButton type="button" variant="secondary" onClick={onClose}>
+                        Cerrar
+                    </PanelButton>
                     <PanelButton
                         type="button"
                         variant="primary"
@@ -2563,9 +2478,6 @@ function VehicleValuationModal(props: {
                         }}
                     >
                         Usar precio estimado
-                    </PanelButton>
-                    <PanelButton type="button" variant="secondary" onClick={onClose}>
-                        Cerrar
                     </PanelButton>
                 </div>
             ) : undefined}
@@ -2578,13 +2490,15 @@ function VehicleValuationModal(props: {
                             onClick={() => void onRunValuation()}
                             disabled={estimating || !valuationRequest || isAuction}
                         >
-                            {estimating ? 'Calculando estimación...' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
+                            {estimating ? 'Calculando estimación…' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
                         </PanelButton>
 
                         {isAuction ? (
                             <PanelNotice tone="neutral">El tasador aplica solo a venta y arriendo.</PanelNotice>
                         ) : !valuationRequest ? (
                             <PanelNotice tone="neutral">Completa marca, modelo, año y ubicación en este paso para habilitar el tasador.</PanelNotice>
+                        ) : notice ? (
+                            <PanelNotice tone="warning">{notice}</PanelNotice>
                         ) : !estimate ? (
                             <PanelNotice tone="neutral">Obtén una referencia antes de definir el precio de publicación.</PanelNotice>
                         ) : null}
@@ -2592,32 +2506,14 @@ function VehicleValuationModal(props: {
                         {estimate ? (
                             <div className="space-y-3">
                                 <PanelSummaryCard
-                                    eyebrow="Precio estimado de mercado"
+                                    eyebrow="Precio estimado según avisos"
                                     title={formatClpAmount(estimate.estimatedPrice)}
                                     rows={[
                                         { label: 'Rango bajo', value: formatClpAmount(estimate.minPrice) },
                                         { label: 'Rango alto', value: formatClpAmount(estimate.maxPrice) },
                                         { label: 'Confianza', value: `${estimate.confidenceScore}%` },
-                                        { label: 'Liquidez', value: estimate.estimatedLiquidityDays != null ? `${estimate.estimatedLiquidityDays} días` : 'Sin dato' },
-                                        { label: 'Tendencia 30d', value: formatSignedPercent(estimate.marketTrendPct30d) },
                                     ]}
                                 />
-                                {estimate.historicalSeries.length > 0 ? (
-                                    <div className="rounded-xl border p-4 border-(--border)">
-                                        <p className="text-sm font-semibold">Tendencia del segmento</p>
-                                        <div className="space-y-2 mt-3">
-                                            {estimate.historicalSeries.map((point) => (
-                                                <div key={point.ts} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                                                    <span className="text-(--fg-secondary)">{formatSeriesLabel(point.ts)}</span>
-                                                    <div className="h-2 rounded-full prop-chart-track">
-                                                        <div className="h-full rounded-full prop-chart-bar" style={{ width: `${Math.max(12, Math.min(100, estimate.maxPrice > 0 ? (point.medianPrice / estimate.maxPrice) * 100 : 12))}%` }} />
-                                                    </div>
-                                                    <span className="font-medium">{formatClpAmount(point.medianPrice)}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : null}
                                 {estimate.notes.length > 0 ? (
                                     <div className="rounded-xl border p-4 border-(--border)">
                                         <p className="text-sm font-semibold">Notas del tasador</p>
@@ -2643,6 +2539,7 @@ function StepAutosPrice({
     updateForm,
     estimate,
     estimating,
+    notice,
     valuationRequest,
     onRunValuation,
     fieldErrors = {},
@@ -2651,6 +2548,7 @@ function StepAutosPrice({
     updateForm: <K extends keyof FormData>(key: K, value: FormData[K]) => void;
     estimate: VehicleValuationEstimate | null;
     estimating: boolean;
+    notice: string | null;
     valuationRequest: VehicleValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
     fieldErrors?: Record<string, string>;
@@ -2701,7 +2599,7 @@ function StepAutosPrice({
                             </p>
                         ) : (
                             <p className="text-xs text-(--fg-muted)">
-                                Compara tu precio con el valor de mercado antes de publicar.
+                                Compara tu precio con avisos parecidos antes de publicar.
                             </p>
                         )}
                     </div>
@@ -2713,6 +2611,7 @@ function StepAutosPrice({
                 listingType={form.listingType}
                 estimate={estimate}
                 estimating={estimating}
+                notice={notice}
                 valuationRequest={valuationRequest}
                 onRunValuation={onRunValuation}
                 onApplyPrice={(price) => updateForm('price', formatClPriceInput(String(price)))}
@@ -2821,7 +2720,8 @@ function StepAutosLocation({
                 && location.geoPoint.longitude != null
                 && location.geoPoint.provider !== 'catalog_seed' ? (
                 <div className="mt-3 space-y-2">
-                    <PublishLocationMap
+                    <LocationPinMap
+                        pin="car"
                         latitude={location.geoPoint.latitude}
                         longitude={location.geoPoint.longitude}
                     />
@@ -2946,8 +2846,8 @@ function SelectableChip(props: { label: string; active: boolean; onToggle: () =>
 }
 
 function ToggleChip({ 
-    label, 
-    checked, 
+    label,
+    checked,
     onChange 
 }: { 
     label: string; 
@@ -2967,9 +2867,6 @@ function ToggleChip({
 // UTILIDADES
 // =============================================================================
 
-function formatPrice(value: string): string {
-    return formatClPriceInput(value);
-}
 
 function formatNumber(value: string): string {
     return value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');

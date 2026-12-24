@@ -37,7 +37,7 @@ export function LoyaltySettingsCard({ location, canManage, onUpdated }: Props) {
                     {draft.kind === 'points' ? <div><p className="mb-2 text-sm font-medium">Un punto por cada</p><MoneyInput value={draft.earn} currency={location.currency} label="Gasto por punto" disabled={disabled} onChange={(earn) => setDraft({ ...draft, earn })} /></div> : null}
                     <NumberField label="Premio al llegar a" suffix={draft.kind === 'visits' ? 'visitas' : 'puntos'} value={draft.goal} disabled={disabled} onChange={(goal) => setDraft({ ...draft, goal })} />
                     <div><p className="mb-2 text-sm font-medium">Descuento del premio</p><MoneyInput value={draft.reward} currency={location.currency} label="Descuento del premio" disabled={disabled} onChange={(reward) => setDraft({ ...draft, reward })} /></div>
-                    <p className="text-[13px] text-fg-muted">{spend && valid ? `Devuelves cerca del ${((next.rewardMinor / spend) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 })}% de lo que gastan. ` : ''}{draft.kind !== loyalty.kind ? 'Al cambiar la forma de sumar, los saldos actuales se conservan como están.' : draft.kind === 'visits' ? 'Cuenta una visita por día con compra.' : 'El despacho no suma.'}</p>
+                    <p className="text-sm text-fg-muted">{spend && valid ? `Devuelves cerca del ${((next.rewardMinor / spend) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 })}% de lo que gastan. ` : ''}{draft.kind !== loyalty.kind ? 'Al cambiar la forma de sumar, los saldos actuales se conservan como están.' : draft.kind === 'visits' ? 'Cuenta una visita por día con compra.' : 'El despacho no suma.'}</p>
                     {dirty ? <PanelButton type="submit" variant="secondary" className="h-11 justify-self-start px-5" loading={saving} disabled={!valid || !canManage}>Guardar</PanelButton> : null}
                 </form>
             ) : null}
@@ -91,7 +91,7 @@ export function FeedbackSettingsCard({ location, canManage, onUpdated }: Props) 
                 <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); if (url.trim() !== (feedback.googleUrl ?? '')) void patch({ feedback: { ...feedback, googleUrl: url.trim() || null } }, 'Enlace guardado.'); }}>
                     <label className="grid min-w-0 flex-1 basis-60 gap-2 text-sm font-medium">Enlace para reseñas en Google (opcional)<input className="form-input" type="url" value={url} maxLength={500} disabled={disabled} placeholder="https://g.page/r/…/review" onChange={(event) => setUrl(event.target.value)} /></label>
                     <PanelButton type="submit" variant="secondary" className="h-11 px-5" loading={saving} disabled={disabled || url.trim() === (feedback.googleUrl ?? '')}>Guardar</PanelButton>
-                    <p className="w-full text-[13px] text-fg-muted">Lo ven todos, con cualquier nota: mostrarlo solo a los contentos va contra las reglas de Google.</p>
+                    <p className="w-full text-sm text-fg-muted">Lo ven todos, con cualquier nota: mostrarlo solo a los contentos va contra las reglas de Google.</p>
                 </form>
             ) : null}
         </SettingsSection>

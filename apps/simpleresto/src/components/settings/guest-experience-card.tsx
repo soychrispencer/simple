@@ -64,7 +64,7 @@ export function GuestExperienceCard({ location, canManage, onUpdated }: { locati
                 <li className="grid gap-3">
                     <div>
                         <p className="text-sm font-medium">Idiomas de la carta</p>
-                        <p className="mt-0.5 text-[13px] text-fg-muted">Además del español. Traduces cada producto en Menú; lo que falte se muestra en español.</p>
+                        <p className="mt-0.5 text-sm text-fg-muted">Además del español. Traduces cada producto en Menú; lo que falte se muestra en español.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {LANGUAGES.map(({ id, label }) => (

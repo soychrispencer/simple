@@ -1,3 +1,5 @@
+import { formatClp } from '@simple/utils';
+
 export type FormatMoneyOptions = {
     emptyLabel?: string;
 };
@@ -6,11 +8,7 @@ export type FormatMoneyOptions = {
 export function formatMoney(value: number | null | undefined, options?: FormatMoneyOptions): string {
     const emptyLabel = options?.emptyLabel ?? 'Sin precio';
     if (value == null || Number.isNaN(value)) return emptyLabel;
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(value);
+    return formatClp(value);
 }
 
 export function formatLandingMoney(value: number | null | undefined): string {

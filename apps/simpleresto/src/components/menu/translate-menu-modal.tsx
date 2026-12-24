@@ -57,7 +57,7 @@ export function TranslateMenuModal({ locationId, languages, onClose, onSaved }: 
                     <ul className="grid grid-cols-1 gap-6">
                         {batch.items.map((item) => (
                             <li key={item.productId} className="grid min-w-0 grid-cols-1 gap-2">
-                                <p className="text-[13px] text-fg-muted">{item.name}{item.description ? ` — ${item.description}` : ''}</p>
+                                <p className="text-sm text-fg-muted">{item.name}{item.description ? ` — ${item.description}` : ''}</p>
                                 <input className="form-input h-11 font-medium" lang={language} maxLength={120} disabled={busy !== null} aria-label={`Nombre de ${item.name}`} value={item.translation.name ?? ''} onChange={(event) => change(item.productId, { name: event.target.value })} />
                                 {item.description ? <textarea className="form-input min-h-20 py-2.5" lang={language} rows={2} maxLength={500} disabled={busy !== null} aria-label={`Descripción de ${item.name}`} value={item.translation.description ?? ''} onChange={(event) => change(item.productId, { description: event.target.value })} /> : null}
                             </li>

@@ -51,6 +51,7 @@ export const restoLocations = pgTable('resto_locations', {
   slugIdx: uniqueIndex('resto_locations_slug_idx').on(sql`lower(${table.slug})`),
   statusCheck: check('resto_locations_status_check', sql`${table.status} IN ('active', 'archived')`),
   currencyCheck: check('resto_locations_currency_check', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+  createdByUserFkIdx: index('resto_locations_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /**
@@ -88,6 +89,7 @@ export const restoPriceRules = pgTable('resto_price_rules', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   locationIdx: index('resto_price_rules_location_idx').on(table.locationId),
+  accountFkIdx: index('resto_price_rules_account_fk_idx').on(table.accountId),
 }));
 
 export const restoCategories = pgTable('resto_categories', {
@@ -110,6 +112,7 @@ export const restoCategories = pgTable('resto_categories', {
     .on(table.accountId, sql`lower(${table.name})`)
     .where(sql`${table.status} = 'active'`),
   statusCheck: check('resto_categories_status_check', sql`${table.status} IN ('active', 'archived')`),
+  stationFkIdx: index('resto_categories_station_fk_idx').on(table.stationId).where(sql`${table.stationId} IS NOT NULL`),
 }));
 
 export const restoProducts = pgTable('resto_products', {
@@ -137,6 +140,7 @@ export const restoProducts = pgTable('resto_products', {
     .on(table.accountId, sql`lower(${table.name})`)
     .where(sql`${table.status} <> 'archived'`),
   statusCheck: check('resto_products_status_check', sql`${table.status} IN ('draft', 'published', 'archived')`),
+  createdByUserFkIdx: index('resto_products_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const restoOffers = pgTable('resto_offers', {
@@ -151,6 +155,7 @@ export const restoOffers = pgTable('resto_offers', {
   productLocationIdx: uniqueIndex('resto_offers_product_location_idx').on(table.productId, table.locationId),
   locationIdx: index('resto_offers_location_idx').on(table.locationId),
   amountCheck: check('resto_offers_amount_check', sql`${table.amountMinor} >= 0`),
+  accountFkIdx: index('resto_offers_account_fk_idx').on(table.accountId),
 }));
 
 export const restoProductAvailability = pgTable('resto_product_availability', {
@@ -164,6 +169,7 @@ export const restoProductAvailability = pgTable('resto_product_availability', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   pk: primaryKey({ columns: [table.productId, table.locationId], name: 'resto_product_availability_pk' }),
+  locationFkIdx: index('resto_product_availability_location_fk_idx').on(table.locationId),
 }));
 
 /**
@@ -183,6 +189,7 @@ export const restoModifierGroups = pgTable('resto_modifier_groups', {
 }, (table) => ({
   productIdx: index('resto_modifier_groups_product_idx').on(table.productId, table.position),
   selectCheck: check('resto_modifier_groups_select_check', sql`${table.minSelect} >= 0 AND ${table.maxSelect} >= 1 AND ${table.minSelect} <= ${table.maxSelect}`),
+  accountFkIdx: index('resto_modifier_groups_account_fk_idx').on(table.accountId),
 }));
 
 export const restoModifierOptions = pgTable('resto_modifier_options', {
@@ -196,6 +203,7 @@ export const restoModifierOptions = pgTable('resto_modifier_options', {
 }, (table) => ({
   groupIdx: index('resto_modifier_options_group_idx').on(table.groupId, table.position),
   priceCheck: check('resto_modifier_options_price_check', sql`${table.priceDeltaMinor} >= 0`),
+  productFkIdx: index('resto_modifier_options_product_fk_idx').on(table.productId).where(sql`${table.productId} IS NOT NULL`),
 }));
 
 /**
@@ -231,6 +239,7 @@ export const restoTables = pgTable('resto_tables', {
   statusCheck: check('resto_tables_status_check', sql`${table.status} IN ('active', 'archived')`),
   capacityCheck: check('resto_tables_capacity_check', sql`${table.capacity} IS NULL OR (${table.capacity} >= 1 AND ${table.capacity} <= 99)`),
   floorCheck: check('resto_tables_floor_check', sql`(${table.floorX} IS NULL) = (${table.floorY} IS NULL) AND ${table.floorW} BETWEEN 3 AND 12 AND ${table.floorH} BETWEEN 3 AND 12 AND (${table.floorX} IS NULL OR (${table.floorX} >= 0 AND ${table.floorY} >= 0 AND ${table.floorX} + ${table.floorW} <= 24 AND ${table.floorY} + ${table.floorH} <= 60)) AND ${table.shape} IN ('square', 'round')`),
+  accountFkIdx: index('resto_tables_account_fk_idx').on(table.accountId),
 }));
 
 /** Clave corta de quien administra, para autorizar en el equipo de otra persona. No abre sesión. */
@@ -245,6 +254,7 @@ export const restoApprovalPins = pgTable('resto_approval_pins', {
 }, (table) => ({
   pk: primaryKey({ columns: [table.accountId, table.userId], name: 'resto_approval_pins_pk' }),
   failedCheck: check('resto_approval_pins_failed_check', sql`${table.failedCount} >= 0`),
+  userFkIdx: index('resto_approval_pins_user_fk_idx').on(table.userId),
 }));
 
 /** Fase 10 — la mesa llama al garzón o pide la cuenta. A lo más un llamado abierto de cada tipo. */
@@ -260,6 +270,8 @@ export const restoTableCalls = pgTable('resto_table_calls', {
 }, (table) => ({
   openIdx: uniqueIndex('resto_table_calls_open_idx').on(table.tableId, table.kind).where(sql`${table.attendedAt} IS NULL`),
   locationIdx: index('resto_table_calls_location_idx').on(table.locationId, table.createdAt),
+  accountFkIdx: index('resto_table_calls_account_fk_idx').on(table.accountId),
+  attendedByUserFkIdx: index('resto_table_calls_attended_by_user_fk_idx').on(table.attendedByUserId).where(sql`${table.attendedByUserId} IS NOT NULL`),
 }));
 
 /** Fase 10 — teléfonos del equipo que reciben avisos de un local. */
@@ -274,6 +286,7 @@ export const restoPushDevices = pgTable('resto_push_devices', {
 }, (table) => ({
   endpointIdx: uniqueIndex('resto_push_devices_endpoint_idx').on(table.endpoint),
   locationIdx: index('resto_push_devices_location_idx').on(table.locationId),
+  userFkIdx: index('resto_push_devices_user_fk_idx').on(table.userId),
 }));
 
 export const RESTO_ORDER_STATUSES = ['received', 'preparing', 'ready', 'served', 'closed', 'cancelled'] as const;
@@ -349,6 +362,10 @@ export const restoOrders = pgTable('resto_orders', {
   discountCheck: check('resto_orders_discount_check', sql`${table.discountMinor} >= 0 AND ${table.discountMinor} <= ${table.subtotalMinor} AND ${table.paidMinor} >= 0`),
   deliveryFeeCheck: check('resto_orders_delivery_fee_check', sql`${table.deliveryFeeMinor} >= 0 AND (${table.channel} = 'delivery' OR ${table.deliveryFeeMinor} = 0)`),
   amountsCheck: check('resto_orders_amounts_check', sql`${table.subtotalMinor} >= 0 AND ${table.taxMinor} >= 0 AND ${table.totalMinor} >= 0 AND ${table.itemCount} >= 1`),
+  accountFkIdx: index('resto_orders_account_fk_idx').on(table.accountId),
+  customerFkIdx: index('resto_orders_customer_fk_idx').on(table.customerId).where(sql`${table.customerId} IS NOT NULL`),
+  discountedByUserFkIdx: index('resto_orders_discounted_by_user_fk_idx').on(table.discountedByUserId).where(sql`${table.discountedByUserId} IS NOT NULL`),
+  createdByUserFkIdx: index('resto_orders_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Snapshot de una opción elegida: si después cambia la carta, el pedido no cambia. */
@@ -377,6 +394,7 @@ export const restoOrderItems = pgTable('resto_order_items', {
   orderIdx: index('resto_order_items_order_idx').on(table.orderId, table.position),
   quantityCheck: check('resto_order_items_quantity_check', sql`${table.quantity} >= 1 AND ${table.quantity} <= 50`),
   amountsCheck: check('resto_order_items_amounts_check', sql`${table.basePriceMinor} >= 0 AND ${table.unitPriceMinor} >= ${table.basePriceMinor} AND ${table.lineTotalMinor} = ${table.unitPriceMinor} * ${table.quantity}`),
+  productFkIdx: index('resto_order_items_product_fk_idx').on(table.productId).where(sql`${table.productId} IS NOT NULL`),
 }));
 
 /**
@@ -392,7 +410,9 @@ export const restoMercadopagoAccounts = pgTable('resto_mercadopago_accounts', {
   connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  connectedByUserFkIdx: index('resto_mercadopago_accounts_connected_by_user_fk_idx').on(table.connectedByUserId).where(sql`${table.connectedByUserId} IS NOT NULL`),
+}));
 
 /** Turno de caja. A lo más uno abierto por local (índice único parcial). */
 export const restoShifts = pgTable('resto_shifts', {
@@ -414,6 +434,9 @@ export const restoShifts = pgTable('resto_shifts', {
   oneOpenIdx: uniqueIndex('resto_shifts_one_open_idx').on(table.locationId).where(sql`${table.status} = 'open'`),
   locationIdx: index('resto_shifts_location_idx').on(table.locationId, table.openedAt),
   statusCheck: check('resto_shifts_status_check', sql`${table.status} IN ('open', 'closed')`),
+  accountFkIdx: index('resto_shifts_account_fk_idx').on(table.accountId),
+  openedByUserFkIdx: index('resto_shifts_opened_by_user_fk_idx').on(table.openedByUserId).where(sql`${table.openedByUserId} IS NOT NULL`),
+  closedByUserFkIdx: index('resto_shifts_closed_by_user_fk_idx').on(table.closedByUserId).where(sql`${table.closedByUserId} IS NOT NULL`),
 }));
 
 export const RESTO_PAYMENT_METHODS = ['cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform', 'customer_credit'] as const;
@@ -472,6 +495,11 @@ export const restoPayments = pgTable('resto_payments', {
   methodCheck: check('resto_payments_method_check', sql`${table.method} IN ('cash', 'card_manual', 'mercadopago', 'other', 'gift_card', 'platform', 'customer_credit')`),
   tipCheck: check('resto_payments_tip_check', sql`${table.tipMinor} >= 0`),
   statusCheck: check('resto_payments_status_check', sql`${table.status} IN ('pending', 'captured', 'refunded', 'failed', 'cancelled')`),
+  accountFkIdx: index('resto_payments_account_fk_idx').on(table.accountId),
+  tipUserFkIdx: index('resto_payments_tip_user_fk_idx').on(table.tipUserId).where(sql`${table.tipUserId} IS NOT NULL`),
+  returnOrderFkIdx: index('resto_payments_return_order_fk_idx').on(table.returnOrderId).where(sql`${table.returnOrderId} IS NOT NULL`),
+  createdByUserFkIdx: index('resto_payments_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
+  refundedByUserFkIdx: index('resto_payments_refunded_by_user_fk_idx').on(table.refundedByUserId).where(sql`${table.refundedByUserId} IS NOT NULL`),
 }));
 
 export const restoPaymentOrders = pgTable('resto_payment_orders', {
@@ -507,6 +535,9 @@ export const restoCashMovements = pgTable('resto_cash_movements', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   shiftIdx: index('resto_cash_movements_shift_idx').on(table.shiftId, table.createdAt),
+  accountFkIdx: index('resto_cash_movements_account_fk_idx').on(table.accountId),
+  locationFkIdx: index('resto_cash_movements_location_fk_idx').on(table.locationId),
+  createdByUserFkIdx: index('resto_cash_movements_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /**
@@ -526,7 +557,9 @@ export const restoUberDirectAccounts = pgTable('resto_uber_direct_accounts', {
   connectedByUserId: uuid('connected_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   connectedAt: timestamp('connected_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => ({
+  connectedByUserFkIdx: index('resto_uber_direct_accounts_connected_by_user_fk_idx').on(table.connectedByUserId).where(sql`${table.connectedByUserId} IS NOT NULL`),
+}));
 
 /**
  * `quoted`: cotización sin pedido · `waiting`: pedido sin repartidor ·
@@ -576,6 +609,8 @@ export const restoDeliveryDispatch = pgTable('resto_delivery_dispatch', {
   statusCheck: check('resto_delivery_dispatch_status_check', sql`${table.status} IN ('quoted', 'waiting', 'requesting', 'pending', 'pickup', 'pickup_complete', 'dropoff', 'delivered', 'canceled', 'returned')`),
   orderCheck: check('resto_delivery_dispatch_order_check', sql`(${table.status} = 'quoted') = (${table.orderId} IS NULL)`),
   amountsCheck: check('resto_delivery_dispatch_amounts_check', sql`${table.feeMinor} >= 0 AND ${table.providerFeeMinor} >= 0`),
+  accountFkIdx: index('resto_delivery_dispatch_account_fk_idx').on(table.accountId),
+  requestedByUserFkIdx: index('resto_delivery_dispatch_requested_by_user_fk_idx').on(table.requestedByUserId).where(sql`${table.requestedByUserId} IS NOT NULL`),
 }));
 
 /** Datos del emisor tal como los tiene el SII, leídos del proveedor al conectar. */
@@ -603,6 +638,7 @@ export const restoFiscalAccounts = pgTable('resto_fiscal_accounts', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   providerCheck: check('resto_fiscal_accounts_provider_check', sql`${table.provider} IN ('openfactura')`),
+  connectedByUserFkIdx: index('resto_fiscal_accounts_connected_by_user_fk_idx').on(table.connectedByUserId).where(sql`${table.connectedByUserId} IS NOT NULL`),
 }));
 
 /** `discountMinor` es la rebaja global sobre las líneas. Todo con impuesto incluido. */
@@ -649,6 +685,7 @@ export const restoFiscalDocuments = pgTable('resto_fiscal_documents', {
   tokenIdx: uniqueIndex('resto_fiscal_documents_token_idx').on(table.publicToken),
   dueIdx: index('resto_fiscal_documents_due_idx').on(table.nextAttemptAt).where(sql`${table.nextAttemptAt} IS NOT NULL`),
   locationIdx: index('resto_fiscal_documents_location_idx').on(table.locationId, table.createdAt),
+  accountFkIdx: index('resto_fiscal_documents_account_fk_idx').on(table.accountId),
 }));
 
 /**
@@ -715,6 +752,9 @@ export const restoStockTransfers = pgTable('resto_stock_transfers', {
   toIdx: index('resto_stock_transfers_to_idx').on(table.toLocationId, table.sentAt),
   statusCheck: check('resto_stock_transfers_status_check', sql`${table.status} IN ('sent', 'received', 'cancelled')`),
   locationsCheck: check('resto_stock_transfers_locations_check', sql`${table.fromLocationId} <> ${table.toLocationId}`),
+  accountFkIdx: index('resto_stock_transfers_account_fk_idx').on(table.accountId),
+  sentByUserFkIdx: index('resto_stock_transfers_sent_by_user_fk_idx').on(table.sentByUserId).where(sql`${table.sentByUserId} IS NOT NULL`),
+  closedByUserFkIdx: index('resto_stock_transfers_closed_by_user_fk_idx').on(table.closedByUserId).where(sql`${table.closedByUserId} IS NOT NULL`),
 }));
 
 export const restoIngredientStock = pgTable('resto_ingredient_stock', {
@@ -730,6 +770,7 @@ export const restoIngredientStock = pgTable('resto_ingredient_stock', {
 }, (table) => ({
   pk: primaryKey({ columns: [table.ingredientId, table.locationId], name: 'resto_ingredient_stock_pk' }),
   amountsCheck: check('resto_ingredient_stock_amounts_check', sql`${table.minimum} >= 0 AND (${table.unitCostMinor} IS NULL OR ${table.unitCostMinor} >= 0)`),
+  locationFkIdx: index('resto_ingredient_stock_location_fk_idx').on(table.locationId),
 }));
 
 export const restoRecipeItems = pgTable('resto_recipe_items', {
@@ -744,6 +785,7 @@ export const restoRecipeItems = pgTable('resto_recipe_items', {
   productIdx: index('resto_recipe_items_product_idx').on(table.productId, table.position),
   ingredientIdx: index('resto_recipe_items_ingredient_idx').on(table.ingredientId),
   quantityCheck: check('resto_recipe_items_quantity_check', sql`${table.quantity} > 0`),
+  optionFkIdx: index('resto_recipe_items_option_fk_idx').on(table.optionId).where(sql`${table.optionId} IS NOT NULL`),
 }));
 
 export type RestoPurchaseLine = { ingredientId: string; name: string; unit: RestoUnit; quantity: number; totalMinor: number };
@@ -764,6 +806,8 @@ export const restoPurchases = pgTable('resto_purchases', {
   documentIdx: uniqueIndex('resto_purchases_document_idx').on(table.locationId, sql`lower(${table.supplier})`, table.documentNumber)
     .where(sql`${table.supplier} IS NOT NULL AND ${table.documentNumber} IS NOT NULL`),
   totalCheck: check('resto_purchases_total_check', sql`${table.totalMinor} >= 0`),
+  accountFkIdx: index('resto_purchases_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_purchases_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const restoStockMovements = pgTable('resto_stock_movements', {
@@ -786,6 +830,8 @@ export const restoStockMovements = pgTable('resto_stock_movements', {
   ingredientIdx: index('resto_stock_movements_ingredient_idx').on(table.ingredientId, table.locationId, table.createdAt),
   orderIdx: uniqueIndex('resto_stock_movements_order_idx').on(table.orderId, table.ingredientId, table.kind).where(sql`${table.orderId} IS NOT NULL`),
   kindCheck: check('resto_stock_movements_kind_check', sql`${table.kind} IN ('sale', 'sale_reversal', 'purchase', 'waste', 'count', 'production', 'transfer_out', 'transfer_in')`),
+  purchaseFkIdx: index('resto_stock_movements_purchase_fk_idx').on(table.purchaseId).where(sql`${table.purchaseId} IS NOT NULL`),
+  createdByUserFkIdx: index('resto_stock_movements_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Propuestas de la IA y qué hizo el equipo con cada una. También mide el tope mensual. */
@@ -805,6 +851,8 @@ export const restoAiRuns = pgTable('resto_ai_runs', {
 }, (table) => ({
   locationIdx: index('resto_ai_runs_location_idx').on(table.locationId, table.createdAt),
   statusCheck: check('resto_ai_runs_status_check', sql`${table.status} IN ('running', 'suggested', 'accepted', 'edited', 'discarded', 'failed')`),
+  accountFkIdx: index('resto_ai_runs_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_ai_runs_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Fase 13 — cliente reconocido por su teléfono. Existe solo con su consentimiento. */
@@ -846,6 +894,8 @@ export const restoLoyaltyEntries = pgTable('resto_loyalty_entries', {
 }, (table) => ({
   customerIdx: index('resto_loyalty_entries_customer_idx').on(table.customerId, table.createdAt),
   orderIdx: index('resto_loyalty_entries_order_idx').on(table.orderId).where(sql`${table.orderId} IS NOT NULL`),
+  locationFkIdx: index('resto_loyalty_entries_location_fk_idx').on(table.locationId),
+  createdByUserFkIdx: index('resto_loyalty_entries_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const restoCoupons = pgTable('resto_coupons', {
@@ -865,6 +915,7 @@ export const restoCoupons = pgTable('resto_coupons', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   codeIdx: uniqueIndex('resto_coupons_location_code_idx').on(table.locationId, table.code),
+  accountFkIdx: index('resto_coupons_account_fk_idx').on(table.accountId),
 }));
 
 export const restoCouponRedemptions = pgTable('resto_coupon_redemptions', {
@@ -898,6 +949,9 @@ export const restoCampaigns = pgTable('resto_campaigns', {
   locationIdx: index('resto_campaigns_location_idx').on(table.locationId, table.createdAt),
   statusCheck: check('resto_campaigns_status_check', sql`${table.status} IN ('queued', 'sent', 'cancelled')`),
   segmentCheck: check('resto_campaigns_segment_check', sql`${table.segment} IN ('all', 'frequent', 'inactive', 'once')`),
+  accountFkIdx: index('resto_campaigns_account_fk_idx').on(table.accountId),
+  couponFkIdx: index('resto_campaigns_coupon_fk_idx').on(table.couponId).where(sql`${table.couponId} IS NOT NULL`),
+  createdByUserFkIdx: index('resto_campaigns_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Cola de envío, una fila por persona. No guarda el correo: se lee de la ficha al enviar. */
@@ -939,6 +993,8 @@ export const restoGiftCards = pgTable('resto_gift_cards', {
 }, (table) => ({
   codeIdx: uniqueIndex('resto_gift_cards_code_idx').on(table.code),
   accountIdx: index('resto_gift_cards_account_idx').on(table.accountId, table.createdAt),
+  locationFkIdx: index('resto_gift_cards_location_fk_idx').on(table.locationId),
+  createdByUserFkIdx: index('resto_gift_cards_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const restoGiftCardMovements = pgTable('resto_gift_card_movements', {
@@ -988,6 +1044,8 @@ export const restoExpenses = pgTable('resto_expenses', {
   incurredIdx: index('resto_expenses_incurred_idx').on(table.locationId, table.incurredOn),
   paidIdx: index('resto_expenses_paid_idx').on(table.locationId, table.paidOn),
   amountCheck: check('resto_expenses_amount_check', sql`${table.amountMinor} >= 0 AND ${table.taxMinor} >= 0 AND ${table.taxMinor} <= ${table.amountMinor}`),
+  accountFkIdx: index('resto_expenses_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_expenses_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Fase 20 — cargos y abonos de la cuenta corriente de un cliente. `payment` es un abono. */
@@ -1010,6 +1068,8 @@ export const restoCreditEntries = pgTable('resto_credit_entries', {
   customerIdx: index('resto_credit_entries_customer_idx').on(table.customerId, table.createdAt),
   locationIdx: index('resto_credit_entries_location_idx').on(table.locationId, table.kind, table.createdAt),
   paymentIdx: uniqueIndex('resto_credit_entries_payment_idx').on(table.paymentId, table.kind).where(sql`${table.paymentId} IS NOT NULL`),
+  accountFkIdx: index('resto_credit_entries_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_credit_entries_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export type RestoReservationStatus = 'pending' | 'confirmed' | 'seated' | 'completed' | 'cancelled' | 'no_show';
@@ -1042,6 +1102,10 @@ export const restoReservations = pgTable('resto_reservations', {
 }, (table) => ({
   tokenIdx: uniqueIndex('resto_reservations_token_idx').on(table.publicToken),
   locationIdx: index('resto_reservations_location_idx').on(table.locationId, table.startsAt),
+  accountFkIdx: index('resto_reservations_account_fk_idx').on(table.accountId),
+  customerFkIdx: index('resto_reservations_customer_fk_idx').on(table.customerId).where(sql`${table.customerId} IS NOT NULL`),
+  tableFkIdx: index('resto_reservations_table_fk_idx').on(table.tableId).where(sql`${table.tableId} IS NOT NULL`),
+  createdByUserFkIdx: index('resto_reservations_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 export const restoFeedback = pgTable('resto_feedback', {
@@ -1073,6 +1137,8 @@ export const restoWhatsappAccounts = pgTable('resto_whatsapp_accounts', {
 }, (table) => ({
   phoneIdx: uniqueIndex('resto_whatsapp_accounts_phone_idx').on(table.phoneNumberId),
   webhookIdx: uniqueIndex('resto_whatsapp_accounts_webhook_idx').on(table.webhookToken),
+  accountFkIdx: index('resto_whatsapp_accounts_account_fk_idx').on(table.accountId),
+  connectedByUserFkIdx: index('resto_whatsapp_accounts_connected_by_user_fk_idx').on(table.connectedByUserId).where(sql`${table.connectedByUserId} IS NOT NULL`),
 }));
 
 /** Lo que el cliente todavía tiene que confirmar. Los montos los calculó el servidor. */
@@ -1103,6 +1169,8 @@ export const restoChats = pgTable('resto_chats', {
   phoneIdx: uniqueIndex('resto_chats_phone_idx').on(table.locationId, table.phone),
   recentIdx: index('resto_chats_recent_idx').on(table.locationId, table.lastMessageAt),
   dueIdx: index('resto_chats_due_idx').on(table.dueAt).where(sql`${table.dueAt} IS NOT NULL`),
+  accountFkIdx: index('resto_chats_account_fk_idx').on(table.accountId),
+  lastOrderFkIdx: index('resto_chats_last_order_fk_idx').on(table.lastOrderId).where(sql`${table.lastOrderId} IS NOT NULL`),
 }));
 
 export type RestoChatButton = { id: string; title: string };
@@ -1126,6 +1194,7 @@ export const restoChatMessages = pgTable('resto_chat_messages', {
   providerIdx: uniqueIndex('resto_chat_messages_provider_idx').on(table.providerId).where(sql`${table.providerId} IS NOT NULL`),
   chatIdx: index('resto_chat_messages_chat_idx').on(table.chatId, table.createdAt),
   queueIdx: index('resto_chat_messages_queue_idx').on(table.nextAttemptAt).where(sql`${table.status} = 'queued'`),
+  sentByUserFkIdx: index('resto_chat_messages_sent_by_user_fk_idx').on(table.sentByUserId).where(sql`${table.sentByUserId} IS NOT NULL`),
 }));
 
 /** Fase 16 — turno planificado de una persona (la caja es `resto_shifts`). */
@@ -1144,6 +1213,8 @@ export const restoWorkShifts = pgTable('resto_work_shifts', {
   locationIdx: index('resto_work_shifts_location_idx').on(table.locationId, table.startsAt),
   userIdx: index('resto_work_shifts_user_idx').on(table.userId, table.startsAt),
   rangeCheck: check('resto_work_shifts_range_check', sql`${table.endsAt} > ${table.startsAt} AND ${table.endsAt} <= ${table.startsAt} + interval '16 hours'`),
+  accountFkIdx: index('resto_work_shifts_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_work_shifts_created_by_user_fk_idx').on(table.createdByUserId).where(sql`${table.createdByUserId} IS NOT NULL`),
 }));
 
 /** Asistencia: lo que de verdad trabajó. Una sola marca abierta por persona en el negocio. */
@@ -1166,6 +1237,8 @@ export const restoTimeEntries = pgTable('resto_time_entries', {
   locationIdx: index('resto_time_entries_location_idx').on(table.locationId, table.startedAt),
   rangeCheck: check('resto_time_entries_range_check', sql`(${table.endedAt} IS NULL OR ${table.endedAt} >= ${table.startedAt}) AND ${table.breakMinutes} >= 0`),
   breakCheck: check('resto_time_entries_break_check', sql`${table.breakStartedAt} IS NULL OR ${table.endedAt} IS NULL`),
+  userFkIdx: index('resto_time_entries_user_fk_idx').on(table.userId),
+  editedByUserFkIdx: index('resto_time_entries_edited_by_user_fk_idx').on(table.editedByUserId).where(sql`${table.editedByUserId} IS NOT NULL`),
 }));
 
 /** Pantalla de autoservicio. El token de su enlace es su credencial. */
@@ -1182,6 +1255,7 @@ export const restoKiosks = pgTable('resto_kiosks', {
 }, (table) => ({
   tokenIdx: uniqueIndex('resto_kiosks_token_idx').on(table.publicToken),
   locationIdx: index('resto_kiosks_location_idx').on(table.locationId),
+  accountFkIdx: index('resto_kiosks_account_fk_idx').on(table.accountId),
 }));
 
 /** Apps de delivery cuyos pedidos llegan a la misma pantalla (Fase 16). */
@@ -1217,6 +1291,8 @@ export const restoChannelAccounts = pgTable('resto_channel_accounts', {
   pollIdx: index('resto_channel_accounts_poll_idx').on(table.nextPollAt).where(sql`${table.nextPollAt} IS NOT NULL`),
   providerCheck: check('resto_channel_accounts_provider_check', sql`${table.provider} IN ('uber_eats', 'rappi')`),
   prepCheck: check('resto_channel_accounts_prep_check', sql`${table.prepMinutes} BETWEEN 5 AND 120`),
+  accountFkIdx: index('resto_channel_accounts_account_fk_idx').on(table.accountId),
+  connectedByUserFkIdx: index('resto_channel_accounts_connected_by_user_fk_idx').on(table.connectedByUserId).where(sql`${table.connectedByUserId} IS NOT NULL`),
 }));
 
 export const restoChannelOrders = pgTable('resto_channel_orders', {
@@ -1241,6 +1317,7 @@ export const restoChannelOrders = pgTable('resto_channel_orders', {
   newIdx: index('resto_channel_orders_new_idx').on(table.acceptBy).where(sql`${table.state} = 'new'`),
   stateCheck: check('resto_channel_orders_state_check', sql`${table.state} IN ('new', 'accepted', 'ready', 'cancelled')`),
   wantedCheck: check('resto_channel_orders_wanted_check', sql`${table.wanted} IS NULL OR ${table.wanted} IN ('accepted', 'ready', 'cancelled')`),
+  accountFkIdx: index('resto_channel_orders_account_fk_idx').on(table.accountId),
 }));
 
 /** Qué abre una llave: `read` siempre va. */
@@ -1263,4 +1340,6 @@ export const restoApiKeys = pgTable('resto_api_keys', {
 }, (table) => ({
   hashIdx: uniqueIndex('resto_api_keys_hash_idx').on(table.keyHash),
   locationIdx: index('resto_api_keys_location_idx').on(table.locationId),
+  accountFkIdx: index('resto_api_keys_account_fk_idx').on(table.accountId),
+  createdByUserFkIdx: index('resto_api_keys_created_by_user_fk_idx').on(table.createdByUserId),
 }));

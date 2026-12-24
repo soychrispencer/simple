@@ -25,6 +25,8 @@ export function mapOrganizerToView(row: typeof ticketOrganizers.$inferSelect): T
         mpUserId: row.mpUserId ?? null,
         acceptsBankTransfer: Boolean(row.acceptsBankTransfer),
         bankTransferInstructions: row.bankTransferInstructions ?? null,
+        metaPixelId: row.metaPixelId ?? null,
+        gaMeasurementId: row.gaMeasurementId ?? null,
     };
 }
 
@@ -186,6 +188,8 @@ export async function updateAccountOrganizerBrand(
         ...(input.legalName !== undefined ? { legalName: input.legalName?.trim() || null } : {}),
         ...(input.taxId !== undefined ? { taxId: input.taxId?.trim() || null } : {}),
         ...(input.timezone !== undefined && input.timezone ? { timezone: input.timezone.trim() } : {}),
+        ...(input.metaPixelId !== undefined ? { metaPixelId: input.metaPixelId?.trim() || null } : {}),
+        ...(input.gaMeasurementId !== undefined ? { gaMeasurementId: input.gaMeasurementId?.trim().toUpperCase() || null } : {}),
         ...(input.acceptsBankTransfer !== undefined ? { acceptsBankTransfer: Boolean(input.acceptsBankTransfer) } : {}),
         ...(input.bankTransferInstructions !== undefined
             ? { bankTransferInstructions: input.bankTransferInstructions?.trim() || null }

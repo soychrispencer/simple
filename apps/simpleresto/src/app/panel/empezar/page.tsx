@@ -26,9 +26,9 @@ export default function EmpezarPage() {
     return (
         <main className="container-app max-w-2xl py-10 md:py-16">
             <div className="rp-onboarding-mark" aria-hidden><IconToolsKitchen2 size={26} stroke={1.7} /></div>
-            <p className="rp-eyebrow mt-6">Paso 1 de 1 · Toma menos de un minuto</p>
+            <p className="rp-eyebrow mt-6">Paso 1 de 1, toma menos de un minuto</p>
             <h1 className="rp-title mt-2">Configura tu local</h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-fg-secondary">
+            <p className="mt-3 text-base leading-relaxed text-fg-secondary">
                 {businessName ? <>Lo crearemos dentro de <strong className="text-fg">{businessName}</strong>. </> : null}
                 Solo necesitamos lo básico; el resto lo ajustas cuando quieras.
             </p>

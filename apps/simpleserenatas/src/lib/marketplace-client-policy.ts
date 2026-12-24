@@ -36,10 +36,3 @@ export function resolveMarketplaceRequestBlock(
 
     return { allowed: true };
 }
-
-export function canRequestMarketplaceAsClient(
-    profiles: Profiles | null | undefined,
-    options?: Parameters<typeof resolveMarketplaceRequestBlock>[1],
-): boolean {
-    return resolveMarketplaceRequestBlock(profiles, options).allowed;
-}

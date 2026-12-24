@@ -106,8 +106,8 @@ export function PublicMenuCard({ location, canManage, onUpdated }: Props) {
             <div className="rp-link-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                 <span className="rp-quick-icon"><IconWorld size={20} stroke={1.8} /></span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs text-fg-muted">Tu enlace</p>
-                    <p className="truncate text-[15px] font-medium">
+                    <p className="text-sm text-fg-muted">Tu enlace</p>
+                    <p className="truncate text-base font-medium">
                         <span className="text-fg-muted">{host}/</span>{location.slug}
                     </p>
                 </div>

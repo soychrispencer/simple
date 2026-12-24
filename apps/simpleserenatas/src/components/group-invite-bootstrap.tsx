@@ -72,7 +72,7 @@ export function GroupInviteBootstrap() {
 
     return (
         <div
-            className="fixed right-4 top-20 z-[100] max-w-sm rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg"
+            className="fixed right-4 top-20 z-60 max-w-sm rounded-xl border border-warning-border bg-(--surface) px-4 py-3 text-sm text-(--fg) shadow-lg"
             role="alert"
             aria-live="assertive"
         >

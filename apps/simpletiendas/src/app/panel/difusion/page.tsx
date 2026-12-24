@@ -1,19 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconBrandInstagram, IconBrandWhatsapp, IconCheck, IconCopy } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCheck, IconCopy } from '@tabler/icons-react';
 import type { TiendaCouponView, TiendaProductCardView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelQrShareCard } from '@simple/ui/panel';
-import { formatClp } from '@/lib/format';
+import { PanelField, PanelPageHeader, PanelQrShareCard } from '@simple/ui/panel';
+import { couponLabel, formatClp } from '@/lib/format';
 import { TIENDAS_SITE_URL } from '@/lib/site-url';
 import { tiendasFetch, type SellerCouponsResponse, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
-export default function SellerDifusionPage() {
+export default function SharePage() {
     const [overview, setOverview] = useState<SellerOverviewResponse | null>(null);
     const [products, setProducts] = useState<TiendaProductCardView[]>([]);
     const [coupons, setCoupons] = useState<TiendaCouponView[]>([]);
     const [selectedProductId, setSelectedProductId] = useState('');
-    const [copiedCaption, setCopiedCaption] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
         Promise.all([
@@ -43,118 +43,57 @@ export default function SellerDifusionPage() {
     );
     const activeCoupon = coupons[0] ?? null;
 
-    const socialCaption = useMemo(() => {
+    const caption = useMemo(() => {
         if (!store) return '';
-        if (!selectedProduct) {
-            return [
-                `✨ Visita nuestra vitrina oficial ${store.displayName} en SimpleTiendas`,
-                'Compra directo a precio real (0% comisión intermediaria) con despacho a todo Chile o retiro presencial.',
-                activeCoupon
-                    ? `🎟️ Usa el cupón ${activeCoupon.code} para obtener ${
-                        activeCoupon.discountType === 'percent'
-                            ? `${activeCoupon.discountValue}% de descuento`
-                            : `${formatClp(activeCoupon.discountValue)} de descuento`
-                    }.`
-                    : '',
-                `👉 ${storeUrl}`,
-            ]
-                .filter(Boolean)
-                .join('\n\n');
-        }
-
-        const prodUrl = `${origin}/producto/${selectedProduct.slug}`;
-        const hasDisc = Boolean(
-            selectedProduct.compareAtPriceClp && selectedProduct.compareAtPriceClp > selectedProduct.priceClp,
-        );
+        const coupon = activeCoupon ? `Usa el código ${activeCoupon.code}: ${couponLabel(activeCoupon).replace(' con cupón', ' de descuento')}.` : '';
+        if (!selectedProduct) return [`Compra directo en ${store.displayName}.`, coupon, storeUrl].filter(Boolean).join('\n\n');
+        const { compareAtPriceClp: before, priceClp: price } = selectedProduct;
         return [
-            `🛍️ ${selectedProduct.title}`,
-            hasDisc
-                ? `Precio directo en nuestra vitrina: ${formatClp(selectedProduct.priceClp)} (antes ${formatClp(selectedProduct.compareAtPriceClp)})`
-                : `Precio directo en nuestra vitrina: ${formatClp(selectedProduct.priceClp)} (0% recargo de comisión)`,
-            selectedProduct.freeShippingEligible
-                ? '🚚 Despacho gratis disponible + compra protegida con cuenta verificada.'
-                : '🚚 Despacho rápido a todo Chile y opción de retiro presencial.',
-            activeCoupon
-                ? `🎟️ Cupón activo: ${activeCoupon.code}`
-                : '',
-            `Compra directo aquí 👉 ${prodUrl}`,
-        ]
-            .filter(Boolean)
-            .join('\n\n');
+            selectedProduct.title,
+            before && before > price ? `${formatClp(price)} (antes ${formatClp(before)})` : formatClp(price),
+            selectedProduct.freeShippingEligible ? 'Con envío gratis.' : '',
+            coupon,
+            `${origin}/producto/${selectedProduct.slug}`,
+        ].filter(Boolean).join('\n\n');
     }, [activeCoupon, origin, selectedProduct, store, storeUrl]);
 
     const handleCopyCaption = async () => {
-        await navigator.clipboard.writeText(socialCaption);
-        setCopiedCaption(true);
-        window.setTimeout(() => setCopiedCaption(false), 1800);
+        await navigator.clipboard.writeText(caption);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
     };
 
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Kit de difusión social y QR de vitrina"
-                description="Comparte tus productos en Instagram, TikTok o WhatsApp e imprime el cartel QR oficial de tu vitrina para ferias, empaques o mostrador."
-            />
+        <div className="grid gap-4">
+            <PanelPageHeader title="Compartir" description="Un texto listo para tus redes y el QR de tu tienda." />
 
-            <div className="grid gap-6 lg:grid-cols-12">
-                <PanelCard size="md" className="space-y-4 lg:col-span-7">
-                    <div className="flex items-center gap-2">
-                        <IconBrandInstagram size={20} className="text-(--accent)" />
-                        <h2 className="text-base font-bold">Generador de publicación en 1 clic</h2>
-                    </div>
-
-                    <div>
-                        <label className="mb-1 block text-xs font-semibold">¿Qué quieres promocionar?</label>
-                        <select
-                            value={selectedProductId}
-                            onChange={(e) => setSelectedProductId(e.target.value)}
-                            className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium"
-                        >
-                            <option value="">Mi vitrina completa ({store?.displayName})</option>
-                            {products.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.title} ({formatClp(p.priceClp)})
-                                </option>
-                            ))}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_22rem] lg:items-start">
+                <section className="simple-card grid gap-4 p-5">
+                    <PanelField label="Qué quieres mostrar">
+                        <select value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value)} className="form-select">
+                            <option value="">Toda mi tienda</option>
+                            {products.map((product) => <option key={product.id} value={product.id}>{product.title}</option>)}
                         </select>
-                    </div>
-
-                    <textarea
-                        rows={7}
-                        readOnly
-                        value={socialCaption}
-                        className="w-full rounded-xl border border-(--border) bg-(--bg-subtle)/60 p-3.5 text-xs leading-5 text-(--fg)"
-                    />
-
+                    </PanelField>
+                    <p className="min-h-40 rounded-[1.25rem] bg-(--bg-subtle) p-4 break-words whitespace-pre-line">{caption}</p>
                     <div className="flex flex-wrap gap-2">
-                        <PanelButton type="button" variant="primary" size="sm" onClick={() => void handleCopyCaption()}>
-                            {copiedCaption ? <IconCheck size={15} /> : <IconCopy size={15} />}
-                            <span>{copiedCaption ? 'Texto copiado para Instagram/TikTok' : 'Copiar texto listo'}</span>
-                        </PanelButton>
-
-                        <a
-                            href={`https://wa.me/?text=${encodeURIComponent(socialCaption)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-emerald-500/40 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
-                        >
-                            <IconBrandWhatsapp size={16} /> Enviar por WhatsApp
-                        </a>
+                        <button type="button" className="simple-chip simple-chip--ink" onClick={() => void handleCopyCaption()}>
+                            {copied ? <IconCheck size={18} aria-hidden /> : <IconCopy size={18} aria-hidden />} {copied ? 'Copiado' : 'Copiar texto'}
+                        </button>
+                        <a href={`https://wa.me/?text=${encodeURIComponent(caption)}`} target="_blank" rel="noreferrer" className="simple-chip simple-chip--soft"><IconBrandWhatsapp size={18} aria-hidden /> WhatsApp</a>
                     </div>
-                </PanelCard>
+                </section>
 
-                <div className="lg:col-span-5">
-                    <PanelQrShareCard
-                        publicUrl={storeUrl}
-                        displayName={store?.displayName || 'Mi Vitrina'}
-                        subtitle="Ideal para tarjetas de agradecimiento en tus envíos, ferias o mostrador."
-                        printPillLabel="SIMPLETIENDAS · VITRINA DIRECTA"
-                        printSubtitle="Escanea para ver nuestro catálogo actualizado y comprar directo sin comisiones."
-                        whatsappMessage={socialCaption || undefined}
-                        qrHexColor="3B0764"
-                        accentHex="#7C3AED"
-                    />
-                </div>
+                <PanelQrShareCard
+                    publicUrl={storeUrl}
+                    displayName={store?.displayName || 'Tu tienda'}
+                    subtitle="Para tus envíos, ferias o mostrador."
+                    printPillLabel="Compra aquí"
+                    printSubtitle="Escanea para ver nuestros productos."
+                    whatsappMessage={caption || undefined}
+                    qrHexColor="0B0B0C"
+                    accentHex="#0B0B0C"
+                />
             </div>
         </div>
     );

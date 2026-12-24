@@ -1,3 +1,4 @@
+import { likeContains } from '../../lib/like-pattern.js';
 import { and, asc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { serenataRepertoireSongs, serenataSongCatalog } from '../../db/schema.js';
@@ -35,14 +36,14 @@ export async function searchSongCatalog(query: string, limit = 20) {
             .limit(limit);
         return presets.map(mapCatalogSong);
     }
-    const pattern = `%${q.replace(/[%_]/g, '')}%`;
+    const pattern = likeContains(q);
     const rows = await db
         .select()
         .from(serenataSongCatalog)
         .where(or(
             ilike(serenataSongCatalog.title, pattern),
             ilike(serenataSongCatalog.artist, pattern),
-            ilike(serenataSongCatalog.titleNormalized, `%${normalizeSongTitle(q)}%`),
+            ilike(serenataSongCatalog.titleNormalized, likeContains(normalizeSongTitle(q))),
         ))
         .orderBy(
             sql`CASE WHEN ${serenataSongCatalog.isPreset} THEN 0 ELSE 1 END`,

@@ -55,22 +55,6 @@ export function timezoneOptionLabel(value: string): string {
 }
 
 /**
- * TZ para mostrar fechas en el panel según contexto.
- * - personal: preferencia del usuario (vive en Alemania, ve el panel en su hora)
- * - business: hora operativa del negocio (reservas, disponibilidad)
- */
-export function resolveDisplayTimezone(
-    context: 'personal' | 'business',
-    userTimezone?: string | null,
-    businessTimezone?: string | null,
-): string {
-    if (context === 'business') {
-        return normalizeTimezone(businessTimezone ?? userTimezone);
-    }
-    return normalizeTimezone(userTimezone);
-}
-
-/**
  * Parsea una fecha/hora (string o Date) garantizando la zona horaria destino.
  * Si el string viene sin offset (ej: "2026-11-24T15:00" desde un <input type="datetime-local">),
  * se interpreta explícitamente en la zona horaria indicada (por defecto America/Santiago)

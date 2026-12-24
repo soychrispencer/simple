@@ -76,7 +76,7 @@ export function ImportMenuModal({ locationId, currency, onClose, onImported }: {
                 <div className="flex flex-col gap-3 rounded-2xl bg-bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                         <span className="rp-quick-icon shrink-0"><IconSparkles size={20} stroke={1.8} /></span>
-                        <div><p className="text-sm font-semibold">{proposal ? 'Revisa lo que leímos' : 'Sube tu carta actual'}</p><p className="text-[13px] text-fg-secondary">{proposal ? 'La IA puede equivocarse: compara cada precio con tu carta.' : 'Una foto de frente o un PDF. No se guarda, y tú decides qué agregar.'}</p></div>
+                        <div><p className="text-sm font-semibold">{proposal ? 'Revisa lo que leímos' : 'Sube tu carta actual'}</p><p className="text-sm text-fg-secondary">{proposal ? 'La IA puede equivocarse: compara cada precio con tu carta.' : 'Una foto de frente o un PDF. No se guarda, y tú decides qué agregar.'}</p></div>
                     </div>
                     <input ref={file} type="file" accept="image/*,application/pdf" className="sr-only" tabIndex={-1} aria-label="Foto o PDF de la carta" onChange={(event) => void read(event.target.files?.[0])} />
                     <PanelButton type="button" variant="secondary" className="h-10 shrink-0 px-4" loading={busy === 'read'} disabled={busy !== null} onClick={() => file.current?.click()}><IconCamera size={16} stroke={1.8} /> {busy === 'read' ? 'Leyendo…' : proposal ? 'Usar otra' : 'Elegir archivo'}</PanelButton>
@@ -91,15 +91,15 @@ export function ImportMenuModal({ locationId, currency, onClose, onImported }: {
                                     <input type="checkbox" className="rt-check mt-3 shrink-0" checked={item.on} disabled={item.exists} aria-label={`Agregar ${item.name}`} onChange={(event) => change(item.key, { on: event.target.checked })} />
                                     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_110px] gap-2">
                                         <input className="form-input h-11" value={item.name} maxLength={120} disabled={!item.on} aria-label="Nombre" onChange={(event) => change(item.key, { name: event.target.value })} />
-                                        {item.sizes.length ? <span className="self-center text-right text-[13px] text-fg-muted">{item.sizes.length} tamaños</span> : <input className="form-input h-11 text-right tabular-nums" inputMode="numeric" value={item.price} placeholder="Precio" disabled={!item.on} aria-label={`Precio de ${item.name}`} aria-invalid={item.on && parseAmount(item.price, currency) === null} onChange={(event) => change(item.key, { price: event.target.value })} />}
-                                        {item.exists || item.description || item.sizes.length ? <p className="col-span-2 text-[13px] text-fg-muted">{item.exists ? 'Ya está en tu carta.' : [item.sizes.map((size) => `${size.name} $${amountText(size.amountMinor, currency)}`).join(' · '), item.description].filter(Boolean).join(' — ')}</p> : null}
+                                        {item.sizes.length ? <span className="self-center text-right text-sm text-fg-muted">{item.sizes.length} tamaños</span> : <input className="form-input h-11 text-right tabular-nums" inputMode="numeric" value={item.price} placeholder="Precio" disabled={!item.on} aria-label={`Precio de ${item.name}`} aria-invalid={item.on && parseAmount(item.price, currency) === null} onChange={(event) => change(item.key, { price: event.target.value })} />}
+                                        {item.exists || item.description || item.sizes.length ? <p className="col-span-2 text-sm text-fg-muted">{item.exists ? 'Ya está en tu carta.' : [item.sizes.map((size) => `${size.name} $${amountText(size.amountMinor, currency)}`).join(', '), item.description].filter(Boolean).join(' — ')}</p> : null}
                                     </div>
                                 </li>
                             ))}
                         </ul>
                     </fieldset>
                 ))}
-                {proposal ? <div className="flex items-center justify-between gap-4 rounded-2xl border border-border px-4 py-3.5"><div><p className="text-sm font-medium">Publicar al agregar</p><p className="text-[13px] text-fg-muted">Si lo apagas, quedan como borradores.</p></div><PanelSwitch checked={publish} onChange={setPublish} ariaLabel="Publicar al agregar" /></div> : null}
+                {proposal ? <div className="flex items-center justify-between gap-4 rounded-2xl border border-border px-4 py-3.5"><div><p className="text-sm font-medium">Publicar al agregar</p><p className="text-sm text-fg-muted">Si lo apagas, quedan como borradores.</p></div><PanelSwitch checked={publish} onChange={setPublish} ariaLabel="Publicar al agregar" /></div> : null}
             </form>
         </PanelScrollModal>
     );

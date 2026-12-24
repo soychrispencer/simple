@@ -1,6 +1,5 @@
 const MUTE_STORAGE_KEY = 'simpleagenda:booking-sound-muted';
 
-let audioUnlocked = false;
 
 export function isAgendaBookingSoundMuted(): boolean {
     if (typeof window === 'undefined') return true;
@@ -10,19 +9,6 @@ export function isAgendaBookingSoundMuted(): boolean {
 export function setAgendaBookingSoundMuted(muted: boolean) {
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
-}
-
-export function unlockAgendaBookingAlertSound() {
-    if (typeof window === 'undefined' || audioUnlocked) return;
-    try {
-        const ctx = new AudioContext();
-        void ctx.resume().then(() => {
-            void ctx.close();
-            audioUnlocked = true;
-        });
-    } catch {
-        audioUnlocked = true;
-    }
 }
 
 function scheduleDecay(gain: GainNode, start: number, peak: number, decaySec: number) {

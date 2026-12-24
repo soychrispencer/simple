@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/index.js';
@@ -117,7 +118,7 @@ export async function createRelationshipNote(input: {
         try {
             await recordTimelineEvent(executor, timelineEvents, timelineInput);
         } catch (error) {
-            console.error('[timeline] emit failed', timelineInput.type, error);
+            logger.error(`[timeline] emit failed ${timelineInput.type}`, error);
         }
     } else {
         emitTimelineEvent(db, timelineEvents, timelineInput);

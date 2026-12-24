@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { IconArrowUpRight } from '@tabler/icons-react';
 import { resolveOperatorDisplayLabel, type AccountWorkspaceSettings, type MarketplaceOperatorAnalytics } from '@simple/utils';
 import {
-    getPanelButtonClassName,
-    getPanelButtonStyle,
-    PanelCard,
+    getPanelButtonClassName,    PanelCard,
 } from '@simple/ui/panel';
 
 type WorkspaceExperience = {
@@ -184,18 +182,17 @@ export function PanelRoleWorkspace({
 
     return (
         <PanelCard size="lg" className="overflow-hidden">
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                 <div className="max-w-3xl">
                     <p
-                        className="text-xs font-semibold uppercase tracking-[0.14em]"
-                        style={{ color: 'var(--accent)' }}
+                        className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)"
                     >
                         {workspaceLabel} · {experience.roleLabel}
                     </p>
-                    <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl" style={{ color: 'var(--fg)' }}>
+                    <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl text-(--fg)">
                         {experience.title}
                     </h2>
-                    <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-(--fg-muted)">
                         {experience.description}
                     </p>
                 </div>
@@ -203,24 +200,21 @@ export function PanelRoleWorkspace({
                 <div className="flex flex-wrap gap-2">
                     <Link
                         href={primaryActionHref}
-                        className={getPanelButtonClassName()}
-                        style={getPanelButtonStyle('primary')}
+                        className={getPanelButtonClassName({ variant: 'primary' })}
                     >
                         {experience.primaryActionLabel}
                         <IconArrowUpRight size={15} />
                     </Link>
                     <Link
                         href="/panel/contactos"
-                        className={getPanelButtonClassName()}
-                        style={getPanelButtonStyle('secondary')}
+                        className={getPanelButtonClassName({ variant: 'secondary' })}
                     >
                         Ver contactos
                     </Link>
                     {memberRole !== 'agent' ? (
                         <Link
                             href="/panel/mi-negocio"
-                            className={getPanelButtonClassName()}
-                            style={getPanelButtonStyle('ghost')}
+                            className={getPanelButtonClassName({ variant: 'ghost' })}
                         >
                             Mi negocio
                         </Link>

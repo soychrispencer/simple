@@ -2,9 +2,9 @@
 
 import type { DepositNoShowPolicy } from '@/lib/agenda-api';
 import Link from 'next/link';
+import { ClpInput } from '@simple/ui/panel';
 import { depositAmountFor } from '@/lib/deposit';
-import { fmtCLP } from '@/lib/format';
-import { PanelHelpTip } from '@simple/ui/panel';
+import { formatClp } from '@/lib/format';
 
 export type DepositForm = {
     advancePaymentMode: 'full' | 'deposit';
@@ -44,7 +44,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
     ariaLabel: string;
 }) {
     return (
-        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-xl border p-1 gap-1" style={{ borderColor: 'var(--border)' }}>
+        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-xl border p-1 gap-1 border-(--border)">
             {options.map((option) => {
                 const active = option.value === value;
                 return (
@@ -54,10 +54,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
                         role="radio"
                         aria-checked={active}
                         onClick={() => onChange(option.value)}
-                        className="rounded-button px-3 py-1.5 text-xs font-medium transition-colors"
-                        style={active
-                            ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                            : { color: 'var(--fg-secondary)' }}
+                        className={`rounded-button px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'bg-(--accent) text-(--accent-contrast)' : 'text-(--fg-secondary)'}`}
                     >
                         {option.label}
                     </button>
@@ -89,7 +86,7 @@ export function DepositSettingsFields({
     return (
         <div className="mb-4 space-y-3">
             <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>¿Cuánto se paga al reservar?</span>
+                <span className="text-xs font-medium text-(--fg-muted)">¿Cuánto se paga al reservar?</span>
                 <Choice
                     ariaLabel="Cuánto se paga al reservar"
                     value={value.advancePaymentMode}
@@ -102,10 +99,10 @@ export function DepositSettingsFields({
             </div>
 
             {value.advancePaymentMode === 'deposit' ? (
-                <div className="space-y-3 rounded-xl border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}>
+                <div className="space-y-3 rounded-xl border p-3 bg-(--bg-subtle) border-(--border)">
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>Abono</span>
+                            <span className="text-xs font-medium text-(--fg-muted)">Abono</span>
                             <Choice
                                 ariaLabel="Tipo de abono"
                                 value={value.depositType}
@@ -117,37 +114,41 @@ export function DepositSettingsFields({
                             />
                         </div>
                         <label className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                            <span className="text-xs font-medium text-(--fg-muted)">
                                 {value.depositType === 'percent' ? 'Porcentaje del precio' : 'Monto'}
                             </span>
                             <div className="flex items-center gap-1.5">
-                                {value.depositType === 'fixed' ? <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>$</span> : null}
-                                <input
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={value.depositType === 'percent' ? 5 : 1}
-                                    max={value.depositType === 'percent' ? 90 : undefined}
-                                    step={1}
-                                    value={value.depositValue}
-                                    onChange={(event) => set('depositValue', event.target.value)}
-                                    className="field-input w-28"
-                                    aria-label={value.depositType === 'percent' ? 'Porcentaje del abono' : 'Monto del abono'}
-                                />
-                                {value.depositType === 'percent' ? <span className="text-sm" style={{ color: 'var(--fg-muted)' }}>%</span> : null}
+                                {value.depositType === 'fixed' ? <span className="text-sm text-(--fg-muted)">$</span> : null}
+                                {value.depositType === 'percent' ? (
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={5}
+                                        max={90}
+                                        step={1}
+                                        value={value.depositValue}
+                                        onChange={(event) => set('depositValue', event.target.value)}
+                                        className="field-input w-28"
+                                        aria-label="Porcentaje del abono"
+                                    />
+                                ) : (
+                                    <ClpInput value={value.depositValue} onValueChange={(amount) => set('depositValue', amount)} className="field-input w-28" aria-label="Monto del abono" />
+                                )}
+                                {value.depositType === 'percent' ? <span className="text-sm text-(--fg-muted)">%</span> : null}
                             </div>
                         </label>
                     </div>
                     {exampleDeposit.isDeposit ? (
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-                            Ejemplo: en una atención de {fmtCLP(examplePrice)}, el {clientLabel} paga {fmtCLP(exampleDeposit.amount)} al reservar y {fmtCLP(examplePrice - exampleDeposit.amount)} en la cita.
+                        <p className="text-xs text-(--fg-muted)">
+                            Ejemplo: en una atención de {formatClp(examplePrice)}, el {clientLabel} paga {formatClp(exampleDeposit.amount)} al reservar y {formatClp(examplePrice - exampleDeposit.amount)} en la cita.
                         </p>
                     ) : (
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="text-xs text-(--fg-muted)">
                             Si el abono es igual o mayor que el precio de una atención, se pide el total.
                         </p>
                     )}
 
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                    <p className="text-xs text-(--fg-muted)">
                         Qué pasa con lo pagado si no llega o cancela con menos de {cancellationHours} h de aviso se define en{' '}
                         <Link href="/panel/disponibilidad/reservas" className="font-semibold underline">Reglas de reserva</Link>.
                     </p>

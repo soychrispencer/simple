@@ -81,7 +81,7 @@ export function CustomerBenefits({ location, orders, money, disabled, onChanged 
                 <div className="flex items-center gap-3 rounded-2xl border border-border px-4 py-3">
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{customer.name}</p>
-                        <p className="text-[13px] text-fg-secondary tabular-nums">{loyalty.enabled ? `${customer.points} de ${loyalty.goal} ${unit}` : `${customer.orders} ${customer.orders === 1 ? 'pedido' : 'pedidos'}`}</p>
+                        <p className="text-sm text-fg-secondary tabular-nums">{loyalty.enabled ? `${customer.points} de ${loyalty.goal} ${unit}` : `${customer.orders} ${customer.orders === 1 ? 'pedido' : 'pedidos'}`}</p>
                     </div>
                     {loyalty.enabled && customer.points >= loyalty.goal && target ? <PanelButton variant="secondary" className="h-10" loading={busy} disabled={off} onClick={() => void apply('reward')}><IconGift size={16} stroke={1.8} /> Usar premio</PanelButton> : null}
                     <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-label="Quitar cliente de la cuenta" disabled={off} onClick={() => void attach(null)}><IconX size={18} stroke={1.8} /></button>
@@ -90,7 +90,7 @@ export function CustomerBenefits({ location, orders, money, disabled, onChanged 
             {mode === 'search' ? (
                 <div className="grid gap-2">
                     <div className="rp-search flex h-11 items-center gap-2 px-3.5"><IconSearch size={18} stroke={1.8} aria-hidden /><input className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" value={query} autoFocus placeholder="Teléfono o nombre" aria-label="Buscar cliente" onChange={(event) => setQuery(event.target.value)} /></div>
-                    {results?.length ? <ul className="rp-surface rp-list">{results.map((item) => <li key={item.id}><button type="button" className="rp-row flex w-full items-center gap-4 px-4 py-3 text-left" disabled={off} onClick={() => void attach(item.id)}><span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.name}</span><span className="text-[13px] text-fg-muted tabular-nums">{item.phone}</span></button></li>)}</ul> : null}
+                    {results?.length ? <ul className="rp-surface rp-list">{results.map((item) => <li key={item.id}><button type="button" className="rp-row flex w-full items-center gap-4 px-4 py-3 text-left" disabled={off} onClick={() => void attach(item.id)}><span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.name}</span><span className="text-sm text-fg-muted tabular-nums">{item.phone}</span></button></li>)}</ul> : null}
                     {results ? <button type="button" className="rp-text-button justify-self-start" disabled={off} onClick={() => setMode('create')}><IconUserPlus size={16} stroke={1.8} /> Agregar cliente nuevo</button> : null}
                 </div>
             ) : mode === 'coupon' ? (

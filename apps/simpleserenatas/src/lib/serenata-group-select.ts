@@ -1,13 +1,9 @@
+import { eventDateYmd } from './serenata-dates';
 import type { Serenata, SerenataGroup } from '@/lib/serenatas-api';
 
 /** Normaliza fecha de serenata/grupo a YYYY-MM-DD. */
 export function serenataGroupEventYmd(value: string | null | undefined): string {
-    if (!value) return '';
-    const raw = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toISOString().slice(0, 10);
+    return eventDateYmd(value) ?? '';
 }
 
 export type SerenataGroupSelectScope = {
@@ -35,13 +31,6 @@ export function selectableMusicianGroups(
             return !group.providerGroupId;
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-}
-
-export function selectableMusicianGroupsForSerenata(item: Serenata, groups: SerenataGroup[]): SerenataGroup[] {
-    return selectableMusicianGroups(groups, {
-        providerGroupId: item.providerGroupId,
-        assignedGroupId: item.groupId,
-    });
 }
 
 export function formatSerenataGroupDateLabel(value: string) {

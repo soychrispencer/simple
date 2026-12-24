@@ -1,97 +1,59 @@
-import Link from 'next/link';
+import { MediaImage } from '@simple/ui/content';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { IconCalendar, IconMapPin, IconTicket } from '@tabler/icons-react';
-import type { TicketEventView, TicketOrganizerView } from '@simple/types';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
-import { formatClp, formatShortDate } from '@/lib/format';
+import { IconStarFilled } from '@tabler/icons-react';
+import { TicketsPage } from '@/components/layout/tickets-page';
+import { FollowButton, ShareButton } from '@/components/public/community-buttons';
+import { EventGrid } from '@/components/public/event-card';
+import { OrganizerReviews } from '@/components/public/organizer-reviews';
+import { plural } from '@/lib/format';
+import { loadOrganizer, SITE_URL } from '@/lib/public-server';
 
 export const dynamic = 'force-dynamic';
+type Props = { params: Promise<{ slug: string }> };
 
-async function loadOrganizer(slug: string): Promise<{ organizer: TicketOrganizerView; events: TicketEventView[] } | null> {
-    const apiBase = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000';
-    try {
-        const res = await fetch(`${apiBase}/api/public/tickets/organizers/${encodeURIComponent(slug)}`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { ok?: boolean; organizer?: TicketOrganizerView; events?: TicketEventView[] };
-        if (!data.ok || !data.organizer) return null;
-        return { organizer: data.organizer, events: data.events ?? [] };
-    } catch {
-        return null;
-    }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const data = await loadOrganizer((await params).slug);
+    if (!data) return { title: 'Organizador no encontrado' };
+    return { title: data.organizer.displayName, description: data.organizer.bio?.slice(0, 200) || `Próximos eventos de ${data.organizer.displayName}`, alternates: { canonical: `${SITE_URL}/organizador/${data.organizer.slug}` } };
 }
 
-export default async function OrganizerPublicPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function OrganizerPublicPage({ params }: Props) {
     const { slug } = await params;
-    const payload = await loadOrganizer(slug);
-    if (!payload) notFound();
-
-    const { organizer, events } = payload;
-
+    const data = await loadOrganizer(slug);
+    if (!data) notFound();
+    const { organizer, events } = data;
+    const contact = organizer.supportEmail || organizer.contactEmail;
     return (
-        <>
-            <Header variant="site" />
-            <main className="flex-1">
-                <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-                    <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
-                        <h1 className="text-2xl font-semibold text-(--fg)">{organizer.displayName}</h1>
-                        {organizer.bio ? (
-                            <p className="mt-2 max-w-2xl text-sm text-(--fg-secondary)">{organizer.bio}</p>
-                        ) : null}
-                        {organizer.supportEmail || organizer.contactEmail ? (
-                            <p className="mt-3 text-xs text-(--fg-muted)">
-                                Contacto organizador: {organizer.supportEmail || organizer.contactEmail}
-                            </p>
-                        ) : null}
+        <TicketsPage>
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-10 pt-3 pb-12 lg:pt-8 lg:pb-16">
+                <header className="grid gap-5">
+                    {organizer.logoUrl ? <MediaImage src={organizer.logoUrl} alt="" className="size-20 rounded-full object-cover" /> : null}
+                    <h1 className="type-public-title">{organizer.displayName}</h1>
+                    {organizer.rating || organizer.followers ? (
+                        <p className="flex flex-wrap items-center gap-x-4 text-(--fg-muted) tabular-nums">
+                            {organizer.rating ? <span className="inline-flex items-center gap-1"><IconStarFilled size={16} aria-hidden />{organizer.rating.average.toFixed(1)}, {plural(organizer.rating.count, 'opinión', 'opiniones')}</span> : null}
+                            {organizer.followers ? <span>{plural(organizer.followers, 'seguidor', 'seguidores')}</span> : null}
+                        </p>
+                    ) : null}
+                    {organizer.bio ? <p className="max-w-[60ch] leading-relaxed whitespace-pre-line text-(--fg-secondary)">{organizer.bio}</p> : null}
+                    <div className="flex flex-wrap gap-2">
+                        <FollowButton slug={slug} />
+                        <ShareButton title={organizer.displayName} />
+                        {contact ? <a href={`mailto:${contact}`} className="simple-chip">Escribir</a> : null}
                     </div>
-
-                    <h2 className="mt-8 mb-4 text-lg font-semibold text-(--fg)">Eventos publicados ({events.length})</h2>
-                    {events.length === 0 ? (
-                        <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-center text-sm text-(--fg-muted)">
-                            Este organizador no tiene eventos próximos publicados por ahora.
-                        </div>
-                    ) : (
-                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                            {events.map((event) => {
-                                const prices = event.ticketTypes.map((t) => t.price);
-                                const minPrice = prices.length ? Math.min(...prices) : 0;
-                                return (
-                                    <Link
-                                        key={event.id}
-                                        href={`/evento/${encodeURIComponent(event.slug)}`}
-                                        className="flex flex-col overflow-hidden rounded-2xl border border-(--border) bg-(--surface) hover:border-(--border-strong)"
-                                    >
-                                        <div className="aspect-[16/10] bg-(--bg-subtle)">
-                                            {event.coverImageUrl ? (
-                                                <img src={event.coverImageUrl} alt={event.title} className="h-full w-full object-cover" />
-                                            ) : (
-                                                <div className="flex h-full items-center justify-center text-(--fg-muted)">
-                                                    <IconTicket size={32} />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="p-4 space-y-1.5">
-                                            <div className="flex items-center gap-1.5 text-xs font-medium text-(--accent)">
-                                                <IconCalendar size={14} />
-                                                <span>{formatShortDate(event.startsAt, event.timezone)}</span>
-                                            </div>
-                                            <h3 className="text-base font-semibold text-(--fg)">{event.title}</h3>
-                                            <div className="flex items-center gap-1.5 text-xs text-(--fg-muted)">
-                                                <IconMapPin size={14} />
-                                                <span>{event.venueName}</span>
-                                            </div>
-                                            <p className="pt-2 text-sm font-semibold text-(--fg)">
-                                                {minPrice === 0 ? 'Gratis' : `Desde ${formatClp(minPrice)}`}
-                                            </p>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
+                </header>
+                <section className="grid gap-4">
+                    <h2 className="type-section-title">Próximos eventos</h2>
+                    {events.length ? <EventGrid events={events} /> : (
+                        <div className="simple-card p-6">
+                            <p className="text-xl font-semibold tracking-tight">No hay fechas por ahora</p>
+                            <p className="mt-1 text-(--fg-muted)">Síguelo y te avisamos cuando anuncie una.</p>
                         </div>
                     )}
-                </div>
-            </main>
-            <Footer />
-        </>
+                </section>
+                {organizer.rating ? <OrganizerReviews slug={slug} /> : null}
+            </div>
+        </TicketsPage>
     );
 }

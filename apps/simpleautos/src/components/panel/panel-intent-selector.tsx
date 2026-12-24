@@ -95,26 +95,25 @@ export function PanelIntentSelector({
     return (
         <PanelCard size="lg" className="space-y-4 p-4 md:p-6">
             <div className="space-y-1">
-                <p className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+                <p className="text-lg font-semibold text-(--fg)">
                     {serviceFirst ? 'Presenta el servicio que ofreces' : '¿Qué quieres hacer en SimpleAutos?'}
                 </p>
-                <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>Elige por dónde empezar; después puedes combinar vehículos, productos y servicios.</p>
+                <p className="text-sm text-(--fg-muted)">Elige por dónde empezar; después puedes combinar vehículos, productos y servicios.</p>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {options.map((option, index) => (
                     <Link
                         key={option.key}
                         href={option.href}
                         onClick={dismiss}
-                        className="flex flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-bg-muted"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="flex flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-bg-muted border-(--border)"
                     >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--bg-muted) text-(--fg)">
                             {option.icon}
                         </div>
                         <div className="space-y-1">
-                            <p className="font-medium" style={{ color: 'var(--fg)' }}>{option.title}</p>
-                            <p className="text-sm leading-6" style={{ color: 'var(--fg-muted)' }}>
+                            <p className="font-medium text-(--fg)">{option.title}</p>
+                            <p className="text-sm leading-6 text-(--fg-muted)">
                                 {index === 0 ? firstDescription : option.description}
                             </p>
                         </div>

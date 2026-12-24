@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { IconChevronDown, IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { ModernSelect } from '@simple/ui/forms';
 import { LOCATION_REGIONS, getCommunesForRegion } from '@simple/utils';
 import type { PublicListingSection } from '@/lib/public-listings';
@@ -69,7 +68,6 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const searchParamsRef = useRef(searchParams);
-    const [isExpanded, setIsExpanded] = useState(false);
 
     const [query, setQuery] = useState('');
     const [region, setRegion] = useState('');
@@ -157,61 +155,39 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
     return (
         <div className="w-full">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
-                    <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>Filtros</h3>
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={clearFilters}
-                            className="text-xs underline hidden sm:inline-block"
-                            style={{ color: 'var(--fg-muted)' }}
-                        >
-                            Limpiar filtros
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setIsExpanded(!isExpanded)}
-                            className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
-                            aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
-                        >
-                            <IconAdjustmentsHorizontal size={14} />
-                            {isExpanded ? 'Ocultar' : 'Filtros'}
-                            <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-                        </button>
-                    </div>
+                    <h2 className="text-xl font-semibold tracking-tight">Filtros</h2>
+                    <button type="button" onClick={clearFilters} className="min-h-11 text-sm text-(--fg-muted) hover:text-(--fg)">Limpiar</button>
                 </div>
 
-                <div className={`space-y-4 ${isExpanded ? 'block' : 'hidden sm:block'}`}>
+                <div className="space-y-4">
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Buscar</label>
-                        <input
+                        <label htmlFor="listings-property-filters-buscar" className="block text-sm text-(--fg-secondary)">Buscar</label>
+                        <input id="listings-property-filters-buscar"
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={isProject ? 'Proyecto o comuna' : 'Comuna, barrio o palabra clave'}
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </div>
 
                     {!isProject ? (
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Tipo de propiedad</label>
+                            <label className="block text-sm text-(--fg-secondary)">Tipo de propiedad</label>
                             <ModernSelect
                                 value={propertyType}
                                 onChange={setPropertyType}
                                 options={PROPERTY_TYPE_OPTIONS}
                                 placeholder="Todos los tipos"
                                 ariaLabel="Tipo de propiedad"
-                                triggerClassName="h-9"
                             />
                         </div>
                     ) : null}
 
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Región</label>
+                        <label className="block text-sm text-(--fg-secondary)">Región</label>
                         <ModernSelect
                             value={region}
                             onChange={(value) => {
@@ -221,48 +197,44 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             options={regionOptions}
                             placeholder="Todas las regiones"
                             ariaLabel="Región"
-                            triggerClassName="h-9"
                         />
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Comuna</label>
+                        <label className="block text-sm text-(--fg-secondary)">Comuna</label>
                         <ModernSelect
                             value={commune}
                             onChange={setCommune}
                             options={communeOptions}
                             placeholder="Todas las comunas"
                             ariaLabel="Comuna"
-                            triggerClassName="h-9"
                             disabled={!region}
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio desde</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-desde" className="block text-sm text-(--fg-secondary)">Precio desde</label>
+                            <input id="listings-property-filters-precio-desde"
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={priceFrom}
                                 onChange={(e) => setPriceFrom(e.target.value)}
                                 placeholder="$0"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input"
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Precio hasta</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-hasta" className="block text-sm text-(--fg-secondary)">Precio hasta</label>
+                            <input id="listings-property-filters-precio-hasta"
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={priceTo}
                                 onChange={(e) => setPriceTo(e.target.value)}
                                 placeholder="Sin límite"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input"
                             />
                         </div>
                     </div>
@@ -270,88 +242,81 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                     {!isProject ? (
                         <>
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Dormitorios</label>
+                                <label className="block text-sm text-(--fg-secondary)">Dormitorios</label>
                                 <ModernSelect
                                     value={bedrooms}
                                     onChange={setBedrooms}
                                     options={BEDROOM_OPTIONS}
                                     placeholder="Cualquiera"
                                     ariaLabel="Dormitorios"
-                                    triggerClassName="h-9"
                                 />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Baños</label>
+                                <label className="block text-sm text-(--fg-secondary)">Baños</label>
                                 <ModernSelect
                                     value={bathrooms}
                                     onChange={setBathrooms}
                                     options={BATHROOM_OPTIONS}
                                     placeholder="Cualquiera"
                                     ariaLabel="Baños"
-                                    triggerClassName="h-9"
                                 />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Estacionamientos</label>
+                                <label className="block text-sm text-(--fg-secondary)">Estacionamientos</label>
                                 <ModernSelect
                                     value={parking}
                                     onChange={setParking}
                                     options={PARKING_OPTIONS}
                                     placeholder="Cualquiera"
                                     ariaLabel="Estacionamientos"
-                                    triggerClassName="h-9"
                                 />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Superficie mínima</label>
+                                <label className="block text-sm text-(--fg-secondary)">Superficie mínima</label>
                                 <ModernSelect
                                     value={minArea}
                                     onChange={setMinArea}
                                     options={MIN_AREA_OPTIONS}
                                     placeholder="Sin mínimo"
                                     ariaLabel="Superficie mínima"
-                                    triggerClassName="h-9"
                                 />
                             </div>
                         </>
                     ) : (
                         <>
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Etapa de venta</label>
+                                <label className="block text-sm text-(--fg-secondary)">Etapa de venta</label>
                                 <ModernSelect
                                     value={salesStage}
                                     onChange={setSalesStage}
                                     options={SALES_STAGE_OPTIONS}
                                     placeholder="Todas las etapas"
                                     ariaLabel="Etapa de venta"
-                                    triggerClassName="h-9"
                                 />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Estado de entrega</label>
+                                <label className="block text-sm text-(--fg-secondary)">Estado de entrega</label>
                                 <ModernSelect
                                     value={deliveryStatus}
                                     onChange={setDeliveryStatus}
                                     options={DELIVERY_STATUS_OPTIONS}
                                     placeholder="Cualquier entrega"
                                     ariaLabel="Estado de entrega"
-                                    triggerClassName="h-9"
                                 />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>Superficie mínima</label>
+                                <label className="block text-sm text-(--fg-secondary)">Superficie mínima</label>
                                 <ModernSelect
                                     value={minArea}
                                     onChange={setMinArea}
                                     options={MIN_AREA_OPTIONS}
                                     placeholder="Sin mínimo"
                                     ariaLabel="Superficie mínima"
-                                    triggerClassName="h-9"
                                 />
                             </div>
                         </>

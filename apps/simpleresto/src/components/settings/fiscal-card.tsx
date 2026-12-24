@@ -103,7 +103,7 @@ export function FiscalCard({ locationId }: { locationId: string }) {
                             <span className="rp-quick-icon"><IconReceipt size={20} stroke={1.8} /></span>
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold">{issuer?.legalName}</p>
-                                <p className="truncate text-[13px] text-fg-muted">RUT {issuer?.rut} · {issuer?.address}, {issuer?.commune}</p>
+                                <p className="truncate text-sm text-fg-muted">RUT {issuer?.rut}, {issuer?.address}, {issuer?.commune}</p>
                             </div>
                         </div>
                         <div className="flex gap-2">
@@ -122,7 +122,7 @@ export function FiscalCard({ locationId }: { locationId: string }) {
                                 control={<PanelSwitch checked={connection.autoMethods.includes(id)} onChange={(on) => void toggle(id, on)} ariaLabel={`Emitir boleta al cobrar con ${title}`} disabled={busy} />}
                             />
                         ))}
-                        <p className="text-[13px] text-fg-muted">Las propinas voluntarias quedan fuera de la boleta. En la caja puedes emitir a mano cualquier cobro que no la tenga.</p>
+                        <p className="text-sm text-fg-muted">Las propinas voluntarias quedan fuera de la boleta. En la caja puedes emitir a mano cualquier cobro que no la tenga.</p>
                     </div>
                 </>
             ) : (

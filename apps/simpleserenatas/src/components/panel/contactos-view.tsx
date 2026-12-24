@@ -131,7 +131,7 @@ function ContactDetail({
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-(--accent-ink) hover:underline"
                 >
                     <IconArrowLeft size={16} stroke={1.75} />
                     Volver a contactos
@@ -148,7 +148,7 @@ function ContactDetail({
             <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-(--accent-ink) hover:underline"
             >
                 <IconArrowLeft size={16} stroke={1.75} />
                 Volver a contactos
@@ -166,7 +166,7 @@ function ContactDetail({
                     {contact.email ? <span>{contact.email}</span> : null}
                     {sourceLabel(contact.sources) ? <span>{sourceLabel(contact.sources)}</span> : null}
                     {contact.clientId ? (
-                        <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+                        <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-(--accent-ink)">
                             Cuenta Portal
                         </span>
                     ) : null}
@@ -250,7 +250,7 @@ function ContactDetail({
                                             : 'solicitudes',
                                         { serenata: item.id },
                                     )}
-                                    className="shrink-0 text-sm font-medium text-accent hover:underline"
+                                    className="shrink-0 text-sm font-medium text-(--accent-ink) hover:underline"
                                 >
                                     Abrir
                                 </Link>
@@ -355,7 +355,7 @@ export function ContactosView() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Buscar por nombre, teléfono o email"
-                    className="w-full rounded-lg border border-(--border) bg-(--surface) py-2.5 pl-9 pr-3 text-sm text-(--fg) outline-none focus:border-accent"
+                    className="form-input pl-9"
                 />
             </div>
 

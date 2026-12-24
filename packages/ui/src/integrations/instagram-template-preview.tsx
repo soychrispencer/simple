@@ -234,7 +234,7 @@ function EditorialPremiumOverlayPanel({
                 }}
             >
                 <p
-                    className="mb-0.5 font-extrabold tracking-tight"
+                    className="mb-0.5 font-bold tracking-tight"
                     style={{ fontSize: '1.65rem', color: brandAccent, textShadow: '0 2px 10px rgba(0,0,0,0.4)' }}
                 >
                     {template.offerPriceLabel || template.priceLabel}
@@ -292,7 +292,6 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
     const ctaLabel = template ? clampPreviewText(template.ctaLabel, 24) : '';
     const priceLockup = template ? splitPreviewPrice(template.priceLabel) : { prefix: '', amount: '' };
     const effectiveLayoutVariant = template?.layoutVariant ?? layoutVariant ?? 'portrait';
-    const brandAccent = getSimpleAppBrand(template?.branding.appId ?? 'simpleautos').accentLight;
 
     return (
         <div
@@ -307,7 +306,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
             {imageUrl ? (
                 <img src={imageUrl} alt="Vista previa" className="h-full w-full object-cover transition-opacity duration-300" />
             ) : (
-                <div className="flex h-full w-full items-center justify-center" style={{ color: 'var(--fg-faint)' }}>
+                <div className="flex h-full w-full items-center justify-center text-(--fg-faint)">
                     {fallback ?? null}
                 </div>
             )}
@@ -329,7 +328,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                 >
                                     <img src="/logo.png" alt={template.branding.appName} className="h-6 w-auto object-contain" />
                                 </div>
-                                <div className="max-w-[52%] text-right text-sm font-extrabold uppercase tracking-[0.2em]">
+                                <div className="max-w-[52%] text-right text-sm font-bold uppercase tracking-[0.2em]">
                                     {template.eyebrow}
                                 </div>
                             </div>
@@ -344,7 +343,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                             </div>
                             <div className="absolute inset-x-0 bottom-0">
                                 <div
-                                    className={`mx-3.5 mb-3.5 rounded-[1.25rem] p-4 ${template.overlayVariant === 'property-conversion' ? '' : 'backdrop-blur-md'}`}
+                                    className={`mx-3.5 mb-3.5 rounded-2xl p-4 ${template.overlayVariant === 'property-conversion' ? '' : 'backdrop-blur-md'}`}
                                     style={{
                                         background: template.overlayVariant === 'property-conversion'
                                             ? 'rgba(255,255,255,0.92)'
@@ -359,7 +358,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                     </div>
                                     {template.overlayVariant === 'property-conversion' ? (
                                         <>
-                                            <div className="mb-3 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
+                                            <div className="mb-3 flex flex-wrap gap-2 text-2xs font-semibold uppercase tracking-[0.18em]">
                                                 {template.highlights.slice(0, 4).map((item) => (
                                                     <span
                                                         key={item}
@@ -420,7 +419,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                                     {ctaLabel}
                                                 </div>
                                             </div>
-                                            <div className="min-w-[118px] rounded-[1.25rem] px-3 py-3 text-right" style={{ background: template.colors.accent, color: template.colors.textInverse }}>
+                                            <div className="min-w-[118px] rounded-2xl px-3 py-3 text-right" style={{ background: template.colors.accent, color: template.colors.textInverse }}>
                                                 <div className="text-[10px] font-semibold uppercase tracking-[0.22em] opacity-90">
                                                     {template.overlayVariant === 'property-project' ? 'Desde' : template.branding.badgeText}
                                                 </div>
@@ -457,7 +456,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                     style={{ height: '11.7%', background: template.colors.accent }}
                                 >
                                     <img src="/logo.png" alt={template.branding.appName} className="h-7 w-7 object-contain" />
-                                    <span className="text-sm font-extrabold text-white">{template.branding.appName}</span>
+                                    <span className="text-sm font-bold text-white">{template.branding.appName}</span>
                                 </div>
                                 <div className="flex flex-col items-center px-6 pt-5 pb-4 text-center" style={{ color: template.colors.textPrimary }}>
                                     <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] opacity-60">

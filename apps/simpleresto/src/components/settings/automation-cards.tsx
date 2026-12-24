@@ -35,7 +35,7 @@ export function AiSettingsCard({ location, canManage, onUpdated }: Props) {
                 </label>
                 <PanelButton type="submit" variant="secondary" className="h-11 px-5" loading={saving} disabled={!canManage || limit === '' || value > 5000 || value === location.settings.aiMonthlyLimit}>Guardar</PanelButton>
             </form>
-            <p className="mt-2 text-[13px] text-fg-muted">Cada factura leída, texto o consulta cuenta como un uso. Con 0, la IA queda apagada.</p>
+            <p className="mt-2 text-sm text-fg-muted">Cada factura leída, texto o consulta cuenta como un uso. Con 0, la IA queda apagada.</p>
         </SettingsSection>
     );
 }

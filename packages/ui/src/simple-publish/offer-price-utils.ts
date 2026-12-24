@@ -17,7 +17,7 @@ export function formatClPriceInput(value: string): string {
     return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
-function defaultParseMainPrice(value: string): number | null {
+export function defaultParseMainPrice(value: string): number | null {
     const digits = parseDigits(value);
     if (!digits) return null;
     const parsed = Number(digits);

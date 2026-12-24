@@ -87,7 +87,7 @@ export function FloorPlan({ locationId, zones, calls, now, money, editing, onSel
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {zones.map(([zone, tables]) => (
                 <section key={zone || 'sin-zona'} aria-label={zone || 'Mesas'}>
-                    {zones.length > 1 || zone ? <h2 className="mb-3 font-display text-lg font-semibold tracking-tight">{zone || 'Sin zona'}</h2> : null}
+                    {zones.length > 1 || zone ? <h2 className="mb-3 text-lg font-semibold tracking-tight">{zone || 'Sin zona'}</h2> : null}
                     <Zone
                         tables={tables}
                         places={tables.map((table) => places.get(table.id)!)}

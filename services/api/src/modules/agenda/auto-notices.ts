@@ -1,9 +1,11 @@
+import { logger } from '@simple/logger';
 /**
  * Avisos automáticos de SimpleAgenda (etapa 4b):
  * - encuesta después de la cita (sale sola X horas después de que termina);
  * - mensajes por segmento: cumpleaños, cliente sin volver y pack por terminar.
  * Hoy salen por correo; WhatsApp se suma cuando la conexión esté aprobada.
  */
+import { zonedParts } from '@simple/utils';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
@@ -146,14 +148,6 @@ function publicUrls(profile: typeof agendaProfessionalProfiles.$inferSelect): { 
     return { baseUrl, bookingUrl: hasDomain ? baseUrl : `${baseUrl}/${encodeURIComponent(profile.slug)}` };
 }
 
-function localParts(date: Date, timezone: string): { year: number; month: number; day: number; hour: number } {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone || 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
-    }).formatToParts(date);
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-    return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour') };
-}
-
 export function fillAutoMessageText(text: string, values: Record<string, string>): string {
     return text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match));
 }
@@ -244,7 +238,7 @@ type Candidate = {
 };
 
 async function birthdayCandidates(profile: typeof agendaProfessionalProfiles.$inferSelect, now: Date): Promise<Candidate[]> {
-    const local = localParts(now, profile.timezone);
+    const local = zonedParts(now, profile.timezone);
     const monthDay = `${String(local.month).padStart(2, '0')}-${String(local.day).padStart(2, '0')}`;
     const clients = await db.select().from(agendaClients).where(and(
         eq(agendaClients.professionalId, profile.id),
@@ -403,13 +397,13 @@ export async function sendDueAutoMessages(now = new Date()): Promise<number> {
     )`);
     let total = 0;
     for (const profile of profiles) {
-        const hour = localParts(now, profile.timezone).hour;
+        const hour = zonedParts(now, profile.timezone).hour;
         if (hour < AUTO_MESSAGE_LOCAL_HOURS.from || hour >= AUTO_MESSAGE_LOCAL_HOURS.until) continue;
         try {
             const sent = await sendDueAutoMessagesForProfile(profile, now);
             total += sent.birthday + sent.winback + sent.packEnding;
         } catch (error) {
-            console.error('[agenda] auto messages failed for', profile.id, error);
+            logger.error(`[agenda] auto messages failed for ${profile.id}`, error);
         }
     }
     return total;

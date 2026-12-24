@@ -3,6 +3,7 @@
 // Libreta de direcciones: diseño limpio intencional (PanelCard + simpleMode + addressHintMode="none").
 // No reintroducir showHeader/framed ni copy denso del editor de publicaciones en este flujo.
 
+import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AddressBookEntry, AddressBookKind, ListingLocation } from '@simple/types';
 import { createEmptyListingLocation, patchListingLocation } from '@simple/types';
@@ -170,22 +171,22 @@ export function AddressBookManager(props: AddressBookManagerProps) {
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap gap-4" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div className="flex flex-wrap gap-4 justify-between items-start">
                 {showHeader ? (
                     <div>
-                        <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--fg)' }}>{title}</h2>
-                        <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{description}</p>
+                        <h2 className="text-base font-semibold mb-1 text-(--fg)">{title}</h2>
+                        <p className="text-sm text-(--fg-muted)">{description}</p>
                     </div>
                 ) : null}
                 {!composerOpen ? (
                     <PanelButton type="button" variant="accent" size="sm" onClick={handleStartCreate} className="ml-auto">
-                        + Agregar dirección
+                        <IconPlus size={15} aria-hidden /> Agregar dirección
                     </PanelButton>
                 ) : null}
             </div>
 
             <div className="space-y-4">
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {entries.length > 0 ? entries.map((entry) => (
                         <AddressBookEntryCard
                             key={entry.id}
@@ -206,17 +207,17 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                             onDelete={() => void onDeleteEntry(entry.id)}
                         />
                     )) : (
-                        <div className="rounded-card border p-5 text-sm md:col-span-2" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg-secondary)' }}>
-                            <p>{loading ? 'Cargando direcciones...' : 'Todavía no tienes direcciones guardadas.'}</p>
+                        <div className="rounded-card border p-5 text-sm md:col-span-2 bg-(--bg) text-(--fg-secondary) border-(--border)">
+                            <p>{loading ? 'Cargando direcciones…' : 'Todavía no tienes direcciones guardadas.'}</p>
                         </div>
                     )}
                 </div>
 
                 {composerOpen ? (
-                    <PanelCard tone="surface" size="lg" className="shadow-(--shadow-xs)">
+                    <PanelCard tone="surface" size="lg" className="shadow-xs">
                         <div className="space-y-5">
-                            <div className="flex flex-wrap gap-3" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <p className="text-base font-semibold pr-2" style={{ color: 'var(--fg)' }}>{editingId ? 'Editar dirección' : 'Nueva dirección'}</p>
+                            <div className="flex flex-wrap gap-3 justify-between items-start">
+                                <p className="text-base font-semibold pr-2 text-(--fg)">{editingId ? 'Editar dirección' : 'Nueva dirección'}</p>
                                 <PanelButton type="button" variant="ghost" size="sm" onClick={handleReset} className="ml-auto">
                                     Cancelar
                                 </PanelButton>
@@ -268,14 +269,14 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                                         googleMapsApiKey={resolvedMapsKey}
                                     />
 
-                                <label className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                <label className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm bg-(--bg) border-(--border)">
                                     <input type="checkbox" checked={draft.isDefault} onChange={(event) => setDraft((current) => ({ ...current, isDefault: event.target.checked }))} />
-                                    <span style={{ color: 'var(--fg-secondary)' }}>Usar como dirección predeterminada</span>
+                                    <span className="text-(--fg-secondary)">Usar como dirección predeterminada</span>
                                 </label>
 
                                 <div className="flex flex-wrap gap-2 pt-1">
                                     <PanelButton type="button" variant="accent" onClick={() => void handleSave()} disabled={saving || submitDisabled}>
-                                        {saving ? 'Guardando...' : editingId ? 'Guardar dirección' : 'Agregar dirección'}
+                                        {saving ? 'Guardando…' : editingId ? 'Guardar dirección' : 'Agregar dirección'}
                                     </PanelButton>
                                 </div>
                             </div>

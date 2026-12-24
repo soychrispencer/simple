@@ -67,11 +67,11 @@ export function DiscountModal({ location, orders, title, money, onClose, onAppli
     }
 
     return (
-        <PanelScrollModal open onClose={() => (busy ? undefined : onClose())} title={`Descuento · ${title}`} size="md">
+        <PanelScrollModal open onClose={() => (busy ? undefined : onClose())} title={`Descuento: ${title}`} size="md">
             <form onSubmit={submit} noValidate className="grid gap-6">
                 {current > 0 ? (
                     <div className="flex items-center justify-between gap-3 rounded-2xl bg-bg-muted px-4 py-3 text-sm">
-                        <span>Ya tiene {money(current)} de descuento{orders[0]?.discountReason ? ` · ${orders[0].discountReason}` : ''}</span>
+                        <span>Ya tiene {money(current)} de descuento{orders[0]?.discountReason ? `, ${orders[0].discountReason}` : ''}</span>
                         <button type="button" className="rp-text-button shrink-0" disabled={busy} onClick={() => void send({ kind: 'none', value: 0, reason: '' })}>Quitar</button>
                     </div>
                 ) : null}

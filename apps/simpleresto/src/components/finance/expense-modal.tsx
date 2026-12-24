@@ -19,7 +19,7 @@ export function PaymentFields({ value, today, disabled, error, onChange }: { val
                     {(Object.keys(EXPENSE_SOURCE) as ExpenseSource[]).map((id) => <option key={id} value={id}>{EXPENSE_SOURCE[id]}</option>)}
                 </PanelSelect>
             </PanelField>
-            {value.from === 'till' ? <p className="self-end pb-3 text-[13px] text-fg-secondary">Se descuenta ahora del efectivo de la caja abierta.</p> : (
+            {value.from === 'till' ? <p className="self-end pb-3 text-sm text-fg-secondary">Se descuenta ahora del efectivo de la caja abierta.</p> : (
                 <PanelField label="Fecha de pago"><FieldControl error={error}><input type="date" className="form-input" value={value.paidOn} max={today} disabled={disabled} onChange={(event) => onChange({ ...value, paidOn: event.target.value })} /></FieldControl></PanelField>
             )}
         </div>
@@ -69,8 +69,8 @@ export function ExpenseModal({ location, money, today, expense, onClose, onSaved
                     <p className="mb-2 text-sm font-medium">Total a pagar</p>
                     <MoneyInput value={amount} currency={location.currency} label="Total a pagar" invalid={Boolean(errors.amountMinor)} autoFocus={!expense} disabled={busy || locked} onChange={setAmount} />
                     {errors.amountMinor ? <FormError className="mt-1.5">{errors.amountMinor}</FormError> : null}
-                    {locked ? <p className="mt-2 text-[13px] text-fg-muted">Ya está pagado. Deshaz el pago para cambiar el monto.</p> : null}
-                    {rate > 0 ? <label className="mt-3 flex items-center gap-3 text-sm"><input type="checkbox" className="rt-check" checked={withTax} disabled={busy} onChange={(event) => setWithTax(event.target.checked)} /><span>Tengo factura con impuesto{taxMinor > 0 ? <span className="text-fg-muted"> · incluye {money(taxMinor)}</span> : null}</span></label> : null}
+                    {locked ? <p className="mt-2 text-sm text-fg-muted">Ya está pagado. Deshaz el pago para cambiar el monto.</p> : null}
+                    {rate > 0 ? <label className="mt-3 flex items-center gap-3 text-sm"><input type="checkbox" className="rt-check" checked={withTax} disabled={busy} onChange={(event) => setWithTax(event.target.checked)} /><span>Tengo factura con impuesto{taxMinor > 0 ? <span className="text-fg-muted">, incluye {money(taxMinor)}</span> : null}</span></label> : null}
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
                     <PanelField label="Tipo de gasto"><PanelSelect value={category} disabled={busy} onChange={(event) => setCategory(event.target.value as ExpenseCategory)}>{CATEGORIES.map((id) => <option key={id} value={id}>{EXPENSE_CATEGORY[id]}</option>)}</PanelSelect></PanelField>
@@ -90,7 +90,7 @@ export function ExpenseModal({ location, money, today, expense, onClose, onSaved
                             : <PanelField label="Vence (opcional)"><input type="date" className="form-input sm:max-w-60" value={dueOn} disabled={busy} onChange={(event) => setDueOn(event.target.value)} /></PanelField>}
                     </div>
                 )}
-                <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={repeats} disabled={busy} onChange={(event) => setRepeats(event.target.checked)} /><span>Se repite cada mes<span className="block text-[13px] text-fg-muted">Al pagarlo, dejamos anotado el del mes siguiente.</span></span></label>
+                <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="rt-check mt-0.5" checked={repeats} disabled={busy} onChange={(event) => setRepeats(event.target.checked)} /><span>Se repite cada mes<span className="block text-sm text-fg-muted">Al pagarlo, dejamos anotado el del mes siguiente.</span></span></label>
                 {errors.form ? <PanelNotice tone="error">{errors.form}</PanelNotice> : null}
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={busy}>Guardar gasto</PanelButton>
             </form>
@@ -117,7 +117,7 @@ export function PayExpenseModal({ location, money, today, expense, onClose, onPa
             <form onSubmit={submit} className="grid gap-6">
                 <div className="text-center"><p className="text-sm text-fg-secondary">{expense.supplier ?? expense.description}</p><p className="rt-total">{money(expense.amountMinor)}</p></div>
                 <PaymentFields value={payment} today={today} disabled={busy} onChange={setPayment} />
-                <p className="text-[13px] text-fg-muted">SimpleResto solo deja el registro: el pago lo haces tú.</p>
+                <p className="text-sm text-fg-muted">SimpleResto solo deja el registro: el pago lo haces tú.</p>
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={busy}>Registrar pago</PanelButton>
             </form>

@@ -48,30 +48,23 @@ export type PanelSwitchProps = {
 
 export function PanelBlockHeader(props: PanelBlockHeaderProps) {
     const { title, description, actions, className } = props;
+    // "mb-0" significa que el contenedor ya separa: si se dejara la clase, anularía ese espacio.
+    const spacing = className?.replace(/(^|\s)mb-0(?=\s|$)/g, ' ').trim();
     return (
-        <div className={joinClasses('mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between', className)}>
+        <div className={joinClasses(/(^|\s)mb-/.test(className ?? '') ? '' : 'mb-4', 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3', spacing)}>
             <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-[var(--fg)]">{title}</h2>
-                {description ? <p className="text-xs mt-1 text-[var(--fg-muted)]">{description}</p> : null}
+                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
+                {description ? <p className="text-xs mt-1 text-(--fg-muted)">{description}</p> : null}
             </div>
-            {actions ? <div className="flex items-center gap-2 flex-wrap sm:justify-end">{actions}</div> : null}
+            {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
     );
 }
 
 export function PanelNotice(props: PanelNoticeProps) {
     const { children, className, tone = 'neutral' } = props;
-    const toneStyle = tone === 'success'
-        ? { borderColor: 'var(--color-success-border)', background: 'var(--color-success-bg)', color: 'var(--color-success-text)' }
-        : tone === 'warning'
-            ? { borderColor: 'var(--color-warning-border)', background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' }
-            : tone === 'error'
-                ? { borderColor: 'var(--color-error-border)', background: 'var(--color-error-bg)', color: 'var(--color-error-text)' }
-                : tone === 'info'
-                    ? { borderColor: 'var(--color-info-border)', background: 'var(--color-info-bg)', color: 'var(--color-info-text)' }
-                    : { borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-secondary)' };
     return (
-        <div className={joinClasses('rounded-card border px-4 py-3 text-sm', className)} style={toneStyle}>
+        <div className={joinClasses('rounded-card border px-4 py-3 text-sm panel-notice', `panel-notice--${tone}`, className)}>
             {children}
         </div>
     );
@@ -79,36 +72,14 @@ export function PanelNotice(props: PanelNoticeProps) {
 
 export function PanelStatusBadge(props: PanelStatusBadgeProps) {
     const { label, tone = 'neutral', variant = 'soft', size = 'xs', className } = props;
-    const softTone = tone === 'success'
-        ? { background: 'var(--color-success-bg, rgba(22,163,74,0.14))', color: 'var(--color-success-text, #166534)' }
-        : tone === 'warning'
-            ? { background: 'var(--color-warning-bg, rgba(234,179,8,0.18))', color: 'var(--color-warning-text, #92400e)' }
-            : tone === 'danger'
-                ? { background: 'var(--color-danger-bg, rgba(239,68,68,0.14))', color: 'var(--color-danger-text, #991b1b)' }
-                : tone === 'info'
-                    ? { background: 'var(--color-info-bg, rgba(59,130,246,0.14))', color: 'var(--color-info-text, #1d4ed8)' }
-                    : tone === 'accent'
-                        ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)', color: 'var(--accent-ink)' }
-                        : { background: 'var(--bg-muted)', color: 'var(--fg-secondary)' };
-    const solidTone = tone === 'success'
-        ? { background: 'var(--color-success, #16a34a)', color: '#ffffff' }
-        : tone === 'warning'
-            ? { background: 'var(--color-warning, #eab308)', color: 'var(--surface)' }
-            : tone === 'danger'
-                ? { background: 'var(--color-danger, #ef4444)', color: '#ffffff' }
-                : tone === 'info'
-                    ? { background: 'var(--color-info)', color: '#ffffff' }
-                    : tone === 'accent'
-                        ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                        : { background: 'var(--fg-muted)', color: '#ffffff' };
     return (
         <span
             className={joinClasses(
-                'inline-flex items-center rounded-full font-medium',
-                size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[10px]',
+                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium',
+                `panel-badge--${variant}-${tone}`,
+                size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-2xs',
                 className,
             )}
-            style={variant === 'solid' ? solidTone : softTone}
         >
             {label}
         </span>
@@ -138,18 +109,10 @@ export function PanelChoiceCard(props: PanelChoiceCardProps) {
             tabIndex={tabIndex}
             onKeyDown={onKeyDown}
             className={joinClasses(
-                'rounded-card border p-4 text-left transition-[border-color,background,opacity,transform,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0',
+                'rounded-card border p-4 text-left transition-[border-color,background,opacity,transform,box-shadow] duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0',
+                selected ? 'panel-choice-card--selected' : 'panel-choice-card',
                 className,
             )}
-            style={{
-                borderColor: selected ? 'var(--signal, var(--accent))' : 'var(--border)',
-                background: selected
-                    ? 'color-mix(in srgb, var(--signal, var(--accent)) 14%, var(--surface))'
-                    : 'var(--surface)',
-                boxShadow: selected
-                    ? '0 0 0 1px var(--signal, var(--accent)), var(--shadow-xs)'
-                    : 'none',
-            }}
         >
             {children}
         </button>
@@ -170,18 +133,13 @@ export function PanelSwitch(props: PanelSwitchProps) {
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={joinClasses(
-                'relative inline-flex items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50',
+                'tap-target relative inline-flex shrink-0 items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
                 dimensions.track,
-                className,
-            )}
-            style={{ background: checked ? 'var(--signal, var(--accent))' : 'var(--bg-muted)' }}
+                className, checked ? 'bg-[color:var(--signal,var(--accent))]' : 'bg-(--bg-muted)')}
         >
             <span
-                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb)}
-                style={{
-                    background: checked ? 'var(--signal-contrast, var(--accent-contrast, #fff))' : 'var(--fg-muted)',
-                    left: checked ? dimensions.right : dimensions.left,
-                }}
+                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb, checked ? 'bg-[color:var(--signal-contrast,var(--accent-contrast,#fff))]' : 'bg-(--fg-muted)')}
+                style={{ left: checked ? dimensions.right : dimensions.left }}
             />
         </button>
     );
@@ -195,7 +153,7 @@ export type FormErrorProps = {
 export function FormError(props: FormErrorProps) {
     const { children, className } = props;
     return (
-        <p className={joinClasses('text-xs flex items-center gap-1', className)} style={{ color: 'var(--color-error-text)' }}>
+        <p className={joinClasses('text-xs flex items-center gap-1', className, 'text-(--color-error-text)')}>
             <IconAlertCircle size={14} className="shrink-0" />
             {children}
         </p>

@@ -1,44 +1,24 @@
-import type { ReactNode } from 'react';
 import type { BusinessCatalogPackFormFieldsProps } from './business-catalog-pack-form-fields.js';
 import type { CatalogPackFormValues, CatalogServiceOption } from './business-catalog-form-types.js';
+import type {
+    CatalogEditorBaseProps,
+    CatalogItemAdapter,
+    CatalogItemEditorCopy,
+    CatalogListItem,
+    CatalogRowProps,
+} from './business-catalog-item-editor-types.js';
 
-export type BusinessCatalogPackListItem = {
-    id: string;
-    name: string;
-    isActive: boolean;
-};
+export type BusinessCatalogPackListItem = CatalogListItem;
 
-export type BusinessCatalogPackRowProps = {
-    meta: ReactNode | string;
-    description?: string | null;
-    imageUrl?: string | null;
-};
+export type BusinessCatalogPackRowProps = Pick<CatalogRowProps, 'meta' | 'description' | 'imageUrl'>;
 
-export type BusinessCatalogPackAdapter<T extends BusinessCatalogPackListItem> = {
-    load: () => Promise<{ ok: true; items: T[] } | { ok: false; error: string }>;
-    save: (id: string | null, values: CatalogPackFormValues) => Promise<{ ok: true } | { ok: false; error: string }>;
-    toggle: (item: T) => Promise<{ ok: boolean; error?: string }>;
-    remove: (item: T) => Promise<{ ok: boolean; error?: string }>;
-    toForm: (item: T) => CatalogPackFormValues;
-    validate: (values: CatalogPackFormValues) => string | null;
-    getRowProps: (item: T) => BusinessCatalogPackRowProps;
-};
+export type BusinessCatalogPackAdapter<T extends BusinessCatalogPackListItem> = CatalogItemAdapter<
+    T,
+    CatalogPackFormValues,
+    BusinessCatalogPackRowProps
+>;
 
-export type BusinessCatalogPackEditorCopy = {
-    actionLabel?: string;
-    loadingLabel?: string;
-    loadErrorTitle?: string;
-    emptyTitle?: string;
-    emptyDescription?: string;
-    archiveTitle?: string;
-    archiveMessage?: (name: string) => string;
-    createTitle?: string;
-    editTitle?: string;
-    createSubmitLabel?: string;
-    editSubmitLabel?: string;
-    createdNotice?: string;
-    updatedNotice?: string;
-};
+export type BusinessCatalogPackEditorCopy = CatalogItemEditorCopy;
 
 export const DEFAULT_CATALOG_PACK_EDITOR_COPY: Required<BusinessCatalogPackEditorCopy> = {
     actionLabel: 'Nuevo pack',
@@ -56,17 +36,12 @@ export const DEFAULT_CATALOG_PACK_EDITOR_COPY: Required<BusinessCatalogPackEdito
     updatedNotice: 'Pack actualizado.',
 };
 
-export type BusinessCatalogPackEditorProps<T extends BusinessCatalogPackListItem> = {
-    adapter: BusinessCatalogPackAdapter<T>;
-    emptyForm: CatalogPackFormValues;
+export type BusinessCatalogPackEditorProps<T extends BusinessCatalogPackListItem> = CatalogEditorBaseProps<
+    T,
+    CatalogPackFormValues,
+    BusinessCatalogPackRowProps
+> & {
     services?: CatalogServiceOption[];
-    resetKey?: string | number | null;
-    formLayout?: 'inline' | 'modal';
     packFormFields?: Omit<BusinessCatalogPackFormFieldsProps, 'values' | 'onChange' | 'services' | 'onImageError'>;
     copy?: BusinessCatalogPackEditorCopy;
-    onSaved?: () => void | Promise<void>;
-    onNotice?: (message: string) => void;
-    onItemsChange?: (items: T[]) => void;
-    toolbarSummary?: (items: T[]) => string;
-    className?: string;
 };

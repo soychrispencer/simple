@@ -138,7 +138,7 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
         <main className="rz-layout">
             <header className="rz-header">
                 <button type="button" className="rz-back" onClick={restart}><IconArrowLeft size={22} stroke={2} aria-hidden /> {t('Empezar de nuevo')}</button>
-                <p className="truncate font-semibold">{menu.location.name} · {t(channel === 'counter' ? 'Comer aquí' : 'Para llevar')}</p>
+                <p className="truncate font-semibold">{menu.location.name}, {t(channel === 'counter' ? 'Comer aquí' : 'Para llevar')}</p>
             </header>
             <nav className="rz-nav" aria-label={t('Categorías')}>
                 {sections.map((item) => (
@@ -181,14 +181,14 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
             {reviewing ? (
                 <SheetFrame label={t('Tu pedido')} onClose={() => setReviewing(false)}>
                     <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-6">
-                        <h2 className="pr-10 font-display text-2xl font-semibold tracking-tight">{t('Tu pedido')}</h2>
+                        <h2 className="pr-10 text-2xl font-semibold tracking-tight">{t('Tu pedido')}</h2>
                         <CartLines cart={cart} currency={menu.location.currency} errors={error?.lines ?? {}} onChange={cart.setQuantity} />
                         <Suggestions menu={menu} cart={cart} />
                         <label className="mt-7 block border-t border-border pt-6">
                             <span className="text-sm font-semibold">{t('Tu nombre, para llamarte (opcional)')}</span>
                             <input className="form-input mt-2 h-14 text-lg" value={name} maxLength={60} autoComplete="off" onChange={(event) => setName(event.target.value)} />
                         </label>
-                        {error ? <p role="alert" className="mt-4 text-[15px] font-medium text-(--color-error)">{error.message}</p> : null}
+                        {error ? <p role="alert" className="mt-4 text-base font-medium text-(--color-error)">{error.message}</p> : null}
                     </div>
                     <div className="rm-sheet-footer">
                         <button type="button" className="rm-cta rz-cta w-full" disabled={sending || cart.count === 0 || cart.lines.some((line) => !line.available)} onClick={() => void send()}>

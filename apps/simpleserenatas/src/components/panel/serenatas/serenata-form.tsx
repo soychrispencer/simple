@@ -1,12 +1,13 @@
 'use client';
 
+import { eventDateYmd } from '@/lib/serenata-dates';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ListingLocationEditor } from '@simple/ui/location';
 import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard, PanelField, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
+import { PanelCard, PanelField, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
 import type { ListingLocation } from '@simple/types';
-import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
+import { getCommunesForRegion, LOCATION_REGIONS, todayKey } from '@simple/utils';
 import { IconCheck, IconLoader2, IconPlus } from '@tabler/icons-react';
 import {
     type ProviderGroupService,
@@ -46,8 +47,6 @@ import {
     ownerCanViewClientPhone,
     serenataStatusLabel,
     serenataStatusTone,
-    today,
-    toInputDate,
     type FormStatus,
 } from '../shared';
 
@@ -81,7 +80,7 @@ export function SerenataForm({
     const [servicesLoading, setServicesLoading] = useState(true);
     const [recipientName, setRecipientName] = useState(item?.recipientName ?? '');
     const [clientPhone, setClientPhone] = useState(item?.clientPhone ?? '');
-    const [eventDate, setEventDate] = useState(toInputDate(item?.eventDate) ?? today);
+    const [eventDate, setEventDate] = useState(eventDateYmd(item?.eventDate) ?? todayKey());
     const [eventTime, setEventTime] = useState(item?.eventTime ?? '21:00');
     const [selectedServiceId, setSelectedServiceId] = useState(item?.selectedServiceId ?? '');
     const [duration, setDuration] = useState(item?.duration ?? 45);
@@ -327,7 +326,7 @@ export function SerenataForm({
             {!hasMariachi && !mariachiLoading ? (
                 <PanelNotice tone="warning">
                     Configura tu mariachi en{' '}
-                    <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-accent underline">
+                    <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-(--accent-ink) underline">
                         Mi negocio → Datos
                     </Link>{' '}
                     antes de registrar serenatas.
@@ -336,7 +335,7 @@ export function SerenataForm({
             {hasMariachi && !servicesLoading && activeServices.length === 0 ? (
                 <PanelNotice tone="warning">
                     Crea al menos un servicio con precio en{' '}
-                    <Link href={panelSectionHref('servicios')} prefetch={false} className="font-medium text-accent underline">
+                    <Link href={panelSectionHref('servicios')} prefetch={false} className="font-medium text-(--accent-ink) underline">
                         Mi negocio → Servicios
                     </Link>
                     .
@@ -367,10 +366,10 @@ export function SerenataForm({
                     />
                 </PanelField>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
-                        min={today}
+                        min={todayKey()}
                         value={eventDate}
                         onChange={setEventDate}
                     />
@@ -441,7 +440,7 @@ export function SerenataForm({
                             <span className="text-fg-muted">
                                 {selectedService.musiciansCount} músicos · {duration} min
                                 {hasCustomPricing ? (
-                                    <span className="text-accent"> · ajustado</span>
+                                    <span className="text-(--accent-ink)"> · ajustado</span>
                                 ) : null}
                             </span>
                             <span className="font-semibold text-fg tabular-nums">
@@ -449,7 +448,7 @@ export function SerenataForm({
                             </span>
                         </div>
                         {pricingExpanded ? (
-                            <div className="grid gap-2 rounded-lg border border-border bg-bg-subtle/50 p-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-bg-subtle/50 p-3 sm:grid-cols-2">
                                 <PanelField label="Duración (min)">
                                     <FieldInput
                                         type="number"
@@ -474,7 +473,7 @@ export function SerenataForm({
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                             <button
                                 type="button"
-                                className="font-medium text-accent hover:underline disabled:opacity-50"
+                                className="font-medium text-(--accent-ink) hover:underline disabled:opacity-50"
                                 disabled={formDisabled}
                                 onClick={() => setPricingExpanded((open) => !open)}
                             >

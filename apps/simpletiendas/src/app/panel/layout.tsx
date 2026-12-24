@@ -9,7 +9,6 @@ import {
 } from '@simple/ui/panel';
 import { Header } from '@/components/layout/header';
 import { TiendasPanelShell } from '@/components/panel/tiendas-panel-shell';
-import './panel-identity.css';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
     return (
@@ -18,8 +17,8 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
             <PanelConfirmProvider>
                 <PanelUndoProvider>
                     <PanelInstallAppProvider>
-                        <div className="tiendas-panel-workspace flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
-                            <div className="shrink-0">
+                        <div className="flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
+                            <div className="shrink-0 lg:hidden">
                                 <Header variant="panel" />
                             </div>
                             <TiendasPanelShell>{children}</TiendasPanelShell>

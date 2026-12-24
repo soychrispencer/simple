@@ -1,6 +1,5 @@
 import type { PropertyListingCardData } from '@/components/listings/property-listing-card';
 import type { SavedListingRecord } from '@simple/utils';
-import { orderPropertyCardTags } from '@simple/ui/listings';
 
 type PropertySection = 'sale' | 'rent' | 'project';
 
@@ -24,15 +23,12 @@ export function mapSavedListingToPropertyCard(item: SavedListingRecord): Propert
         href: item.href,
         title: item.title,
         price: item.price,
-        priceLabel: section === 'project' ? 'Proyecto' : section === 'rent' ? 'Arriendo' : 'Precio',
-        meta: orderPropertyCardTags(item.meta ?? []),
+        meta: item.meta ?? [],
         location: item.location || 'Chile',
-        sellerName: item.sellerName ?? 'Cuenta SimplePropiedades',
-        sellerMeta: item.sellerMeta,
+        sellerName: item.sellerName,
         badge: item.badge ?? 'Venta',
         variant: section,
         images,
         videoUrl: item.videoUrl,
-        videoThumbnail: images[0],
     };
 }

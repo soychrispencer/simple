@@ -58,7 +58,7 @@ export function SplitPicker({ draft, orders, dueMinor, currency, money, legend =
                 <div className="flex items-center justify-between gap-4">
                     <div>
                         <p className="text-sm font-medium">{draft.parts === 1 ? t('Última parte') : t('Entre {n} personas', { n: draft.parts })}</p>
-                        <p className="text-[13px] text-fg-muted">{t('Se cobra una parte por vez.')}</p>
+                        <p className="text-sm text-fg-muted">{t('Se cobra una parte por vez.')}</p>
                     </div>
                     <QuantityStepper value={draft.parts} label="personas" onChange={(parts) => onChange({ ...draft, parts })} />
                 </div>
@@ -78,7 +78,7 @@ export function SplitPicker({ draft, orders, dueMinor, currency, money, legend =
                                     <input type="checkbox" className="rt-check" checked={quantity > 0} onChange={(event) => set(event.target.checked ? item.left : 0)} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-semibold">{item.name}</span>
-                                        <span className="block truncate text-[13px] text-fg-secondary">{money(item.unitPriceMinor)}{item.options.length > 0 ? ` · ${item.options.join(', ')}` : ''}</span>
+                                        <span className="block truncate text-sm text-fg-secondary">{money(item.unitPriceMinor)}{item.options.length > 0 ? `, ${item.options.join(', ')}` : ''}</span>
                                     </span>
                                 </label>
                                 {item.left > 1 ? (

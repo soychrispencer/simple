@@ -364,10 +364,10 @@ export default function MenuPage() {
                                     {visibleSections.map(({ category, products }) => (
                                         <section key={category?.id ?? 'sin-categoria'} id={`cat-${category?.id ?? 'sin-categoria'}`} className="scroll-mt-6" aria-label={category?.name ?? 'Sin categoría'}>
                                             <div className="mb-3 flex items-center justify-between gap-3">
-                                                <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight font-display">
+                                                <h2 className="flex items-baseline gap-2 text-lg font-semibold tracking-tight">
                                                     {category?.name ?? 'Sin categoría'}
                                                     <span className="text-sm font-normal tabular-nums text-fg-muted">{products.length}</span>
-                                                    {category?.schedule ? <span className="font-sans text-[13px] font-normal text-fg-muted">{scheduleLabel(category.schedule)}</span> : null}
+                                                    {category?.schedule ? <span className="font-sans text-sm font-normal text-fg-muted">{scheduleLabel(category.schedule)}</span> : null}
                                                 </h2>
                                                 {canEdit && category ? (
                                                     <div className="flex items-center gap-1">
@@ -508,7 +508,7 @@ function ProductRow({
         product.remaining !== null && product.available ? `Quedan ${product.remaining}` : null,
         product.modifierGroups.length > 0 ? `${product.modifierGroups.length} ${product.modifierGroups.length === 1 ? 'grupo' : 'grupos'} de opciones` : null,
         product.description,
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
 
     return (
         <li className="rp-row" data-busy={busy}>
@@ -520,14 +520,14 @@ function ProductRow({
                 )}
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-[15px] font-medium">{product.name}</span>
-                        <span className="rp-status" data-tone={status.tone}>{status.label}</span>
+                        <span className="truncate text-base font-medium">{product.name}</span>
+                        {status.tone === 'success' ? null : <span className="rp-status" data-tone={status.tone}>{status.label}</span>}
                     </span>
-                    {meta ? <span className="mt-0.5 line-clamp-1 block text-[13px] text-fg-muted">{meta}</span> : null}
+                    {meta ? <span className="mt-0.5 line-clamp-1 block text-sm text-fg-muted">{meta}</span> : null}
                 </span>
             </button>
             <div className="flex items-center justify-between gap-4 pl-16 sm:justify-end sm:pl-0">
-                <span className="text-[15px] sm:min-w-20 sm:text-right font-semibold tabular-nums">
+                <span className="text-base sm:min-w-20 sm:text-right font-semibold tabular-nums">
                     {product.price ? formatMoney({ amountMinor: product.price.amountMinor, currency: product.price.currency as CurrencyCode }) : formatMoney({ amountMinor: 0, currency }).replace(/\d/g, '–')}
                 </span>
                 {canEdit ? (

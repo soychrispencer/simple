@@ -48,7 +48,7 @@ export default function MessagesPage() {
             {!data ? (error ? null : <div className="mt-8"><SkeletonList /></div>) : data.items.length === 0 ? (
                 <div className="rp-empty-hero mt-8">
                     <span className="rp-empty-icon"><IconBrandWhatsapp size={26} stroke={1.7} /></span>
-                    <h2 className="font-display text-xl font-semibold tracking-tight">{data.connected ? 'Todavía no te escriben' : 'Atiende WhatsApp desde aquí'}</h2>
+                    <h2 className="text-xl font-semibold tracking-tight">{data.connected ? 'Todavía no te escriben' : 'Atiende WhatsApp desde aquí'}</h2>
                     <p className="max-w-md text-sm text-fg-secondary">{data.connected ? 'Cuando un cliente escriba a tu número, la conversación aparecerá aquí.' : 'Conecta el número de tu local: el asistente responde horarios y carta, y arma pedidos y reservas que el cliente confirma.'}</p>
                     {!data.connected && can('location:manage') ? <Link href={settingsHref('whatsapp')} className="rp-ghost-link">Conectar WhatsApp</Link> : null}
                 </div>
@@ -59,7 +59,7 @@ export default function MessagesPage() {
                         <section className="rw-list" aria-label="Conversaciones">
                             <div className="ro-segment mb-3" role="tablist" aria-label="Filtrar conversaciones">
                                 <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>
-                                <button type="button" role="tab" aria-selected={filter === 'waiting'} onClick={() => setFilter('waiting')}>Las atiendes tú{data.waiting > 0 ? ` · ${data.waiting}` : ''}</button>
+                                <button type="button" role="tab" aria-selected={filter === 'waiting'} onClick={() => setFilter('waiting')}>Las atiendes tú{data.waiting > 0 ? `, ${data.waiting}` : ''}</button>
                             </div>
                             {items.length === 0 ? <p className="ro-empty">El asistente tiene todo bajo control.</p> : (
                                 <ul className="rp-surface rp-list grid-cols-1">
@@ -67,8 +67,8 @@ export default function MessagesPage() {
                                         <li key={chat.id} className="min-w-0">
                                             <button type="button" className="rw-chat" aria-current={openId === chat.id} onClick={() => setOpenId(chat.id)}>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="flex items-baseline gap-2"><span className="truncate text-sm font-semibold">{who(chat)}</span><span className="ml-auto shrink-0 text-xs text-fg-muted tabular-nums">{shortElapsedLabel(chat.lastMessageAt, now)}</span></span>
-                                                    <span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-[13px] text-fg-muted">{chat.previewAuthor === 'staff' ? 'Tú: ' : chat.previewAuthor === 'assistant' ? 'Asistente: ' : ''}{chat.preview}</span>{chat.mode === 'person' && chat.unread > 0 ? <span className="rw-unread" aria-label={`${chat.unread} sin leer`}>{chat.unread}</span> : null}</span>
+                                                    <span className="flex items-baseline gap-2"><span className="truncate text-sm font-semibold">{who(chat)}</span><span className="ml-auto shrink-0 text-sm text-fg-muted tabular-nums">{shortElapsedLabel(chat.lastMessageAt, now)}</span></span>
+                                                    <span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-sm text-fg-muted">{chat.previewAuthor === 'staff' ? 'Tú: ' : chat.previewAuthor === 'assistant' ? 'Asistente: ' : ''}{chat.preview}</span>{chat.mode === 'person' && chat.unread > 0 ? <span className="rw-unread" aria-label={`${chat.unread} sin leer`}>{chat.unread}</span> : null}</span>
                                                 </span>
                                             </button>
                                         </li>
@@ -150,7 +150,7 @@ function Thread({ locationId, timezone, chatId, revision, assistantOn, onBack, o
                 <button type="button" className="rt-chip lg:hidden" aria-label="Volver a las conversaciones" onClick={onBack}><IconArrowLeft size={18} /></button>
                 <div className="min-w-0 flex-1">
                     <h2 className="truncate text-sm font-semibold">{who(chat)}</h2>
-                    <p className="truncate text-[13px] text-fg-muted">{chat.name ? chat.phone : 'WhatsApp'}{chat.lastOrder ? ` · Pedido #${chat.lastOrder.number}` : ''}</p>
+                    <p className="truncate text-sm text-fg-muted">{chat.name ? chat.phone : 'WhatsApp'}{chat.lastOrder ? `, pedido #${chat.lastOrder.number}` : ''}</p>
                 </div>
                 {byAssistant ? <PanelButton variant="secondary" className="h-10 px-4" disabled={busy} onClick={() => void changeMode('person')}>Atender yo</PanelButton>
                     : assistantOn ? <PanelButton variant="secondary" className="h-10 px-4" disabled={busy} onClick={() => void changeMode('assistant')}>Dejar al asistente</PanelButton> : null}
@@ -161,14 +161,14 @@ function Thread({ locationId, timezone, chatId, revision, assistantOn, onBack, o
                     const date = day(message.createdAt);
                     return (
                         <div key={message.id} className="contents">
-                            {!previous || day(previous.createdAt) !== date ? <p className="self-center py-2 text-xs text-fg-muted">{date === today ? 'Hoy' : new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: timezone }).format(new Date(message.createdAt))}</p> : null}
+                            {!previous || day(previous.createdAt) !== date ? <p className="self-center py-2 text-sm text-fg-muted">{date === today ? 'Hoy' : new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: timezone }).format(new Date(message.createdAt))}</p> : null}
                             <div className="rw-bubble" data-author={message.author}>
-                                {message.author !== 'customer' && previous?.author !== message.author ? <p className="mb-1 text-xs font-semibold text-fg-secondary">{message.author === 'assistant' ? 'Asistente' : message.sentBy ?? 'Equipo'}</p> : null}
-                                {message.kind === 'audio' ? <p className="mb-1 flex items-center gap-1 text-xs text-fg-muted"><IconMicrophone size={14} /> Mensaje de voz</p> : null}
+                                {message.author !== 'customer' && previous?.author !== message.author ? <p className="mb-1 text-sm font-semibold text-fg-secondary">{message.author === 'assistant' ? 'Asistente' : message.sentBy ?? 'Equipo'}</p> : null}
+                                {message.kind === 'audio' ? <p className="mb-1 flex items-center gap-1 text-sm text-fg-muted"><IconMicrophone size={14} /> Mensaje de voz</p> : null}
                                 <p className="whitespace-pre-wrap break-words">{message.body || (message.kind === 'audio' ? 'No se pudo transcribir. Escúchalo en el teléfono.' : 'Envió un archivo. Míralo en el teléfono.')}</p>
-                                {message.buttons.length > 0 ? <p className="mt-2 flex flex-wrap gap-1.5">{message.buttons.map((title) => <span key={title} className="rounded-lg border border-border px-2 py-1 text-xs">{title}</span>)}</p> : null}
-                                <p className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-fg-muted tabular-nums">{clockLabel(message.createdAt, timezone)}{message.author === 'customer' ? null : <Status message={message} />}</p>
-                                {message.error ? <p className="mt-1 text-xs text-(--color-error)">{message.error}</p> : null}
+                                {message.buttons.length > 0 ? <p className="mt-2 flex flex-wrap gap-1.5">{message.buttons.map((title) => <span key={title} className="rounded-lg border border-border px-2 py-1 text-sm">{title}</span>)}</p> : null}
+                                <p className="mt-1 flex items-center justify-end gap-1.5 text-sm text-fg-muted tabular-nums">{clockLabel(message.createdAt, timezone)}{message.author === 'customer' ? null : <Status message={message} />}</p>
+                                {message.error ? <p className="mt-1 text-sm text-(--color-error)">{message.error}</p> : null}
                             </div>
                         </div>
                     );
@@ -176,7 +176,7 @@ function Thread({ locationId, timezone, chatId, revision, assistantOn, onBack, o
                 <div ref={end} />
             </div>
             <footer className="border-t border-border p-3">
-                {!chat.replyUntil ? <p className="px-1 py-2 text-[13px] text-fg-muted">Pasaron más de 24 horas desde su último mensaje. WhatsApp permite responder cuando vuelva a escribir.</p> : (
+                {!chat.replyUntil ? <p className="px-1 py-2 text-sm text-fg-muted">Pasaron más de 24 horas desde su último mensaje. WhatsApp permite responder cuando vuelva a escribir.</p> : (
                     <form className="flex items-end gap-2" onSubmit={(event) => void send(event)}>
                         <textarea className="form-textarea max-h-40 min-h-11 flex-1 resize-none" rows={1} maxLength={4000} value={body} placeholder={byAssistant ? 'Escribe para atender tú' : 'Escribe un mensaje'} aria-label="Mensaje" onChange={(event) => setBody(event.target.value)} onKeyDown={onKeyDown} />
                         <PanelButton type="submit" variant="primary" className="size-11 shrink-0 p-0!" ariaLabel="Enviar" loading={busy} disabled={!body.trim()}><IconSend size={18} /></PanelButton>

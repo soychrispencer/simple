@@ -39,8 +39,8 @@ export function MoveTableModal({ locationId, table, tables, onClose, onMoved }: 
             <div className="rs-tables" role="radiogroup" aria-label="Mesa de destino">
                 {tables.filter((item) => item.id !== table.id).map((item) => (
                     <button key={item.id} type="button" role="radio" className="rt-method" aria-checked={target?.id === item.id} disabled={busy} onClick={() => setTarget(item)}>
-                        <span className="text-[15px] font-semibold">{item.name}</span>
-                        <span className="text-xs">{item.openOrders > 0 ? 'Ocupada' : 'Libre'}</span>
+                        <span className="text-base font-semibold">{item.name}</span>
+                        <span className="text-sm">{item.openOrders > 0 ? 'Ocupada' : 'Libre'}</span>
                     </button>
                 ))}
             </div>

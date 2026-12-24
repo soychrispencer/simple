@@ -33,12 +33,12 @@ export function TipPicker({ value, baseMinor, currency, suggestedPercent, money,
     const invalid = tipAmount(value, baseMinor, currency) === null;
     return (
         <fieldset disabled={disabled} className="grid gap-2">
-            <legend className="mb-2 flex w-full items-baseline justify-between gap-3 text-sm font-medium">{t('Propina')} <span className="text-[13px] font-normal text-fg-muted">{t('Voluntaria')}</span></legend>
+            <legend className="mb-2 flex w-full items-baseline justify-between gap-3 text-sm font-medium">{t('Propina')} <span className="text-sm font-normal text-fg-muted">{t('Voluntaria')}</span></legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Propina">
                 <button type="button" role="radio" className="rt-chip" aria-checked={value.kind === 'none'} onClick={() => onChange(NO_TIP)}>{t('Sin propina')}</button>
                 {percents.map((percent) => (
                     <button key={percent} type="button" role="radio" className="rt-chip" aria-checked={value.kind === 'percent' && value.percent === percent} onClick={() => onChange({ kind: 'percent', percent })}>
-                        {percent}% · {money(percentOf(baseMinor, percent))}
+                        {percent}%, {money(percentOf(baseMinor, percent))}
                     </button>
                 ))}
                 <button type="button" role="radio" className="rt-chip" aria-checked={value.kind === 'custom'} onClick={() => onChange({ kind: 'custom', text: '' })}>{t('Otra')}</button>

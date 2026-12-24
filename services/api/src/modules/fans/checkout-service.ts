@@ -576,6 +576,33 @@ async function computePpvPostUpsellTier(db: DrizzleDb, payerUserId: string, crea
 /**
  * Verifies a Mercado Pago payment ID directly against Mercado Pago API before fulfilling an order.
  */
+/** Lee la orden a la que pertenece un pago. Devuelve null si el pago no existe o no es de Fans. */
+export async function findFansOrderIdForMpPayment(input: { db: DrizzleDb; paymentId: string; collectorId: string }): Promise<string | null> {
+    const readReference = async (load: () => Promise<Record<string, unknown>>) => {
+        try {
+            const payment = await load();
+            return typeof payment.external_reference === 'string' ? payment.external_reference.trim() || null : null;
+        } catch (error) {
+            if ((error as { status?: number }).status === 404) return null;
+            throw error;
+        }
+    };
+
+    if (input.collectorId) {
+        const [creator] = await input.db
+            .select()
+            .from(fansCreatorProfiles)
+            .where(eq(fansCreatorProfiles.mpUserId, input.collectorId))
+            .limit(1);
+        if (creator?.mpAccessToken) {
+            const orderId = await readReference(() => runWithCreatorMpToken(input.db, creator, (accessToken) =>
+                getPaymentById(input.paymentId, { accessToken })));
+            if (orderId) return orderId;
+        }
+    }
+    return isMercadoPagoConfigured() ? readReference(() => getPaymentById(input.paymentId)) : null;
+}
+
 export async function confirmMercadoPagoOrder(input: {
     db: DrizzleDb;
     orderId: string;
@@ -638,7 +665,7 @@ export async function confirmMercadoPagoOrder(input: {
 
     const mpStatus = typeof mpPayment.status === 'string' ? mpPayment.status.toLowerCase() : '';
     const externalRef = typeof mpPayment.external_reference === 'string' ? mpPayment.external_reference.trim() : '';
-    if (externalRef && externalRef !== order.id) {
+    if (externalRef !== order.id) {
         return { ok: false as const, status: 422, error: 'El pago consultado no corresponde a esta orden.' };
     }
 
@@ -662,6 +689,14 @@ export async function confirmMercadoPagoOrder(input: {
             code: 'MP_PAYMENT_REJECTED',
             error: `Mercado Pago no aprobó este cobro (estado: ${mpStatus || 'desconocido'}).`,
         };
+    }
+
+    // Un primer intento rechazado deja la orden declinada; si el siguiente se aprueba, hay que entregarla.
+    if (order.status === 'declined') {
+        await db
+            .update(fansCheckoutOrders)
+            .set({ status: 'pending', updatedAt: new Date() })
+            .where(and(eq(fansCheckoutOrders.id, order.id), eq(fansCheckoutOrders.status, 'declined')));
     }
 
     const fulfilled = await fulfillFansCheckoutOrder(db, order.id, {

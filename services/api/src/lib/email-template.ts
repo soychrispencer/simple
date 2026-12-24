@@ -218,25 +218,3 @@ export function buildInfoBoxHtml(input: { title: string; bodyHtml: string; tone:
       <div style="margin:0;font-size:13px;line-height:1.6;color:${palette.text};">${input.bodyHtml}</div>
     </div>`;
 }
-
-/** Envoltorio simple para texto plano vía mailer compartido. */
-export function buildPlainTextEmailPackage(text: string, brand: EmailBrandProfile): ActionEmailPackage {
-    const paragraphs = escapeHtml(text)
-        .split('\n')
-        .map((line) => (line.trim() ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#334155;">${line}</p>` : ''))
-        .join('');
-
-    return buildActionEmailPackage({
-        brand,
-        eyebrow: 'Notificación',
-        headline: brand.appName,
-        bodyHtml: paragraphs,
-        buttonLabel: `Abrir ${brand.appName}`,
-        actionUrl: brand.siteUrl || 'https://simpleplataforma.app',
-        footnote: 'Este es un mensaje automático. No respondas a este correo.',
-    });
-}
-
-export function buildPlainTextEmailHtml(text: string, brand: EmailBrandProfile): string {
-    return buildPlainTextEmailPackage(text, brand).html;
-}

@@ -47,7 +47,7 @@ export function CampaignsTab({ location, money }: Props) {
     if (!data) return <Loading error={error} onRetry={() => void load()} />;
     const { audiences } = data;
     const modal = creating ? <CampaignModal location={location} audiences={audiences} onClose={() => setCreating(false)} onSaved={(item) => { setCreating(false); void load(); toast(item.status === 'scheduled' ? 'Campaña programada.' : `Enviando a ${people(item.recipients)}.`, 'success'); }} /> : null;
-    const missing = audiences.withoutEmail > 0 ? <p className="text-[13px] text-fg-muted">{people(audiences.withoutEmail)} {audiences.withoutEmail === 1 ? 'acepta' : 'aceptan'} promociones, pero no {audiences.withoutEmail === 1 ? 'tiene' : 'tienen'} correo. Agrégalo en su ficha.</p> : null;
+    const missing = audiences.withoutEmail > 0 ? <p className="text-sm text-fg-muted">{people(audiences.withoutEmail)} {audiences.withoutEmail === 1 ? 'acepta' : 'aceptan'} promociones, pero no {audiences.withoutEmail === 1 ? 'tiene' : 'tienen'} correo. Agrégalo en su ficha.</p> : null;
     if (data.items.length === 0) return <><Empty icon={IconMail} title="Recuérdales que existes" text="Escribe a quienes aceptaron promociones, con un cupón si quieres, y mira cuántos volvieron." action="Crear campaña" onAction={() => setCreating(true)} /><div className="mt-4 text-center">{missing}</div>{modal}</>;
     const when = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: location.timezone });
     return (
@@ -61,14 +61,14 @@ export function CampaignsTab({ location, money }: Props) {
                     <li key={item.id} className="rp-row flex-row! items-center gap-4 px-4 py-4">
                         <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-2"><span className="truncate text-sm font-semibold">{item.subject}</span><span className="ro-status shrink-0" data-tone={STATUS[item.status].tone}>{STATUS[item.status].label}</span></p>
-                            <p className="mt-0.5 text-[13px] text-fg-muted">{[SEGMENTS.find((segment) => segment.id === item.segment)!.label, when.format(new Date(item.sendAt)), item.couponCode ? `cupón ${item.couponCode}` : null].filter(Boolean).join(' · ')}</p>
-                            <p className="mt-1 text-[13px] text-fg-secondary">{summary(item, money)}</p>
+                            <p className="mt-0.5 text-sm text-fg-muted">{[SEGMENTS.find((segment) => segment.id === item.segment)!.label, when.format(new Date(item.sendAt)), item.couponCode ? `cupón ${item.couponCode}` : null].filter(Boolean).join(', ')}</p>
+                            <p className="mt-1 text-sm text-fg-secondary">{summary(item, money)}</p>
                         </div>
                         <RowMenu label={`Más acciones de ${item.subject}`} disabled={item.status !== 'scheduled' && item.status !== 'sending'} items={[{ label: 'Cancelar campaña', icon: <IconBan size={16} stroke={1.8} />, tone: 'danger', onSelect: () => void cancel(item) }]} />
                     </li>
                 ))}
             </ul>
-            <p className="text-[13px] text-fg-muted">“Volvieron” cuenta a quienes pidieron en los 14 días siguientes al correo.</p>
+            <p className="text-sm text-fg-muted">“Volvieron” cuenta a quienes pidieron en los 14 días siguientes al correo.</p>
             {modal}
         </div>
     );
@@ -82,7 +82,7 @@ function summary(item: RestoCampaign, money: Props['money']): string {
         item.returned > 0 ? `${item.returned} ${item.returned === 1 ? 'volvió' : 'volvieron'} y ${item.returned === 1 ? 'pagó' : 'pagaron'} ${money(item.returnedMinor)}` : null,
         item.unsubscribed > 0 ? `${item.unsubscribed} ${item.unsubscribed === 1 ? 'se dio' : 'se dieron'} de baja` : null,
         item.failed > 0 ? `${item.failed} sin entregar` : null,
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
 }
 
 function CampaignModal({ location, audiences, onClose, onSaved }: { location: RestoLocation; audiences: CampaignBoard['audiences']; onClose: () => void; onSaved: (item: RestoCampaign) => void }) {
@@ -140,18 +140,18 @@ function CampaignModal({ location, audiences, onClose, onSaved }: { location: Re
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="campaign-segment">
                         {SEGMENTS.map((item) => (
                             <button key={item.id} type="button" role="radio" aria-checked={segment === item.id} data-active={segment === item.id} disabled={Boolean(busy)} className="rp-stat rp-stat-interactive flex! items-center gap-3 text-left" onClick={() => setSegment(item.id)}>
-                                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="block text-[13px] text-fg-muted">{item.hint}</span></span>
-                                <span className="font-display text-xl font-semibold tabular-nums">{audiences.segments[item.id]}</span>
+                                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="block text-sm text-fg-muted">{item.hint}</span></span>
+                                <span className="text-xl font-semibold tabular-nums">{audiences.segments[item.id]}</span>
                             </button>
                         ))}
                     </div>
-                    {audiences.resting > 0 ? <p className="mt-2 text-[13px] text-fg-muted">No contamos a {people(audiences.resting)} con otra campaña en camino o de los últimos 3 días.</p> : null}
+                    {audiences.resting > 0 ? <p className="mt-2 text-sm text-fg-muted">No contamos a {people(audiences.resting)} con otra campaña en camino o de los últimos 3 días.</p> : null}
                 </div>
                 <PanelField label="Asunto" required><FieldControl error={errors.subject}><input className="form-input" value={subject} maxLength={90} placeholder="Este viernes, el postre va por nosotros" onChange={(event) => setSubject(event.target.value)} aria-invalid={Boolean(errors.subject)} /></FieldControl></PanelField>
                 <PanelField label="Mensaje" required><FieldControl error={errors.body}><textarea className="form-input min-h-36 py-3" value={body} maxLength={1500} placeholder="El correo empieza con “Hola” y el nombre de cada persona. Tú escribe el resto." onChange={(event) => setBody(event.target.value)} aria-invalid={Boolean(errors.body)} /></FieldControl></PanelField>
                 <PanelField label="Cupón (opcional)"><FieldControl error={errors.couponId}><select className="form-input" value={couponId} onChange={(event) => setCouponId(event.target.value)}>
                     <option value="">Sin cupón</option>
-                    {coupons.map((item) => <option key={item.id} value={item.id}>{item.code}{item.endsOn ? ` · hasta el ${item.endsOn.split('-').reverse().join('/')}` : ''}</option>)}
+                    {coupons.map((item) => <option key={item.id} value={item.id}>{item.code}{item.endsOn ? `, hasta el ${item.endsOn.split('-').reverse().join('/')}` : ''}</option>)}
                 </select></FieldControl></PanelField>
                 <div>
                     <div className="ro-segment" role="tablist" aria-label="Cuándo se envía">
@@ -162,12 +162,12 @@ function CampaignModal({ location, audiences, onClose, onSaved }: { location: Re
                     {errors.sendAt ? <FormError className="mt-1.5">{errors.sendAt}</FormError> : null}
                 </div>
                 <section aria-label="Vista previa del correo" className="rp-surface px-5 py-5">
-                    <p className="text-[13px] font-semibold text-fg-secondary">{location.name}</p>
-                    <p className="mt-2 font-display text-xl font-semibold tracking-tight break-words">{subject.trim() || 'Tu asunto'}</p>
-                    <p className="mt-3 text-[15px]">Hola Ana,</p>
-                    <p className="mt-2 whitespace-pre-line break-words text-[15px] text-fg-secondary">{body.trim() || 'Tu mensaje aparece aquí.'}</p>
+                    <p className="text-sm font-semibold text-fg-secondary">{location.name}</p>
+                    <p className="mt-2 text-xl font-semibold tracking-tight break-words">{subject.trim() || 'Tu asunto'}</p>
+                    <p className="mt-3 text-base">Hola Ana,</p>
+                    <p className="mt-2 whitespace-pre-line break-words text-base text-fg-secondary">{body.trim() || 'Tu mensaje aparece aquí.'}</p>
                     {coupon ? <p className="mt-4 rounded-xl border-2 border-dashed border-(--accent) py-3 text-center font-mono text-lg font-semibold tracking-wide">{coupon.code}</p> : null}
-                    <p className="mt-4 text-xs text-fg-muted">Incluye un botón a tu carta y un enlace para darse de baja.</p>
+                    <p className="mt-4 text-sm text-fg-muted">Incluye un botón a tu carta y un enlace para darse de baja.</p>
                 </section>
                 {errors.form ? <PanelNotice tone="error">{errors.form}</PanelNotice> : null}
                 {count === 0 ? <PanelNotice tone="neutral">No hay nadie en este grupo con correo y promociones aceptadas.</PanelNotice> : count > audiences.remaining ? <PanelNotice tone="warning">Te quedan {audiences.remaining} correos este mes. Elige un grupo más pequeño.</PanelNotice> : null}

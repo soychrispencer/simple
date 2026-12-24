@@ -1,20 +1,17 @@
 'use client';
 
-import { useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { IconDotsCircleHorizontal } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
 import {
     BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_ITEM_CLASS,
-    BOTTOM_NAV_ITEM_COMPACT_CLASS,
     BOTTOM_NAV_LABEL_CLASS,
     BOTTOM_NAV_LABEL_COMPACT_CLASS,
     BOTTOM_NAV_PRIMARY_LIFT_CLASS,
     bottomNavIsCompact,
     bottomNavPanelVisibilityClass,
     bottomNavShellClassName,
-    bottomNavShellStyle,
 } from '../layout/bottom-nav-styles';
 
 export type PanelPillNavItem = {
@@ -82,13 +79,22 @@ export function PanelPillNav(props: PanelPillNavProps) {
         activeKey,
         onChange,
         ariaLabel = 'Navegación de panel',
-        mobileLabel = 'Sección actual',
+        mobileLabel = 'Sección',
         breakpoint = 'lg',
         showMobileDropdown = true,
         size = 'md',
     } = props;
 
     const [mobileOpen, setMobileOpen] = useState(false);
+    const rowRef = useRef<HTMLElement>(null);
+
+    // Con muchas secciones la fila se desliza: la activa siempre parte a la vista.
+    useEffect(() => {
+        const row = rowRef.current;
+        const active = row?.querySelector<HTMLElement>('[data-active]');
+        if (row && active) row.scrollLeft = active.offsetLeft - row.offsetLeft - (row.clientWidth - active.clientWidth) / 2;
+    }, [activeKey]);
+
     const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
     const visibilityClass = breakpoint === 'sm'
         ? { mobile: 'sm:hidden', desktop: 'hidden sm:flex' }
@@ -103,29 +109,28 @@ export function PanelPillNav(props: PanelPillNavProps) {
         ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
         : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
     const triggerClass = size === 'sm'
-        ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-card text-left'
-        : 'w-full flex items-center justify-between gap-3 px-4 py-3 rounded-card text-left';
+        ? 'form-input flex items-center justify-between gap-3 text-left'
+        : 'form-input flex items-center justify-between gap-3 text-left';
 
     return (
         <>
             {showMobileDropdown ? (
-                <div className={`${visibilityClass.mobile} space-y-2`}>
-                    <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: 'var(--fg-muted)' }}>
+                <div className={`panel-pill-nav__select ${visibilityClass.mobile} space-y-1.5`}>
+                    <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
                     <button
                         type="button"
                         onClick={() => setMobileOpen((current) => !current)}
                         className={triggerClass}
-                        style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}
+                        aria-expanded={mobileOpen}
                     >
-                        <div className="min-w-0 flex items-center gap-2 text-sm font-medium">
-                            {activeItem?.leading ? <span style={{ color: 'var(--fg-muted)' }}>{activeItem.leading}</span> : null}
+                        <div className="min-w-0 flex items-center gap-2 text-base md:text-sm">
+                            {activeItem?.leading ? <span className="text-(--fg-muted)">{activeItem.leading}</span> : null}
                             <span className="truncate">{activeItem?.label}</span>
                         </div>
                         <span
-                            className="shrink-0 transition-transform"
-                            style={{ transform: `rotate(${mobileOpen ? '180deg' : '0deg'})`, color: 'var(--fg-muted)' }}
+                            className={`shrink-0 transition-transform text-(--fg-muted) ${mobileOpen ? 'rotate-180' : ''}`}
                             aria-hidden="true"
                         >
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -135,7 +140,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                     </button>
 
                     {mobileOpen ? (
-                        <div className="overflow-hidden rounded-card border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                        <div className="overflow-hidden rounded-card border bg-(--surface) shadow-md border-(--border)">
                             {items.map((item, index) => {
                                 const isActive = item.key === activeKey;
                                 const isDisabled = Boolean(item.disabled);
@@ -150,36 +155,15 @@ export function PanelPillNav(props: PanelPillNavProps) {
                                             setMobileOpen(false);
                                             onChange(item.key);
                                         }}
-                                        className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-left transition-colors"
-                                        style={{
-                                            borderTop: index === 0 ? 'none' : '1px solid var(--border)',
-                                            background: isActive
-                                                ? isWarning
-                                                    ? 'color-mix(in oklab, var(--danger) 8%, var(--bg-muted) 92%)'
-                                                    : 'var(--bg-subtle)'
-                                                : 'transparent',
-                                            color: isActive
-                                                ? isWarning
-                                                    ? 'var(--danger)'
-                                                    : 'var(--fg)'
-                                                : isDisabled
-                                                    ? 'var(--fg-faint)'
-                                                    : isWarning
-                                                        ? 'color-mix(in oklab, var(--danger) 78%, var(--fg) 22%)'
-                                                        : 'var(--fg-secondary)',
-                                            opacity: isDisabled ? 0.6 : 1,
-                                            cursor: isDisabled ? 'not-allowed' : 'pointer',
-                                        }}
+                                        className={`panel-pill-option flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-left transition-colors ${index > 0 ? 'border-t border-(--border)' : ''}`}
+                                        data-active={isActive || undefined}
+                                        data-warning={isWarning || undefined}
                                     >
-                                        {item.leading ? <span style={{ color: isActive ? (isWarning ? 'var(--danger)' : 'var(--fg)') : 'var(--fg-muted)' }}>{item.leading}</span> : null}
+                                        {item.leading ? <span className="panel-pill-leading">{item.leading}</span> : null}
                                         <span className="flex-1 truncate">{item.label}</span>
                                         {item.badge ? (
                                             <span
-                                                className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                                                style={{
-                                                    color: isWarning ? 'white' : 'var(--fg)',
-                                                    background: isWarning ? 'var(--danger)' : 'var(--bg-muted)',
-                                                }}
+                                                className="panel-pill-badge inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                             >
                                                 {item.badge}
                                             </span>
@@ -192,7 +176,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                 </div>
             ) : null}
 
-            <nav className={desktopRowClass} aria-label={ariaLabel}>
+            <nav ref={rowRef} className={`panel-pill-nav__row ${desktopRowClass}`} aria-label={ariaLabel}>
                 {items.map((item) => {
                     const isActive = item.key === activeKey;
                     const isDisabled = Boolean(item.disabled);
@@ -205,42 +189,15 @@ export function PanelPillNav(props: PanelPillNavProps) {
                             onClick={() => {
                                 if (!isDisabled) onChange(item.key);
                             }}
-                            className={desktopButtonClass}
-                            style={{
-                                background: isActive
-                                    ? isWarning
-                                        ? 'color-mix(in oklab, var(--danger) 8%, var(--bg-muted) 92%)'
-                                        : 'var(--panel-tab-active-bg, var(--button-primary-bg))'
-                                    : 'transparent',
-                                borderColor: isActive
-                                    ? isWarning
-                                        ? 'color-mix(in oklab, var(--danger) 55%, var(--border) 45%)'
-                                        : 'var(--panel-tab-active-border, var(--button-primary-border))'
-                                    : isWarning
-                                        ? 'color-mix(in oklab, var(--danger) 35%, var(--border) 65%)'
-                                        : 'var(--border)',
-                                color: isActive
-                                    ? isWarning
-                                        ? 'var(--danger)'
-                                        : 'var(--panel-tab-active-color, var(--button-primary-color))'
-                                    : isDisabled
-                                        ? 'var(--fg-faint)'
-                                        : isWarning
-                                            ? 'color-mix(in oklab, var(--danger) 78%, var(--fg) 22%)'
-                                            : 'var(--fg-muted)',
-                                opacity: isDisabled ? 0.62 : 1,
-                                cursor: isDisabled ? 'not-allowed' : 'pointer',
-                            }}
+                            className={`panel-pill ${desktopButtonClass}`}
+                            data-active={isActive || undefined}
+                            data-warning={isWarning || undefined}
                         >
-                            {item.leading ? <span style={{ color: isActive ? (isWarning ? 'var(--danger)' : 'var(--panel-tab-active-color, var(--button-primary-color))') : 'var(--fg-secondary)' }}>{item.leading}</span> : null}
+                            {item.leading ? <span className="panel-pill-leading">{item.leading}</span> : null}
                             <span>{item.label}</span>
                             {item.badge ? (
                                 <span
-                                    className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
-                                    style={{
-                                        color: isWarning ? 'white' : isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'var(--fg)',
-                                        background: isWarning ? 'var(--danger)' : isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--bg-muted)',
-                                    }}
+                                    className="panel-pill-badge inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                 >
                                     {item.badge}
                                 </span>
@@ -278,11 +235,7 @@ export function PanelStepNav(props: PanelStepNavProps) {
                         onClick={() => {
                             if (!isDisabled) onChange(item.key);
                         }}
-                        className={`panel-stepper__step${isActive ? ' panel-stepper__step--active' : ''}${isComplete && !isActive ? ' panel-stepper__step--done' : ''}`}
-                        style={{
-                            opacity: isDisabled ? 0.5 : 1,
-                            cursor: isDisabled ? 'not-allowed' : 'pointer',
-                        }}
+                        className={`panel-stepper__step${isActive ? ' panel-stepper__step--active' : ''}${isComplete && !isActive ? ' panel-stepper__step--done' : ''} ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'opacity-100 cursor-pointer'}`}
                     >
                         {item.label}
                     </button>
@@ -304,8 +257,7 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
     return (
         <div className={joinClasses('relative', className)}>
             <span
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--fg-muted)' }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)"
                 aria-hidden="true"
             >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
@@ -335,8 +287,7 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
 
     return (
         <div
-            className={joinClasses('inline-flex items-center gap-0.5 rounded-xl p-0.5', className)}
-            style={{ background: 'var(--bg-muted)' }}
+            className={joinClasses('inline-flex items-center gap-0.5 rounded-xl p-0.5', className, 'bg-(--bg-muted)')}
         >
             {items.map((item) => {
                 const isActive = item.key === activeKey;
@@ -346,12 +297,7 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
                         type="button"
                         aria-label={item.ariaLabel || item.label}
                         onClick={() => onChange(item.key)}
-                        className={joinClasses('inline-flex items-center gap-1.5 rounded-button text-sm font-medium transition-colors hover:text-(--fg)', buttonClass)}
-                        style={{
-                            background: isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'transparent',
-                            color: isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--fg-muted)',
-                            boxShadow: isActive ? '0 0 0 1px var(--panel-tab-active-border, var(--button-primary-border))' : 'none',
-                        }}
+                        className={joinClasses('inline-flex items-center gap-1.5 rounded-button text-sm font-medium transition-colors', buttonClass, isActive ? 'bg-[color:var(--panel-tab-active-bg,var(--button-primary-bg))] text-[color:var(--panel-tab-active-color,var(--button-primary-color))] shadow-[0_0_0_1px_var(--panel-tab-active-border,var(--button-primary-border))]' : 'bg-transparent text-(--fg-muted) hover:text-(--fg)')}
                     >
                         {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
                         {!iconOnly ? <span>{item.label}</span> : null}
@@ -402,7 +348,6 @@ export function PanelBottomNav({
     return (
         <nav
             className={`${bottomNavShellClassName} ${bottomNavPanelVisibilityClass}`}
-            style={bottomNavShellStyle}
             aria-label={ariaLabel}
         >
             <div className={BOTTOM_NAV_BAR_CLASS}>

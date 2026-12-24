@@ -100,7 +100,7 @@ export function IngredientModal({ location, ingredient, canSeeCosts, onClose, on
                     <div>
                         <p className="mb-2 text-sm font-medium">Costo por {PRICE_UNIT[unit].label}, sin IVA (opcional)</p>
                         <MoneyInput value={cost} currency={location.currency} onChange={setCost} label={`Costo por ${PRICE_UNIT[unit].label}`} disabled={busy} />
-                        <p className="mt-1.5 text-[13px] text-fg-muted">Se actualiza solo cada vez que ingresas una compra.</p>
+                        <p className="mt-1.5 text-sm text-fg-muted">Se actualiza solo cada vez que ingresas una compra.</p>
                     </div>
                 ) : null}
                 {errors.form ? <PanelNotice tone="error">{errors.form}</PanelNotice> : null}

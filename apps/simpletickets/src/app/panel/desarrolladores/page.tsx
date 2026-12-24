@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconCopy, IconKey, IconPlus, IconSend, IconTrash, IconWebhook } from '@tabler/icons-react';
+import { IconCopy, IconSend, IconTrash } from '@tabler/icons-react';
+import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
+import { PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketApiKeyView, TicketWebhookDeliveryView, TicketWebhookEndpointView } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
 import {
     createDeveloperApiKey,
@@ -15,12 +16,12 @@ import {
 } from '@/lib/tickets-api';
 import { formatShortDate } from '@/lib/format';
 
-const WEBHOOK_EVENT_OPTIONS = [
-    'order.paid',
-    'ticket.checked_in',
-    'ticket.transferred',
-    'event.cancelled',
-];
+const WEBHOOK_EVENTS: Record<string, string> = {
+    'order.paid': 'Venta pagada',
+    'ticket.checked_in': 'Alguien entró',
+    'ticket.transferred': 'Entrada transferida',
+    'event.cancelled': 'Evento cancelado',
+};
 
 export default function OrganizerDevelopersPage() {
     const { toast } = useToast();
@@ -33,7 +34,7 @@ export default function OrganizerDevelopersPage() {
     const [keyName, setKeyName] = useState('');
     const [revealedKey, setRevealedKey] = useState<string | null>(null);
     const [webhookUrl, setWebhookUrl] = useState('');
-    const [selectedEvents, setSelectedEvents] = useState<string[]>(WEBHOOK_EVENT_OPTIONS);
+    const [selectedEvents, setSelectedEvents] = useState<string[]>(Object.keys(WEBHOOK_EVENTS));
     const [revealedSecret, setRevealedSecret] = useState<string | null>(null);
 
     const load = useCallback(async () => {
@@ -61,16 +62,16 @@ export default function OrganizerDevelopersPage() {
             const res = await createDeveloperApiKey(keyName.trim());
             setRevealedKey(res.plainKey);
             setKeyName('');
-            toast('API Key generada', 'success');
+            toast('Llave creada', 'success');
             await load();
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'No pudimos crear la API Key', 'error');
+            toast(err instanceof Error ? err.message : 'No pudimos crear la llave', 'error');
         }
     }
 
     async function handleRevokeKey(k: TicketApiKeyView) {
         const ok = await confirm({
-            title: `Revocar API Key "${k.name}"`,
+            title: `Revocar ${k.name}`,
             message: 'Cualquier integración que use esta clave dejará de autenticarse de inmediato.',
             confirmLabel: 'Revocar',
             tone: 'danger',
@@ -78,7 +79,7 @@ export default function OrganizerDevelopersPage() {
         if (!ok) return;
         try {
             await revokeDeveloperApiKey(k.id);
-            toast('API Key revocada', 'success');
+            toast('Llave revocada', 'success');
             await load();
         } catch (err) {
             toast(err instanceof Error ? err.message : 'Error revocando clave', 'error');
@@ -95,7 +96,7 @@ export default function OrganizerDevelopersPage() {
             });
             setRevealedSecret(res.signingSecret);
             setWebhookUrl('');
-            toast('Webhook registrado', 'success');
+            toast('Aviso agregado', 'success');
             await load();
         } catch (err) {
             toast(err instanceof Error ? err.message : 'No pudimos registrar el webhook', 'error');
@@ -105,7 +106,7 @@ export default function OrganizerDevelopersPage() {
     async function handleTestWebhook(id: string) {
         try {
             const res = await testDeveloperWebhook(id);
-            toast(res.delivered > 0 ? 'Ping webhook entregado (2xx)' : 'El servidor remoto no respondió 2xx', res.delivered > 0 ? 'success' : 'error');
+            toast(res.delivered > 0 ? 'Tu sistema respondió bien' : 'Tu sistema no respondió como se espera', res.delivered > 0 ? 'success' : 'error');
             await load();
         } catch (err) {
             toast(err instanceof Error ? err.message : 'Error enviando ping', 'error');
@@ -114,7 +115,7 @@ export default function OrganizerDevelopersPage() {
 
     async function handleDeleteWebhook(ep: TicketWebhookEndpointView) {
         const ok = await confirm({
-            title: 'Eliminar webhook',
+            title: 'Eliminar aviso',
             message: `Se detendrán los envíos automáticos a ${ep.url}.`,
             confirmLabel: 'Eliminar',
             tone: 'danger',
@@ -122,211 +123,99 @@ export default function OrganizerDevelopersPage() {
         if (!ok) return;
         try {
             await deleteDeveloperWebhook(ep.id);
-            toast('Webhook eliminado', 'success');
+            toast('Aviso eliminado', 'success');
             await load();
         } catch (err) {
             toast(err instanceof Error ? err.message : 'Error eliminando webhook', 'error');
         }
     }
 
+    const copy = (value: string, done: string) => { void navigator.clipboard?.writeText(value); toast(done, 'success'); };
     return (
-        <TicketsSettingsShell
-            activeKey="desarrolladores"
-            description="Integra SimpleTickets con tus propios sistemas mediante API REST (/api/v1/tickets/*) y notificaciones firmadas HMAC-SHA256."
-        >
-            <div className="space-y-6">
+        <TicketsSettingsShell activeKey="desarrolladores" description="Para conectar tus propios sistemas: consulta por API y avisos automáticos firmados.">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                {revealedKey ? <Secret title="Guarda esta llave ahora" detail="No volverá a mostrarse completa." value={revealedKey} onCopy={() => copy(revealedKey, 'Llave copiada')} /> : null}
+                {revealedSecret ? <Secret title="Clave para comprobar la firma" detail="Llega en X-SimpleTickets-Signature." value={revealedSecret} onCopy={() => copy(revealedSecret, 'Clave copiada')} /> : null}
 
-            {revealedKey ? (
-                <PanelNotice tone="info">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <p className="font-semibold">Guarda esta API Key ahora (no volverá a mostrarse completa):</p>
-                            <code className="mt-1 block font-mono text-xs">{revealedKey}</code>
-                        </div>
-                        <PanelButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                                void navigator.clipboard?.writeText(revealedKey);
-                                toast('API Key copiada', 'success');
-                            }}
-                        >
-                            <IconCopy size={14} />
-                            Copiar
-                        </PanelButton>
+                <section className="simple-card grid gap-4 p-6">
+                    <div>
+                        <h2 className="text-xl font-semibold tracking-tight">Llaves de API</h2>
+                        <p className="mt-1 text-(--fg-muted)">Se usan en <code className="font-mono text-sm">/api/v1/tickets</code>.</p>
                     </div>
-                </PanelNotice>
-            ) : null}
-
-            {revealedSecret ? (
-                <PanelNotice tone="info">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <p className="font-semibold">Secret HMAC de firma webhook (X-SimpleTickets-Signature):</p>
-                            <code className="mt-1 block font-mono text-xs">{revealedSecret}</code>
-                        </div>
-                        <PanelButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                                void navigator.clipboard?.writeText(revealedSecret);
-                                toast('Secret copiado', 'success');
-                            }}
-                        >
-                            <IconCopy size={14} />
-                            Copiar
-                        </PanelButton>
-                    </div>
-                </PanelNotice>
-            ) : null}
-
-            <div className="grid gap-6 lg:grid-cols-2">
-                {/* API Keys */}
-                <PanelCard className="p-5 space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                        <IconKey size={16} className="text-(--accent)" />
-                        <span>API Keys (/api/v1/tickets/events)</span>
-                    </div>
-                    <form onSubmit={handleCreateKey} className="flex gap-2">
-                        <input
-                            type="text"
-                            required
-                            value={keyName}
-                            onChange={(e) => setKeyName(e.target.value)}
-                            placeholder="Ej: CRM Productora / App Puerta"
-                            className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                        />
-                        <PanelButton type="submit" size="sm">
-                            <IconPlus size={14} />
-                            Generar
-                        </PanelButton>
-                    </form>
-
-                    {loading ? (
-                        <p className="text-xs text-(--fg-muted)">Cargando claves…</p>
-                    ) : apiKeys.length === 0 ? (
-                        <p className="text-xs text-(--fg-muted)">Sin API Keys creadas.</p>
-                    ) : (
-                        <div className="space-y-2">
+                    {loading ? <SimpleLoading label="Cargando llaves" /> : apiKeys.length ? (
+                        <ul>
                             {apiKeys.map((k) => (
-                                <div key={k.id} className="flex items-center justify-between rounded-xl border border-(--border) p-3 text-xs">
-                                    <div>
-                                        <p className="font-semibold text-(--fg)">{k.name}</p>
-                                        <p className="font-mono text-(--fg-muted)">
-                                            {k.keyPrefix}… · {k.isActive ? 'Activa' : 'Revocada'}
-                                        </p>
-                                    </div>
-                                    {k.isActive ? (
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRevokeKey(k)}>
-                                            <IconTrash size={14} />
-                                        </PanelButton>
-                                    ) : null}
-                                </div>
+                                <li key={k.id} className="simple-row">
+                                    <div className="min-w-0 flex-1"><p className="simple-row__title">{k.name}</p><p className="simple-row__detail font-mono">{k.keyPrefix}…</p></div>
+                                    {k.isActive ? <SimpleMenu label={`Opciones de ${k.name}`} items={[{ label: 'Revocar', icon: <IconTrash size={20} />, onSelect: () => void handleRevokeKey(k) }]} /> : <span className="simple-tag">Revocada</span>}
+                                </li>
                             ))}
-                        </div>
-                    )}
-                </PanelCard>
+                        </ul>
+                    ) : null}
+                    <form onSubmit={handleCreateKey} className="flex items-end gap-2">
+                        <PanelTextField className="min-w-0 flex-1" label="Nombre de la llave" required value={keyName} onChange={setKeyName} placeholder="Sistema de la productora" />
+                        <button type="submit" className="simple-chip simple-chip--ink">Crear</button>
+                    </form>
+                </section>
 
-                {/* Outbound Webhooks */}
-                <PanelCard className="p-5 space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                        <IconWebhook size={16} className="text-(--accent)" />
-                        <span>Webhooks salientes</span>
+                <section className="simple-card grid gap-4 p-6">
+                    <div>
+                        <h2 className="text-xl font-semibold tracking-tight">Avisos automáticos</h2>
+                        <p className="mt-1 text-(--fg-muted)">Enviamos un webhook a tu sistema cuando pasa algo.</p>
                     </div>
-                    <form onSubmit={handleCreateWebhook} className="space-y-3">
-                        <div className="flex gap-2">
-                            <input
-                                type="url"
-                                required
-                                value={webhookUrl}
-                                onChange={(e) => setWebhookUrl(e.target.value)}
-                                placeholder="https://tu-sistema.cl/webhooks/simpletickets"
-                                className="form-input h-9 flex-1 rounded-[8px] border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                            <PanelButton type="submit" size="sm">
-                                <IconPlus size={14} />
-                                Agregar
-                            </PanelButton>
+                    {endpoints.length ? (
+                        <ul>
+                            {endpoints.map((ep) => (
+                                <li key={ep.id} className="simple-row">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="simple-row__title">{ep.url}</p>
+                                        <p className="simple-row__detail">{ep.lastStatusCode ? `Última respuesta ${ep.lastStatusCode}` : 'Sin envíos'}, {ep.events.map((name) => WEBHOOK_EVENTS[name] ?? name).join(', ').toLowerCase()}</p>
+                                    </div>
+                                    <SimpleMenu label={`Opciones de ${ep.url}`} items={[
+                                        { label: 'Enviar una prueba', icon: <IconSend size={20} />, onSelect: () => void handleTestWebhook(ep.id) },
+                                        { label: 'Eliminar', icon: <IconTrash size={20} />, separated: true, onSelect: () => void handleDeleteWebhook(ep) },
+                                    ]} />
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                    <form onSubmit={handleCreateWebhook} className="grid gap-3">
+                        <div className="flex items-end gap-2">
+                            <PanelTextField className="min-w-0 flex-1" label="Dirección que recibe los avisos" type="url" required value={webhookUrl} onChange={setWebhookUrl} placeholder="https://" />
+                            <button type="submit" className="simple-chip simple-chip--ink" disabled={!selectedEvents.length}>Agregar</button>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            {WEBHOOK_EVENT_OPTIONS.map((ev) => {
-                                const checked = selectedEvents.includes(ev);
-                                return (
-                                    <label key={ev} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) px-2 py-1 text-[11px]">
-                                        <input
-                                            type="checkbox"
-                                            checked={checked}
-                                            onChange={() =>
-                                                setSelectedEvents((prev) =>
-                                                    checked ? prev.filter((item) => item !== ev) : [...prev, ev],
-                                                )
-                                            }
-                                        />
-                                        <span className="font-mono">{ev}</span>
-                                    </label>
-                                );
-                            })}
+                        <div className="flex flex-wrap gap-x-6">
+                            {Object.entries(WEBHOOK_EVENTS).map(([name, label]) => (
+                                <label key={name} className="simple-check"><input type="checkbox" checked={selectedEvents.includes(name)} onChange={(e) => setSelectedEvents((prev) => (e.target.checked ? [...prev, name] : prev.filter((item) => item !== name)))} />{label}</label>
+                            ))}
                         </div>
                     </form>
+                </section>
 
-                    {endpoints.length === 0 ? (
-                        <p className="text-xs text-(--fg-muted)">Sin endpoints registrados.</p>
-                    ) : (
-                        <div className="space-y-2">
-                            {endpoints.map((ep) => (
-                                <div key={ep.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--border) p-3 text-xs">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-mono font-semibold text-(--fg)">{ep.url}</p>
-                                        <p className="text-[11px] text-(--fg-muted)">
-                                            Último HTTP: {ep.lastStatusCode ?? '—'} · Eventos: {ep.events.join(', ')}
-                                        </p>
-                                    </div>
-                                    <div className="flex gap-1.5">
-                                        <PanelButton variant="secondary" size="sm" onClick={() => void handleTestWebhook(ep.id)}>
-                                            <IconSend size={13} />
-                                            Ping
-                                        </PanelButton>
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleDeleteWebhook(ep)}>
-                                            <IconTrash size={13} />
-                                        </PanelButton>
-                                    </div>
-                                </div>
+                {deliveries.length > 0 ? (
+                    <section className="simple-card px-6 pt-6 pb-2">
+                        <h2 className="mb-1 text-xl font-semibold tracking-tight">Últimos envíos</h2>
+                        <ul>
+                            {deliveries.map((d) => (
+                                <li key={d.id} className="simple-row">
+                                    <div className="min-w-0 flex-1"><p className="simple-row__title">{WEBHOOK_EVENTS[d.eventName] ?? d.eventName}</p><p className="simple-row__detail">{formatShortDate(d.deliveredAt)}</p></div>
+                                    <span className="simple-tag">{d.responseStatus ?? d.errorMessage ?? 'Sin respuesta'}</span>
+                                </li>
                             ))}
-                        </div>
-                    )}
-                </PanelCard>
-            </div>
-
-            {deliveries.length > 0 ? (
-                <PanelCard className="overflow-hidden">
-                    <div className="border-b border-(--border) px-4 py-3 text-sm font-semibold text-(--fg)">
-                        Entregas recientes de webhooks ({deliveries.length})
-                    </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
-                                <tr>
-                                    <th className="px-4 py-2.5">Evento</th>
-                                    <th className="px-4 py-2.5">Estado</th>
-                                    <th className="px-4 py-2.5">HTTP</th>
-                                    <th className="px-4 py-2.5">Fecha</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-(--border)">
-                                {deliveries.map((d) => (
-                                    <tr key={d.id}>
-                                        <td className="px-4 py-2 font-mono font-semibold">{d.eventName}</td>
-                                        <td className="px-4 py-2">{d.status}</td>
-                                        <td className="px-4 py-2">{d.responseStatus ?? d.errorMessage ?? '—'}</td>
-                                        <td className="px-4 py-2">{formatShortDate(d.deliveredAt)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </PanelCard>
-            ) : null}
+                        </ul>
+                    </section>
+                ) : null}
             </div>
         </TicketsSettingsShell>
+    );
+}
+
+function Secret({ title, detail, value, onCopy }: { title: string; detail: string; value: string; onCopy: () => void }) {
+    return (
+        <section role="status" className="simple-card simple-card--signal grid gap-3 p-6">
+            <div><h2 className="text-xl font-semibold tracking-tight">{title}</h2><p className="text-sm">{detail}</p></div>
+            <code className="font-mono text-sm break-all">{value}</code>
+            <div><button type="button" className="simple-chip bg-black! text-white!" onClick={onCopy}><IconCopy size={18} aria-hidden />Copiar</button></div>
+        </section>
     );
 }

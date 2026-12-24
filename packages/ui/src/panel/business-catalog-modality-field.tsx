@@ -23,13 +23,7 @@ export function BusinessCatalogModalityField({
                         key={key}
                         type="button"
                         onClick={() => onChange(key, !values[key])}
-                        className="flex-1 rounded-xl border px-3 py-2.5 text-sm transition-colors"
-                        style={{
-                            borderColor: values[key] ? 'var(--signal, var(--accent))' : 'var(--border)',
-                            background: values[key] ? 'color-mix(in srgb, var(--signal, var(--accent)) 14%, var(--surface))' : 'transparent',
-                            color: values[key] ? 'var(--accent-ink, var(--accent))' : 'var(--fg-secondary)',
-                            fontWeight: values[key] ? 600 : 400,
-                        }}
+                        className={`flex-1 rounded-button border px-3 py-2.5 text-sm transition-colors ${values[key] ? 'border-[color:var(--signal,var(--accent))] bg-[color-mix(in_srgb,var(--signal,var(--accent))_14%,var(--surface))] text-[color:var(--accent-ink,var(--accent))] font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                     >
                         {label}
                     </button>

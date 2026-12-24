@@ -3,7 +3,7 @@ import { operatorSiteSerif } from '@/lib/operator-site-fonts';
 
 export default function AgendaAppearancePreviewLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div className={operatorSiteSerif.variable} style={{ display: 'contents' }}>
+        <div className={`contents ${operatorSiteSerif.variable}`}>
             {children}
         </div>
     );

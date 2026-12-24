@@ -111,18 +111,8 @@ export function ModernSelect({
             ref={popoverRef}
             id={`${idPrefix}-listbox`}
             role="listbox"
-            className={`max-h-64 overflow-auto rounded-xl border p-1.5 ${dropdownClassName ?? ''}`}
-            style={{
-                position: 'fixed',
-                top: popoverPosition?.top ?? 0,
-                left: popoverPosition?.left ?? 0,
-                width: popoverPosition?.width ?? undefined,
-                visibility: popoverPosition ? 'visible' : 'hidden',
-                zIndex: FLOATING_POPOVER_Z_INDEX,
-                borderColor: 'var(--border)',
-                background: 'var(--surface)',
-                boxShadow: '0 18px 44px rgba(0,0,0,0.16)',
-            }}
+            className={`max-h-64 overflow-auto rounded-xl border p-1.5 ${dropdownClassName ?? ''} fixed border-(--border) bg-(--surface) shadow-[0_18px_44px_rgba(0,0,0,0.16)]`}
+            style={{ top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: FLOATING_POPOVER_Z_INDEX }}
         >
             {options.map((option) => {
                 const isSelected = option.value === value;
@@ -143,24 +133,19 @@ export function ModernSelect({
                             triggerRef.current?.focus();
                         }}
                         onMouseEnter={() => { if (enabledIdx >= 0) setFocusedIndex(enabledIdx); }}
-                        className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors"
-                        style={{
-                            background: isFocused ? 'var(--bg-muted)' : isSelected ? 'var(--bg-subtle)' : 'transparent',
-                            color: option.disabled ? 'var(--fg-faint)' : 'var(--fg)',
-                            outline: isFocused ? '2px solid var(--accent-border)' : 'none',
-                            outlineOffset: '-2px',
-                        }}
+                        className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors ${option.disabled ? 'text-(--fg-faint)' : 'text-(--fg)'}`}
+                        style={{ background: isFocused ? 'var(--bg-muted)' : isSelected ? 'var(--bg-subtle)' : 'transparent', outline: isFocused ? '2px solid var(--accent-border)' : 'none', outlineOffset: '-2px' }}
                     >
                         <span className="flex min-w-0 items-center gap-2 truncate">
                             {option.swatchColor ? (
                                 <span
-                                    className="h-3 w-3 shrink-0 rounded-full border"
-                                    style={{ background: option.swatchColor, borderColor: 'var(--border)' }}
+                                    className="h-3 w-3 shrink-0 rounded-full border border-(--border)"
+                                    style={{ background: option.swatchColor }}
                                 />
                             ) : null}
                 <span className="whitespace-nowrap tabular-nums">{option.label}</span>
                         </span>
-                        {isSelected ? <IconCheck size={14} style={{ color: 'var(--fg-secondary)' }} /> : null}
+                        {isSelected ? <IconCheck size={14} className="text-(--fg-secondary)" /> : null}
                     </button>
                 );
             })}
@@ -195,22 +180,21 @@ export function ModernSelect({
                 }}
             >
                 {leadingIcon ? (
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--fg-muted)' }}>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)">
                         {leadingIcon}
                     </span>
                 ) : null}
                 <span className="flex min-w-0 items-center gap-2 truncate pr-1">
                     {selectedOption?.swatchColor ? (
                         <span
-                            className="h-3 w-3 shrink-0 rounded-full border"
-                            style={{ background: selectedOption.swatchColor, borderColor: 'var(--border)' }}
+                            className="h-3 w-3 shrink-0 rounded-full border border-(--border)"
+                            style={{ background: selectedOption.swatchColor }}
                         />
                     ) : null}
                     <span className="truncate">{triggerLabel}</span>
                 </span>
                 <span
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition-transform"
-                    style={{ color: 'var(--fg-muted)', transform: `translateY(-50%) rotate(${open ? '180deg' : '0deg'})` }}
+                    className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted) transition-transform ${open ? 'rotate-180' : ''}`}
                 >
                     <IconChevronDown size={14} />
                 </span>

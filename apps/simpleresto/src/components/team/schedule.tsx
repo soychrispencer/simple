@@ -112,7 +112,7 @@ export function Attendance({ location, week, monday, onChanged }: Props) {
                                     <span className="w-24 shrink-0 text-fg-secondary first-letter:uppercase">{dayLabel(localToday(timezone, new Date(entry.startedAt)), { weekday: 'short', day: 'numeric' })}</span>
                                     <span className="min-w-0 flex-1">
                                         <span className="font-medium tabular-nums">{clockLabel(entry.startedAt, timezone)} – {entry.endedAt ? clockLabel(entry.endedAt, timezone) : entry.onBreakSince ? 'en pausa' : 'en turno'}</span>
-                                        <span className="block truncate text-[13px] text-fg-muted">{[entry.breakMinutes ? `${entry.breakMinutes} min de pausa` : null, entry.edited ? 'Corregido a mano' : null, entry.note].filter(Boolean).join(' · ')}</span>
+                                        <span className="block truncate text-sm text-fg-muted">{[entry.breakMinutes ? `${entry.breakMinutes} min de pausa` : null, entry.edited ? 'Corregido a mano' : null, entry.note].filter(Boolean).join(', ')}</span>
                                     </span>
                                     <span className="shrink-0 tabular-nums">{hoursLabel(entry.workedMinutes)}</span>
                                     {week.canManage ? <RowMenu label={`Más acciones de ${member.name}`} items={[

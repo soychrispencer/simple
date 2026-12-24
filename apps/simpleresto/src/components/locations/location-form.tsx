@@ -128,7 +128,7 @@ export function LocationForm({ sources = [], onCreated }: { sources?: RestoLocat
             </div>
 
             <div className="rp-surface grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
-                <PanelField label="País" hint={`Moneda ${country.currency} · Hora ${country.timezone.replace(/_/g, ' ')}`}>
+                <PanelField label="País" hint={`Moneda ${country.currency}, hora ${country.timezone.replace(/_/g, ' ')}`}>
                     <PanelSelect value={countryCode} onChange={(event) => setCountryCode(event.target.value as RestoCountryCode)} aria-label="País">
                         {RESTO_COUNTRIES.map((item) => (
                             <option key={item.code} value={item.code}>{item.label}</option>
@@ -138,7 +138,7 @@ export function LocationForm({ sources = [], onCreated }: { sources?: RestoLocat
                 <PanelField label="Teléfono" hint="Opcional">
                     <input className="form-input" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} placeholder="+56 9 1234 5678" />
                 </PanelField>
-                <PanelField label="Dirección" hint="Opcional · aparece en tu menú público" className="sm:col-span-2">
+                <PanelField label="Dirección" hint="Opcional: aparece en tu menú público" className="sm:col-span-2">
                     <input className="form-input" value={addressLine} onChange={(event) => setAddressLine(event.target.value)} maxLength={200} placeholder="Calle y número" />
                 </PanelField>
             </div>

@@ -2,94 +2,67 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { IconBuildingStore, IconSearch, IconShieldCheck } from '@tabler/icons-react';
+import { IconArrowRight, IconSearch } from '@tabler/icons-react';
 import type { TiendaFeaturedStoreCardView } from '@simple/types';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
-import { OfficialStoreCard } from '@/components/public/official-store-card';
+import { OperatorDirectoryGrid } from '@simple/ui/operator-directory';
+import { StoreFrame } from '@/components/layout/store-frame';
+import { StoreCard } from '@/components/public/store-card';
 import { tiendasFetch, type TiendasStoresListResponse } from '@/lib/tiendas-api';
 
-export default function OfficialStoresDirectoryPage() {
-    const [stores, setStores] = useState<TiendaFeaturedStoreCardView[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [q, setQ] = useState('');
+export default function StoresPage() {
+    const [stores, setStores] = useState<TiendaFeaturedStoreCardView[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [query, setQuery] = useState('');
 
     useEffect(() => {
         void tiendasFetch<TiendasStoresListResponse>('/api/public/tiendas/stores').then((res) => {
-            if (res.ok && res.data?.stores) setStores(res.data.stores);
-            setLoading(false);
+            if (res.data?.stores) setStores(res.data.stores);
+            else setFailed(true);
         });
     }, []);
 
-    const filtered = useMemo(() => {
-        const term = q.trim().toLowerCase();
-        if (!term) return stores;
-        return stores.filter(
-            (s) =>
-                s.displayName.toLowerCase().includes(term)
-                || (s.bio ?? '').toLowerCase().includes(term)
-                || (s.communeName ?? '').toLowerCase().includes(term),
-        );
-    }, [q, stores]);
+    const visible = useMemo(() => {
+        const term = query.trim().toLowerCase();
+        return (stores ?? []).filter((store) => [store.displayName, store.bio, store.communeName].some((text) => text?.toLowerCase().includes(term)));
+    }, [query, stores]);
+
+    const status = failed ? 'No disponible por ahora' : !stores ? 'Buscando…' : `${visible.length} ${visible.length === 1 ? 'tienda' : 'tiendas'}`;
 
     return (
-        <>
-            <Header />
-            <main className="flex-1 bg-(--bg-canvas) py-7">
-                <div className="container-app">
-                    <div className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-(--border) bg-(--surface) p-5 sm:flex-row sm:items-center sm:p-6">
-                        <div>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-(--accent-subtle) px-3 py-1 text-xs font-bold text-(--accent-ink)">
-                                <IconShieldCheck size={14} /> Tiendas Oficiales y Verificadas
-                            </span>
-                            <h1 className="mt-2 text-2xl font-extrabold text-(--fg) sm:text-3xl">
-                                Compra directo a las mejores tiendas en Chile
-                            </h1>
-                            <p className="mt-1 text-xs text-(--fg-muted) sm:text-sm">
-                                Cada tienda verificada cuenta con RUT validado, despacho trazable y 0% recargo por comisión.
-                            </p>
-                        </div>
+        <StoreFrame>
+            <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-12 lg:gap-6 lg:pt-8">
+                <header>
+                    <h1 className="type-page-title">Tiendas</h1>
+                    <p className="mt-2 text-(--fg-muted)" role="status">{status}</p>
+                </header>
 
-                        <div className="relative w-full sm:w-72">
-                            <IconSearch size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-(--fg-muted)" />
-                            <input
-                                type="search"
-                                value={q}
-                                onChange={(e) => setQ(e.target.value)}
-                                placeholder="Buscar marca o tienda…"
-                                className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) pr-3 pl-9 text-xs outline-none focus:border-(--accent)"
-                            />
-                        </div>
+                <label className="simple-search">
+                    <IconSearch size={20} className="shrink-0" aria-hidden />
+                    <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nombre o comuna" aria-label="Buscar una tienda" autoComplete="off" />
+                </label>
+
+                {failed ? (
+                    <p className="simple-notice simple-notice--error">No pudimos cargar las tiendas. Recarga la página en un momento.</p>
+                ) : stores && visible.length === 0 ? (
+                    <div className="simple-card p-6">
+                        <p className="text-xl font-semibold tracking-tight">{query.trim() ? 'Ninguna tienda con ese nombre' : 'Aún no hay tiendas publicadas'}</p>
                     </div>
+                ) : (
+                    <OperatorDirectoryGrid>
+                        {stores
+                            ? visible.map((store) => <StoreCard key={store.id} store={store} />)
+                            : Array.from({ length: 6 }, (_, index) => <div key={index} className="simple-listing min-h-80 animate-pulse" aria-hidden />)}
+                    </OperatorDirectoryGrid>
+                )}
 
-                    {loading ? (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {[1, 2, 3, 4].map((n) => (
-                                <div key={n} className="h-72 animate-pulse rounded-2xl bg-(--surface)" />
-                            ))}
-                        </div>
-                    ) : filtered.length ? (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {filtered.map((store, idx) => (
-                                <OfficialStoreCard key={store.id} store={store} index={idx} />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="rounded-2xl border border-(--border) bg-(--surface) p-12 text-center">
-                            <IconBuildingStore size={36} className="mx-auto mb-2 text-(--fg-muted)" />
-                            <p className="text-sm font-bold text-(--fg)">No encontramos tiendas con ese nombre</p>
-                        </div>
-                    )}
-
-                    <div className="mt-10 rounded-2xl border border-(--accent-border) bg-(--surface) p-5 text-center text-xs text-(--fg-muted)">
-                        ¿Quieres sumar tu marca al directorio oficial?{' '}
-                        <Link href="/vender" className="font-bold text-(--accent) hover:underline">
-                            Abre tu Tienda Oficial con 0% comisión →
-                        </Link>
-                    </div>
-                </div>
-            </main>
-            <Footer />
-        </>
+                <Link href="/vender" className="simple-card flex items-center justify-between gap-4 p-6 lg:p-8">
+                    <span>
+                        <span className="block text-xl font-semibold tracking-tight">¿Tienes una tienda?</span>
+                        <span className="mt-1 block text-(--fg-muted)">Publica gratis y sin comisión por venta.</span>
+                    </span>
+                    <span className="simple-round simple-round--muted" aria-hidden><IconArrowRight size={20} /></span>
+                </Link>
+            </div>
+        </StoreFrame>
     );
 }

@@ -63,16 +63,11 @@ function SortableTile({
     return (
         <div
             ref={setNodeRef}
-            style={{
-                transform: CSS.Transform.toString(transform),
-                transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
-                touchAction: 'none',
-            }}
+            style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)' }}
             className={joinClasses(
-                'group relative aspect-square cursor-grab overflow-hidden rounded-2xl border-2 transition-all active:cursor-grabbing',
+                'group relative aspect-square cursor-grab overflow-hidden rounded-2xl border-2 transition active:cursor-grabbing',
                 index === 0 ? 'border-(--accent) shadow-md' : 'border-(--border)',
-                isDragging ? 'z-50 opacity-30 shadow-none' : '',
-            )}
+                isDragging ? 'z-50 opacity-30 shadow-none' : '', 'touch-none')}
             {...attributes}
             {...listeners}
         >
@@ -87,12 +82,12 @@ function SortableTile({
                 </div>
             )}
             {index === 0 ? (
-                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full bg-(--accent) px-2 py-0.5 text-[10px] font-bold text-(--accent-contrast)">
+                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full bg-(--button-primary-bg) px-2 py-0.5 text-2xs font-bold text-(--accent-contrast)">
                     <IconStar size={8} fill="currentColor" />
                     Portada
                 </div>
             ) : null}
-            <div className="absolute bottom-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-[10px] font-medium text-white">
+            <div className="absolute bottom-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-2xs font-medium text-white">
                 {index + 1}
             </div>
             <button
@@ -204,7 +199,7 @@ export function SimplePublishPhotoGrid({
                         onGallery={openGallery}
                         desktopLabel="Subir fotos"
                     />
-                    <p className="mt-2 text-center text-[11px] text-(--fg-muted)">Hasta {maxPhotos} fotos</p>
+                    <p className="mt-2 text-center text-2xs text-(--fg-muted)">Hasta {maxPhotos} fotos</p>
                 </div>
             ) : (
                 <>
@@ -223,11 +218,11 @@ export function SimplePublishPhotoGrid({
                                     <button
                                         type="button"
                                         onClick={handleAddMore}
-                                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-(--border) text-(--accent) transition-colors hover:border-(--accent) hover:bg-(--accent-subtle)/20"
+                                        className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-(--border) text-(--accent-ink) transition-colors hover:border-(--accent) hover:bg-(--accent-subtle)/20"
                                         aria-label="Agregar fotos"
                                     >
                                         <IconPlus size={22} />
-                                        <span className="text-[10px] font-medium">Agregar</span>
+                                        <span className="text-2xs font-medium">Agregar</span>
                                     </button>
                                 ) : null}
                             </div>

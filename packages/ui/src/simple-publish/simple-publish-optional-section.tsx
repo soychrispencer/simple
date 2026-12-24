@@ -35,7 +35,7 @@ export function SimplePublishOptionalSection({
                     <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-(--fg)">{title}</span>
                         {optional ? (
-                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
+                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                                 Opcional
                             </span>
                         ) : null}

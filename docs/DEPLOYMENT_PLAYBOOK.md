@@ -15,28 +15,27 @@ Centraliza los pasos mínimos para:
 
 1. Revisar variables en `services/api/.env.example` y entorno de plataforma.
 2. Ejecutar build y verificación:
-   - `pnpm -r exec tsc --noEmit`
-   - `pnpm -r run build`
+   - `pnpm run lint`, `pnpm run typecheck` y `pnpm run test`
+   - `pnpm run build`
 3. Desplegar API y apps según `docs/COOLIFY_DEPLOYMENT.md`.
 4. Validar endpoints críticos y health checks.
 5. Si hay migración de media, seguir checklists de R2 y worker.
 
 ## Storage y migración
 
-- Fuente principal: `docs/STORAGE_SETUP.md`
-- Migración histórica de storage (completada; solo R2): ver docs de archivo si se necesita contexto.
+- Variables: bloque `CLOUDFLARE_R2_*` de `services/api/.env.example`
+- Migración histórica de storage (completada; solo R2).
 - Worker edge: `infrastructure/cloudflare/workers/instagram-overlay/README.md`
 
 ## Instagram / Cloudflare
 
-- Fuente principal: `docs/MIGRATION_CLOUDFLARE_INSTAGRAM.md`
+- Fuente principal: `infrastructure/cloudflare/workers/instagram-overlay/README.md`
 - Configurar bucket, token R2 y despliegue de worker antes de activar rutas en backend.
 
 ## Documentos de referencia
 
 - Deploy plataforma: `docs/COOLIFY_DEPLOYMENT.md`
-- Variables de entorno: `docs/ENV_CONVENTIONS.md`
-- Setup storage base: `docs/STORAGE_SETUP.md`
+- Variables de entorno: `services/api/.env.example` y `.env*.example` de cada app
 
 ## Nota de mantenimiento
 

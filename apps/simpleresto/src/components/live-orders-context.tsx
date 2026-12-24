@@ -85,8 +85,8 @@ export function LiveOrdersProvider({ locationId, children }: { locationId: strin
             for (const order of fresh) {
                 const before = known.get(order.id);
                 if (before === stageOf(order)) continue;
-                const label = `#${order.number} · ${orderPlace(order)}`;
-                if (before === 'held' && order.status !== 'cancelled') toast(`A marchar: ${label} · ${courseLabel(order.course)}`, 'info');
+                const label = `#${order.number}, ${orderPlace(order)}`;
+                if (before === 'held' && order.status !== 'cancelled') toast(`A marchar: ${label}, ${courseLabel(order.course)}`, 'info');
                 else if (!before && stageOf(order) === 'received') toast(`Nuevo pedido ${label}`, 'info');
                 else if (before && order.status === 'ready') toast(`Listo para llevar: ${label}`, 'success');
                 else if (before && order.status === 'cancelled') toast(`Pedido anulado: ${label}`, 'error');

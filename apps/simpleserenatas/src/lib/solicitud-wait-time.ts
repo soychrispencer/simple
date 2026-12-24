@@ -60,12 +60,6 @@ export function compareSolicitudesByUrgency(a: Serenata, b: Serenata, now = Date
     return solicitudUrgencySortKey(a, now) - solicitudUrgencySortKey(b, now);
 }
 
-export function pickMostUrgentSolicitudId(items: Serenata[], now = Date.now()): string | null {
-    const pending = items.filter(solicitudNeedsOwnerResponse);
-    if (pending.length === 0) return null;
-    return [...pending].sort((a, b) => compareSolicitudesByUrgency(a, b, now))[0]?.id ?? null;
-}
-
 export function sortSolicitudesInbox(items: Serenata[], now = Date.now()): Serenata[] {
     return [...items].sort((a, b) => {
         const aPending = solicitudNeedsOwnerResponse(a);

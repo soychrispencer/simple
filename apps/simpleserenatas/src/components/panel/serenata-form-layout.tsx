@@ -11,7 +11,7 @@ export function SerenataFormCloseButton({ onClose }: { onClose: () => void }) {
     return (
         <button
             type="button"
-            className="shrink-0 rounded-xl border border-border bg-bg-subtle p-2 text-fg-muted transition-colors hover:border-accent-border hover:text-fg"
+            className="-mr-2 -mt-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition hover:bg-(--bg-subtle) hover:text-(--fg)"
             onClick={onClose}
             aria-label="Cerrar"
         >
@@ -37,14 +37,14 @@ export function SerenataFormStepIndicator<T extends number>({
                         key={String(item.id)}
                         className={`flex flex-1 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
                             active
-                                ? 'border-accent-border bg-accent-soft text-accent'
+                                ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
                                 : done
                                   ? 'border-border bg-bg-subtle text-fg'
                                   : 'border-border text-fg-muted'
                         }`}
                     >
                         <span
-                            className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                            className={`flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold ${
                                 active ? 'bg-accent text-(--button-primary-color)' : 'bg-bg-subtle text-fg-muted'
                             }`}
                         >
@@ -86,7 +86,7 @@ export function SerenataFormModalShell({
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
                         <div>
-                            <p className="text-lg font-semibold text-fg">{title}</p>
+                            <p className="text-base font-semibold text-fg">{title}</p>
                             {subtitle ? <p className="mt-1 text-sm text-fg-muted">{subtitle}</p> : null}
                         </div>
                         {stepIndicator}
@@ -121,7 +121,7 @@ function FormSectionHeader({
     return (
         <header className="mb-5 flex items-start gap-3 border-b border-border pb-4">
             <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-(--accent-ink)"
                 aria-hidden
             >
                 {stepNumber}
@@ -227,7 +227,7 @@ export function SerenataFormDualStepFooter({
 }) {
     const submitButton = (
         <PanelButton
-            className="w-full lg:w-auto"
+            variant="accent"
             disabled={loading || submitDisabled}
             onClick={onSubmit}
         >
@@ -238,7 +238,7 @@ export function SerenataFormDualStepFooter({
 
     return (
         <>
-            <div className="flex flex-col gap-3 lg:hidden">
+            <div className="modal-actions lg:hidden">
                 {step === 2 && onBackStep ? (
                     <PanelButton variant="secondary" disabled={loading} onClick={onBackStep}>
                         Atrás
@@ -250,7 +250,7 @@ export function SerenataFormDualStepFooter({
                 ) : null}
                 {step === 1 ? (
                     <PanelButton
-                        className="w-full"
+                        variant="accent"
                         disabled={loading || continueDisabled}
                         onClick={onContinue}
                     >
@@ -260,7 +260,7 @@ export function SerenataFormDualStepFooter({
                     submitButton
                 )}
             </div>
-            <div className="hidden flex-col gap-3 lg:flex lg:flex-row lg:justify-end">
+            <div className="modal-actions max-lg:hidden">
                 {onCancel ? (
                     <PanelButton variant="secondary" disabled={loading} onClick={onCancel}>
                         {cancelLabel}
@@ -336,10 +336,10 @@ export function CollapsibleRepertoireSection({
 
     const summaryLabel =
         selectedIds.length > 0
-            ? `${selectedIds.length} canción${selectedIds.length === 1 ? '' : 'es'} seleccionada${selectedIds.length === 1 ? '' : 's'}`
+            ? `${selectedIds.length} ${selectedIds.length === 1 ? 'canción' : 'canciones'} seleccionada${selectedIds.length === 1 ? '' : 's'}`
             : songsIncluded > 0
               ? variant === 'client'
-                  ? `Hasta ${songsIncluded} canción${songsIncluded === 1 ? '' : 'es'} (opcional)`
+                  ? `Hasta ${songsIncluded} ${songsIncluded === 1 ? 'canción' : 'canciones'} (opcional)`
                   : `Hasta ${songsIncluded} pedida${songsIncluded === 1 ? '' : 's'} (opcional)`
               : 'Sin canciones registradas';
 
@@ -355,7 +355,7 @@ export function CollapsibleRepertoireSection({
                 </div>
                 <button
                     type="button"
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent hover:underline disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-(--accent-ink) hover:underline disabled:opacity-50"
                     disabled={disabled}
                     onClick={() => setExpanded((value) => !value)}
                 >
@@ -380,7 +380,7 @@ export function CollapsibleRepertoireSection({
                             {repertorioManageHref ? (
                                 <>
                                     Aún no hay canciones en el catálogo.{' '}
-                                    <Link href={repertorioManageHref} className="font-medium text-accent underline">
+                                    <Link href={repertorioManageHref} className="font-medium text-(--accent-ink) underline">
                                         Gestionar repertorio
                                     </Link>
                                 </>

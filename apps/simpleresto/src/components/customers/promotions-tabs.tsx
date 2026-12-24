@@ -36,8 +36,8 @@ export function Empty({ icon: Icon, title, text, action, onAction }: { icon: typ
     return (
         <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
             <span className="rp-empty-icon"><Icon size={26} stroke={1.6} /></span>
-            <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">{title}</h2>
-            <p className="max-w-md text-[15px] text-fg-secondary">{text}</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{title}</h2>
+            <p className="max-w-md text-base text-fg-secondary">{text}</p>
             {action ? <PanelButton variant="primary" className="mt-4 h-11 px-5" onClick={onAction}>{action}</PanelButton> : null}
         </div>
     );
@@ -60,8 +60,8 @@ export function CouponsTab({ location, money }: Props) {
                 {data.map((coupon) => (
                     <li key={coupon.id} className="rp-row flex-row! items-center gap-4 px-4 py-3">
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold"><span className="font-mono tracking-wide">{coupon.code}</span> · {coupon.kind === 'percent' ? `${coupon.value}%` : money(coupon.value)}</p>
-                            <p className="text-[13px] text-fg-muted">{[`${coupon.usedCount}${coupon.maxUses ? ` de ${coupon.maxUses}` : ''} ${coupon.usedCount === 1 && !coupon.maxUses ? 'uso' : 'usos'}`, coupon.discountedMinor > 0 ? `${money(coupon.discountedMinor)} descontados` : null, coupon.minSubtotalMinor > 0 ? `desde ${money(coupon.minSubtotalMinor)}` : null, coupon.startsOn ? `desde el ${plainDay(coupon.startsOn)}` : null, coupon.endsOn ? `hasta el ${plainDay(coupon.endsOn)}` : null].filter(Boolean).join(' · ')}</p>
+                            <p className="text-sm font-semibold"><span className="font-mono tracking-wide">{coupon.code}</span>, {coupon.kind === 'percent' ? `${coupon.value}%` : money(coupon.value)}</p>
+                            <p className="text-sm text-fg-muted">{[`${coupon.usedCount}${coupon.maxUses ? ` de ${coupon.maxUses}` : ''} ${coupon.usedCount === 1 && !coupon.maxUses ? 'uso' : 'usos'}`, coupon.discountedMinor > 0 ? `${money(coupon.discountedMinor)} descontados` : null, coupon.minSubtotalMinor > 0 ? `desde ${money(coupon.minSubtotalMinor)}` : null, coupon.startsOn ? `desde el ${plainDay(coupon.startsOn)}` : null, coupon.endsOn ? `hasta el ${plainDay(coupon.endsOn)}` : null].filter(Boolean).join(', ')}</p>
                         </div>
                         <PanelSwitch checked={coupon.active} ariaLabel={`Cupón ${coupon.code} activo`} onChange={(active) => void customersApi.toggleCoupon(location.id, coupon.id, active).then((result) => { if (!result.ok) toast(result.error.message, 'error'); void load(); })} />
                     </li>
@@ -156,10 +156,10 @@ export function GiftCardsTab({ location, money }: Props) {
                 {data.items.map((card) => (
                     <li key={card.id} className="rp-row flex-row! items-center gap-4 px-4 py-3">
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">{card.recipientName ?? 'Sin nombre'} <span className="font-mono text-[13px] font-normal text-fg-muted">…{card.code.slice(-4)}</span></p>
-                            <p className="text-[13px] text-fg-muted">Vendida el {day(card.createdAt, location.timezone)}{card.createdBy ? ` por ${card.createdBy}` : ''}</p>
+                            <p className="truncate text-sm font-semibold">{card.recipientName ?? 'Sin nombre'} <span className="font-mono text-sm font-normal text-fg-muted">…{card.code.slice(-4)}</span></p>
+                            <p className="text-sm text-fg-muted">Vendida el {day(card.createdAt, location.timezone)}{card.createdBy ? ` por ${card.createdBy}` : ''}</p>
                         </div>
-                        {card.status === 'void' ? <span className="ro-status">Anulada</span> : <span className="text-right text-sm font-semibold tabular-nums">{money(card.balanceMinor)}{card.balanceMinor < card.initialMinor ? <span className="block text-[13px] font-normal text-fg-muted">de {money(card.initialMinor)}</span> : null}</span>}
+                        {card.status === 'void' ? <span className="ro-status">Anulada</span> : <span className="text-right text-sm font-semibold tabular-nums">{money(card.balanceMinor)}{card.balanceMinor < card.initialMinor ? <span className="block text-sm font-normal text-fg-muted">de {money(card.initialMinor)}</span> : null}</span>}
                         <RowMenu label="Más acciones de la tarjeta" disabled={card.status === 'void'} items={[{ label: 'Compartir', icon: <IconCopy size={16} stroke={1.8} />, onSelect: () => setSold(card) }, { label: 'Anular', icon: <IconGift size={16} stroke={1.8} />, tone: 'danger', onSelect: () => void voidCard(card) }]} />
                     </li>
                 ))}
@@ -200,7 +200,7 @@ function SellGiftCardModal({ location, onClose, onSold }: { location: RestoLocat
                 </div>
                 <PanelField label="Para quién es (opcional)"><input className="form-input" value={recipient} maxLength={80} disabled={busy} onChange={(event) => setRecipient(event.target.value)} /></PanelField>
                 <PanelField label="Mensaje (opcional)"><input className="form-input" value={message} maxLength={200} disabled={busy} placeholder="¡Feliz cumpleaños!" onChange={(event) => setMessage(event.target.value)} /></PanelField>
-                <p className="text-[13px] text-fg-muted">Cuenta como venta cuando se usa, no hoy. {method === 'cash' ? 'El efectivo entra a la caja abierta.' : 'Cobra primero y confirma aquí.'}</p>
+                <p className="text-sm text-fg-muted">Cuenta como venta cuando se usa, no hoy. {method === 'cash' ? 'El efectivo entra a la caja abierta.' : 'Cobra primero y confirma aquí.'}</p>
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
                 <PanelButton type="submit" variant="primary" className="h-12 w-full" loading={busy}>Crear tarjeta</PanelButton>
             </form>
@@ -239,7 +239,7 @@ export function FeedbackTab({ location }: Pick<Props, 'location'>) {
         <div className="mt-6 grid grid-cols-1 gap-4">
             <div className="grid grid-cols-2 gap-3 sm:max-w-lg">
                 <StatTile label="Promedio" value={data.average?.toLocaleString('es-CL')} hint={`${data.count} ${data.count === 1 ? 'opinión' : 'opiniones'} en 90 días`} />
-                <StatTile label="Por revisar" value={data.pending} hint={pendingOnly ? 'Toca para ver todas' : 'Toca para verlas'} tone={data.pending > 0 ? 'accent' : 'default'} active={pendingOnly} onClick={() => setPendingOnly(!pendingOnly)} />
+                <StatTile label="Por revisar" value={data.pending} hint={pendingOnly ? 'Toca para ver todas' : 'Toca para verlas'} active={pendingOnly} onClick={() => setPendingOnly(!pendingOnly)} />
             </div>
             {items.length === 0 ? <p className="ro-empty">Todo revisado.</p> : (
                 <ul className="rp-surface rp-list">
@@ -248,9 +248,9 @@ export function FeedbackTab({ location }: Pick<Props, 'location'>) {
                             <span className="flex w-12 shrink-0 items-center gap-1 text-base font-semibold tabular-nums" aria-label={`${item.rating} de 5`}>{item.rating} <IconStarFilled size={16} className="text-accent-ink" aria-hidden /></span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm">{item.comment ?? <span className="text-fg-muted">Sin comentario</span>}</p>
-                                <p className="mt-0.5 text-[13px] text-fg-muted">Pedido #{item.orderNumber}{item.customerName ? ` · ${item.customerName}` : ''}{item.tableName ? ` · ${item.tableName}` : ''} · {day(item.createdAt, location.timezone)}</p>
+                                <p className="mt-0.5 text-sm text-fg-muted">Pedido #{item.orderNumber}{item.customerName ? `, ${item.customerName}` : ''}{item.tableName ? `, ${item.tableName}` : ''}, {day(item.createdAt, location.timezone)}</p>
                             </div>
-                            {item.reviewed ? <span className="text-[13px] text-fg-muted">Revisada</span> : <button type="button" className="rp-text-button shrink-0" onClick={() => void customersApi.reviewFeedback(location.id, item.orderId).then(() => load())}>Marcar revisada</button>}
+                            {item.reviewed ? <span className="text-sm text-fg-muted">Revisada</span> : <button type="button" className="rp-text-button shrink-0" onClick={() => void customersApi.reviewFeedback(location.id, item.orderId).then(() => load())}>Marcar revisada</button>}
                         </li>
                     ))}
                 </ul>

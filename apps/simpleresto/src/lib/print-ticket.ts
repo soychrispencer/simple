@@ -73,10 +73,10 @@ export function printKitchenTicket(location: RestoLocation, order: RestoOrder, s
         </div>`).join('');
     return printDocument(`Comanda ${order.number}`, `
         <h1>${escape(orderPlace(order))}</h1>
-        <p class="big">Pedido #${order.number}${station ? ` · ${escape(station.name)}` : ''}</p>
+        <p class="big">Pedido #${order.number}${station ? `, ${escape(station.name)}` : ''}</p>
         ${order.course > 1 || order.held ? `<p class="big">${courseLabel(order.course)}</p>` : ''}
         ${order.scheduledFor ? `<p class="big">Retira ${escape(pickupLabel(order.scheduledFor, location.timezone, Date.now()))}</p>` : ''}
-        <p>${when(order.placedAt, location.timezone)}${order.takenBy ? ` · ${escape(order.takenBy)}` : ''}${order.customerName ? ` · ${escape(order.customerName)}` : ''}</p>
+        <p>${when(order.placedAt, location.timezone)}${order.takenBy ? `, ${escape(order.takenBy)}` : ''}${order.customerName ? `, ${escape(order.customerName)}` : ''}</p>
         <div class="rule"></div>${items}
         ${order.note ? `<div class="rule"></div><p class="big">${escape(order.note)}</p>` : ''}`);
 }
@@ -85,7 +85,7 @@ export function printKitchenTicket(location: RestoLocation, order: RestoOrder, s
 export function printOfflineTicket(location: RestoLocation, sale: { title: string; createdAt: string; lines: string[]; note: string | null }): Promise<boolean> {
     return printDocument('Comanda', `
         <h1>${escape(sale.title)}</h1>
-        <p class="big">Sin internet · sin número</p>
+        <p class="big">Sin internet, sin número</p>
         <p>${when(sale.createdAt, location.timezone)}</p>
         <div class="rule"></div>${sale.lines.map((line) => `<div class="item"><p class="kitchen">${escape(line)}</p></div>`).join('')}
         ${sale.note ? `<div class="rule"></div><p class="big">${escape(sale.note)}</p>` : ''}`);

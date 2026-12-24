@@ -1,39 +1,26 @@
 'use client';
 
 /** Mi cuenta — pestañas horizontales compartidas. Sin hub de configuración legacy ni pantalla overview. */
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { API_BASE } from '@simple/config';
 import { resolveAvatarDisplayUrl } from '@/lib/resolve-avatar-url';
 import { PanelAccountPersonalDataSection, PanelAccountLocationContent, PanelAccountShell, PanelBlockHeader } from '@simple/ui/panel';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { AccountThemePreferenceSection } from '@simple/ui/theme';
-import { PanelButton, PanelCard, PanelField, PanelNotice, PanelPersonalDataList, PanelPersonalDataRow, PanelStatusBadge, PanelSwitch, usePanelConfirm } from '@simple/ui/panel';
-import {
-    IconCheck,
-    IconChevronLeft,
-    IconLoader2,
-    IconX,
-} from '@tabler/icons-react';
+import { PanelButton, PanelCard, PanelField, PanelNotice, PanelSwitch, usePanelConfirm } from '@simple/ui/panel';
 import {
     type ActiveProfile,
-    type ClientProfile,
-    type MusicianProfile,
-    type OwnerProfile,
     type Profiles as ApiProfiles,
     type SerenatasUser,
     serenatasApi,
 } from '@/lib/serenatas-api';
 import type { AppMode } from '@/lib/app-mode';
-import { panelAccountTypeLabel } from '@/components/panel/panel-nav-config';
 import type { Section } from '@/context/serenata-context';
 import {
     type AccountTab,
     getAccountPillItems,
     isAccountTab,
     isAccountTabVisible,
-    normalizeAccountTab,
     profileSectionHref,
     resolveAccountTab,
     storeAccountTab,
@@ -43,26 +30,14 @@ import {
 } from '@/lib/chile-phone';
 import { FieldInput, FieldTextarea, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
 import { RegionCommuneFields } from './region-commune-fields';
-import { PanelSheet } from './panel-sheet';
 import { SubscriptionSection } from './subscription-section';
 import { useLogoutAndGoHome } from '@/hooks/use-logout-and-go-home';
 import { SerenatasPersonalNotificationsSection } from './serenatas-personal-notifications-section';
 import { SerenatasGoogleCalendarIntegrationCard } from './serenatas-google-calendar-integration-card';
-import { DeleteAccountSheet } from './account/delete-account-sheet';
 import { syncAccountTabUrl } from '@/lib/sync-account-tab-url';
-import { useMyMariachi } from '@/hooks/use-my-mariachi';
-import { GoogleDisconnectConfirmSheet } from './account/google-disconnect-confirm-sheet';
-import { PasswordChangeModal } from './account/password-change-modal';
-import { EmailChangeModal } from './account/email-change-modal';
 
 type AccountSubsection = AccountTab;
-type WorkProfile = Exclude<ActiveProfile, 'client'>;
 
-function isValidEmail(value: string): boolean {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length > 255) return false;
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-}
 
 function splitDisplayName(name: string | null | undefined) {
     const parts = (name || '').trim().split(/\s+/).filter(Boolean);
@@ -110,30 +85,9 @@ export function ProfileView({
         resolveAccountTab(searchParams.get('account_tab'), accountUser?.id, profile),
     );
     const [notificationPrefsDirty, setNotificationPrefsDirty] = useState(false);
-    const [emailChangeModalOpen, setEmailChangeModalOpen] = useState(false);
-    const [newEmail, setNewEmail] = useState('');
-    const [emailChangeSaving, setEmailChangeSaving] = useState(false);
-    const [emailChangeStatus, setEmailChangeStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
-    const [googleBusy, setGoogleBusy] = useState(false);
-    const [googleStatus, setGoogleStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
-    const [googleLinkNotice, setGoogleLinkNotice] = useState<string | null>(null);
-    const [passwordChangeModalOpen, setPasswordChangeModalOpen] = useState(false);
-    const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
-    const [deleteAccountPassword, setDeleteAccountPassword] = useState('');
-    const [deleteAccountConfirmPhrase, setDeleteAccountConfirmPhrase] = useState('');
-    const [deleteAccountSaving, setDeleteAccountSaving] = useState(false);
-    const [deleteAccountStatus, setDeleteAccountStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
-    const [currentPassword, setCurrentPassword] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [passwordChangeSaving, setPasswordChangeSaving] = useState(false);
-    const [passwordChangeStatus, setPasswordChangeStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
-    const [phoneFieldError, setPhoneFieldError] = useState<string | null>(null);
-    const [googleDisconnectOpen, setGoogleDisconnectOpen] = useState(false);
-    const [emailPendingBusy, setEmailPendingBusy] = useState<'resend' | 'cancel' | null>(null);
+    const [googleNotice, setGoogleNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
     const { confirm } = usePanelConfirm();
     const logoutAndGoHome = useLogoutAndGoHome();
-    const { mariachi: ownerMariachi } = useMyMariachi();
 
     const selectSubsection = async (tab: AccountTab) => {
         if (
@@ -160,7 +114,6 @@ export function ProfileView({
     }, [accountUser?.id, profile, searchParams]);
 
     const [status, setStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
-    const [accountStatus, setAccountStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
     const [avatarUrl, setAvatarUrl] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -237,48 +190,6 @@ export function ProfileView({
         setMusicianBio(profiles.musician?.bio ?? '');
     }, [accountUser, profiles, appMode]);
 
-    const openEmailChangeModal = () => {
-        setNewEmail(accountUser?.pendingEmail ?? '');
-        setEmailChangeStatus({ loading: false, error: null, ok: null });
-        setEmailChangeModalOpen(true);
-    };
-
-    const closeEmailChangeModal = () => {
-        setEmailChangeModalOpen(false);
-        setNewEmail('');
-        if (!emailChangeStatus.ok) {
-            setEmailChangeStatus({ loading: false, error: null, ok: null });
-        }
-    };
-
-    const handleRequestEmailChange = async () => {
-        const trimmed = newEmail.trim();
-        if (!isValidEmail(trimmed)) {
-            setEmailChangeStatus({ loading: false, error: 'Ingresa un correo válido.', ok: null });
-            return;
-        }
-        setEmailChangeSaving(true);
-        setEmailChangeStatus({ loading: true, error: null, ok: null });
-        const response = await serenatasApi.requestEmailChange(trimmed);
-        setEmailChangeSaving(false);
-        if (!response.ok) {
-            setEmailChangeStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos solicitar el cambio de correo.',
-                ok: null,
-            });
-            return;
-        }
-        await refresh();
-        setEmailChangeModalOpen(false);
-        setNewEmail('');
-        setEmailChangeStatus({
-            loading: false,
-            error: null,
-            ok: `Enviamos un enlace de confirmación a ${response.pendingEmail ?? trimmed}.`,
-        });
-    };
-
     const saveUserBasics = async () => {
         const fullName = `${firstName} ${lastName}`.trim();
         const userResponse = await serenatasApi.updateUser({
@@ -287,41 +198,12 @@ export function ProfileView({
             avatarUrl: avatarUrl || null,
         });
         if (!userResponse.ok) {
-            setAccountStatus({ loading: false, error: userResponse.error ?? 'No pudimos guardar tus datos.', ok: null });
+            setStatus({ loading: false, error: userResponse.error ?? 'No pudimos guardar tus datos.', ok: null });
             return false;
         }
         return true;
     };
 
-    const handleSaveBasics = async () => {
-        const phoneError = phone.trim() ? validateChileMobilePhone(phone) : null;
-        if (phoneError) {
-            setPhoneFieldError(phoneError);
-            setAccountStatus({ loading: false, error: null, ok: null });
-            return;
-        }
-        setPhoneFieldError(null);
-        setAccountStatus({ loading: true, error: null, ok: null });
-        if (!(await saveUserBasics())) {
-            setAccountStatus((s) => ({ ...s, loading: false }));
-            return;
-        }
-        if (appMode === 'client') {
-            const profileResponse = await serenatasApi.saveClientProfile({
-                phone: phone.trim() || null,
-            });
-            if (!profileResponse.ok) {
-                setAccountStatus({
-                    loading: false,
-                    error: profileResponse.error ?? 'No pudimos guardar tu contacto.',
-                    ok: null,
-                });
-                return;
-            }
-        }
-        await refresh();
-        setAccountStatus({ loading: false, error: null, ok: 'Datos personales guardados.' });
-    };
 
     const handleSaveMusicianProfile = async () => {
         if (experienceYearsError) {
@@ -377,7 +259,6 @@ export function ProfileView({
         const hasOauthQuery = oauthParams.some((key) => searchParams.has(key));
         if (!hasOauthQuery) return;
 
-        const accountEmail = accountUser?.email?.trim();
         const cleanOauthParams = () => {
             const params = new URLSearchParams(searchParams.toString());
             for (const key of oauthParams) params.delete(key);
@@ -389,219 +270,28 @@ export function ProfileView({
         };
 
         if (googleError === 'email_mismatch') {
-            const emailHint = accountEmail || 'tu cuenta';
-            setGoogleLinkNotice(
-                `El Google que elegiste usa otro correo. Usa la misma cuenta que ${emailHint} o inicia sesión con Google desde Acceso.`,
-            );
-            setGoogleStatus({ loading: false, error: null, ok: null });
+            setGoogleNotice({
+                tone: 'error',
+                text: `El Google que elegiste usa otro correo. Usa la misma cuenta que ${accountUser?.email || 'tu cuenta'} o inicia sesión con Google desde Acceso.`,
+            });
             if (subsection !== 'data') setSubsection('data');
             cleanOauthParams();
             return;
         }
 
-        setGoogleLinkNotice(null);
         if (googleError) {
             const detail = searchParams.get('google_error_message');
-            setGoogleStatus({
-                loading: false,
-                error: detail ? decodeURIComponent(detail) : 'No pudimos vincular Google.',
-                ok: null,
-            });
+            setGoogleNotice({ tone: 'error', text: detail ? decodeURIComponent(detail) : 'No pudimos vincular Google.' });
             cleanOauthParams();
             return;
         }
 
         if (googleLinked === '1') {
-            setGoogleStatus({ loading: false, error: null, ok: 'Google vinculado correctamente.' });
+            setGoogleNotice({ tone: 'success', text: 'Google vinculado correctamente.' });
             void refresh();
             cleanOauthParams();
         }
     }, [searchParams, accountUser?.email, refresh, router, subsection]);
-
-    const googleConnected = accountUser?.provider === 'google';
-    const hasPassword = accountUser?.hasPassword === true;
-
-    const handleDeleteAccount = async () => {
-        setDeleteAccountSaving(true);
-        setDeleteAccountStatus({ loading: true, error: null, ok: null });
-        const response = await serenatasApi.deleteAccount(
-            hasPassword
-                ? { password: deleteAccountPassword }
-                : { confirmPhrase: deleteAccountConfirmPhrase },
-        );
-        setDeleteAccountSaving(false);
-        if (!response.ok) {
-            setDeleteAccountStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos eliminar tu cuenta.',
-                ok: null,
-            });
-            return;
-        }
-        setDeleteAccountOpen(false);
-        await logoutAndGoHome();
-    };
-
-    const displayName = useMemo(
-        () => `${firstName} ${lastName}`.trim() || accountUser?.name?.trim() || 'Tu cuenta',
-        [accountUser?.name, firstName, lastName],
-    );
-    const showProfileSave = appMode === 'client' || appMode === 'work';
-    const emailVerified = accountUser?.status === 'verified';
-
-    const openPasswordChangeModal = () => {
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-        setPasswordChangeStatus({ loading: false, error: null, ok: null });
-        setPasswordChangeModalOpen(true);
-    };
-
-    const closePasswordChangeModal = () => {
-        setPasswordChangeModalOpen(false);
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-        if (!passwordChangeStatus.ok) {
-            setPasswordChangeStatus({ loading: false, error: null, ok: null });
-        }
-    };
-
-    const handleChangePassword = async () => {
-        if (newPassword.length < 8) {
-            setPasswordChangeStatus({ loading: false, error: 'La contraseña debe tener al menos 8 caracteres.', ok: null });
-            return;
-        }
-        if (newPassword !== confirmPassword) {
-            setPasswordChangeStatus({ loading: false, error: 'Las contraseñas no coinciden.', ok: null });
-            return;
-        }
-        if (hasPassword && !currentPassword.trim()) {
-            setPasswordChangeStatus({ loading: false, error: 'Ingresa tu contraseña actual.', ok: null });
-            return;
-        }
-        setPasswordChangeSaving(true);
-        setPasswordChangeStatus({ loading: true, error: null, ok: null });
-        const response = await serenatasApi.changePassword({
-            ...(hasPassword ? { currentPassword } : {}),
-            newPassword,
-            confirmPassword,
-        });
-        setPasswordChangeSaving(false);
-        if (!response.ok) {
-            setPasswordChangeStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos actualizar tu contraseña.',
-                ok: null,
-            });
-            return;
-        }
-        await refresh();
-        setPasswordChangeModalOpen(false);
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-        setPasswordChangeStatus({
-            loading: false,
-            error: null,
-            ok: hasPassword ? 'Contraseña actualizada.' : 'Contraseña creada. Ya puedes entrar con tu correo.',
-        });
-    };
-
-    async function connectGoogle() {
-        setGoogleBusy(true);
-        setGoogleStatus({ loading: true, error: null, ok: null });
-        try {
-            const returnTo =
-                typeof window !== 'undefined'
-                    ? `${window.location.origin}${profileSectionHref('data')}`
-                    : profileSectionHref('data');
-            sessionStorage.setItem('auth.returnTo', returnTo);
-            const response = await fetch(
-                `${API_BASE}/api/auth/google?mode=link&returnTo=${encodeURIComponent(returnTo)}`,
-                { credentials: 'include' },
-            );
-            const data = (await response.json().catch(() => null)) as { authUrl?: string; error?: string } | null;
-            if (!response.ok || !data?.authUrl) {
-                setGoogleBusy(false);
-                setGoogleStatus({ loading: false, error: data?.error ?? 'No pudimos iniciar la conexión con Google.', ok: null });
-                return;
-            }
-            window.location.href = data.authUrl;
-        } catch {
-            setGoogleBusy(false);
-            setGoogleStatus({ loading: false, error: 'No pudimos iniciar la conexión con Google.', ok: null });
-        }
-    }
-
-    async function disconnectGoogle() {
-        setGoogleDisconnectOpen(false);
-        setGoogleBusy(true);
-        setGoogleStatus({ loading: true, error: null, ok: null });
-        const response = await serenatasApi.disconnectGoogle();
-        setGoogleBusy(false);
-        if (!response.ok) {
-            setGoogleStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos desconectar Google.',
-                ok: null,
-            });
-            return;
-        }
-        await refresh();
-        setGoogleStatus({
-            loading: false,
-            error: null,
-            ok: response.disconnected ? 'Google desconectado. Entra con tu correo y contraseña.' : null,
-        });
-    }
-
-    function handleGoogleAccess() {
-        if (googleConnected) {
-            setGoogleDisconnectOpen(true);
-            return;
-        }
-        void connectGoogle();
-    }
-
-    const handleResendPendingEmail = async () => {
-        const pending = accountUser?.pendingEmail?.trim();
-        if (!pending) return;
-        setEmailPendingBusy('resend');
-        setEmailChangeStatus({ loading: false, error: null, ok: null });
-        const response = await serenatasApi.requestEmailChange(pending);
-        setEmailPendingBusy(null);
-        if (!response.ok) {
-            setEmailChangeStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos reenviar el correo.',
-                ok: null,
-            });
-            return;
-        }
-        setEmailChangeStatus({
-            loading: false,
-            error: null,
-            ok: `Reenviamos el enlace a ${response.pendingEmail ?? pending}.`,
-        });
-    };
-
-    const handleCancelPendingEmail = async () => {
-        setEmailPendingBusy('cancel');
-        setEmailChangeStatus({ loading: false, error: null, ok: null });
-        const response = await serenatasApi.cancelEmailChange();
-        setEmailPendingBusy(null);
-        if (!response.ok) {
-            setEmailChangeStatus({
-                loading: false,
-                error: response.error ?? 'No pudimos cancelar el cambio.',
-                ok: null,
-            });
-            return;
-        }
-        await refresh();
-        setEmailChangeStatus({ loading: false, error: null, ok: 'Cambio de correo cancelado.' });
-    };
 
     const saveSharedAccountProfile = async (input: { name: string; phone: string; avatarUrl?: string | null }) => {
         const response = await serenatasApi.updateUser({
@@ -629,7 +319,6 @@ export function ProfileView({
         return { ok: true, url: uploadResult.url };
     };
 
-    const profileLabel = panelAccountTypeLabel(profiles, profile);
 
     return (
         <PanelAccountShell
@@ -639,6 +328,7 @@ export function ProfileView({
                 if (isAccountTab(key)) void selectSubsection(key);
             }}
         >
+                {googleNotice ? <PanelNotice tone={googleNotice.tone} className="mb-4">{googleNotice.text}</PanelNotice> : null}
                 {subsection === 'notifications' ? (
                     <SerenatasPersonalNotificationsSection
                         accountUser={accountUser}
@@ -661,7 +351,7 @@ export function ProfileView({
                     <MercadoPagoIntegrationCard
                         vertical="serenatas"
                         subscriptionHref="/panel/mi-cuenta?account_tab=subscription"
-                        lockedHint="MercadoPago requiere plan Pro o periodo de prueba activo en Simple Serenatas."
+                        lockedHint="Mercado Pago requiere plan Pro o periodo de prueba activo en Simple Serenatas."
                     />
                 ) : null}
                 <SerenatasGoogleCalendarIntegrationCard />
@@ -705,7 +395,7 @@ export function ProfileView({
                 />
                 <div className="mt-4 grid gap-5">
                     <div className="grid gap-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Quién eres
                         </p>
                         <PanelField label="Presentación pública (opcional)">
@@ -733,7 +423,7 @@ export function ProfileView({
                     </div>
 
                     <div className="grid gap-3 border-t border-(--border) pt-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Dónde te ubican
                         </p>
                         <RegionCommuneFields
@@ -751,7 +441,7 @@ export function ProfileView({
                     </div>
 
                     <div className="grid gap-3 border-t border-(--border) pt-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Para integrar grupos
                         </p>
                         <div className="flex items-center justify-between gap-4 rounded-xl border border-(--border) px-4 py-3">
@@ -776,7 +466,7 @@ export function ProfileView({
                             />
                         </div>
                         {hasInstrument ? (
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <PanelField label="Instrumento principal">
                                     <InstrumentSelect value={instrument} onChange={setInstrument} />
                                 </PanelField>
@@ -810,7 +500,7 @@ export function ProfileView({
                         onClick={() => void handleSaveMusicianProfile()}
                         disabled={saving || Boolean(experienceYearsError)}
                     >
-                        {saving ? 'Guardando...' : 'Guardar perfil público'}
+                        {saving ? 'Guardando…' : 'Guardar perfil público'}
                     </PanelButton>
                 </div>
             </PanelCard>

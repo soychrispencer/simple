@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { DrizzleDb } from '../../db/index.js';
@@ -26,7 +27,7 @@ export type AdminFansRouterDeps = {
 
 export function createAdminFansRouter(deps: AdminFansRouterDeps) {
     const { db, authUser, isAdminRole } = deps;
-    const router = new Hono();
+    const router = new Hono<{ Variables: { adminUser: AppUser } }>();
     const mediaAdapter = new LocalFansMediaAdapter();
 
     router.use('*', async (c, next) => {
@@ -34,7 +35,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
         if (!user || !isAdminRole(user.role)) {
             return c.json({ ok: false, error: 'Requiere permisos de administrador Simple.' }, 403);
         }
-        c.set('adminUser' as any, user);
+        c.set('adminUser', user);
         await next();
     });
 
@@ -156,7 +157,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             totalSimpleCommissionUnits: ledgerStats[0]?.simpleFeeSum ?? 0,
         };
 
-        const adminUser = c.get('adminUser' as any) as AppUser;
+        const adminUser = c.get('adminUser');
         const verificationsWithMedia = verifications.map((v) => {
             const refs = parseKycDocumentRefs(v.documentHash);
             const signUrl = (vaultItemId: string | null) => {
@@ -197,7 +198,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             }
             return c.json({ ok: true, autoChecks: result });
         } catch (err) {
-            console.error('[kyc-auto] análisis manual falló', err);
+            logger.error('[kyc-auto] análisis manual falló', err);
             return c.json({ ok: false, error: 'No pudimos analizar las imágenes.' }, 500);
         }
     });

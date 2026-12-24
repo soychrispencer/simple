@@ -40,7 +40,7 @@ valioso que sí existe son las decisiones (principios + ADRs) y la marca.
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Constitución, arquitectura, oleadas | `docs/SIMPLERESTO_*.md` | Vigente como diseño; estados "Hecho" son falsos |
-| Brand config (nombre, título, acento `#FAB42F`, `siteUrl` :3007) | `packages/config/src/index.ts` | Listo |
+| Brand config (nombre, título, acento `#F4B400`, `siteUrl` :3007) | `packages/config/src/index.ts` | Listo |
 | Vectores de marca (wordmark "Resto") | `packages/config/src/brand-vectors.ts` | Listo |
 | SVGs identidad-05, avatares IG, carpeta ads | `brand/identity-05/simpleresto/`, `brand/ads/simpleresto/` | Listo |
 | `appId` `simpleresto` y detección por host/puerto 3007 | `packages/auth/src/auth-context.tsx`, `google-oauth.ts` | Listo (solo frontend) |

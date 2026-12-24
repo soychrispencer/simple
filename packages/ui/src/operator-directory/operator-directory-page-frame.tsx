@@ -1,161 +1,87 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconAdjustmentsHorizontal, IconChevronUp } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
+import { IconArrowsSort, IconX } from '@tabler/icons-react';
 import type { OperatorDirectoryFilterChip } from './types.js';
 
 export type OperatorDirectoryPageFrameProps = {
-    breadcrumb?: ReactNode;
     title: string;
-    description?: string;
+    /** Cuántos hay, o que se está buscando. */
+    status: string;
     search: ReactNode;
-    stickySearch?: boolean;
-    resultsEyebrow?: string;
-    resultsLabel: string;
-    sortControl?: ReactNode;
+    /** Accesos rápidos bajo el buscador (rubros). */
+    quick?: ReactNode;
+    sort: { value: string; options: ReadonlyArray<{ value: string; label: string }>; onChange: (value: string) => void };
+    /** Filtros en uso; tocarlos los quita. */
     filterChips?: OperatorDirectoryFilterChip[];
-    clearFiltersHref?: string;
-    clearFiltersLabel?: string;
+    clearFiltersHref: string;
+    loading: boolean;
+    error?: string | null;
+    onRetry: () => void;
+    empty: boolean;
     children: ReactNode;
-    beforeResults?: ReactNode;
 };
 
-export function OperatorDirectoryFilterChips({
-    chips,
-    clearHref,
-    clearLabel = 'Limpiar filtros',
-}: {
-    chips: OperatorDirectoryFilterChip[];
-    clearHref?: string;
-    clearLabel?: string;
-}) {
-    if (chips.length === 0) return null;
-
-    return (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-            {chips.map((chip) => (
-                <Link
-                    key={chip.id}
-                    href={chip.href}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-subtle px-3 py-1 text-xs font-medium text-fg transition-colors hover:bg-bg-muted"
-                >
-                    {chip.label}
-                    <span className="text-fg-muted" aria-hidden>×</span>
-                </Link>
-            ))}
-            {clearHref ? (
-                <Link href={clearHref} className="text-xs font-semibold text-accent-ink hover:underline">
-                    {clearLabel}
-                </Link>
-            ) : null}
-        </div>
-    );
+export function OperatorDirectoryGrid({ children }: { children: ReactNode }) {
+    return <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 2xl:grid-cols-4">{children}</div>;
 }
 
+/** Listado público de mariachis o profesionales: título, buscador y resultados. */
 export function OperatorDirectoryPageFrame({
-    breadcrumb,
-    title,
-    description,
-    search,
-    stickySearch = true,
-    resultsEyebrow = 'Resultados',
-    resultsLabel,
-    sortControl,
-    filterChips = [],
-    clearFiltersHref,
-    clearFiltersLabel,
-    children,
-    beforeResults,
+    title, status, search, quick, sort, filterChips = [], clearFiltersHref, loading, error, onRetry, empty, children,
 }: OperatorDirectoryPageFrameProps) {
-    const searchRef = useRef<HTMLDivElement>(null);
-    const [searchOutOfView, setSearchOutOfView] = useState(false);
-
-    // En móvil el buscador completo ocupa casi toda la pantalla: en vez de dejarlo fijo,
-    // mostramos una barra compacta cuando sale de la vista, que vuelve a él al tocarla.
-    useEffect(() => {
-        const node = searchRef.current;
-        if (!stickySearch || !node || typeof IntersectionObserver === 'undefined') return;
-        const observer = new IntersectionObserver(
-            ([entry]) => setSearchOutOfView(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-            { rootMargin: '-64px 0px 0px 0px' },
-        );
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, [stickySearch]);
-
-    const scrollToSearch = () => {
-        const node = searchRef.current;
-        if (!node) return;
-        const top = node.getBoundingClientRect().top + window.scrollY - 80;
-        window.scrollTo({ top, behavior: 'smooth' });
-    };
-
     return (
-        <div className="container-app py-6 sm:py-10">
-            {breadcrumb ? <div className="mb-6">{breadcrumb}</div> : null}
+        <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-12 lg:gap-5 lg:pt-8">
+            <header>
+                <h1 className="type-page-title">{title}</h1>
+                <div className="mt-1 flex min-h-12 items-center justify-between gap-3">
+                    <p className="text-(--fg-muted)" role="status">{status}</p>
+                    <label className="simple-chip relative min-w-0 shrink">
+                        <IconArrowsSort size={18} className="shrink-0" aria-hidden />
+                        <select value={sort.value} onChange={(event) => sort.onChange(event.target.value)} className="min-w-0 cursor-pointer appearance-none bg-transparent outline-none" aria-label="Ordenar">
+                            {sort.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </select>
+                    </label>
+                </div>
+            </header>
 
-            <div className="mb-6 max-w-2xl">
-                <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{title}</h1>
-                {description ? (
-                    <p className="mt-2 text-sm leading-relaxed text-fg-muted sm:text-base">{description}</p>
-                ) : null}
-            </div>
+            {search}
+            {quick}
 
-            <div ref={searchRef} className="mb-6">
-                {search}
-            </div>
-
-            {stickySearch ? (
-                <div
-                    aria-hidden={!searchOutOfView}
-                    className={`fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 border-b border-border bg-(--bg)/95 px-3 py-2 backdrop-blur-md transition-all duration-200 sm:hidden ${
-                        searchOutOfView ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
-                    }`}
-                >
-                    <button
-                        type="button"
-                        tabIndex={searchOutOfView ? 0 : -1}
-                        onClick={scrollToSearch}
-                        className="flex h-11 w-full items-center gap-2.5 rounded-card border border-border bg-surface px-3.5 text-left text-sm font-semibold text-fg"
-                    >
-                        <IconAdjustmentsHorizontal size={18} className="shrink-0 text-fg-muted" aria-hidden />
-                        <span className="min-w-0 flex-1 truncate">
-                            Buscar y filtrar
-                            <span className="ml-2 font-normal text-fg-muted">{resultsLabel}</span>
-                        </span>
-                        {filterChips.length > 0 ? (
-                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-bold text-accent-ink">
-                                {filterChips.length}
-                            </span>
-                        ) : null}
-                        <IconChevronUp size={16} className="shrink-0 text-fg-muted" aria-hidden />
-                    </button>
+            {filterChips.length > 0 ? (
+                <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)" role="group" aria-label="Filtros en uso">
+                    {filterChips.map((chip) => (
+                        <Link key={chip.id} href={chip.href} className="simple-chip simple-chip--ink" aria-label={`Quitar ${chip.label}`}>
+                            {chip.label} <IconX size={16} aria-hidden />
+                        </Link>
+                    ))}
+                    {filterChips.length > 1 ? <Link href={clearFiltersHref} className="simple-link px-3">Quitar todo</Link> : null}
                 </div>
             ) : null}
 
-            {beforeResults}
-
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-ink">{resultsEyebrow}</p>
-                    <p className="mt-2 text-sm text-fg-muted">{resultsLabel}</p>
+            {error ? (
+                <div className="simple-card grid justify-items-start gap-2 p-6">
+                    <p className="text-xl font-semibold tracking-tight">No pudimos cargar el listado</p>
+                    <p className="text-(--fg-muted)">{error}</p>
+                    <button type="button" className="simple-chip simple-chip--ink mt-2" onClick={onRetry}>Reintentar</button>
                 </div>
-                {sortControl ? <div className="grid w-full gap-1.5 sm:w-52">{sortControl}</div> : null}
-            </div>
-
-            <OperatorDirectoryFilterChips
-                chips={filterChips}
-                clearHref={clearFiltersHref}
-                clearLabel={clearFiltersLabel}
-            />
-
-            <div className="mt-6">{children}</div>
+            ) : loading ? (
+                <OperatorDirectoryGrid>
+                    {Array.from({ length: 6 }, (_, index) => <div key={index} className="simple-listing min-h-80 animate-pulse" aria-hidden />)}
+                </OperatorDirectoryGrid>
+            ) : empty ? (
+                <div className="simple-card grid justify-items-start gap-2 p-6">
+                    <p className="text-xl font-semibold tracking-tight">Nada con esos filtros</p>
+                    <p className="text-(--fg-muted)">Prueba con otra zona o quita algún filtro.</p>
+                    {filterChips.length > 0 ? <Link href={clearFiltersHref} className="simple-chip simple-chip--ink mt-2">Ver todos</Link> : null}
+                </div>
+            ) : children}
         </div>
     );
 }
 
-/** Inserta nodos de publicidad inline cada N items en un grid de directorio. */
+/** Inserta nodos de publicidad cada N elementos del listado. */
 export function interleaveDirectoryGridItems<T>(
     items: T[],
     renderItem: (item: T, index: number) => ReactNode,

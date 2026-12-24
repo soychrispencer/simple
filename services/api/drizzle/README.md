@@ -79,6 +79,12 @@ La migración `0177_account_team_list_indexes` agrega índices para cargar equip
 
 La migración `0166_shared_message_history` permite conservar las conversaciones de una cuenta compartida cuando se elimina a un integrante, anonimizando su identificador personal sin borrar el historial del equipo.
 
+Las migraciones `0270` a `0275` (`fk_indexes_*`) agregan un índice a cada relación que no lo tenía, un archivo por app para no retener tablas de más. Si una tabla está ocupada más de 5 segundos, ese archivo se revierte completo y basta con volver a aplicar. `src/db/foreign-key-indexes.test.ts` avisa si se agrega una relación sin índice. SimpleResto usa los números `0240` a `0249` y `0253` a `0264` en su rama.
+
+La `0276` guarda quién canjeó cada pase exclusivo de SimpleFans, para que nadie use el mismo pase dos veces.
+
+La `0277` agrega los índices que faltaban en las relaciones de SimpleResto.
+
 **Aplicar con auditoría previa y respaldo recuperable:**
 
 Con `NODE_ENV=production`, la API y los scripts operativos no leen `.env` ni `.env.local`; configura `DATABASE_URL` y los secretos productivos en Coolify o en el entorno seguro del operador. En desarrollo local, los archivos dotenv siguen disponibles.

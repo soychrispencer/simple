@@ -310,7 +310,7 @@ export function AgendaWaitlistModal({
                         <label className="text-xs font-medium" htmlFor="waitlist-notes">Nota (opcional)</label>
                         <input id="waitlist-notes" className="field-input" value={form.notes} maxLength={280} onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))} placeholder="Ej: prefiere después del trabajo" />
                     </div>
-                    {error ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+                    {error ? <p role="alert" className="text-sm text-error">{error}</p> : null}
                 </div>
             ) : (
                 <div className="flex flex-col gap-3">
@@ -335,7 +335,7 @@ export function AgendaWaitlistModal({
                                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold agenda-panel-fg">
                                         {entry.clientName}
                                         {entry.status === 'contacted' && (
-                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-(--bg-muted) px-1.5 py-0.5 text-[10px] font-medium agenda-panel-muted">
+                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-(--bg-muted) px-1.5 py-0.5 text-2xs font-medium agenda-panel-muted">
                                                 <IconCheck size={10} aria-hidden /> Contactado
                                             </span>
                                         )}
@@ -354,7 +354,7 @@ export function AgendaWaitlistModal({
                                             onClick={() => void markContacted(entry)}
                                             className="inline-flex items-center gap-1.5 border border-(--border) px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                         >
-                                            <IconBrandWhatsapp size={14} style={{ color: 'var(--brand-whatsapp)' }} aria-hidden /> Avisar
+                                            <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" aria-hidden /> Avisar
                                         </a>
                                     )}
                                     <button
@@ -368,8 +368,7 @@ export function AgendaWaitlistModal({
                                         type="button"
                                         onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-red-500/10 disabled:opacity-50"
-                                        style={{ color: 'var(--color-error)' }}
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-error-subtle disabled:opacity-50 text-(--color-error)"
                                     >
                                         <IconTrash size={13} aria-hidden />
                                     </button>

@@ -10,7 +10,6 @@ import {
     SERENATA_PRO_PRICE_MONTHLY_CLP,
     SERENATA_TRIAL_DAYS,
     SERENATA_FREE_MONTHLY_SERENATAS,
-    serenataPlanMonthlyChargeClp,
     serenataProMonthlyChargeClp,
     appCommissionBpsForPlan,
     commissionPercentFromBps,

@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import PanelSectionHeader from '@/components/panel/panel-section-header';
 import BoostManager from '@/components/panel/boost-manager';
-import { fetchMyPanelListings } from '@/lib/panel-listings';
+import { fetchMyPanelListings } from '@simple/utils';
 import {
   AD_UPDATE_EVENT,
   createAdCampaign,
@@ -22,7 +22,7 @@ const config = getVerticalAdvertisingConfig(VERTICAL);
 
 export default function PublicidadPage() {
   const fetchListingOptions = useCallback(async () => {
-    const result = await fetchMyPanelListings();
+    const result = await fetchMyPanelListings('propiedades');
     return result.items
       .filter((item) => item.href)
       .map((item) => ({

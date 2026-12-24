@@ -155,8 +155,7 @@ export function NoteTemplatePicker({
                 disabled={disabled}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
             >
                 <IconTemplate size={12} aria-hidden /> Plantillas <IconChevronDown size={11} aria-hidden />
             </button>
@@ -165,18 +164,18 @@ export function NoteTemplatePicker({
                     ref={popoverRef}
                     role="dialog"
                     aria-label="Plantillas de nota"
-                    className="z-[1000] overflow-y-auto rounded-xl border p-1.5 shadow-lg"
-                    style={{ ...popoverStyle, background: 'var(--surface)', borderColor: 'var(--border)' }}
+                    className="z-[1000] overflow-y-auto rounded-xl border p-1.5 shadow-lg bg-(--surface) border-(--border)"
+                    style={popoverStyle}
                 >
                     {custom === null ? (
-                        <p className="flex items-center gap-1.5 px-2 py-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                        <p className="flex items-center gap-1.5 px-2 py-2 text-xs text-(--fg-muted)">
                             <IconLoader2 size={12} className="animate-spin" /> Cargando…
                         </p>
                     ) : (
                         <>
                             {custom.length > 0 && (
                                 <div className="mb-1">
-                                    <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>Tus plantillas</p>
+                                    <p className="px-2 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">Tus plantillas</p>
                                     {custom.map((item) => (
                                         <div key={item.id} className="group flex items-center rounded-lg hover:bg-(--bg-subtle)">
                                             <button type="button" onClick={() => apply(item.body)} className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm agenda-panel-fg">
@@ -187,8 +186,7 @@ export function NoteTemplatePicker({
                                                 onClick={() => void remove(item.id)}
                                                 disabled={busy}
                                                 aria-label={`Borrar plantilla ${item.name}`}
-                                                className="mr-1 rounded-md p-1 opacity-60 transition hover:opacity-100 disabled:opacity-30"
-                                                style={{ color: 'var(--fg-muted)' }}
+                                                className="mr-1 rounded-md p-1 opacity-60 transition hover:opacity-100 disabled:opacity-30 text-(--fg-muted)"
                                             >
                                                 <IconTrash size={13} />
                                             </button>
@@ -201,7 +199,7 @@ export function NoteTemplatePicker({
                                 return (
                                     <div key={item.id}>
                                         {showHeader && (
-                                            <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--fg-muted)' }}>
+                                            <p className="px-2 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                                                 {NOTE_TEMPLATE_GROUP_LABELS[item.group]}
                                                 {item.group === rubroGroup ? ' · tu rubro' : ''}
                                             </p>
@@ -212,14 +210,13 @@ export function NoteTemplatePicker({
                                     </div>
                                 );
                             })}
-                            <div className="mt-1.5 border-t px-1 pt-2" style={{ borderColor: 'var(--border)' }}>
+                            <div className="mt-1.5 border-t px-1 pt-2 border-(--border)">
                                 {savingName === null ? (
                                     <button
                                         type="button"
                                         onClick={() => setSavingName('')}
                                         disabled={!canSaveCurrent}
-                                        className="w-full rounded-lg px-1 py-1.5 text-left text-xs font-semibold disabled:opacity-50"
-                                        style={{ color: 'var(--accent-ink)' }}
+                                        className="w-full rounded-lg px-1 py-1.5 text-left text-xs font-semibold disabled:opacity-50 text-(--accent-ink)"
                                         title={value.trim() ? undefined : 'Escribe la nota primero'}
                                     >
                                         Guardar esta nota como plantilla
@@ -239,16 +236,15 @@ export function NoteTemplatePicker({
                                             type="button"
                                             onClick={() => void saveCurrent()}
                                             disabled={busy || !savingName.trim() || atLimit}
-                                            className="rounded-button px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50"
-                                            style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                                            className="rounded-button px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {busy ? <IconLoader2 size={12} className="animate-spin" /> : 'Guardar'}
                                         </button>
                                     </div>
                                 )}
-                                {savingName !== null && replacesExisting && <p className="px-1 pb-1 text-xs" style={{ color: 'var(--fg-muted)' }}>Reemplazará tu plantilla con ese nombre.</p>}
-                                {savingName !== null && atLimit && <p className="px-1 pb-1 text-xs" style={{ color: 'var(--fg-muted)' }}>Llegaste al máximo de {MAX_CUSTOM_TEMPLATES} plantillas. Borra una o usa el nombre de una existente.</p>}
-                                {error && <p role="alert" className="px-1 pb-1 text-xs" style={{ color: 'var(--color-error)' }}>{error}</p>}
+                                {savingName !== null && replacesExisting && <p className="px-1 pb-1 text-xs text-(--fg-muted)">Reemplazará tu plantilla con ese nombre.</p>}
+                                {savingName !== null && atLimit && <p className="px-1 pb-1 text-xs text-(--fg-muted)">Llegaste al máximo de {MAX_CUSTOM_TEMPLATES} plantillas. Borra una o usa el nombre de una existente.</p>}
+                                {error && <p role="alert" className="px-1 pb-1 text-xs text-(--color-error)">{error}</p>}
                             </div>
                         </>
                     )}

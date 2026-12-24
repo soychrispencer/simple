@@ -112,21 +112,20 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
 
     return (
         <section
-            className={`relative flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${className ?? ''}`.trim()}
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className={`relative flex flex-wrap items-center gap-3 rounded-2xl border border-(--border) bg-(--surface) px-4 py-3 ${className ?? ''}`.trim()}
             aria-label={`Instalar ${appName}`}
         >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-(--accent-soft) text-(--accent-ink)">
                 <IconDeviceMobile size={18} aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Ten {appName} a un toque</p>
+                <p className="text-sm font-semibold text-(--fg)">Ten {appName} a un toque</p>
                 {showIosSteps ? (
-                    <p className="text-xs" style={{ color: 'var(--fg-secondary)' }}>
+                    <p className="text-xs text-(--fg-secondary)">
                         En Safari toca <IconShare2 size={13} className="inline -mt-0.5" aria-label="Compartir" /> <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong>.
                     </p>
                 ) : (
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Instálala como app: se abre directo en tu panel y recibes los avisos.</p>
+                    <p className="text-xs text-(--fg-muted)">Instálala como app: se abre directo en tu panel y recibes los avisos.</p>
                 )}
             </div>
             {!showIosSteps ? (
@@ -136,8 +135,7 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
                         if (mode === 'ios') setShowIosSteps(true);
                         else void install().then((accepted) => { if (!accepted) dismiss(); });
                     }}
-                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-xs font-semibold"
-                    style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                 >
                     {mode === 'ios' ? 'Ver cómo' : 'Instalar'}
                 </button>
@@ -145,8 +143,7 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
             <button
                 type="button"
                 onClick={dismiss}
-                className="shrink-0 rounded-full p-1 opacity-60 hover:opacity-100"
-                style={{ color: 'var(--fg-muted)' }}
+                className="shrink-0 rounded-full p-1 opacity-60 hover:opacity-100 text-(--fg-muted)"
                 aria-label="Ahora no"
                 title="Ahora no"
             >

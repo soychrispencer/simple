@@ -58,7 +58,7 @@ export function IngredientLines({ lines, ingredients, disabled, showStock = fals
                         <div className="col-span-2 sm:col-span-1">
                             <QuantityInput value={line.quantity} unit={ingredient.unit} label={`Cantidad de ${ingredient.name}`} disabled={disabled} onChange={(quantity) => change(line.key, { quantity })} />
                         </div>
-                        {showStock ? <p className={`col-span-full -mt-1 sm:order-last text-[13px] tabular-nums ${over ? 'font-medium text-fg' : 'text-fg-muted'}`}>{over ? `Según el registro solo hay ${formatQuantity(ingredient.onHand, ingredient.unit)}` : `Hay ${formatQuantity(ingredient.onHand, ingredient.unit)}`}</p> : null}
+                        {showStock ? <p className={`col-span-full -mt-1 sm:order-last text-sm tabular-nums ${over ? 'font-medium text-fg' : 'text-fg-muted'}`}>{over ? `Según el registro solo hay ${formatQuantity(ingredient.onHand, ingredient.unit)}` : `Hay ${formatQuantity(ingredient.onHand, ingredient.unit)}`}</p> : null}
                     </div>
                 );
             })}

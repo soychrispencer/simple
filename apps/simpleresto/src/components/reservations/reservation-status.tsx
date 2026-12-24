@@ -53,12 +53,12 @@ export function ReservationStatusView({ initial }: { initial: PublicReservation 
         <div className="mx-auto w-full max-w-lg px-5 pb-16 pt-10 sm:px-8">
             <section className="text-center" aria-live="polite">
                 <span className="rm-track-icon" data-status={off ? 'cancelled' : 'received'}><Icon size={30} stroke={2} aria-hidden /></span>
-                <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight">{copy.title}</h1>
-                <p className="mx-auto mt-2 max-w-xs text-[15px] text-fg-secondary">{copy.description}</p>
+                <h1 className="mt-5 text-3xl font-semibold tracking-tight">{copy.title}</h1>
+                <p className="mx-auto mt-2 max-w-xs text-base text-fg-secondary">{copy.description}</p>
             </section>
             <section className="rm-ticket mt-8">
-                <h2 className="font-display text-xl font-semibold tracking-tight">{item.kind === 'waitlist' ? 'Lista de espera' : <span className="first-letter:uppercase inline-block">{when}</span>}</h2>
-                <p className="mt-1 text-[15px] text-fg-secondary">{item.name} · {people(item.partySize)}</p>
+                <h2 className="text-xl font-semibold tracking-tight">{item.kind === 'waitlist' ? 'Lista de espera' : <span className="first-letter:uppercase inline-block">{when}</span>}</h2>
+                <p className="mt-1 text-base text-fg-secondary">{item.name}, {people(item.partySize)}</p>
                 {item.note ? <p className="ro-order-note mt-4 text-sm">{item.note}</p> : null}
                 {item.location.addressLine || item.location.phone ? (
                     <div className="mt-4 grid gap-1 border-t border-border pt-4 text-sm text-fg-secondary">

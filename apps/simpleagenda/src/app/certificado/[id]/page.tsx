@@ -96,21 +96,21 @@ export default function CertificatePage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
-                <IconLoader2 size={28} className="animate-spin" style={{ color: 'var(--fg-muted)' }} />
+            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+                <IconLoader2 size={28} className="animate-spin text-(--fg-muted)" />
             </div>
         );
     }
 
     if (!data || !text) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }}>
+            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
-                    <IconAlertCircle size={44} className="mx-auto mb-4" style={{ color: 'var(--color-error)' }} />
-                    <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--fg)' }}>No se pudo abrir el certificado</h1>
-                    <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>{error}</p>
+                    <IconAlertCircle size={44} className="mx-auto mb-4 text-(--color-error)" />
+                    <h1 className="text-xl font-semibold mb-2 text-(--fg)">No se pudo abrir el certificado</h1>
+                    <p className="text-sm text-(--fg-muted)">{error}</p>
                     {/Inicia sesión/.test(error) && (
-                        <a href="/panel" className="mt-5 inline-block rounded-xl px-4 py-2 text-sm font-semibold" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
+                        <a href="/panel" className="mt-5 inline-block rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)">
                             Iniciar sesión
                         </a>
                     )}
@@ -130,7 +130,7 @@ export default function CertificatePage() {
     const contactLine = [prof.address, prof.city, prof.publicPhone, prof.publicEmail].filter(Boolean).join(' · ');
 
     return (
-        <div className="certificate-root min-h-screen py-6 md:py-10" style={{ background: 'var(--bg-subtle)' }}>
+        <div className="certificate-root min-h-screen py-6 md:py-10 bg-(--bg-subtle)">
             <style>{`
                 @page { size: A4; margin: 18mm; }
                 @media print {
@@ -143,32 +143,31 @@ export default function CertificatePage() {
                 }
             `}</style>
 
-            <div className="certificate-tools mx-auto mb-5 max-w-3xl rounded-2xl border p-4 md:p-5" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+            <div className="certificate-tools mx-auto mb-5 max-w-3xl rounded-2xl border p-4 md:p-5 bg-(--surface) border-(--border)">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>Certificado de atención</p>
-                        <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Completa lo que falte y usa «Imprimir» para imprimirlo o guardarlo como PDF.</p>
+                        <p className="text-sm font-semibold text-(--fg)">Certificado de atención</p>
+                        <p className="text-xs text-(--fg-muted)">Completa lo que falte y usa «Imprimir» para imprimirlo o guardarlo como PDF.</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium"
-                        style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                        className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                     >
                         <IconPrinter size={16} /> Imprimir o guardar PDF
                     </button>
                 </div>
                 {isFuture && (
-                    <p className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning, #b45309)' }}>
+                    <p className="mt-3 rounded-lg px-3 py-2 text-xs bg-[color:var(--color-warning-bg,#fef3c7)] text-[color:var(--color-warning,#b45309)]">
                         Esta cita todavía no ocurre. Revisa la fecha antes de entregar el certificado.
                     </p>
                 )}
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="text-xs font-medium text-(--fg-muted)">
                         RUT de quien se atendió
                         <input value={clientRut} onChange={(e) => setClientRut(e.target.value)} placeholder="12.345.678-9" maxLength={14} className="field-input mt-1" />
                     </label>
-                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                    <label className="text-xs font-medium text-(--fg-muted)">
                         Tu RUT (opcional)
                         <input
                             value={professionalRut}
@@ -180,12 +179,12 @@ export default function CertificatePage() {
                         />
                         {rutNotice ? <span className="mt-1 block font-normal">{rutNotice}</span> : null}
                     </label>
-                    <label className="text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                    <label className="text-xs font-medium text-(--fg-muted)">
                         Fecha de emisión
                         <input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} className="field-input mt-1" />
                     </label>
                 </div>
-                <label className="mt-3 block text-xs font-medium" style={{ color: 'var(--fg-muted)' }}>
+                <label className="mt-3 block text-xs font-medium text-(--fg-muted)">
                     Observaciones o indicaciones (opcional)
                     <textarea
                         value={notes}
@@ -199,8 +198,7 @@ export default function CertificatePage() {
             </div>
 
             <article
-                className="certificate-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-10 text-[15px] leading-relaxed text-neutral-900 shadow-sm md:p-14"
-                style={{ borderColor: 'var(--border)' }}
+                className="certificate-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-10 text-[15px] leading-relaxed text-neutral-900 shadow-sm md:p-14 border-(--border)"
             >
                 <header className="flex items-start justify-between gap-6 border-b border-neutral-200 pb-6">
                     <div>

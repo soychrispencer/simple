@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack --port 3006",
     "dev:webpack": "next dev --webpack --port 3006",
     "build": "next build",
-    "start": "next start -p 3006",
+    "start": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -16,19 +16,20 @@
     "@simple/types": "workspace:*",
     "@simple/ui": "workspace:*",
     "@simple/utils": "workspace:*",
-    "@tabler/icons-react": "^3.44.0",
+    "@tabler/icons-react": "catalog:",
     "jsqr": "^1.4.0",
-    "next": "^16.2.9",
-    "next-themes": "^0.4.6",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "next": "catalog:",
+    "qrcode": "^1.5.4",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.2",
-    "@types/node": "^26.0.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "tailwindcss": "^4.3.2",
-    "typescript": "^6.0.3"
+    "@tailwindcss/postcss": "catalog:",
+    "@types/node": "catalog:",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
   }
 }

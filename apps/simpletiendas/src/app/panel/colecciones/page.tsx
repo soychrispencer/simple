@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconFolders, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import type { TiendaCollectionView } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerCollectionsPage() {
@@ -45,73 +45,37 @@ export default function SellerCollectionsPage() {
     };
 
     const handleDelete = async (id: string) => {
-        await tiendasFetch(`/api/tiendas/panel/collections/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        setError('');
+        const res = await tiendasFetch(`/api/tiendas/panel/collections/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) setError(res.error || 'No se pudo eliminar la colección.');
         void load();
     };
 
     return (
-        <div className="space-y-5">
-            <PanelPageHeader
-                title="Colecciones de tu vitrina"
-                description={'Organiza tus productos en secciones propias (ej. "Nuevos ingresos", "Packs de regalo", "Liquidación") visibles en tu vitrina pública.'}
-            />
-            <PanelCard size="md">
-            <form onSubmit={handleCreate} className="space-y-4">
-                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Nombre de la colección (ej: Nuevos ingresos)"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-xs font-semibold"
-                    />
-                    <input
-                        type="text"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Descripción breve opcional"
-                        className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-xs"
-                    />
-                </div>
-                <PanelButton type="submit" variant="primary" disabled={saving} className="h-9 px-4 text-xs">
-                    {saving ? 'Creando…' : 'Crear colección'}
-                </PanelButton>
+        <div className="grid gap-4">
+            <PanelPageHeader title="Colecciones" description="Agrupa productos en tu tienda: nuevos, regalos, liquidación." />
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+
+            <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <PanelField label="Nombre"><input type="text" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Nuevos ingresos" className="form-input" /></PanelField>
+                <PanelField label="Descripción (opcional)"><input type="text" value={description} onChange={(event) => setDescription(event.target.value)} className="form-input" /></PanelField>
+                <button type="submit" className="simple-chip simple-chip--ink justify-center" disabled={saving}>{saving ? 'Creando…' : 'Crear'}</button>
             </form>
-            </PanelCard>
 
             {collections.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-10 text-center text-xs text-(--fg-muted)">
-                    <IconFolders size={28} className="mx-auto mb-2" />
-                    Aún no has creado colecciones personalizadas para tu vitrina.
-                </div>
+                <PanelEmptyState title="Aún no tienes colecciones" description="Crea una y elígela al publicar cada producto." />
             ) : (
-                <div className="divide-y divide-(--border) rounded-2xl border border-(--border) bg-(--surface) px-5">
-                    {collections.map((col) => (
-                        <div key={col.id} className="flex items-center justify-between py-3.5 text-xs">
-                            <div>
-                                <p className="font-bold text-(--fg)">
-                                    {col.name}{' '}
-                                    <span className="ml-1.5 rounded-full bg-(--accent-subtle) px-2 py-0.5 text-[10px] font-bold text-(--accent-ink)">
-                                        {col.productCount ?? 0} productos
-                                    </span>
-                                </p>
-                                {col.description ? (
-                                    <p className="mt-0.5 text-(--fg-muted)">{col.description}</p>
-                                ) : null}
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => void handleDelete(col.id)}
-                                className="text-(--fg-muted) hover:text-red-600"
-                                title="Eliminar colección"
-                            >
-                                <IconTrash size={16} />
-                            </button>
-                        </div>
+                <ul className="simple-card px-5 py-2">
+                    {collections.map((collection) => (
+                        <li key={collection.id} className="simple-row">
+                            <span className="min-w-0 flex-1">
+                                <span className="simple-row__title">{collection.name}</span>
+                                <span className="simple-row__detail">{[`${collection.productCount ?? 0} ${collection.productCount === 1 ? 'producto' : 'productos'}`, collection.description].filter(Boolean).join('. ')}</span>
+                            </span>
+                            <button type="button" onClick={() => void handleDelete(collection.id)} className="simple-round simple-round--muted" aria-label={`Eliminar ${collection.name}`}><IconTrash size={18} /></button>
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
         </div>
     );

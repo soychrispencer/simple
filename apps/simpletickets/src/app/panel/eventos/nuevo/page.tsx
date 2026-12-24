@@ -5,8 +5,8 @@ export default function NewTicketEventPage() {
     return (
         <div className="space-y-6">
             <PanelPageHeader
-                title="Crear nuevo evento"
-                description="Configura fechas, recinto y entradas. Puedes guardar borrador en cualquier paso."
+                title="Nuevo evento"
+                description="Guarda un borrador cuando quieras."
             />
             <EventWizard />
         </div>

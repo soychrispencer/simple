@@ -13,7 +13,7 @@ export default function TiendasAccountPage() {
     return (
         <TiendasSettingsShell
             activeKey="datos"
-            description="Tu nombre, foto y datos personales compartidos en todas las plataformas Simple."
+            description="Los usas en todas las apps de Simple."
         >
             <PanelAccountPersonalDataSection
                 {...bindAccountProfileSection({

@@ -42,7 +42,7 @@ export function AskView({ location }: { location: RestoLocation }) {
         <div className="mx-auto mt-8 grid w-full max-w-3xl grid-cols-1 gap-6">
             {turns.length === 0 ? (
                 <div>
-                    <h2 className="font-display text-xl font-semibold tracking-tight">Pregúntale a tu negocio</h2>
+                    <h2 className="text-xl font-semibold tracking-tight">Pregúntale a tu negocio</h2>
                     <p className="mt-1 text-sm text-fg-secondary">Responde con tus ventas, platos, inventario, opiniones, reservas y clientes, y te muestra los datos que usó.</p>
                     <div className="mt-5 flex flex-wrap gap-2">{EXAMPLES.map((example) => <button key={example} type="button" className="rt-chip" onClick={() => void ask(example)}>{example}</button>)}</div>
                 </div>
@@ -51,7 +51,7 @@ export function AskView({ location }: { location: RestoLocation }) {
                     {turns.map((turn, index) => (
                         <li key={index} className="grid min-w-0 grid-cols-1 gap-3">
                             <h2 className="text-base font-semibold tracking-tight">{turn.question}</h2>
-                            {turn.answer ? <><p className="whitespace-pre-wrap text-[15px] leading-relaxed">{turn.answer.answer}</p><AiSources sources={turn.answer.sources} unverified={turn.answer.unverified} /></> : turn.error ? <PanelNotice tone="error">{turn.error}</PanelNotice> : <p className="text-sm text-fg-muted">Revisando tus datos…</p>}
+                            {turn.answer ? <><p className="whitespace-pre-wrap text-base leading-relaxed">{turn.answer.answer}</p><AiSources sources={turn.answer.sources} unverified={turn.answer.unverified} /></> : turn.error ? <PanelNotice tone="error">{turn.error}</PanelNotice> : <p className="text-sm text-fg-muted">Revisando tus datos…</p>}
                         </li>
                     ))}
                 </ol>
@@ -61,7 +61,7 @@ export function AskView({ location }: { location: RestoLocation }) {
                 <input className="form-input h-12 min-w-0 flex-1" value={question} maxLength={400} placeholder="Escribe tu pregunta" aria-label="Tu pregunta" onChange={(event) => setQuestion(event.target.value)} />
                 <PanelButton type="submit" variant="primary" className="size-12 shrink-0 p-0!" ariaLabel="Preguntar" loading={busy} disabled={question.trim().length < 3}><IconArrowUp size={20} /></PanelButton>
             </form>
-            {usage ? <p className="text-[13px] text-fg-muted">Cada pregunta cuenta como dos usos. Llevas {usage.usedThisMonth} de {usage.monthlyLimit} este mes.</p> : null}
+            {usage ? <p className="text-sm text-fg-muted">Cada pregunta cuenta como dos usos. Llevas {usage.usedThisMonth} de {usage.monthlyLimit} este mes.</p> : null}
         </div>
     );
 }

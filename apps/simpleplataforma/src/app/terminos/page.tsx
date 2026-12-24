@@ -21,7 +21,7 @@ export default function TerminosPage() {
 
             <h2>1. Identificación del servicio</h2>
             <p>
-                <strong>Simple Plataforma</strong> es el hub del ecosistema que integra, entre otras, las verticales:
+                <strong>Simple Plataforma</strong> reúne, entre otras, estas apps:
             </p>
             <ul>
                 <li>
@@ -37,7 +37,7 @@ export default function TerminosPage() {
                     <strong>SimpleSerenatas</strong> — gestión de serenatas y servicios musicales (simpleserenatas.app).
                 </li>
                 <li>
-                    <strong>SimpleTickets</strong> — creación, venta y validación de entradas (simpletickets.app).
+                    <strong>SimpleTickets</strong> — creación, venta y validación de entradas (en desarrollo).
                 </li>
                 <li>
                     <strong>SimpleTiendas</strong> — marketplace y vitrinas online sin comisión por venta (simpletiendas.app).
@@ -45,9 +45,9 @@ export default function TerminosPage() {
             </ul>
             <p>
                 La API central (<strong>api.simpleplataforma.app</strong>) provee autenticación, almacenamiento, pagos e
-                integraciones compartidas. Cada vertical puede incluir condiciones adicionales propias del rubro; en
+                integraciones compartidas. Cada app puede incluir condiciones adicionales propias del rubro; en
                 caso de conflicto sobre una función específica de esa app, prevalecerán las condiciones particulares de
-                la vertical.
+                esa app.
             </p>
 
             <h2>2. Capacidad y registro</h2>
@@ -75,7 +75,7 @@ export default function TerminosPage() {
             </p>
             <p>
                 Simple puede moderar, ocultar o eliminar contenido que viole estos términos, la ley o políticas de la
-                vertical, sin perjuicio de acciones legales adicionales.
+                app, sin perjuicio de acciones legales adicionales.
             </p>
 
             <h2>5. Planes, pagos y reembolsos</h2>
@@ -122,7 +122,7 @@ export default function TerminosPage() {
             <h2>10. Suspensión y terminación</h2>
             <p>
                 Podemos suspender o cerrar cuentas ante incumplimiento grave, riesgo de fraude o requerimiento legal. El
-                usuario puede solicitar el cierre de su cuenta conforme a los mecanismos de cada vertical; algunos datos
+                usuario puede solicitar el cierre de su cuenta conforme a los mecanismos de cada app; algunos datos
                 pueden conservarse por obligación legal o respaldo temporal.
             </p>
 
@@ -142,7 +142,7 @@ export default function TerminosPage() {
             <h2>13. Contacto</h2>
             <p>
                 Consultas legales o sobre estos términos:{' '}
-                <a href={`mailto:${email}`} className="font-medium text-[var(--accent)] underline">
+                <a href={`mailto:${email}`} className="font-medium text-(--accent-ink) underline">
                     {email}
                 </a>
             </p>

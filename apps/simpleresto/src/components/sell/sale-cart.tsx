@@ -47,7 +47,7 @@ export function SaleCart({ cart, tables, destination, customerName, note, errors
                     Mesa
                     <select className="form-select" value={destination.tableId ?? ''} disabled={busy} onChange={(event) => onDestination({ channel: 'table', tableId: event.target.value || null })}>
                         <option value="">Elige la mesa</option>
-                        {tables.map((table) => <option key={table.id} value={table.id}>{table.name}{table.state === 'free' ? '' : ' · ocupada'}</option>)}
+                        {tables.map((table) => <option key={table.id} value={table.id}>{table.name}{table.state === 'free' ? '' : ', ocupada'}</option>)}
                     </select>
                 </label>
             ) : (
@@ -76,7 +76,7 @@ export function SaleCart({ cart, tables, destination, customerName, note, errors
             ) : null}
             <div className="flex items-baseline justify-between border-t border-border pt-4">
                 <span className="text-sm text-fg-secondary">Total</span>
-                <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">{money(cart.estimateMinor)}</span>
+                <span className="text-3xl font-semibold tracking-tight tabular-nums">{money(cart.estimateMinor)}</span>
             </div>
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             <div className="grid gap-2">
@@ -113,11 +113,11 @@ function SaleLine({ line, error, busy, money, onQuantity, onNote, course, onCour
         <li>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-[15px] font-semibold">{line.name}</p>
-                    {line.options.length > 0 ? <p className="text-[13px] text-fg-secondary">{line.options.join(', ')}</p> : null}
-                    {line.note && !editing ? <p className="ro-note text-[13px]">{line.note}</p> : null}
+                    <p className="text-base font-semibold">{line.name}</p>
+                    {line.options.length > 0 ? <p className="text-sm text-fg-secondary">{line.options.join(', ')}</p> : null}
+                    {line.note && !editing ? <p className="ro-note text-sm">{line.note}</p> : null}
                 </div>
-                <span className="shrink-0 text-[15px] font-semibold tabular-nums">{line.available ? money(line.estimateMinor) : ''}</span>
+                <span className="shrink-0 text-base font-semibold tabular-nums">{line.available ? money(line.estimateMinor) : ''}</span>
             </div>
             {editing ? (
                 <input
@@ -141,7 +141,7 @@ function SaleLine({ line, error, busy, money, onQuantity, onNote, course, onCour
             )}
             {course !== null ? (
                 <div className="rs-courses" role="group" aria-label={`Tiempo de ${line.name}`}>
-                    <span className="text-[13px] text-fg-secondary">Tiempo</span>
+                    <span className="text-sm text-fg-secondary">Tiempo</span>
                     {[1, 2, 3].map((value) => <button key={value} type="button" aria-pressed={course === value} disabled={busy} onClick={() => onCourse(value)}>{value}.º</button>)}
                 </div>
             ) : null}

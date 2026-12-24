@@ -60,11 +60,11 @@ export function CartLines({ cart, currency, errors, onChange }: { cart: Cart; cu
                 <li key={line.id}>
                     <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                            <p className="text-[15px] font-semibold">{line.name}</p>
+                            <p className="text-base font-semibold">{line.name}</p>
                             {line.options.length > 0 ? <p className="mt-0.5 text-sm text-fg-secondary">{line.options.join(', ')}</p> : null}
                             {line.note ? <p className="ro-note mt-0.5 text-sm">{line.note}</p> : null}
                         </div>
-                        {line.available ? <span className="shrink-0 text-[15px] font-semibold tabular-nums">{money(line.estimateMinor, currency)}</span> : null}
+                        {line.available ? <span className="shrink-0 text-base font-semibold tabular-nums">{money(line.estimateMinor, currency)}</span> : null}
                     </div>
                     {line.available ? (
                         <div className="mt-2">

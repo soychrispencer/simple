@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { localParts, monthRange, parseMonthGoalPatch, weekRanges, weeklySummaryHasActivity, zonedDayStart, type WeeklySummary } from './month-goal.js';
+import { zonedDayStart, zonedParts } from '@simple/utils';
+import { monthRange, parseMonthGoalPatch, weekRanges, weeklySummaryHasActivity, type WeeklySummary } from './month-goal.js';
 import { weeklySummaryLines } from '../../lib/agenda-weekly-summary-email.js';
 
 const TZ = 'America/Santiago';
@@ -19,7 +20,7 @@ describe('month-goal', () => {
     it('usa el mes y la semana de la hora local', () => {
         // 1 de diciembre 01:00 UTC = 30 de noviembre 22:00 en Santiago.
         const now = new Date('2026-12-01T01:00:00.000Z');
-        expect(localParts(now, TZ)).toMatchObject({ year: 2026, month: 11, day: 30, weekday: 1 });
+        expect(zonedParts(now, TZ)).toMatchObject({ year: 2026, month: 11, day: 30, weekday: 1 });
         const month = monthRange(now, TZ);
         expect(month.start.toISOString()).toBe('2026-11-01T03:00:00.000Z');
         expect(month.daysInMonth).toBe(30);

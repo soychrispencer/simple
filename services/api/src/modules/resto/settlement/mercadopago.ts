@@ -317,7 +317,7 @@ export async function syncPayment(db: any, gateway: MercadoPagoGateway, paymentI
     if (!payment.preferenceId) return [];
     const found = await withSellerToken(db, gateway, payment.accountId, async (accessToken) => (payment.providerRef
         ? [await gateway.getPaymentById(payment.providerRef, { accessToken })]
-        : gateway.searchPaymentsByExternalReference(payment.id, { accessToken })));
+        : gateway.searchPaymentsByExternalReference(payment.id, accessToken)));
     const approved = found.find((item) => item.status === 'approved') ?? found[0];
     return approved ? applyProviderPayment(db, payment.id, approved, correlationId) : [];
 }

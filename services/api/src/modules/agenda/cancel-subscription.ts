@@ -1,3 +1,4 @@
+import { logger } from '@simple/logger';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { accountUsers } from '../../db/schema.js';
@@ -65,7 +66,7 @@ export async function cancelAgendaProSubscription(
         try {
             await cancelPreapproval(preapprovalId);
         } catch (error) {
-            console.warn('[agenda] MP cancel preapproval:', error);
+            logger.warn('[agenda] MP cancel preapproval:', { error: error instanceof Error ? error.message : String(error) });
             return {
                 ok: false,
                 error: 'No pudimos cancelar el cobro en Mercado Pago. Intenta de nuevo o contacta soporte.',

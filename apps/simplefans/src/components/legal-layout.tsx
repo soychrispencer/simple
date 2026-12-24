@@ -15,7 +15,7 @@ export const LEGAL_LINKS = [
 
 export function LegalMail() {
     return (
-        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline" style={{ color: 'var(--accent)' }}>
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold underline text-(--fg)">
             {LEGAL_CONTACT_EMAIL}
         </a>
     );
@@ -24,39 +24,28 @@ export function LegalMail() {
 /** Marco común de las páginas legales: logo, índice entre documentos y fecha de vigencia. */
 export function LegalLayout({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
     return (
-        <div className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
-            <header className="marketplace-header relative z-40" style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
+        <div className="min-h-dvh bg-(--bg) text-(--fg)">
+            <header className="marketplace-header">
                 <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]">
                     <Link href="/" aria-label="Ir al inicio de SimpleFans">
                         <BrandLogo appId="simplefans" />
                     </Link>
-                    <Link href="/" className="header-nav-link inline-flex items-center px-4 py-2.5 text-sm font-medium transition-colors duration-200">
-                        Volver a SimpleFans
+                    <Link href="/" className="simple-chip">
+                        Volver
                     </Link>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-3xl px-4 py-8 space-y-6">
-                <nav aria-label="Documentos legales" className="no-scrollbar flex gap-1.5 overflow-x-auto">
-                    {LEGAL_LINKS.map((l) => (
-                        <Link
-                            key={l.href}
-                            href={l.href}
-                            className="h-9 shrink-0 rounded-(--radius-button) border px-3 text-xs font-semibold inline-flex items-center"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                        >
-                            {l.label}
-                        </Link>
-                    ))}
+            <main className="container-app grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:py-10">
+                <nav aria-label="Otros documentos" className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)">
+                    {LEGAL_LINKS.map((link) => <Link key={link.href} href={link.href} className="simple-chip">{link.label}</Link>)}
                 </nav>
-
-                <div className="space-y-1.5">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
-                    <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>Vigente desde el {LEGAL_LAST_UPDATED}</p>
-                    {intro ? <div className="text-sm leading-relaxed pt-1">{intro}</div> : null}
+                <div>
+                    <h1 className="type-page-title">{title}</h1>
+                    <p className="mt-2 text-(--fg-muted)">Desde el {LEGAL_LAST_UPDATED}</p>
+                    {intro ? <div className="mt-4 text-lg leading-relaxed">{intro}</div> : null}
                 </div>
-
-                <article className="legal-doc text-sm leading-relaxed space-y-4">{children}</article>
+                <article className="grid gap-8 leading-relaxed">{children}</article>
             </main>
 
             <FansPublicFooter />
@@ -66,13 +55,13 @@ export function LegalLayout({ title, intro, children }: { title: string; intro?:
 
 export function LegalSection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
     return (
-        <section id={id} className="space-y-2 scroll-mt-6">
-            <h2 className="text-base font-extrabold pt-2">{title}</h2>
+        <section id={id} className="grid scroll-mt-6 gap-3">
+            <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
             {children}
         </section>
     );
 }
 
 export function LegalList({ children }: { children: ReactNode }) {
-    return <ul className="list-disc pl-5 space-y-1.5">{children}</ul>;
+    return <ul className="grid list-disc gap-2 pl-5">{children}</ul>;
 }

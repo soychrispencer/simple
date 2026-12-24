@@ -28,7 +28,7 @@ export function SettingsRow({ title, description, badge, control }: { title: str
         <div className="rp-settings-row flex items-center justify-between gap-4">
             <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium">{title}{badge}</p>
-                {description ? <p className="mt-0.5 text-[13px] text-fg-muted">{description}</p> : null}
+                {description ? <p className="mt-0.5 text-sm text-fg-muted">{description}</p> : null}
             </div>
             <div className="shrink-0">{control}</div>
         </div>

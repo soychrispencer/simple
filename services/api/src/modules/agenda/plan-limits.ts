@@ -203,7 +203,7 @@ export async function downgradeExpiredAgendaProProfiles(): Promise<number> {
           AND plan_expires_at <= now()
     `);
 
-    return Number((result as { rowCount?: number }).rowCount ?? 0);
+    return result.count;
 }
 
 /** Sin trial ni Pro activo: bloquea funciones de pago y aplica límites legacy. */
@@ -274,7 +274,8 @@ export async function getAgendaWhatsappQuota(profile: {
         used,
         planLimit,
         extraCredits,
-        totalLimit: planLimit + extraCredits,
+        // Lo ya usado por sobre el plan salió de recargas anteriores: así usados + restantes siempre cuadra.
+        totalLimit: used + remaining,
         remaining,
         enabled: profile.whatsappRemindersEnabled !== false,
         cloudConfigured: isWhatsAppCloudConfigured(),

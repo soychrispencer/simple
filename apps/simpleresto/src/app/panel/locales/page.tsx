@@ -95,7 +95,7 @@ export default function BranchesPage() {
                                         <span className="rp-quick-icon"><IconBuildingStore size={20} stroke={1.8} /></span>
                                         <div className="min-w-0">
                                             <h2 className="truncate text-base font-semibold tracking-tight">{branch.name}</h2>
-                                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-fg-muted">
+                                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
                                                 <span className="rp-status" data-tone={branch.tillOpen ? 'success' : undefined}>{branch.tillOpen ? 'Caja abierta' : 'Caja cerrada'}</span>
                                                 {branch.id === activeLocation?.id ? 'Lo estás operando' : null}
                                             </p>
@@ -107,13 +107,13 @@ export default function BranchesPage() {
                                 </div>
                                 <div>
                                     <p className="rp-stat-value">{formatMoney({ amountMinor: branch.salesMinor, currency: branch.currency as CurrencyCode })}</p>
-                                    <p className="mt-1 text-[13px] text-fg-secondary"><Trend branch={branch} /></p>
+                                    <p className="mt-1 text-sm text-fg-secondary"><Trend branch={branch} /></p>
                                     {rows.length > 1 && currencies.size === 1 ? <progress className="rq-meter mt-4" max={best} value={branch.salesMinor} aria-label={`Ventas de ${branch.name} frente al local que más vende`} /> : null}
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                                     <p className="text-sm text-fg-secondary">
                                         {branch.openOrders === 0 ? 'Sin pedidos abiertos' : `${branch.openOrders} ${branch.openOrders === 1 ? 'pedido abierto' : 'pedidos abiertos'}`}
-                                        {late ? <span className="font-semibold text-(--color-error)"> · uno espera hace {hoursLabel(branch.waitingMinutes ?? 0)}</span> : null}
+                                        {late ? <span className="font-semibold text-(--color-error)">, uno espera hace {hoursLabel(branch.waitingMinutes ?? 0)}</span> : null}
                                     </p>
                                     <button type="button" className="rp-text-button inline-flex items-center gap-1.5" onClick={() => enter(branch.id)}>Entrar <IconArrowRight size={16} stroke={2} aria-hidden /></button>
                                 </div>

@@ -44,9 +44,9 @@ export function NowBoard({ location, canCharge, worksStock }: { location: RestoL
 
     const todos: Todo[] = [
         ...live.calls.map((call) => ({ id: call.id, title: `${live.tables.find((table) => table.id === call.tableId)?.name ?? 'Una mesa'} ${call.kind === 'bill' ? 'pide la cuenta' : 'llama al garzón'}`, detail: elapsedLabel(call.createdAt, now), href: '/panel/mesas' })),
-        ...live.orders.filter((order) => order.status === 'ready').map((order) => ({ id: order.id, title: `Pedido #${order.number} listo para entregar`, detail: `${orderPlace(order)} · ${elapsedLabel(order.readyAt ?? order.placedAt, now)}`, href: '/panel/pedidos' })),
-        ...live.orders.filter((order) => order.status === 'received' && !order.held && (!order.scheduledFor || Date.parse(order.scheduledFor) - now < 30 * 60_000)).map((order) => ({ id: order.id, title: `Pedido #${order.number} sin tomar`, detail: `${orderPlace(order)} · ${order.scheduledFor ? 'para retirar pronto' : elapsedLabel(dueSince(order), now)}`, href: '/panel/pedidos' })),
-        ...live.orders.filter((order) => isNextCourse(order, live.orders)).map((order) => ({ id: order.id, title: `${orderPlace(order)}: marchar el ${courseLabel(order.course)}`, detail: `Ya recibieron lo anterior · ${order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}`, href: '/panel/mesas' })),
+        ...live.orders.filter((order) => order.status === 'ready').map((order) => ({ id: order.id, title: `Pedido #${order.number} listo para entregar`, detail: `${orderPlace(order)}, ${elapsedLabel(order.readyAt ?? order.placedAt, now)}`, href: '/panel/pedidos' })),
+        ...live.orders.filter((order) => order.status === 'received' && !order.held && (!order.scheduledFor || Date.parse(order.scheduledFor) - now < 30 * 60_000)).map((order) => ({ id: order.id, title: `Pedido #${order.number} sin tomar`, detail: `${orderPlace(order)}, ${order.scheduledFor ? 'para retirar pronto' : elapsedLabel(dueSince(order), now)}`, href: '/panel/pedidos' })),
+        ...live.orders.filter((order) => isNextCourse(order, live.orders)).map((order) => ({ id: order.id, title: `${orderPlace(order)}: marchar el ${courseLabel(order.course)}`, detail: `Ya recibieron lo anterior, ${order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}`, href: '/panel/mesas' })),
         ...(till && shift === null ? [{ id: 'till', title: 'La caja está cerrada', detail: 'Ábrela para empezar a cobrar.', href: '/panel/caja' }] : []),
         ...(short.length ? [{ id: 'stock', title: short.length === 1 ? `Queda poco: ${short[0]}` : `${short.length} ingredientes por reponer`, detail: short.length === 1 ? 'Revisa qué comprar.' : `${short.slice(0, 3).join(', ')}${short.length > 3 ? ' y más' : ''}`, href: '/panel/inventario' }] : []),
     ];
@@ -65,7 +65,7 @@ export function NowBoard({ location, canCharge, worksStock }: { location: RestoL
                 {shown.length === 0 ? <p className="px-[18px] py-6 text-sm text-fg-secondary">Todo al día. Aquí aparece lo que necesite a alguien.</p> : shown.map((todo) => (
                     <Link key={todo.id} href={todo.href} className="rn-todo">
                         <span className="rn-dot" aria-hidden />
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-medium">{todo.title}</span><span className="block truncate text-[13px] text-fg-muted">{todo.detail}</span></span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-base font-medium">{todo.title}</span><span className="block truncate text-sm text-fg-muted">{todo.detail}</span></span>
                         <IconArrowRight size={16} stroke={1.8} className="shrink-0 text-fg-muted" aria-hidden />
                     </Link>
                 ))}

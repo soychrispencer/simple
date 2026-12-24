@@ -45,7 +45,6 @@ export function MarketplacePublicidadShell({
                     onChange={(key: string) => setActiveTab(key as 'campaigns' | 'boost')}
                     breakpoint="md"
                     size="sm"
-                    mobileLabel="Sección publicitaria"
                     ariaLabel="Secciones de publicidad"
                 />
             </div>

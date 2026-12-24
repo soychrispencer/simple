@@ -45,7 +45,7 @@ export function auditText({ type, subject, details }: AuditEntry, money: (amount
             return line('Cambió los ajustes del local', names.length ? names.join(', ') : null);
         }
         case 'location.capability_changed': return line(`${details.enabled ? 'Activó' : 'Desactivó'} una forma de operar`, ({ hasTables: 'Atención en mesa', hasDelivery: 'Delivery', hasInventory: 'Inventario', hasKitchen: 'Cocina con pantalla' } as Record<string, string>)[String(details.capability)] ?? null);
-        case 'customer.points_adjusted': return line(`Ajustó los puntos de ${subject ?? 'un cliente'}`, [`${(num('points') ?? 0) > 0 ? '+' : ''}${num('points')}`, text('reason')].filter(Boolean).join(' · '));
+        case 'customer.points_adjusted': return line(`Ajustó los puntos de ${subject ?? 'un cliente'}`, [`${(num('points') ?? 0) > 0 ? '+' : ''}${num('points')}`, text('reason')].filter(Boolean).join(', '));
         case 'campaign.created': return line(`Creó la campaña “${what}”`, num('recipients') === 1 ? 'Para 1 persona' : `Para ${num('recipients')} personas`);
         case 'campaign.cancelled': return line(`Canceló la campaña “${what}”`);
         case 'customer.deleted': return line('Borró los datos de un cliente', null, null, 'danger');

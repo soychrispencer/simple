@@ -89,7 +89,7 @@ export function KioskCard({ locationId, charges }: { locationId: string; charges
                                     <span className="rp-quick-icon"><IconDeviceTablet size={20} stroke={1.8} /></span>
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-semibold">{kiosk.name}</p>
-                                        <p className="text-[13px] text-fg-muted">{online ? 'Encendido' : kiosk.lastSeenAt ? `Visto ${elapsedLabel(kiosk.lastSeenAt, now)}` : 'Aún no se abre en una pantalla'}</p>
+                                        <p className="text-sm text-fg-muted">{online ? 'Encendido' : kiosk.lastSeenAt ? `Visto ${elapsedLabel(kiosk.lastSeenAt, now)}` : 'Aún no se abre en una pantalla'}</p>
                                     </div>
                                     <RowMenu label={`Más acciones de ${kiosk.name}`} items={[
                                         { label: 'Ver código', icon: <IconQrcode size={16} stroke={1.8} />, onSelect: () => setShowing(kiosk) },
@@ -112,7 +112,7 @@ export function KioskCard({ locationId, charges }: { locationId: string; charges
                     <div className="grid gap-5 text-center">
                         <p className="text-sm text-fg-secondary">Escanea el código con la tablet y deja la página en pantalla completa.</p>
                         <div className="mx-auto w-56"><TableQr value={urlOf(showing)} label={`Código para abrir ${showing.name}`} /></div>
-                        <p className="break-all rounded-2xl bg-(--bg-muted) px-4 py-3 font-mono text-[13px]">{urlOf(showing)}</p>
+                        <p className="break-all rounded-2xl bg-(--bg-muted) px-4 py-3 font-mono text-sm">{urlOf(showing)}</p>
                         {terminals.length > 0 ? (
                             <div className="text-left">
                                 <PanelField label="Terminal junto al tótem" hint="Para pagar con tarjeta ahí mismo con Mercado Pago Point.">
