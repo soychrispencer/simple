@@ -19,7 +19,7 @@ const PRIMARY_HREF = '/panel/publicar';
 
 const BOTTOM_NAV_ITEMS = [
     { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
-    { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconFileText },
+    { href: '/panel/publicaciones', label: 'Avisos', icon: IconFileText },
     { href: PRIMARY_HREF, label: 'Publicar', icon: IconPlus },
     { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
 ];

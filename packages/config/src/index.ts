@@ -257,7 +257,7 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         siteUrl: 'https://simpletiendas.app',
         keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
         accentLight: '#7859FF',
-        accentDark: '#937AFF',
+        accentDark: '#7859FF',
     },
 };
 
@@ -500,6 +500,17 @@ export function evaluatePublicationLifecycle(
         reviewExpiredAt,
     };
 }
+
+/** Pantalla del celular: permite acercar con los dedos y usa toda la superficie. Igual en todas las apps. */
+export const simpleAppViewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover' as const,
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#fafafa' },
+        { media: '(prefers-color-scheme: dark)', color: '#0e0e10' },
+    ],
+};
 
 export function buildSimpleAppMetadata(appId: SimpleAppId) {
     const brand = getSimpleAppBrand(appId);

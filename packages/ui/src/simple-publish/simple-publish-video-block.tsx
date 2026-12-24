@@ -116,7 +116,7 @@ export function SimplePublishVideoBlock({
                 )}
 
                 {uploadLocked ? (
-                    <p className="text-[11px] text-(--fg-muted)">Quita el enlace para subir un clip.</p>
+                    <p className="text-2xs text-(--fg-muted)">Quita el enlace para subir un clip.</p>
                 ) : null}
 
                 <div className="relative">
@@ -133,7 +133,7 @@ export function SimplePublishVideoBlock({
                     />
                 </div>
                 {externalLocked ? (
-                    <p className="text-[11px] text-(--fg-muted)">Quita el clip para usar un enlace.</p>
+                    <p className="text-2xs text-(--fg-muted)">Quita el clip para usar un enlace.</p>
                 ) : null}
             </div>
 

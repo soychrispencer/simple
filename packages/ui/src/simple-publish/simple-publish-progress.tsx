@@ -36,7 +36,7 @@ export function SimplePublishProgress({ steps, stepIndex, onStepChange }: Simple
                                     className={joinClasses(
                                         'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors',
                                         active
-                                            ? 'bg-(--accent) text-(--accent-contrast)'
+                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
                                             : done
                                                 ? 'bg-(--fg) text-(--bg)'
                                                 : 'bg-(--bg-subtle) text-(--fg-muted)',
@@ -54,7 +54,7 @@ export function SimplePublishProgress({ steps, stepIndex, onStepChange }: Simple
                                         {step.label}
                                     </span>
                                     {step.helper && active ? (
-                                        <span className="block truncate text-[11px] text-(--fg-muted)">
+                                        <span className="block truncate text-2xs text-(--fg-muted)">
                                             {step.helper}
                                         </span>
                                     ) : null}

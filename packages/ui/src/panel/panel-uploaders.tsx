@@ -558,7 +558,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             className="h-full w-full object-cover"
                         />
                     ) : (
-                        <div className="flex h-full w-full items-center justify-center text-center text-[11px] text-(--fg-muted)">
+                        <div className="flex h-full w-full items-center justify-center text-center text-2xs text-(--fg-muted)">
                             Resube esta foto
                         </div>
                     )}
@@ -566,7 +566,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                     <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
                         {isCover ? (
                             <span
-                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em]"
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.12em]"
                                 style={{ background: 'rgba(17,24,39,0.82)', color: '#ffffff' }}
                             >
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -576,7 +576,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             </span>
                         ) : (
                             <span
-                                className="rounded-full px-2 py-1 text-[10px] font-medium"
+                                className="rounded-full px-2 py-1 text-2xs font-medium"
                                 style={{ background: 'rgba(17,24,39,0.36)', color: 'rgba(255,255,255,0.78)' }}
                             >
                                 {label}
@@ -597,14 +597,14 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                     </div>
 
                     <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3" style={{ background: 'linear-gradient(180deg, rgba(17,24,39,0), rgba(17,24,39,0.74))' }}>
-                        <p className="min-w-0 truncate text-[11px] font-medium" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                        <p className="min-w-0 truncate text-2xs font-medium" style={{ color: 'rgba(255,255,255,0.9)' }}>
                             {item.width} x {item.height} · {formatPanelMediaBytes(item.sizeBytes)}
                         </p>
                         {!isCover ? (
                             <button
                                 type="button"
                                 data-panel-media-action="true"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold text-(--fg)"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold text-(--fg)"
                                 style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)' }}
                                 onClick={() => setCover(item.id)}
                             >
@@ -627,7 +627,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                     ) : null}
 
                     {isActivelyDragging || isDropTarget ? (
-                        <div className="absolute inset-x-3 bottom-14 rounded-full px-3 py-1 text-[11px] font-medium" style={{ background: 'rgba(17,24,39,0.76)', color: '#ffffff' }}>
+                        <div className="absolute inset-x-3 bottom-14 rounded-full px-3 py-1 text-2xs font-medium" style={{ background: 'rgba(17,24,39,0.76)', color: '#ffffff' }}>
                             {isActivelyDragging ? 'Moviendo…' : isDropTarget ? 'Suelta aquí' : 'Arrastra'}
                         </div>
                     ) : null}
@@ -645,7 +645,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 background: 'color-mix(in oklab, var(--surface) 96%, var(--bg-subtle) 4%)',
             }}
         >
-            <span className="text-[11px] font-medium text-(--fg-muted)">{label}</span>
+            <span className="text-2xs font-medium text-(--fg-muted)">{label}</span>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                 <span className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted)" style={{ background: 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)' }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -850,7 +850,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                                         />
                                         <div className="absolute inset-x-0 top-0 h-14" style={{ background: 'linear-gradient(180deg, rgba(15,23,42,0.55), rgba(15,23,42,0))' }} />
                                         <div className="absolute left-1/2 top-2 h-1.5 w-8 -translate-x-1/2 rounded-full" style={{ background: 'rgba(255,255,255,0.24)' }} />
-                                        <div className="absolute inset-x-3 top-6 flex items-center justify-between text-[8px] font-medium text-white/85">
+                                        <div className="absolute inset-x-3 top-6 flex items-center justify-between text-2xs font-medium text-white/85">
                                             <span>Descubre</span>
                                             <span>Preview</span>
                                         </div>

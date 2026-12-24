@@ -110,7 +110,7 @@ export function OperatorProfileFields({
                 ) : (
                     <>
                         <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
-                        <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
                             {tierOptions.map((option) => (
                                 <PanelChoiceCard
                                     key={option.tier}
@@ -136,7 +136,7 @@ export function OperatorProfileFields({
             {showSubtypeSelect ? (
                 <div>
                     <p className="mb-2 text-sm font-medium text-(--fg)">¿Qué actividad describe mejor tu trabajo?</p>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                         {subtypes.map((item) => (
                             <PanelChoiceCard
                                 key={item.id}

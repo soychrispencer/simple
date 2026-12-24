@@ -83,7 +83,7 @@ export function BusinessCatalogAgendaPreconsultFields({
                                 type="button"
                                 aria-label="Eliminar"
                                 onClick={() => removeField(field.id)}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-red-600"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-error"
                             >
                                 <IconX size={14} />
                             </button>

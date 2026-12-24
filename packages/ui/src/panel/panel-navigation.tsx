@@ -108,7 +108,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
         <>
             {showMobileDropdown ? (
                 <div className={`${visibilityClass.mobile} space-y-2`}>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-(--fg-muted)">
+                    <p className="text-2xs uppercase tracking-[0.16em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
                     <button
@@ -173,7 +173,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                                         <span className="flex-1 truncate">{item.label}</span>
                                         {item.badge ? (
                                             <span
-                                                className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                                className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                                 style={{
                                                     color: isWarning ? 'white' : 'var(--fg)',
                                                     background: isWarning ? 'var(--danger)' : 'var(--bg-muted)',
@@ -234,7 +234,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                             <span>{item.label}</span>
                             {item.badge ? (
                                 <span
-                                    className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                    className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold"
                                     style={{
                                         color: isWarning ? 'white' : isActive ? 'var(--panel-tab-active-bg, var(--button-primary-bg))' : 'var(--fg)',
                                         background: isWarning ? 'var(--danger)' : isActive ? 'var(--panel-tab-active-color, var(--button-primary-color))' : 'var(--bg-muted)',

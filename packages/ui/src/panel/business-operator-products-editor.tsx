@@ -243,7 +243,7 @@ function BusinessOperatorProductsEditorContent({
                         description={`${activeCount} producto${activeCount === 1 ? '' : 's'} visible${activeCount === 1 ? '' : 's'} en tu perfil.`}
                         className="mb-0"
                     />
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <PanelField label="Nombre" className="md:col-span-2">
                             <input className="form-input" value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="Cubre zócalos universales" />
                         </PanelField>

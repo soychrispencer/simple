@@ -42,7 +42,7 @@ export function AuthStatus({ status, title, children }: AuthStatusProps) {
                     <IconX size={22} aria-hidden="true" />
                 </span>
             ) : null}
-            <h1 className="text-xl font-semibold tracking-tight text-(--fg)">{title}</h1>
+            <h1 className="type-page-title text-(--fg)">{title}</h1>
             {children}
         </div>
     );

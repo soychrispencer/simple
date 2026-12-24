@@ -59,11 +59,11 @@ export function MarketplacePublicProductsPage({ vertical }: { vertical: PublicPr
         <div className="container-app py-10 space-y-8">
             <div className="max-w-2xl space-y-3">
                 <p className="text-sm font-medium text-fg-muted">{copy.eyebrow}</p>
-                <h1 className="text-3xl font-semibold text-fg md:text-4xl">{copy.title}</h1>
+                <h1 className="type-public-title text-fg">{copy.title}</h1>
                 <p className="text-base text-fg-secondary">{copy.description}</p>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-[1fr_180px_180px_180px_auto]">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_180px_180px_180px_auto]">
                 <PanelField label="Buscar">
                     <div className="relative">
                         <IconSearch size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />

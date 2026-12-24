@@ -292,7 +292,7 @@ function ContactDetail({
                         <p className="text-sm font-medium text-(--fg)">{assignment.teamEnabled ? 'Seguimiento del equipo' : 'Seguimiento comercial'}</p>
                         <p className="mt-0.5 text-xs text-fg-muted">Un estado claro y un próximo paso para que esta oportunidad avance.</p>
                     </div>
-                    <div className={`grid gap-3 ${assignment.teamEnabled ? 'sm:grid-cols-2' : ''}`}>
+                    <div className={`grid grid-cols-1 gap-3 ${assignment.teamEnabled ? 'sm:grid-cols-2' : ''}`}>
                         {assignment.teamEnabled ? (
                             <label className="space-y-1.5">
                                 <span className="text-xs font-medium text-fg-muted">Responsable</span>
@@ -339,7 +339,7 @@ function ContactDetail({
                             )}
                         </label>
                     </div>
-                    {assignmentError ? <p role="alert" className="w-full text-sm text-red-700">{assignmentError}</p> : null}
+                    {assignmentError ? <p role="alert" className="w-full text-sm text-error">{assignmentError}</p> : null}
                     {assignment.teamEnabled ? (
                         <a href={buildAgendaVisitHref()} target="_blank" rel="noreferrer" className="w-full text-sm font-medium text-accent-ink hover:underline">
                             Agendar una visita en SimpleAgenda
@@ -437,7 +437,7 @@ function ContactDetail({
                                     className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 />
                             </label>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <label className="block space-y-1.5">
                                     <span className="text-xs font-medium text-fg-muted">Fecha y hora (opcional)</span>
                                     <input
@@ -463,7 +463,7 @@ function ContactDetail({
                                     </label>
                                 ) : null}
                             </div>
-                            {taskError ? <p role="alert" className="text-sm text-red-700">{taskError}</p> : null}
+                            {taskError ? <p role="alert" className="text-sm text-error">{taskError}</p> : null}
                             <div className="flex justify-end gap-2">
                                 <button
                                     type="button"
@@ -483,7 +483,7 @@ function ContactDetail({
                         </form>
                     ) : null}
 
-                    {taskError && !taskFormOpen ? <p role="alert" className="text-sm text-red-700">{taskError}</p> : null}
+                    {taskError && !taskFormOpen ? <p role="alert" className="text-sm text-error">{taskError}</p> : null}
 
                     {tasks.length === 0 ? (
                         <PanelCard className="p-6 text-sm text-fg-muted">

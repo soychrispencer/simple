@@ -31,9 +31,9 @@ export function PanelPersonalDataList({ children }: { children: ReactNode }) {
 function ValueStatusDot({ status }: { status: 'success' | 'warning' | 'neutral' }) {
     const color =
         status === 'success'
-            ? 'bg-emerald-500'
+            ? 'bg-success-solid'
             : status === 'warning'
-              ? 'bg-amber-500'
+              ? 'bg-warning-solid'
               : 'bg-[var(--fg-muted)]';
     return <span className={joinClasses('mt-1.5 h-2 w-2 shrink-0 rounded-full', color)} aria-hidden />;
 }

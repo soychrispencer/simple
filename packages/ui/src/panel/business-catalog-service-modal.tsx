@@ -35,7 +35,7 @@ export function BusinessCatalogServiceModal({
                 <div className="flex flex-wrap gap-2">{actions}</div>
             ) : undefined}
         >
-            <div className="grid gap-4 md:grid-cols-2">{children}</div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
         </PanelScrollModal>
     );
 }

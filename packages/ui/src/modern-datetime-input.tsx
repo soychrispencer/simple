@@ -256,7 +256,7 @@ export function ModernDateInput({
                 {WEEKDAYS_ES.map((label) => (
                     <span
                         key={label}
-                        className="py-1 text-center text-[10px] font-semibold uppercase tracking-wide text-fg-muted"
+                        className="py-1 text-center text-2xs font-semibold uppercase tracking-wide text-fg-muted"
                     >
                         {label}
                     </span>

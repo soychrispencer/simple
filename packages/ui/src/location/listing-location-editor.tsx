@@ -127,7 +127,7 @@ export function LocationMapPreview({ location, title = 'Mapa público', subtitle
                     <p className="text-sm font-semibold loc-editor-fg">{title}</p>
                     <p className="text-xs mt-1 loc-editor-muted">{subtitleText}</p>
                 </div>
-                <span className="loc-editor-badge text-[11px] px-2 py-1 rounded-full">
+                <span className="loc-editor-badge text-2xs px-2 py-1 rounded-full">
                     {statusLabel}
                 </span>
             </div>
@@ -569,7 +569,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                             <p className="truncate text-sm font-semibold loc-editor-fg">
                                                 {entry.label || entry.addressLine1 || 'Dirección'}
                                             </p>
-                                            <p className="mt-0.5 truncate text-[11px] loc-editor-muted">
+                                            <p className="mt-0.5 truncate text-2xs loc-editor-muted">
                                                 {[entry.communeName, entry.regionName].filter(Boolean).join(' · ') || entry.addressLine1}
                                             </p>
                                         </button>
@@ -589,7 +589,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                     )}
                                 >
                                     <p className="text-sm font-semibold loc-editor-fg">Nueva</p>
-                                    <p className="mt-0.5 text-[11px] loc-editor-muted">Buscar o escribir</p>
+                                    <p className="mt-0.5 text-2xs loc-editor-muted">Buscar o escribir</p>
                                 </button>
                             </div>
                         ) : (

@@ -439,7 +439,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                 </PanelCard>
             ) : null}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
                 <PanelCard size="lg" className="space-y-4">
                     <PanelBlockHeader
                         title="Personas del equipo"

@@ -23,7 +23,7 @@ export function ScrollTopButton() {
             tabIndex={visible ? 0 : -1}
             onClick={scrollTop}
             aria-label="Ir arriba"
-            className={`fixed right-4 md:right-6 bottom-20 md:bottom-6 z-40 h-9 w-9 rounded-[11px] border border-(--border) bg-(--surface) text-(--fg-secondary) shadow-(--shadow-sm) flex items-center justify-center transition-all ${
+            className={`fixed right-4 md:right-6 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-40 h-10 w-10 rounded-button border border-(--border) bg-(--surface) text-(--fg-secondary) shadow-(--shadow-sm) flex items-center justify-center transition ${
                 visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
             }`}
         >

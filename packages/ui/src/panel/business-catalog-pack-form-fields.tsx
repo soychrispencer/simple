@@ -37,7 +37,7 @@ export function BusinessCatalogPackFormFields({
         <>
             {allowMembership ? (
                 <PanelField label="Tipo" className="md:col-span-2">
-                    <div role="radiogroup" aria-label="Tipo de pack" className="grid gap-2 sm:grid-cols-2">
+                    <div role="radiogroup" aria-label="Tipo de pack" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {([
                             { value: 'pack', title: 'Pack de sesiones', hint: 'Se paga una vez y se usa hasta agotar las sesiones.' },
                             { value: 'membership', title: 'Membresía mensual', hint: 'Se cobra cada mes y las sesiones se renuevan.' },

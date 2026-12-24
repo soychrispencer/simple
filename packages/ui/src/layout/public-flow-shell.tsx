@@ -57,7 +57,7 @@ export function PublicMarketingShell(props: PublicMarketingShellProps) {
             <div className="container-app panel-page section-marketing py-8 lg:py-10">
                 <div className="mb-8 max-w-3xl">
                     {eyebrow ? <p className="marketplace-flow-eyebrow mb-2">{eyebrow}</p> : null}
-                    <h1 className="text-3xl font-semibold tracking-tight text-[var(--fg)] md:text-4xl">{title}</h1>
+                    <h1 className="type-public-title text-[var(--fg)]">{title}</h1>
                     {intro ? <p className="mt-3 text-base text-[var(--fg-secondary)]">{intro}</p> : null}
                 </div>
                 {children}

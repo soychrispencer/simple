@@ -254,7 +254,7 @@ export function BusinessPaymentMethodsEditor({
                         <p className="text-xs font-semibold mb-3 text-(--fg)">
                             Datos de tu cuenta
                         </p>
-                        <div className="grid sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <PanelField label="Banco">
                                 <select
                                     value={value.bankTransferData.bank}

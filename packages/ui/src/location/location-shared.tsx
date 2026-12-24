@@ -695,7 +695,7 @@ export function StyledSelect(props: {
                     return (
                         <div
                             key={`${option.value}-${option.label}`}
-                            className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)"
+                            className="px-2.5 pt-2 pb-1 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)"
                         >
                             {option.label}
                         </div>

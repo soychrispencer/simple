@@ -91,7 +91,7 @@ export function InlineResultAd({ vertical, section, placeholder, className = '' 
                 <img src={placeholder.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 <span aria-hidden className="absolute inset-0 bg-linear-to-r from-black/60 to-black/30" />
                 <div className="relative flex h-full items-start p-4 md:p-5">
-                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                         {placeholder.label}
                     </span>
                 </div>

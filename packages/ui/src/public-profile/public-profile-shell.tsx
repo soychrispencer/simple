@@ -260,7 +260,7 @@ export function PublicProfileShell({
                 className={`relative overflow-hidden rounded-[32px] border pp-hero ${heroStyle ? '' : 'pp-hero--fallback'}`}
                 style={heroStyle}
             >
-                <div className="grid gap-6 px-6 py-8 text-white md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+                <div className="grid grid-cols-1 gap-6 px-6 py-8 text-white md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
                     <div className="space-y-5">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-3 py-1 text-xs font-medium backdrop-blur">
@@ -278,7 +278,7 @@ export function PublicProfileShell({
                             )}
                             <div className="space-y-3">
                                 <div className="space-y-2">
-                                    <h1 className="text-3xl font-semibold md:text-4xl">{profile.name}</h1>
+                                    <h1 className="type-public-title">{profile.name}</h1>
                                     <p className="text-sm font-medium text-white/82">{profile.accountKindLabel}</p>
                                     {profile.bio ? (
                                         <p className="max-w-3xl text-sm leading-7 text-white/72">{profile.bio}</p>
@@ -351,7 +351,7 @@ export function PublicProfileShell({
                 <PublicProfileStatCard label="Seguidores" value={profile.followers.toLocaleString('es-CL')} />
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_360px]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_360px]">
                 <div className="space-y-6">
                     {hasLocationDetails ? (
                         <PanelCard size="lg" className="space-y-4">

@@ -299,7 +299,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                 />
             </div>
 
-            <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
+            <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
                 <PanelCard size="sm" className="overflow-hidden">
                     {loading ? (
                         <div className="px-4 py-6 text-sm text-(--fg-muted)">
@@ -333,7 +333,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                                 </p>
                                                 {thread.unreadCount > 0 ? (
                                                     <span
-                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-(--button-primary-bg) text-(--button-primary-color)"
+                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-medium bg-(--button-primary-bg) text-(--button-primary-color)"
                                                     >
                                                         {thread.unreadCount}
                                                     </span>
@@ -446,7 +446,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                                 }}
                                             >
                                                 <p className="whitespace-pre-wrap text-sm">{entry.body}</p>
-                                                <p className="mt-1 text-[11px] opacity-70">{entry.createdAgo}</p>
+                                                <p className="mt-1 text-2xs opacity-70">{entry.createdAgo}</p>
                                             </div>
                                         </div>
                                     ))

@@ -16,6 +16,7 @@ import {
     IconVolumeOff,
 } from '@tabler/icons-react';
 import { formatListingPrice, LISTING_IMAGE_WIDTHS, optimizeListingImageUrl } from '@simple/utils';
+import { ListingImage } from '../listings/listing-image';
 import type { ListingMode, ListingAccent } from './types';
 import { joinClasses } from '../shared/join-classes';
 import {
@@ -151,63 +152,6 @@ function ReelSpecs({
                 </span>
             ))}
         </>
-    );
-}
-
-function OptimizedListingImage({
-    src,
-    alt,
-    width,
-    className,
-    loading = 'lazy',
-    priority = false,
-    onFatalError,
-}: {
-    src: string;
-    alt: string;
-    width: number;
-    className?: string;
-    loading?: 'lazy' | 'eager';
-    priority?: boolean;
-    onFatalError?: () => void;
-}) {
-    const edgeOptimized = useMemo(
-        () => optimizeListingImageUrl(src, { width }),
-        [src, width],
-    );
-    const [useOriginal, setUseOriginal] = useState(false);
-    const usingEdge = !useOriginal && edgeOptimized !== src;
-    const displaySrc = usingEdge ? edgeOptimized : src;
-    const isLocalDataUrl = displaySrc.startsWith('data:') || displaySrc.startsWith('blob:');
-    const sizes = width <= 400
-        ? '160px'
-        : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px';
-
-    useEffect(() => {
-        setUseOriginal(false);
-    }, [src, edgeOptimized]);
-
-    return (
-        <Image
-            src={displaySrc}
-            alt={alt}
-            fill
-            sizes={sizes}
-            quality={72}
-            className={className}
-            draggable={false}
-            loading={priority ? undefined : loading}
-            priority={priority}
-            // Cloudflare Image Resizing / data URLs no deben reprocesarse en Next.
-            unoptimized={usingEdge || isLocalDataUrl}
-            onError={() => {
-                if (!useOriginal && displaySrc !== src) {
-                    setUseOriginal(true);
-                    return;
-                }
-                onFatalError?.();
-            }}
-        />
     );
 }
 
@@ -523,10 +467,11 @@ export default function MarketplaceReelListingCard({
                 />
             </>
         ) : (
-            <OptimizedListingImage
+            <ListingImage
                 src={currentMedia.url}
                 alt={title}
                 width={imageWidth}
+                sizes={imageWidth <= 400 ? '160px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px'}
                 className="object-cover"
                 loading={preview ? 'eager' : 'lazy'}
                 priority={preview}
@@ -611,7 +556,7 @@ export default function MarketplaceReelListingCard({
             className="marketplace-reel-card__save-btn--list"
             aria-label={isSaved ? 'Quitar de guardados' : 'Guardar'}
         >
-            {isSaved ? <IconBookmarkFilled size={16} className="text-amber-500" /> : <IconBookmark size={16} />}
+            {isSaved ? <IconBookmarkFilled size={16} className="text-rating" /> : <IconBookmark size={16} />}
         </button>
     ) : preview ? (
         <span className="marketplace-reel-card__save-btn--list pointer-events-none" aria-hidden>
@@ -629,7 +574,7 @@ export default function MarketplaceReelListingCard({
             className="marketplace-reel-card__icon-btn h-8 w-8 sm:h-9 sm:w-9"
             aria-label={isSaved ? 'Quitar de guardados' : 'Guardar'}
         >
-            {isSaved ? <IconBookmarkFilled size={16} className="text-amber-300" /> : <IconBookmark size={16} className="text-white" />}
+            {isSaved ? <IconBookmarkFilled size={16} className="text-rating" /> : <IconBookmark size={16} className="text-white" />}
         </button>
     ) : preview ? (
         <span className="marketplace-reel-card__icon-btn pointer-events-none h-8 w-8 sm:h-9 sm:w-9" aria-hidden>
@@ -662,7 +607,7 @@ export default function MarketplaceReelListingCard({
                 onMouseEnter={handleCardMouseEnter}
                 onMouseLeave={handleCardMouseLeave}
                 className={joinClasses(
-                    'marketplace-reel-card marketplace-reel-card--list group/card relative flex w-full min-h-[9.5rem] overflow-visible rounded-2xl border shadow-md select-none transition-all duration-200 hover:-translate-y-[1px] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2 sm:min-h-[11rem]',
+                    'marketplace-reel-card marketplace-reel-card--list group/card relative flex w-full min-h-[9.5rem] overflow-visible rounded-2xl border shadow-md select-none transition duration-200 hover:-translate-y-[1px] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2 sm:min-h-[11rem]',
                     (onSave || preview) && 'marketplace-reel-card--has-save',
                     preview ? 'cursor-default' : 'cursor-pointer',
                     className,
@@ -748,7 +693,7 @@ export default function MarketplaceReelListingCard({
             onMouseEnter={handleCardMouseEnter}
             onMouseLeave={handleCardMouseLeave}
             className={joinClasses(
-                'marketplace-reel-card marketplace-reel-card--grid group/card relative w-full overflow-hidden rounded-[1.35rem] shadow-lg select-none transition-all duration-200 hover:-translate-y-[2px] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2',
+                'marketplace-reel-card marketplace-reel-card--grid group/card relative w-full overflow-hidden rounded-[1.35rem] shadow-lg select-none transition duration-200 hover:-translate-y-[2px] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2',
                 preview ? 'cursor-default' : 'cursor-pointer',
                 socialFeed ? LISTING_SOCIAL_VERTICAL_ASPECT : LISTING_CARD_COMMERCIAL_ASPECT,
                 className,

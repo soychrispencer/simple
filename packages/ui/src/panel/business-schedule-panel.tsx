@@ -270,7 +270,7 @@ export function BusinessSchedulePanel({
             </div>
 
             <div className="@container">
-            <div className="grid gap-8 @3xl:grid-cols-5 @3xl:items-start">
+            <div className="grid grid-cols-1 gap-8 @3xl:grid-cols-5 @3xl:items-start">
                 <section className="@container min-w-0 space-y-6 @3xl:col-span-3">
                     <div className="divide-y divide-border">
                         {days.map((day) => (

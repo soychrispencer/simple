@@ -105,13 +105,13 @@ export function getPanelButtonStyle(variant: PanelButtonVariant = 'secondary') {
                 } as CSSProperties)
                 : variant === 'accent'
                     ? ({
-                        '--panel-btn-bg': 'var(--agenda-action-bg, var(--accent))',
+                        '--panel-btn-bg': 'var(--agenda-action-bg, var(--button-primary-bg))',
                         '--panel-btn-color': 'var(--agenda-action-fg, var(--accent-contrast))',
-                        '--panel-btn-border': 'var(--agenda-action-bg, var(--accent))',
+                        '--panel-btn-border': 'var(--agenda-action-bg, var(--button-primary-bg))',
                         '--panel-btn-shadow': 'none',
-                        '--panel-btn-hover-bg': 'var(--agenda-action-bg, var(--accent))',
+                        '--panel-btn-hover-bg': 'var(--agenda-action-bg, var(--button-primary-bg))',
                         '--panel-btn-hover-color': 'var(--agenda-action-fg, var(--accent-contrast))',
-                        '--panel-btn-hover-border': 'var(--agenda-action-bg, var(--accent))',
+                        '--panel-btn-hover-border': 'var(--agenda-action-bg, var(--button-primary-bg))',
                         '--panel-btn-hover-shadow': 'none',
                     } as CSSProperties)
                     : variant === 'success'

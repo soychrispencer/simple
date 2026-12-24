@@ -53,7 +53,7 @@ export function PanelGroupedNavList({
                             <div className="mx-2 border-t border-(--border)" aria-hidden />
                         ) : (
                             <p
-                                className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
+                                className="px-2.5 text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                             >
                                 {group.section}
                             </p>
@@ -114,7 +114,7 @@ export function PanelGroupedNavList({
                                             </span>
                                             {item.badge ? (
                                                 <span
-                                                    className="rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
+                                                    className="rounded-[5px] border px-1.5 py-[0.2rem] text-2xs font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
                                                     style={{ borderColor: 'var(--border)' }}
                                                 >
                                                     {item.badge}
@@ -123,7 +123,7 @@ export function PanelGroupedNavList({
                                         </span>
                                     ) : (
                                         <span
-                                            className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-60 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-sm font-medium opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 bg-(--surface) text-(--fg) shadow-(--shadow-sm)"
+                                            className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-60 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-[10px] border px-2.5 py-1.5 text-sm font-medium opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 bg-(--surface) text-(--fg) shadow-(--shadow-sm)"
                                             style={{ borderColor: 'var(--border)' }}
                                         >
                                             {item.label}

@@ -20,7 +20,7 @@ export function BusinessCatalogPromotionCodeChip({
         <button
             type="button"
             onClick={() => onCopy(code)}
-            className="inline-flex items-center gap-1 rounded-lg bg-bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-fg hover:opacity-80"
+            className="inline-flex items-center gap-1 rounded-lg bg-bg-muted px-2 py-0.5 font-mono text-2xs font-semibold text-fg hover:opacity-80"
         >
             {copied ? <><IconCheck size={11} /> Copiado</> : <><IconCopy size={11} /> {code}</>}
         </button>

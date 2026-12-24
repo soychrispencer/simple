@@ -37,12 +37,12 @@ export function SiteInfoPage({ page }: { page: SiteInfoPageData }) {
     return (
         <main className="site-info-page">
             <section className="container-app section-marketing">
-                <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
                     <div className="max-w-4xl">
-                        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-(--fg-muted)">
+                        <p className="mb-4 text-2xs font-semibold uppercase tracking-[0.18em] text-(--fg-muted)">
                             {page.eyebrow}
                         </p>
-                        <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-(--fg) md:text-5xl">
+                        <h1 className="type-public-title max-w-3xl text-(--fg)">
                             {page.title}
                         </h1>
                         <p className="mt-5 max-w-2xl text-base leading-8 text-(--fg-secondary) md:text-lg">
@@ -94,11 +94,11 @@ export function SiteInfoPage({ page }: { page: SiteInfoPageData }) {
             </section>
 
             <section className="container-app pb-20">
-                <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
                     <article className="space-y-10">
                         {sectionAnchors.map((section) => (
                             <section key={section.id} id={section.id} className="site-info-section">
-                                <h2 className="text-2xl font-semibold tracking-[-0.03em] text-(--fg)">
+                                <h2 className="type-section-title text-(--fg)">
                                     {section.title}
                                 </h2>
 

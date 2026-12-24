@@ -686,7 +686,7 @@ export function PanelAccountPersonalDataSection({
                             Ya tienes una Cuenta Simple. Activa esta plataforma para usarla con la misma cuenta, o cierra sesión si prefieres entrar con otro correo.
                         </PanelNotice>
                     ) : null}
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {platformAccesses.map((platform) => {
                             const isActive = platform.status === 'active';
                             const isCurrent = platform.app === currentApp;

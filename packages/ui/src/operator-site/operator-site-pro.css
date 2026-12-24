@@ -1656,7 +1656,13 @@
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
 }
 
+.sp-mobilebar__inner .sp-btn {
+    min-width: 0;
+    padding-inline: 1rem;
+}
+
 .sp-mobilebar__wa {
+    flex-shrink: 0;
     width: 2.75rem;
     height: 2.75rem;
     border: 0;
@@ -1665,6 +1671,9 @@
 }
 
 .sp-mobilebar__hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 500;
     opacity: 0.75;
 }

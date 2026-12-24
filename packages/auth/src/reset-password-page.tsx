@@ -64,7 +64,7 @@ export function ResetPasswordPage({ appId, defaultReturnTo = '/' }: ResetPasswor
 
     return (
         <AuthScreen appId={appId}>
-            <h1 className="text-xl font-semibold tracking-tight text-(--fg)">Restablecer contraseña</h1>
+            <h1 className="type-page-title text-(--fg)">Restablecer contraseña</h1>
             <p className="mb-5 mt-2 text-sm text-(--fg-muted)">Elige una nueva contraseña para tu cuenta de {brand.name}.</p>
             {error ? <PanelNotice tone="error" className="mb-3">{error}</PanelNotice> : null}
             {done ? <PanelNotice tone="success" className="mb-3">Tu contraseña fue actualizada. Redirigiendo…</PanelNotice> : null}

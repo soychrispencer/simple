@@ -242,7 +242,7 @@ export function PanelShell({
                                             {userName}
                                         </span>
                                         <span
-                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-[10px] font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
+                                            className="mt-1 inline-flex rounded-[5px] border px-1.5 py-[0.2rem] text-2xs font-medium uppercase tracking-[0.04em] text-(--fg-muted)"
                                             style={{ borderColor: 'var(--border)' }}
                                         >
                                             {roleLabel}

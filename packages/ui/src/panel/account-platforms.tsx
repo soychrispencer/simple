@@ -66,7 +66,7 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
     const ordered = [...platforms].sort((a, b) => Number(b.vertical === current) - Number(a.vertical === current));
 
     return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {ordered.map((platform) => {
                 const info = PLATFORM_INFO[platform.vertical];
                 if (!info) return null;
@@ -109,7 +109,7 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
 export function PanelAccountHelp({ appLabel }: { appLabel: string }) {
     const message = encodeURIComponent(`Hola, necesito ayuda con ${appLabel}.`);
     return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <PanelCard size="sm" className="flex flex-col gap-2">
                 <p className="text-sm font-semibold text-[var(--fg)]">WhatsApp</p>
                 <p className="text-sm text-[var(--fg-muted)]">La forma más rápida. Respondemos en horario hábil.</p>

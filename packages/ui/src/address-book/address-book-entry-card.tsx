@@ -56,7 +56,7 @@ export function AddressBookEntryCard({
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {entry.isDefault ? (
                         <span
-                            className="rounded-full px-2 py-1 text-[11px] font-medium"
+                            className="rounded-full px-2 py-1 text-2xs font-medium"
                             style={{
                                 background: featuredOnProfile ? 'var(--accent-soft)' : 'var(--bg-muted)',
                                 color: featuredOnProfile ? 'var(--accent-ink)' : 'var(--fg-secondary)',
@@ -66,13 +66,13 @@ export function AddressBookEntryCard({
                         </span>
                     ) : featuredOnProfile ? (
                         <span
-                            className="rounded-full px-2 py-1 text-[11px] font-medium bg-(--accent-soft) text-(--accent-ink)"
+                            className="rounded-full px-2 py-1 text-2xs font-medium bg-(--accent-soft) text-(--accent-ink)"
                         >
                             {profileBadgeLabel}
                         </span>
                     ) : dimmed ? (
                         <span
-                            className="rounded-full px-2 py-1 text-[11px] font-medium uppercase tracking-wide bg-(--bg-muted) text-(--fg-muted)"
+                            className="rounded-full px-2 py-1 text-2xs font-medium uppercase tracking-wide bg-(--bg-muted) text-(--fg-muted)"
                         >
                             {inactiveBadgeLabel}
                         </span>

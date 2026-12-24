@@ -1295,7 +1295,7 @@ function MobileBookBar({ visible, onBook, whatsappHref, modality, nextShortLabel
                     Reservar hora
                     {nextShortLabel
                         ? <span className="sp-mobilebar__hint">· {nextShortLabel}</span>
-                        : modality ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
+                        : modality && !(modality.online && modality.inPerson) ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
                 </button>
             </div>
         </div>

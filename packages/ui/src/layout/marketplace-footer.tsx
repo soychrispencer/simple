@@ -34,7 +34,7 @@ const DEFAULT_LEGAL_NOTICE =
     'Simple es una plataforma tecnológica de publicación y gestión. No actúa como entidad financiera, corredora de propiedades ni concesionaria de vehículos salvo que se indique expresamente en un servicio contratado.';
 
 const ECOSYSTEM_LINKS: MarketplaceFooterLink[] = [
-    { label: 'SimplePlataforma', href: 'https://simpleplataforma.app' },
+    { label: 'Simple', href: 'https://simpleplataforma.app' },
     { label: 'SimpleAgenda', href: 'https://simpleagenda.app' },
     { label: 'SimpleAutos', href: 'https://simpleautos.app' },
     { label: 'SimplePropiedades', href: 'https://simplepropiedades.app' },
@@ -59,14 +59,14 @@ function FooterLink({ link, children }: { link: MarketplaceFooterLink; children:
                 href={link.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm text-(--fg-muted) transition-colors hover:text-(--fg)"
+                className="inline-block py-1.5 text-sm text-(--fg-muted) transition-colors hover:text-(--fg)"
             >
                 {children}
             </a>
         );
     }
     return (
-        <Link href={link.href} className="text-sm text-(--fg-muted) transition-colors hover:text-(--fg)">
+        <Link href={link.href} className="inline-block py-1.5 text-sm text-(--fg-muted) transition-colors hover:text-(--fg)">
             {children}
         </Link>
     );
@@ -114,7 +114,7 @@ export function MarketplaceFooter({
     return (
         <footer className="border-t border-(--border) bg-(--bg-subtle)">
             <div className="container-app py-14 md:py-20">
-                <div className="mb-10 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.55fr)_minmax(220px,0.85fr)]">
+                <div className="mb-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.55fr)_minmax(220px,0.85fr)]">
                     <div className="space-y-4">
                         <Link href="/" className="flex shrink-0 items-center gap-2">
                             {logo}
@@ -130,12 +130,12 @@ export function MarketplaceFooter({
                             ? sections.map((section) => (
                                   <div key={section.title}>
                                       <h4 className="footer-section-title">{section.title}</h4>
-                                      <ul className="space-y-3">
+                                      <ul>
                                           {section.links.map((link) => (
                                               <li key={link.href}>
                                                   <Link
                                                       href={link.href}
-                                                      className="text-sm text-(--fg-muted) transition-colors hover:text-(--fg)"
+                                                      className="inline-block py-1.5 text-sm text-(--fg-muted) transition-colors hover:text-(--fg)"
                                                   >
                                                       {link.label}
                                                   </Link>
@@ -149,7 +149,7 @@ export function MarketplaceFooter({
                         {hasPlatform ? (
                             <div>
                                 <h4 className="footer-section-title">Ecosistema</h4>
-                                <ul className="space-y-3">
+                                <ul>
                                     {platformLinks!.map((link) => (
                                         <li key={link.href}>
                                             <FooterLink link={link}>{link.label}</FooterLink>
@@ -205,7 +205,7 @@ export function MarketplaceFooter({
                             </>
                         ) : null}
                     </p>
-                    <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+                    <nav className="flex flex-wrap items-center justify-center gap-x-4 text-sm">
                         {legalLinks.map((link) => (
                             <FooterLink key={link.href} link={link}>
                                 {link.label}

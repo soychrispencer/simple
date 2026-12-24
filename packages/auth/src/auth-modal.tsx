@@ -724,7 +724,7 @@ export function AuthModal({
                                 </span>
                             </label>
                             {recaptchaSiteKey ? (
-                                <p className="flex items-center gap-1.5 text-[11px] text-(--fg-muted)">
+                                <p className="flex items-center gap-1.5 text-2xs text-(--fg-muted)">
                                     <IconShieldCheck size={13} aria-hidden="true" />
                                     Protegido por reCAPTCHA.
                                 </p>

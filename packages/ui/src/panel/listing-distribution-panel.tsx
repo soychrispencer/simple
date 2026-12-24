@@ -29,7 +29,7 @@ function channelIcon(key: string) {
     if (key.startsWith('instagram')) return <IconBrandInstagram size={16} className="text-[#E4405F]" />;
     if (key === 'facebook' || key === 'portal:facebook') return <IconBrandFacebook size={16} className="text-[#1877F2]" />;
     if (key === 'tiktok') return <IconBrandTiktok size={16} />;
-    if (key === 'youtube') return <IconBrandYoutube size={16} className="text-red-600" />;
+    if (key === 'youtube') return <IconBrandYoutube size={16} className="text-error" />;
     if (key === 'simple') return <IconMapPin size={16} className="text-accent-ink" />;
     return null;
 }
@@ -94,7 +94,7 @@ export function ListingDistributionPanel({
             </div>
 
             {soldHint ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                <div className="rounded-xl border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning">
                     Este aviso está finalizado. Retira las publicaciones activas en los canales marcados como publicados.
                 </div>
             ) : null}
@@ -116,18 +116,18 @@ export function ListingDistributionPanel({
                                     <div className="min-w-0">
                                         <p className="text-sm font-medium text-[var(--fg)] truncate">{channel.label}</p>
                                         {publishedLabel ? (
-                                            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[var(--fg-muted)]">
+                                            <p className="mt-0.5 flex items-center gap-1 text-2xs text-[var(--fg-muted)]">
                                                 <IconClock size={11} />
                                                 {publishedLabel}
                                             </p>
                                         ) : null}
                                         {channel.lastError ? (
-                                            <p className="mt-0.5 text-[11px] text-amber-700">{channel.lastError}</p>
+                                            <p className="mt-0.5 text-2xs text-warning">{channel.lastError}</p>
                                         ) : null}
                                     </div>
                                 </div>
                                 <div className="shrink-0 flex flex-col items-end gap-1.5">
-                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${meta.className}`}>
+                                    <span className={`rounded-full px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide ${meta.className}`}>
                                         {meta.label}
                                     </span>
                                     {channel.permalink ? (
@@ -135,7 +135,7 @@ export function ListingDistributionPanel({
                                             href={channel.permalink}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-ink hover:underline"
+                                            className="inline-flex items-center gap-1 text-2xs font-medium text-accent-ink hover:underline"
                                         >
                                             Abrir
                                             <IconExternalLink size={11} />

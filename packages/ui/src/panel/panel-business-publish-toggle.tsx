@@ -114,7 +114,7 @@ export function PanelBusinessPublishToggle({
                         aria-expanded={menuOpen}
                         aria-haspopup="dialog"
                         onClick={() => setMenuOpen((open) => !open)}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs"
                         style={statusBadgeStyle}
                     >
                         {statusIcon}
@@ -129,7 +129,7 @@ export function PanelBusinessPublishToggle({
                     </button>
                 ) : (
                     <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs"
+                        className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-semibold sm:px-2.5 sm:py-1 sm:text-xs"
                         style={statusBadgeStyle}
                     >
                         {statusIcon}
@@ -150,7 +150,7 @@ export function PanelBusinessPublishToggle({
                 )}
                 <span className="text-xs font-medium text-fg sm:text-sm">Mostrar perfil público</span>
             </div>
-            {error ? <p className="mt-1 max-w-xs text-right text-xs text-rose-500 sm:text-sm">{error}</p> : null}
+            {error ? <p className="mt-1 max-w-xs text-right text-xs text-error sm:text-sm">{error}</p> : null}
             {typeof document !== 'undefined' && popover ? createPortal(popover, document.body) : null}
         </div>
     );

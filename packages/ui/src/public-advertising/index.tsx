@@ -105,7 +105,7 @@ export function PublicAdInlineCard({
                 }}
             >
                 <div className="flex h-full items-start p-4 md:p-5">
-                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                         {placeholderLabel}
                     </span>
                 </div>
@@ -230,7 +230,7 @@ export function PublicAdCardRow({
                                 style={{ background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${imageUrl}) center / cover no-repeat` }}
                             >
                                 <div className="relative z-2 flex h-full items-start p-4">
-                                    <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                                    <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                                         {placeholderLabel}
                                     </span>
                                 </div>
@@ -268,7 +268,7 @@ export function PublicAdCardRow({
                                     <p className="mt-1 text-xs text-white/80 line-clamp-2">{ad.subtitle}</p>
                                 ) : null}
                                 {ad.overlayEnabled && ad.cta ? (
-                                    <span className="mt-2 inline-flex w-fit rounded-md border border-white/40 px-2.5 py-1 text-[11px] text-white/90">
+                                    <span className="mt-2 inline-flex w-fit rounded-md border border-white/40 px-2.5 py-1 text-2xs text-white/90">
                                         {ad.cta}
                                     </span>
                                 ) : null}

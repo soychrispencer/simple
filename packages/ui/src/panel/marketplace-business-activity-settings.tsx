@@ -164,7 +164,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
             ) : editing ? (
                 <div className="space-y-4">
                     {accountIsPersonal ? (
-                        <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Tipo de actividad">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Tipo de actividad">
                             {tierOptions.map((option) => (
                                 <PanelChoiceCard
                                     key={option.tier}
@@ -189,7 +189,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                     )}
 
                     {accountKind === 'company' ? (
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <PanelField label="Nombre del espacio" hint="Así lo verá tu equipo." required>
                                 <input
                                     value={accountName}
@@ -209,7 +209,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
 
                     <div>
                         <p className="mb-2 text-sm font-medium text-fg">¿Qué describe mejor tu actividad?</p>
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                             {subtypeOptions.map((option) => (
                                 <PanelChoiceCard
                                     key={option.id}

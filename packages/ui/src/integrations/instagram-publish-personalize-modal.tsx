@@ -147,7 +147,7 @@ export function InstagramPublishPersonalizeModal({
                             </>
                         ) : null}
                     </InstagramTemplatePreview>
-                    <p className="text-center text-[11px] text-(--fg-muted)">
+                    <p className="text-center text-2xs text-(--fg-muted)">
                         La portada usa tu diseño; las demás fotos llevan solo marca de agua.
                     </p>
                 </div>
@@ -156,7 +156,7 @@ export function InstagramPublishPersonalizeModal({
                     <div className="mb-4 rounded-[1.25rem] border border-(--border) bg-(--surface) p-4">
                         <div className="mb-3">
                             <div className="text-sm font-semibold text-(--fg)">Diseño de {brandLabel}</div>
-                            <div className="text-[11px] text-(--fg-secondary)">
+                            <div className="text-2xs text-(--fg-secondary)">
                                 {templatesLoading
                                     ? 'Cargando plantillas…'
                                     : activeTemplate
@@ -180,7 +180,7 @@ export function InstagramPublishPersonalizeModal({
                                         }}
                                     >
                                         <div className="text-sm font-semibold text-(--fg)">{template.name}</div>
-                                        <div className="mt-0.5 text-[11px] leading-snug text-(--fg-muted)">
+                                        <div className="mt-0.5 text-2xs leading-snug text-(--fg-muted)">
                                             {TEMPLATE_DESCRIPTIONS[template.id] ?? 'Diseño personalizado'}
                                         </div>
                                     </button>
@@ -193,7 +193,7 @@ export function InstagramPublishPersonalizeModal({
                         <label className="text-xs font-semibold tracking-wider text-(--fg-muted) uppercase">
                             Pie de foto
                         </label>
-                        <span className="text-[10px] text-(--fg-muted) opacity-70">
+                        <span className="text-2xs text-(--fg-muted) opacity-70">
                             {caption.length} / 2200
                         </span>
                     </div>
@@ -206,7 +206,7 @@ export function InstagramPublishPersonalizeModal({
                     {error ? (
                         <p className="mb-2 text-sm text-(--color-error)">{error}</p>
                     ) : null}
-                    <p className="text-[11px] leading-snug text-(--fg-muted)">
+                    <p className="text-2xs leading-snug text-(--fg-muted)">
                         Este estilo se guarda en tu cuenta. Después solo toca Publicar y usaremos tu diseño y pie de foto.
                     </p>
                 </div>

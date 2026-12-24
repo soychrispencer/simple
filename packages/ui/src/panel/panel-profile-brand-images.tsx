@@ -239,7 +239,7 @@ export function PanelProfileBrandImages({
                 <div className="flex items-end justify-between gap-4">
                     <div className="min-w-0 flex-1">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
+                            className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Cobertura
                         </p>
@@ -254,7 +254,7 @@ export function PanelProfileBrandImages({
                     </div>
                     <div className="shrink-0 text-right">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
+                            className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Desde
                         </p>
@@ -269,7 +269,7 @@ export function PanelProfileBrandImages({
                 >
                     <div className="min-w-0">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
+                            className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             Servicio principal
                         </p>
@@ -351,14 +351,14 @@ export function PanelProfileBrandImages({
     return (
         <div className={className ? `grid gap-3 ${className}` : 'grid gap-3'}>
             {compactControls ? (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <button
                         type="button"
                         onClick={() => coverUploadRef.current?.openPicker()}
                         disabled={imageUploading}
                         className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--accent-border)] disabled:opacity-60"
                     >
-                        <span className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-[10px] font-medium text-fg-muted">
+                        <span className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-2xs font-medium text-fg-muted">
                             {resolvedCoverUrl ? <img src={resolvedCoverUrl} alt="" className="h-full w-full object-cover" /> : 'Sin portada'}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -373,7 +373,7 @@ export function PanelProfileBrandImages({
                         disabled={imageUploading}
                         className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--accent-border)] disabled:opacity-60"
                     >
-                        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-[10px] font-medium text-fg-muted">
+                        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-2xs font-medium text-fg-muted">
                             {hasLogo ? <img src={resolvedLogoUrl!} alt="" className="h-full w-full object-cover" /> : 'Sin logo'}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -387,7 +387,7 @@ export function PanelProfileBrandImages({
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <p
-                            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
+                            className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)"
                         >
                             {previewLabel}
                         </p>

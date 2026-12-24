@@ -234,7 +234,7 @@ function EditorialPremiumOverlayPanel({
                 }}
             >
                 <p
-                    className="mb-0.5 font-extrabold tracking-tight"
+                    className="mb-0.5 font-bold tracking-tight"
                     style={{ fontSize: '1.65rem', color: brandAccent, textShadow: '0 2px 10px rgba(0,0,0,0.4)' }}
                 >
                     {template.offerPriceLabel || template.priceLabel}
@@ -328,7 +328,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                 >
                                     <img src="/logo.png" alt={template.branding.appName} className="h-6 w-auto object-contain" />
                                 </div>
-                                <div className="max-w-[52%] text-right text-sm font-extrabold uppercase tracking-[0.2em]">
+                                <div className="max-w-[52%] text-right text-sm font-bold uppercase tracking-[0.2em]">
                                     {template.eyebrow}
                                 </div>
                             </div>
@@ -358,7 +358,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                     </div>
                                     {template.overlayVariant === 'property-conversion' ? (
                                         <>
-                                            <div className="mb-3 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
+                                            <div className="mb-3 flex flex-wrap gap-2 text-2xs font-semibold uppercase tracking-[0.18em]">
                                                 {template.highlights.slice(0, 4).map((item) => (
                                                     <span
                                                         key={item}
@@ -456,7 +456,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                     style={{ height: '11.7%', background: template.colors.accent }}
                                 >
                                     <img src="/logo.png" alt={template.branding.appName} className="h-7 w-7 object-contain" />
-                                    <span className="text-sm font-extrabold text-white">{template.branding.appName}</span>
+                                    <span className="text-sm font-bold text-white">{template.branding.appName}</span>
                                 </div>
                                 <div className="flex flex-col items-center px-6 pt-5 pb-4 text-center" style={{ color: template.colors.textPrimary }}>
                                     <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] opacity-60">

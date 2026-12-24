@@ -385,7 +385,7 @@ export function PostRegistrationRoleWizard({
 
                     <PanelCard size="lg" className="space-y-5 shadow-lg">
                         <div>
-                            <h1 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none sm:text-2xl text-(--fg)">
+                            <h1 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="type-public-title focus:outline-none text-(--fg)">
                                 ¿A qué te dedicas?
                             </h1>
                             <p id="role-onboarding-step-description" className="mt-1 text-sm text-(--fg-muted)">
@@ -495,13 +495,13 @@ export function PostRegistrationRoleWizard({
                 </div>
 
                 <PanelCard size="lg" className="overflow-hidden p-0 lg:h-[min(46rem,calc(100dvh-3rem))]">
-                    <div className="grid lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
+                    <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
                         <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10" style={{ background: 'color-mix(in srgb, var(--accent) 7%, var(--surface))' }}>
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
                                     Empecemos por lo que necesitas
                                 </p>
-                                <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl text-(--fg)">
+                                <h1 className="type-public-title mt-3 text-(--fg)">
                                     Dejemos tu espacio a tu medida
                                 </h1>
                                 <p className="mt-3 max-w-md text-sm leading-6 text-(--fg-muted)">
@@ -664,7 +664,7 @@ export function PostRegistrationRoleWizard({
                                                 Según la actividad guardada, te sugerimos {savedSubtypeSuggestion}. Puedes mantenerla o elegir otra.
                                             </p>
                                         ) : null}
-                                        <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
                                             {subtypeOptions.map((option) => (
                                                 <PanelChoiceCard
                                                     key={option.id}

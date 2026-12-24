@@ -100,7 +100,7 @@ export function Sidebar({
     if (variant === 'plain' && !fixed) {
         return (
             <aside className="hidden lg:block w-60 shrink-0 pr-6 pt-4 pb-2">
-                <div className="sticky top-24 flex flex-col">
+                <div className="no-scrollbar sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col overflow-y-auto">
                     <PlainSidebarList navItems={navItems} activeHref={activeHref} />
                 </div>
             </aside>
@@ -164,7 +164,7 @@ function CardSidebar({
         if (fixed) {
             return 'hidden md:flex fixed left-0 top-0 bottom-0 z-40 flex-col transition-all duration-300';
         }
-        return `hidden lg:block px-2 pt-3 pb-2 shrink-0 transition-[width] duration-200 ${collapsed ? 'w-29' : 'w-73'}`;
+        return `panel-sidebar-card hidden lg:block pl-6 pr-2 pt-3 pb-2 shrink-0 transition-[width] duration-200 ${collapsed ? 'w-33' : 'w-77'}`;
     }, [collapsed, fixed]);
 
     const outerStyle = fixed
@@ -177,7 +177,7 @@ function CardSidebar({
 
     const innerClassName = fixed
         ? 'flex items-center h-16 px-4 border-b flex-shrink-0'
-        : 'sticky top-4 rounded-card border p-3 flex flex-col';
+        : 'sticky top-24 max-h-[calc(100dvh-7rem)] rounded-card border p-3 flex flex-col';
 
     const innerStyle = fixed
         ? { borderColor: 'var(--border)' }
@@ -270,17 +270,20 @@ function CardSidebar({
                         {!collapsed ? (
                             <>
                                 <span className="flex-1 text-left">Buscar</span>
-                                <kbd className="rounded border px-1 text-[10px] font-medium" style={{ borderColor: 'var(--border)' }}>Ctrl K</kbd>
+                                <kbd className="rounded border px-1 text-2xs font-medium" style={{ borderColor: 'var(--border)' }}>Ctrl K</kbd>
                             </>
                         ) : null}
                     </button>
                 ) : null}
 
-                <PanelGroupedNavList
-                    items={navItems}
-                    activeHref={resolvedActiveHref}
-                    collapsed={collapsed}
-                />
+                {/* Si el menú es más alto que la pantalla, se desplaza solo la lista. */}
+                <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                    <PanelGroupedNavList
+                        items={navItems}
+                        activeHref={resolvedActiveHref}
+                        collapsed={collapsed}
+                    />
+                </div>
 
                 {footerHref ? (
                     <div className="pt-3 mt-3 border-t border-(--border)">

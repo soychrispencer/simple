@@ -34,7 +34,7 @@ export function MarketplacePublishSuccess({
     const resolvedDescription = description ?? `Ya está visible en ${brandName}.`;
 
     return (
-        <div className="min-h-screen bg-(--bg)">
+        <div className="min-h-dvh bg-(--bg)">
             <main className="mx-auto max-w-2xl px-4 py-8 lg:px-8 lg:py-12">
                 <PanelCard size="lg">
                     <div className="space-y-6">
@@ -44,7 +44,7 @@ export function MarketplacePublishSuccess({
                                 Publicado
                             </span>
                             <div>
-                                <h1 className="text-2xl font-semibold tracking-tight text-(--fg) lg:text-3xl">
+                                <h1 className="type-page-title text-(--fg)">
                                     {resolvedHeadline}
                                 </h1>
                                 <p className="mt-2 text-sm text-(--fg-secondary)">{resolvedDescription}</p>

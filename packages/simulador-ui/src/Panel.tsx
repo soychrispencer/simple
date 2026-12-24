@@ -26,7 +26,7 @@ export function PanelPrincipal({
 }) {
     return (
         <div className="marketplace-flow-section marketplace-flow-highlight p-5 sm:p-6">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
                 {etiqueta}
             </p>
             <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-[var(--fg)] sm:text-5xl">
@@ -78,14 +78,14 @@ export function TarjetaEscenario({
                 destacada ? 'marketplace-flow-highlight' : ''
             }`}
         >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
                 {etiqueta}
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--fg)]">
                 {valorPrincipal}
             </p>
             {subEtiqueta ? (
-                <p className="text-[10px] text-[var(--fg-muted)]">{subEtiqueta}</p>
+                <p className="text-2xs text-[var(--fg-muted)]">{subEtiqueta}</p>
             ) : null}
             {detalle ? (
                 <p className="mt-2 text-xs tabular-nums text-[var(--fg-muted)]">{detalle}</p>
@@ -124,7 +124,7 @@ export function DatoCompacto({
         <div className="marketplace-flow-section flex items-baseline justify-between gap-3 px-4 py-3">
             <div>
                 <p className="text-xs text-[var(--fg-muted)]">{label}</p>
-                {hint ? <p className="text-[10px] text-[var(--fg-muted)]">{hint}</p> : null}
+                {hint ? <p className="text-2xs text-[var(--fg-muted)]">{hint}</p> : null}
             </div>
             <p className="text-lg font-semibold tabular-nums text-[var(--fg)]">{valor}</p>
         </div>
@@ -145,7 +145,7 @@ export function BotonCTA({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast)"
             style={{ borderColor: 'var(--accent)' }}
         >
             {children}
@@ -176,7 +176,7 @@ export function BotonSecundario({
 }
 
 export function DisclaimerLegal({ texto }: { texto: string }) {
-    return <p className="text-center text-[10px] text-[var(--fg-muted)]">{texto}</p>;
+    return <p className="text-center text-2xs text-[var(--fg-muted)]">{texto}</p>;
 }
 
 export function ShellSimulador({

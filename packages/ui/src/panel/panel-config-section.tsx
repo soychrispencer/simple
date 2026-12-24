@@ -120,12 +120,12 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                                         {item.title}
                                     </p>
                                     {!isDone && !isRequired && (
-                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
+                                        <span className="text-2xs font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
                                             Opcional
                                         </span>
                                     )}
                                     {item.badge && (
-                                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
+                                        <span className="text-2xs font-medium px-1.5 py-0.5 rounded bg-(--bg-muted) text-(--fg-muted)">
                                             {item.badge}
                                         </span>
                                     )}

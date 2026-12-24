@@ -159,7 +159,7 @@ export function MarketplaceOperatorAnalyticsView({
                 {byStatus.length === 0 ? (
                     <PanelNotice tone="neutral">No hay publicaciones para analizar estados.</PanelNotice>
                 ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {byStatus.map((row) => (
                             <div key={row.status}>
                                 <div className="mb-1 flex items-center justify-between">

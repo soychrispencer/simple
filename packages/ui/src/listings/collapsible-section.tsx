@@ -27,8 +27,8 @@ export function CollapsibleSection({
                 <PanelBlockHeader title={title} className="mb-0" />
                 <IconChevronDown
                     size={20}
-                    className="transition-transform duration-200 text-(--fg-secondary)"
-                    style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                    className={`shrink-0 text-(--fg-secondary) transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                    
                 />
             </button>
             {isExpanded && <div className="mt-4">{children}</div>}

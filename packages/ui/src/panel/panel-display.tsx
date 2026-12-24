@@ -74,6 +74,10 @@ export type PanelPageHeaderProps = {
     actions?: ReactNode;
     backHref?: string;
     className?: string;
+    /** `public`: título grande de las páginas abiertas. */
+    size?: 'panel' | 'public';
+    /** Nivel del título: `h2` cuando la pantalla ya tiene un título principal. */
+    as?: 'h1' | 'h2';
 };
 
 export type PanelActionsProps = {
@@ -205,7 +209,7 @@ export function PanelIconButton(props: PanelIconButtonProps) {
         variant = 'ghost',
     } = props;
 
-    const sizeClass = size === 'md' ? 'h-8 w-8' : 'h-7 w-7';
+    const sizeClass = size === 'md' ? 'h-9 w-9' : 'h-8 w-8';
     const variantStyle = variant === 'soft'
         ? { background: 'var(--bg-muted)', color: 'var(--fg-muted)' }
         : variant === 'inverse'
@@ -221,7 +225,7 @@ export function PanelIconButton(props: PanelIconButtonProps) {
             onClick={onClick}
             disabled={disabled}
             className={joinClasses(
-                'rounded-button flex items-center justify-center shrink-0 transition-[background,color,opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+                'tap-target rounded-button flex items-center justify-center shrink-0 transition-[background,color,opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
                 sizeClass,
                 className,
             )}
@@ -233,7 +237,7 @@ export function PanelIconButton(props: PanelIconButtonProps) {
 }
 
 export function PanelPageHeader(props: PanelPageHeaderProps) {
-    const { title, description, actions, backHref, className } = props;
+    const { title, description, actions, backHref, className, size = 'panel', as: Heading = 'h1' } = props;
 
     return (
         <div className={joinClasses('mb-5 lg:mb-6', className)}>
@@ -250,16 +254,16 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
             ) : null}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold text-(--fg)">
+                    <Heading className={`${size === 'public' ? 'type-public-title' : Heading === 'h2' ? 'type-section-title' : 'type-page-title'} text-(--fg)`}>
                         {title}
-                    </h1>
+                    </Heading>
                     {description ? (
                         <p className="mt-1 text-sm break-words text-(--fg-muted)">
                             {description}
                         </p>
                     ) : null}
                 </div>
-                {actions ? <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 sm:w-auto">{actions}</div> : null}
+                {actions ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">{actions}</div> : null}
             </div>
         </div>
     );
@@ -337,7 +341,7 @@ export function PanelActions(props: PanelActionsProps) {
 
 export function PanelStatCard(props: PanelStatCardProps) {
     const { label, value, meta, icon, accent = false, trend } = props;
-    const accentSupportingText = 'color-mix(in srgb, var(--accent-surface-fg) 86%, var(--accent-surface))';
+    const accentSupportingText = 'var(--accent-surface-fg)';
     const trendTone = trend?.tone ?? 'neutral';
     const trendColor = accent
         ? 'var(--signal-contrast, var(--accent-surface-fg))'
@@ -356,7 +360,7 @@ export function PanelStatCard(props: PanelStatCardProps) {
 
     return (
         <div className="rounded-card border p-4" style={{ borderColor: accent ? 'var(--accent-surface)' : 'var(--border)', background: accent ? 'var(--accent-surface)' : 'var(--surface)' }}>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            {icon || trend ? <div className="mb-3 flex items-center justify-between gap-3">
                 {icon ? (
                     <div
                         className="flex h-8 w-8 items-center justify-center rounded-xl"
@@ -373,12 +377,12 @@ export function PanelStatCard(props: PanelStatCardProps) {
                     </div>
                 ) : <span />}
                 {trend ? (
-                    <span className="inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium" style={{ background: trendBg, color: trendColor }}>
+                    <span className="inline-flex items-center rounded-full px-2 py-1 text-2xs font-medium" style={{ background: trendBg, color: trendColor }}>
                         {trend.label}
                     </span>
                 ) : null}
-            </div>
-            <p className="text-2xl font-semibold" style={{ color: accent ? 'var(--signal, var(--accent-surface-fg))' : 'var(--fg)' }}>{value}</p>
+            </div> : null}
+            <p className="text-2xl font-semibold tabular-nums" style={{ color: accent ? 'var(--panel-stat-accent-value, var(--signal, var(--accent-surface-fg)))' : 'var(--fg)' }}>{value}</p>
             <p className="mt-1 text-xs" style={{ color: accent ? accentSupportingText : 'var(--fg-muted)' }}>{label}</p>
             {meta ? <p className="mt-2 text-xs" style={{ color: accent ? accentSupportingText : 'var(--fg-secondary)' }}>{meta}</p> : null}
         </div>

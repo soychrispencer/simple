@@ -458,7 +458,7 @@ export function OperatorSiteAppearanceEditor({
                 </PanelNotice>
             )}
 
-            <div className="grid gap-3 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                 {OPERATOR_SITE_LAYOUT_OPTIONS.map((option) => {
                     const active = value.layout === option.id;
                     const copy = layoutCopy.options[option.id];
@@ -488,8 +488,8 @@ export function OperatorSiteAppearanceEditor({
                                     </div>
                                     <p className="text-xs text-fg-secondary mt-1 leading-relaxed">{copy.description}</p>
                                     <>
-                                        <p className="text-[11px] font-medium text-fg mt-2">{copy.structure}</p>
-                                        <p className="text-[11px] text-fg-muted mt-1">{copy.hint}</p>
+                                        <p className="text-2xs font-medium text-fg mt-2">{copy.structure}</p>
+                                        <p className="text-2xs text-fg-muted mt-1">{copy.hint}</p>
                                     </>
                                 </div>
                                 {active ? <IconCheck size={18} className="text-accent-ink shrink-0" /> : null}
@@ -560,7 +560,7 @@ export function OperatorSiteAppearanceEditor({
                     </details>
                 </>
             ) : (
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {colorModeCard}
                     {accentCard}
                 </div>

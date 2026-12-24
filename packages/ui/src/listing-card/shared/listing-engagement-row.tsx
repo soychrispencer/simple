@@ -29,7 +29,7 @@ function MetricCard({
                 style={reel ? undefined : { borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
             >
                 <span style={reel ? { color: '#fff' } : { color: 'var(--accent-ink)' }}>{icon}</span>
-                <span className="text-[11px] font-medium" style={reel ? { color: '#fff' } : { color: 'var(--fg)' }}>
+                <span className="text-2xs font-medium" style={reel ? { color: '#fff' } : { color: 'var(--fg)' }}>
                     {value}
                 </span>
             </div>
@@ -46,7 +46,7 @@ function MetricCard({
                 <span className="text-[13px] font-semibold text-(--fg)">
                     {value}
                 </span>
-                <span className="text-[10px] text-(--fg-muted)">
+                <span className="text-2xs text-(--fg-muted)">
                     {label}
                 </span>
             </div>
@@ -148,7 +148,7 @@ export default function ListingEngagementRow({ engagement, layout = 'row', dense
                         <div className="mt-1 text-base font-semibold leading-none text-(--fg)">
                             {item.value}
                         </div>
-                        <div className="mt-0.5 text-[9px] uppercase tracking-wide text-(--fg-muted)">
+                        <div className="mt-0.5 text-2xs uppercase tracking-wide text-(--fg-muted)">
                             {item.label}
                         </div>
                     </div>

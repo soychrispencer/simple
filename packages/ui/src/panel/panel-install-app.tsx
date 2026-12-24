@@ -136,7 +136,7 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
                         if (mode === 'ios') setShowIosSteps(true);
                         else void install().then((accepted) => { if (!accepted) dismiss(); });
                     }}
-                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                 >
                     {mode === 'ios' ? 'Ver cómo' : 'Instalar'}
                 </button>

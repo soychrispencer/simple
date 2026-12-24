@@ -58,7 +58,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
             <div className="container-app panel-page py-4 lg:py-8">
                 <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                        <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                         <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                     </div>
                 </div>
@@ -74,7 +74,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
             <div className="container-app panel-page py-4 lg:py-8">
                 <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                        <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                         <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                     </div>
                 </div>
@@ -121,7 +121,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold text-(--fg)">{copy.title}</h1>
+                    <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                     <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
                 </div>
             </div>

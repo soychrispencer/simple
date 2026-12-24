@@ -154,7 +154,7 @@ export function AccountWorkspaceSetup({
             ) : (
                 <div>
                     <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
-                    <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
                         {tierOptions.map((option) => (
                             <PanelChoiceCard
                                 key={option.tier}
@@ -175,7 +175,7 @@ export function AccountWorkspaceSetup({
                 </div>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {accountKind === 'company' ? (
                     <PanelField label={`Nombre de tu ${businessNoun}`} hint="Así aparecerá el espacio para las personas que invites." required>
                         <input
@@ -191,7 +191,7 @@ export function AccountWorkspaceSetup({
                 ) : null}
                 <div className="sm:col-span-2">
                     <p className="mb-2 text-sm font-medium text-(--fg)">¿Qué describe mejor tu actividad?</p>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label="Actividad principal">
                         {subtypeOptions.map((option) => (
                             <PanelChoiceCard
                                 key={option.id}

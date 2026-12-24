@@ -972,7 +972,7 @@ export function MarketplaceCampaignBuilder({
                                             </div>
                                             {option.badge ? (
                                                 <span
-                                                    className="inline-flex mt-2 rounded-full border px-2 py-0.5 text-[11px] font-medium campaign-dest-badge"
+                                                    className="inline-flex mt-2 rounded-full border px-2 py-0.5 text-2xs font-medium campaign-dest-badge"
                                                 >
                                                     {option.badge}
                                                 </span>

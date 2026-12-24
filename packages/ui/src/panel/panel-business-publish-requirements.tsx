@@ -26,7 +26,7 @@ export function PanelBusinessPublishRequirementsList({
                         {item.met ? (
                             <IconCheck size={15} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
                         ) : (
-                            <IconCircle size={15} className="mt-0.5 shrink-0 text-amber-600" aria-hidden />
+                            <IconCircle size={15} className="mt-0.5 shrink-0 text-warning" aria-hidden />
                         )}
                         {item.href && !item.met ? (
                             <Link

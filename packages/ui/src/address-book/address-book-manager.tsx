@@ -185,7 +185,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
             </div>
 
             <div className="space-y-4">
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {entries.length > 0 ? entries.map((entry) => (
                         <AddressBookEntryCard
                             key={entry.id}

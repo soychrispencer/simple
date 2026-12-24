@@ -122,7 +122,7 @@ export function BusinessPublicContactCard({
                     className="mb-0"
                 />
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField label="Teléfono">
                     <input
                         type="tel"
@@ -201,7 +201,7 @@ export function BusinessPublicContactCard({
             {socialEnabled ? (
                 <div className="mt-4 pt-4 border-t border-(--border)">
                     <p className="mb-3 text-xs font-semibold text-(--fg-secondary)">Redes sociales</p>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {socialLinks.map((link, idx) => {
                             const info = BUSINESS_SOCIAL_PLATFORM_META[link.platform];
                             const Icon = BUSINESS_SOCIAL_PLATFORM_ICONS[link.platform];
@@ -214,7 +214,7 @@ export function BusinessPublicContactCard({
                                     </div>
                                     <div className="flex flex-1 items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
                                         <span
-                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-[11px] bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
+                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-2xs bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
                                         >
                                             {info.shortBase}
                                         </span>
@@ -235,7 +235,7 @@ export function BusinessPublicContactCard({
                                     <button
                                         type="button"
                                         onClick={() => onSocialLinksChange(socialLinks.filter((_, index) => index !== idx))}
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-red-500/10 hover:text-red-400"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-error-subtle hover:text-error"
                                         style={{ color: 'var(--fg-muted)' }}
                                         aria-label="Eliminar"
                                         disabled={disabled}

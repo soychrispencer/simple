@@ -182,7 +182,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                         return (
                             <li key={`${item.group}-${item.id}`} role="presentation">
                                 {showGroup ? (
-                                    <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-(--fg-muted)">
+                                    <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-[0.05em] text-(--fg-muted)">
                                         {item.group}
                                     </p>
                                 ) : null}

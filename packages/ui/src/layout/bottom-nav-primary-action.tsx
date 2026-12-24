@@ -64,8 +64,8 @@ export function BottomNavStandardItem({
 
     return (
         <>
-            <Icon size={18} strokeWidth={active ? 2 : 1.5} stroke={active ? 2 : 1.5} style={{ color }} />
-            <span className={labelClassName} style={{ color, fontWeight: active ? 500 : 400 }}>
+            <Icon size={20} strokeWidth={active ? 2 : 1.6} stroke={active ? 2 : 1.6} style={{ color }} />
+            <span className={labelClassName} style={{ color, fontWeight: active ? 600 : 500 }}>
                 {label}
             </span>
         </>

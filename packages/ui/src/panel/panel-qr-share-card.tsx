@@ -95,7 +95,7 @@ export function PanelQrShareCard({
         <PanelCard size="md" className={joinClasses('flex flex-col items-center justify-between text-center', className)}>
             <div>
                 <span
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold bg-(--accent-subtle)"
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-2xs font-semibold bg-(--accent-subtle)"
                     style={{ color: 'var(--accent-ink, var(--accent))' }}
                 >
                     <IconQrcode size={13} /> {badgeLabel}
