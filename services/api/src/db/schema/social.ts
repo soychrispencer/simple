@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { addressBook } from './messages.js';
+import { accounts, users } from './users.js';
 
 export const instagramAccounts = pgTable('instagram_accounts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -199,7 +199,12 @@ export const publicProfiles = pgTable('public_profiles', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
-  uniqueUserVertical: uniqueIndex('public_profiles_user_vertical_idx').on(table.userId, table.vertical),
+  uniqueAccountVertical: uniqueIndex('public_profiles_account_vertical_idx')
+    .on(table.accountId, table.vertical)
+    .where(sql`${table.accountId} IS NOT NULL`),
+  uniqueLegacyUserVertical: uniqueIndex('public_profiles_user_vertical_legacy_idx')
+    .on(table.userId, table.vertical)
+    .where(sql`${table.accountId} IS NULL`),
   uniqueVerticalSlug: uniqueIndex('public_profiles_vertical_slug_idx').on(table.vertical, table.slug),
   primaryAddressFkIdx: index('public_profiles_primary_address_fk_idx').on(table.primaryAddressId).where(sql`${table.primaryAddressId} IS NOT NULL`),
   userFkIdx: index('public_profiles_user_fk_idx').on(table.userId),

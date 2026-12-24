@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, boolean, uniqueIndex, index, check } from 'drizzle-orm/pg-core';
+import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 // Users table
 export const users = pgTable('users', {
@@ -14,7 +14,7 @@ export const users = pgTable('users', {
   emailNotifyAccount: boolean('email_notify_account').notNull().default(true),
   inAppNotificationsEnabled: boolean('in_app_notifications_enabled').notNull().default(true),
   lastNotificationEmailAt: timestamp('last_notification_email_at'),
-  role: varchar('role', { length: 20 }).notNull().default('user'), // 'user' | 'admin' | 'superadmin'; account/product work roles live in their own profile or membership
+  role: varchar('role', { length: 20 }).notNull().default('user'), // 'user' | 'admin' | 'superadmin'; business work roles live on their own profiles or memberships
   status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'verified' | 'suspended'
   primaryVertical: varchar('primary_vertical', { length: 20 }), // Signup/product context and optional scope for platform admins; not workspace activity
   signupApp: varchar('signup_app', { length: 40 }),
@@ -38,6 +38,7 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   lastLoginAt: timestamp('last_login_at'),
+  sessionValidAfter: timestamp('session_valid_after'),
 });
 
 export const accounts = pgTable('accounts', {
@@ -81,6 +82,75 @@ export const accountUsers = pgTable('account_users', {
   ),
   userIdx: index('account_users_user_idx').on(table.userId),
   accountIdx: index('account_users_account_idx').on(table.accountId),
+  accountCreatedUserIdx: index('account_users_account_created_user_idx').on(
+    table.accountId,
+    table.createdAt,
+    table.userId,
+  ),
+}));
+
+export const accountInvitations = pgTable('account_invitations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull().default('propiedades'),
+  email: varchar('email', { length: 255 }).notNull(),
+  role: varchar('role', { length: 20 }).notNull().default('agent'),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+  invitedByUserId: uuid('invited_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: timestamp('expires_at').notNull(),
+  acceptedAt: timestamp('accepted_at'),
+  revokedAt: timestamp('revoked_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  validInvitationRole: check(
+    'account_invitations_role_allowed_check',
+    sql`${table.role} IN ('admin', 'agent')`,
+  ),
+  tokenIdx: uniqueIndex('account_invitations_token_hash_idx').on(table.tokenHash),
+  accountIdx: index('account_invitations_account_idx').on(table.accountId),
+  emailIdx: index('account_invitations_email_idx').on(table.email),
+  accountPendingCreatedIdx: index('account_invitations_account_pending_created_idx')
+    .on(table.accountId, table.createdAt, table.id)
+    .where(sql`${table.acceptedAt} IS NULL AND ${table.revokedAt} IS NULL`),
+  invitedByUserFkIdx: index('account_invitations_invited_by_user_fk_idx').on(table.invitedByUserId).where(sql`${table.invitedByUserId} IS NOT NULL`),
+}));
+
+// The business activity belongs to the account and product, not to a login identity.
+export const accountVerticalSettings = pgTable('account_vertical_settings', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  accountKind: varchar('account_kind', { length: 20 }).notNull().default('individual'),
+  operatorSubtype: varchar('operator_subtype', { length: 40 }),
+  operatorSubtypeCustom: varchar('operator_subtype_custom', { length: 160 }),
+  onboardingCompletedAt: timestamp('onboarding_completed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  uniqueAccountVertical: uniqueIndex('account_vertical_settings_account_vertical_idx').on(table.accountId, table.vertical),
+  verticalIdx: index('account_vertical_settings_vertical_idx').on(table.vertical),
+}));
+
+/** Per-person, per-product onboarding progress; this does not grant workspace permissions. */
+export const userVerticalOnboarding = pgTable('user_vertical_onboarding', {
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  version: integer('version').notNull().default(1),
+  status: varchar('status', { length: 20 }).notNull().default('in_progress'),
+  step: integer('step').notNull().default(0),
+  answers: jsonb('answers').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  startedAt: timestamp('started_at').notNull().defaultNow(),
+  deferredAt: timestamp('deferred_at'),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  userVerticalPrimaryKey: primaryKey({ columns: [table.userId, table.vertical] }),
+  validVertical: check('user_vertical_onboarding_vertical_check', sql`${table.vertical} IN ('autos', 'propiedades', 'agenda', 'serenatas')`),
+  validStatus: check('user_vertical_onboarding_status_check', sql`${table.status} IN ('in_progress', 'deferred', 'completed')`),
+  validStep: check('user_vertical_onboarding_step_check', sql`${table.step} BETWEEN 0 AND 3`),
+  completedHasTimestamp: check('user_vertical_onboarding_completed_check', sql`${table.status} <> 'completed' OR ${table.completedAt} IS NOT NULL`),
+  deferredHasTimestamp: check('user_vertical_onboarding_deferred_check', sql`${table.status} <> 'deferred' OR ${table.deferredAt} IS NOT NULL`),
 }));
 
 export const passwordResetTokens = pgTable('password_reset_tokens', {

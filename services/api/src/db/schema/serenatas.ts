@@ -1,6 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index, primaryKey } from 'drizzle-orm/pg-core';
+import { boolean, decimal, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SimpleSerenatas
+// ═══════════════════════════════════════════════════════════════════════════════
 
 export const serenataMusicians = pgTable('serenata_musicians', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -20,8 +24,7 @@ export const serenataMusicians = pgTable('serenata_musicians', {
   hasMariachiAttire: boolean('has_mariachi_attire').notNull().default(false),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  /** Vacío hasta que activa la prueba Pro opcional. */
-  trialEndsAt: timestamp('trial_ends_at'),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -56,8 +59,7 @@ export const serenataOwners = pgTable('serenata_owners', {
   subscriptionPrice: integer('subscription_price').notNull().default(9990),
   commissionRateBps: integer('commission_rate_bps').notNull().default(0),
   commissionVatRateBps: integer('commission_vat_rate_bps').notNull().default(1900),
-  /** Vacío hasta que activa la prueba Pro opcional. */
-  trialEndsAt: timestamp('trial_ends_at'),
+  trialEndsAt: timestamp('trial_ends_at'), // vacío hasta activar la prueba Pro
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({

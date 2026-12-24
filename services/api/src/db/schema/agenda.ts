@@ -1,6 +1,26 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { listings } from './listings.js';
+import { accounts, users } from './users.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SimpleAgenda tables
+// ─────────────────────────────────────────────────────────────────────────────
+
+// One optional Pro trial per business workspace. Kept independent of profiles
+// so deleting or replacing a practitioner profile cannot reset trial eligibility.
+export const agendaAccountTrials = pgTable('agenda_account_trials', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  startedByUserId: uuid('started_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  startedAt: timestamp('started_at').notNull().defaultNow(),
+  endsAt: timestamp('ends_at').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  accountUnique: uniqueIndex('agenda_account_trials_account_unique_idx').on(table.accountId),
+  endsAtIdx: index('agenda_account_trials_ends_at_idx').on(table.endsAt),
+  startedByUserFkIdx: index('agenda_account_trials_started_by_user_fk_idx').on(table.startedByUserId).where(sql`${table.startedByUserId} IS NOT NULL`),
+}));
 
 // Professional profile — one per user and workspace (the practitioner using SimpleAgenda)
 export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles', {
@@ -32,7 +52,9 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
   timezone: varchar('timezone', { length: 50 }).notNull().default('America/Santiago'),
   bookingWindowDays: integer('booking_window_days').notNull().default(30), // how far in advance clients can book
+  minNoticeHours: integer('min_notice_hours').notNull().default(0), // anticipación mínima para reservar
   isDemo: boolean('is_demo').notNull().default(false), // cuenta de ejemplo para presentaciones
+  acceptingBookings: boolean('accepting_bookings').notNull().default(true), // false = agenda cerrada, con lista de espera
   cancellationHours: integer('cancellation_hours').notNull().default(24),  // min hours notice to cancel
   confirmationMode: varchar('confirmation_mode', { length: 20 }).notNull().default('auto'), // 'auto' | 'manual'
   allowsRecurrentBooking: boolean('allows_recurrent_booking').notNull().default(true), // patient can book a recurring series publicly
@@ -42,6 +64,27 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   encuadre: text('encuadre'), // Policy text shown to client at booking (e.g. no-show = no refund)
   requiresAdvancePayment: boolean('requires_advance_payment').notNull().default(false),
   advancePaymentInstructions: text('advance_payment_instructions'), // Bank transfer info, etc.
+  // Pago anticipado: 'full' = el total; 'deposit' = solo un abono (el resto se paga en la cita)
+  advancePaymentMode: varchar('advance_payment_mode', { length: 10 }).notNull().default('full'),
+  depositType: varchar('deposit_type', { length: 10 }).notNull().default('percent'), // 'percent' | 'fixed'
+  depositValue: integer('deposit_value').notNull().default(30),
+  depositNoShowPolicy: varchar('deposit_no_show_policy', { length: 12 }).notNull().default('forfeit'), // 'forfeit' | 'credit' | 'refund'
+  // RUT del profesional (certificados y comprobantes para reembolso)
+  professionalRut: varchar('professional_rut', { length: 20 }),
+  // Avisos automáticos (Configuración › Avisos)
+  reminder24hEnabled: boolean('reminder_24h_enabled').notNull().default(true),
+  reminder30minEnabled: boolean('reminder_30min_enabled').notNull().default(true),
+  surveyAutoEnabled: boolean('survey_auto_enabled').notNull().default(true),
+  surveyDelayHours: integer('survey_delay_hours').notNull().default(2),
+  autoMessages: jsonb('auto_messages').$type<AgendaAutoMessagesConfig>().notNull().default(sql`'{}'::jsonb`),
+  // Meta del mes (Inicio › Tu mes) y resumen semanal por correo
+  monthlyGoalKind: varchar('monthly_goal_kind', { length: 12 }), // 'revenue' | 'appointments' | null
+  monthlyGoalTarget: integer('monthly_goal_target'),
+  weeklySummaryEnabled: boolean('weekly_summary_enabled').notNull().default(true),
+  weeklySummarySentAt: timestamp('weekly_summary_sent_at'),
+  // Mi página › Compartir: aparecer en el directorio de SimpleAgenda
+  listedInDirectory: boolean('listed_in_directory').notNull().default(true),
+  // WhatsApp notification preferences
   whatsappRemindersEnabled: boolean('whatsapp_reminders_enabled').notNull().default(true),
   whatsappExtraCredits: integer('whatsapp_extra_credits').notNull().default(0),
   // Google Calendar integration
@@ -58,6 +101,7 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   acceptsTransfer: boolean('accepts_transfer').notNull().default(false),
   acceptsMp: boolean('accepts_mp').notNull().default(false),
   acceptsPaymentLink: boolean('accepts_payment_link').notNull().default(false),
+  acceptsCash: boolean('accepts_cash').notNull().default(false), // efectivo en la consulta
   // Payment link (any URL)
   paymentLinkUrl: varchar('payment_link_url', { length: 500 }),
   // Bank transfer (structured jsonb)
@@ -80,6 +124,10 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   twitterUrl: varchar('twitter_url', { length: 500 }),
   // Notifications
   notificationsLastSeenAt: timestamp('notifications_last_seen_at'),
+  // Sala fija de videollamada (si no hay Google Meet automático)
+  defaultMeetingUrl: varchar('default_meeting_url', { length: 500 }),
+  // Plantillas de notas de sesión propias: [{ id, name, body }]
+  noteTemplates: jsonb('note_templates').$type<Array<{ id: string; name: string; body: string }>>().notNull().default(sql`'[]'::jsonb`),
   // Subscription plan
   plan: varchar('plan', { length: 20 }).notNull().default('free'), // 'free' | 'pro' | 'pro_plus'
   planExpiresAt: timestamp('plan_expires_at'),
@@ -89,6 +137,8 @@ export const agendaProfessionalProfiles = pgTable('agenda_professional_profiles'
   operatorSiteLayout: varchar('operator_site_layout', { length: 20 }).notNull().default('booking'),
   operatorSiteColorMode: varchar('operator_site_color_mode', { length: 10 }).notNull().default('system'),
   operatorSiteAccentColor: varchar('operator_site_accent_color', { length: 20 }).notNull().default('teal'),
+  siteExtras: jsonb('site_extras').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  operatorSiteLandingConfig: jsonb('operator_site_landing_config').$type<Record<string, unknown>>().notNull().default(sql`'{"version":1,"brief":{"audience":"","differentiators":"","credentials":"","tone":"profesional"},"draft":null,"published":null}'::jsonb`),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -126,6 +176,8 @@ export const agendaServices = pgTable('agenda_services', {
   sessionStatus: varchar('session_status', { length: 20 }),
   sessionDates: jsonb('session_dates').$type<string[]>(),
   sessionRepeatWeekly: boolean('session_repeat_weekly').notNull().default(false),
+  // Consentimiento informado que se firma al reservar (null = no se pide)
+  consentText: text('consent_text'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -142,6 +194,7 @@ export const agendaAvailabilityRules = pgTable('agenda_availability_rules', {
   breakStart: varchar('break_start', { length: 5 }), // "13:00" optional
   breakEnd: varchar('break_end', { length: 5 }),     // "14:00" optional
   isActive: boolean('is_active').notNull().default(true),
+  modality: varchar('modality', { length: 12 }).notNull().default('both'), // 'both' | 'online' | 'presential'
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -198,13 +251,41 @@ export const agendaClients = pgTable('agenda_clients', {
   emergencyContactPhone: varchar('emergency_contact_phone', { length: 30 }),
   referredBy: varchar('referred_by', { length: 160 }),
   referredByClientId: uuid('referred_by_client_id'),
+  // Cómo llegó: 'instagram' | 'google' | 'referral' | 'my_page' | 'other'
+  acquisitionSource: varchar('acquisition_source', { length: 30 }),
+  // Previsión de salud: 'fonasa' | 'isapre' | 'particular'
+  healthInsurance: varchar('health_insurance', { length: 20 }),
   internalNotes: text('internal_notes'),
   tags: jsonb('tags').$type<string[]>().default([]),
   status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'inactive' | 'archived'
+  autoMessagesOptOutAt: timestamp('auto_messages_opt_out_at'), // pidió no recibir mensajes automáticos
+  // Pago anticipado al reservar: 'required' | 'exempt' | null (regla general del profesional)
+  advancePayment: varchar('advance_payment', { length: 12 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
   professionalIdx: index('agenda_clients_professional_idx').on(table.professionalId),
+}));
+
+// Lista de espera: personas que quieren una hora si se libera un cupo.
+export const agendaWaitlistEntries = pgTable('agenda_waitlist_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'set null' }),
+  clientName: varchar('client_name', { length: 160 }).notNull(),
+  clientPhone: varchar('client_phone', { length: 30 }),
+  serviceId: uuid('service_id').references(() => agendaServices.id, { onDelete: 'set null' }),
+  preferredDays: jsonb('preferred_days').$type<number[]>().notNull().default([]), // 0 = domingo … 6 = sábado
+  preferredTime: varchar('preferred_time', { length: 20 }).notNull().default('any'), // 'any' | 'morning' | 'afternoon' | 'evening'
+  notes: varchar('notes', { length: 280 }),
+  status: varchar('status', { length: 20 }).notNull().default('waiting'), // 'waiting' | 'contacted' | 'booked' | 'removed'
+  contactedAt: timestamp('contacted_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  professionalStatusIdx: index('agenda_waitlist_professional_status_idx').on(table.professionalId, table.status),
+  clientFkIdx: index('agenda_waitlist_entries_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
+  serviceFkIdx: index('agenda_waitlist_entries_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
 }));
 
 // Clinical attachments (documents, images, prescriptions) tied to a client
@@ -260,7 +341,11 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   // Google Calendar
   googleEventId: varchar('google_event_id', { length: 255 }),
   // Payment tracking
-  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'paid' | 'refunded'
+  mpCheckoutUrl: varchar('mp_checkout_url', { length: 2000 }),
+  bookingPaymentMethod: varchar('booking_payment_method', { length: 16 }),
+  paymentStatus: varchar('payment_status', { length: 20 }).notNull().default('not_required'), // 'not_required' | 'pending' | 'partial' (abono pagado) | 'paid' | 'refunded' | 'waived' (no se cobra)
+  depositAmount: decimal('deposit_amount', { precision: 10, scale: 2 }), // abono pedido al reservar
+  surveySentAt: timestamp('survey_sent_at'), // cuándo salió la encuesta (null = todavía no)
   // Recurrence — groups occurrences of the same booked series
   seriesId: uuid('series_id'),
   recurrenceFrequency: varchar('recurrence_frequency', { length: 20 }), // 'weekly' | 'biweekly' | 'monthly' | null
@@ -273,6 +358,8 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   discountAmount: decimal('discount_amount', { precision: 10, scale: 2 }),
   // Pack/bono consumido
   clientPackId: uuid('client_pack_id'),
+  // Reserva que llegó desde un anuncio de Simple en Instagram/Facebook (atribución interna).
+  metaAdCampaignId: uuid('meta_ad_campaign_id'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -283,6 +370,37 @@ export const agendaAppointments = pgTable('agenda_appointments', {
   promotionIdx: index('agenda_appointments_promotion_idx').on(table.promotionId),
   clientPackIdx: index('agenda_appointments_client_pack_idx').on(table.clientPackId),
   serviceFkIdx: index('agenda_appointments_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
+}));
+
+/** Business appointments for property visits and brokerage meetings. Kept separate from professional appointments so teams never inherit private service bookings. */
+export const agendaAccountVisits = pgTable('agenda_account_visits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }).notNull(),
+  visitType: varchar('visit_type', { length: 30 }).notNull().default('property_visit'),
+  listingId: uuid('listing_id').references(() => listings.id, { onDelete: 'set null' }),
+  contactUserId: uuid('contact_user_id').references(() => users.id, { onDelete: 'set null' }),
+  contactName: varchar('contact_name', { length: 160 }).notNull(),
+  contactPhone: varchar('contact_phone', { length: 30 }),
+  assignedUserId: uuid('assigned_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  startsAt: timestamp('starts_at').notNull(),
+  durationMinutes: integer('duration_minutes').notNull().default(30),
+  status: varchar('status', { length: 20 }).notNull().default('scheduled'),
+  location: varchar('location', { length: 255 }),
+  internalNotes: text('internal_notes'),
+  googleEventId: varchar('google_event_id', { length: 255 }),
+  googleCalendarOwnerUserId: uuid('google_calendar_owner_user_id').references(() => users.id, { onDelete: 'set null' }),
+  reminderSentAt: timestamp('reminder_sent_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  accountStartsIdx: index('agenda_account_visits_account_starts_idx').on(table.accountId, table.startsAt),
+  assigneeStartsIdx: index('agenda_account_visits_assignee_starts_idx').on(table.assignedUserId, table.startsAt),
+  reminderDueIdx: index('agenda_account_visits_reminder_due_idx').on(table.startsAt, table.reminderSentAt),
+  contactUserFkIdx: index('agenda_account_visits_contact_user_fk_idx').on(table.contactUserId).where(sql`${table.contactUserId} IS NOT NULL`),
+  createdByUserFkIdx: index('agenda_account_visits_created_by_user_fk_idx').on(table.createdByUserId),
+  googleCalendarOwnerUserFkIdx: index('agenda_account_visits_google_calendar_owner_user_fk_idx').on(table.googleCalendarOwnerUserId).where(sql`${table.googleCalendarOwnerUserId} IS NOT NULL`),
+  listingFkIdx: index('agenda_account_visits_listing_fk_idx').on(table.listingId).where(sql`${table.listingId} IS NOT NULL`),
 }));
 
 // Session notes (clinical notes per appointment)
@@ -313,6 +431,8 @@ export const agendaPayments = pgTable('agenda_payments', {
   status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'paid' | 'refunded' | 'waived'
   externalId: varchar('external_id', { length: 255 }), // MercadoPago payment ID
   paidAt: timestamp('paid_at'),
+  boletaIssuedAt: timestamp('boleta_issued_at'), // boleta de honorarios emitida en el SII
+  boletaNumber: varchar('boleta_number', { length: 30 }), // folio de la boleta (opcional)
   notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -366,6 +486,30 @@ export const agendaNpsResponses = pgTable('agenda_nps_responses', {
   professionalIdx: index('agenda_nps_professional_idx').on(table.professionalId),
   submittedIdx: index('agenda_nps_submitted_idx').on(table.submittedAt),
   clientFkIdx: index('agenda_nps_responses_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
+}));
+
+// SimpleAgenda — mensajes automáticos por segmento (uno por cliente y motivo)
+export type AgendaAutoMessageKind = 'birthday' | 'winback' | 'packEnding';
+
+export type AgendaAutoMessagesConfig = {
+  birthday?: { enabled?: boolean; text?: string };
+  winback?: { enabled?: boolean; days?: number; text?: string };
+  packEnding?: { enabled?: boolean; text?: string };
+};
+
+export const agendaAutoMessageSends = pgTable('agenda_auto_message_sends', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id, { onDelete: 'cascade' }).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'cascade' }).notNull(),
+  kind: varchar('kind', { length: 20 }).notNull(), // AgendaAutoMessageKind
+  refKey: varchar('ref_key', { length: 64 }).notNull(), // año del cumpleaños, id de la cita o del pack
+  channel: varchar('channel', { length: 20 }).notNull().default('email'),
+  status: varchar('status', { length: 20 }).notNull().default('sent'),
+  sentAt: timestamp('sent_at').notNull().defaultNow(),
+}, (table) => ({
+  uniqueIdx: uniqueIndex('agenda_auto_message_sends_unique_idx').on(table.professionalId, table.clientId, table.kind, table.refKey),
+  professionalIdx: index('agenda_auto_message_sends_professional_idx').on(table.professionalId, table.sentAt),
+  clientFkIdx: index('agenda_auto_message_sends_client_fk_idx').on(table.clientId),
 }));
 
 // SimpleAgenda — referidos (cliente recomienda a un conocido)
@@ -424,6 +568,7 @@ export const agendaPacks = pgTable('agenda_packs', {
   serviceIds: jsonb('service_ids').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   appliesTo: varchar('applies_to', { length: 10 }).notNull().default('all'), // 'all' | 'services'
   validityDays: integer('validity_days'),
+  kind: varchar('kind', { length: 12 }).notNull().default('pack'), // 'pack' | 'membership' (sesiones que se renuevan cada mes)
   isActive: boolean('is_active').notNull().default(true),
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -447,7 +592,12 @@ export const agendaClientPacks = pgTable('agenda_client_packs', {
   appliesTo: varchar('applies_to', { length: 10 }).notNull().default('all'),
   purchasedAt: timestamp('purchased_at').notNull().defaultNow(),
   expiresAt: timestamp('expires_at'),
-  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'expired' | 'completed' | 'refunded'
+  status: varchar('status', { length: 20 }).notNull().default('active'), // 'active' | 'expired' | 'completed' | 'refunded' | 'cancelled'
+  // Membresía: el saldo vuelve a sessionsTotal en cada renovación y queda el cobro del mes pendiente.
+  kind: varchar('kind', { length: 12 }).notNull().default('pack'),
+  monthlyPrice: decimal('monthly_price', { precision: 10, scale: 2 }),
+  periodStartedAt: timestamp('period_started_at'),
+  renewsAt: timestamp('renews_at'),
   notes: text('notes'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -498,6 +648,31 @@ export const agendaAuditEvents = pgTable('agenda_audit_events', {
   entityIdx: index('agenda_audit_events_entity_idx').on(table.entityType, table.entityId),
 }));
 
+// Consentimientos informados firmados en línea (o pendientes de firma por enlace).
+export const agendaConsentSignatures = pgTable('agenda_consent_signatures', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  professionalId: uuid('professional_id').references(() => agendaProfessionalProfiles.id).notNull(),
+  clientId: uuid('client_id').references(() => agendaClients.id, { onDelete: 'set null' }),
+  appointmentId: uuid('appointment_id').references(() => agendaAppointments.id, { onDelete: 'set null' }),
+  serviceId: uuid('service_id').references(() => agendaServices.id, { onDelete: 'set null' }),
+  title: varchar('title', { length: 200 }).notNull(),
+  body: text('body').notNull(), // copia del texto al momento de pedir la firma
+  status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'signed' | 'revoked'
+  token: varchar('token', { length: 64 }).notNull(),
+  signerName: varchar('signer_name', { length: 160 }),
+  signerRut: varchar('signer_rut', { length: 20 }),
+  signedAt: timestamp('signed_at'),
+  ipAddress: varchar('ip_address', { length: 60 }),
+  userAgent: varchar('user_agent', { length: 500 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  tokenIdx: uniqueIndex('agenda_consent_signatures_token_idx').on(table.token),
+  clientIdx: index('agenda_consent_signatures_client_idx').on(table.professionalId, table.clientId),
+  appointmentFkIdx: index('agenda_consent_signatures_appointment_fk_idx').on(table.appointmentId).where(sql`${table.appointmentId} IS NOT NULL`),
+  clientFkIdx: index('agenda_consent_signatures_client_fk_idx').on(table.clientId).where(sql`${table.clientId} IS NOT NULL`),
+  serviceFkIdx: index('agenda_consent_signatures_service_fk_idx').on(table.serviceId).where(sql`${table.serviceId} IS NOT NULL`),
+}));
+
 // SimpleAgenda — log of notifications sent (email, whatsapp, push)
 export const agendaNotificationEvents = pgTable('agenda_notification_events', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -524,7 +699,7 @@ export const agendaWhatsappOptOuts = pgTable('agenda_whatsapp_opt_outs', {
   sourceMessageId: varchar('source_message_id', { length: 255 }),
 });
 
-/** Same table as monolith schema — Relationship Engine timeline. */
+/** Relationship Engine — append-only product timeline (not admin audit). */
 export const timelineEvents = pgTable('timeline_events', {
   id: uuid('id').primaryKey().defaultRandom(),
   idempotencyKey: varchar('idempotency_key', { length: 255 }),

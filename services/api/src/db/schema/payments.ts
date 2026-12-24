@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, check, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, check, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { accounts, users } from './users.js';
 
 // Mortgage rates table - for automatic updates
 export const mortgageRates = pgTable('mortgage_rates', {
@@ -79,8 +79,7 @@ export const subscriptionPlans = pgTable('subscription_plans', {
   verticalIdx: index('subscription_plans_vertical_idx').on(table.vertical),
 }));
 
-// Marketplace and Agenda subscriptions belong to a workspace. SimpleSerenatas
-// plans belong to the individual provider and use their personal account scope.
+// User subscriptions
 export const subscriptions = pgTable('subscriptions', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id),
@@ -92,6 +91,7 @@ export const subscriptions = pgTable('subscriptions', {
   provider: varchar('provider', { length: 30 }).notNull().default('mercadopago'), // 'mercadopago' | 'manual'
   providerSubscriptionId: varchar('provider_subscription_id', { length: 255 }), // Provider ID or admin-manual marker
   providerStatus: varchar('provider_status', { length: 50 }), // Provider status or 'manual'
+  billingCycle: varchar('billing_cycle', { length: 12 }).notNull().default('monthly'), // 'monthly' | 'annual'
   startedAt: timestamp('started_at').notNull().defaultNow(),
   expiresAt: timestamp('expires_at'), // Next billing date
   cancelledAt: timestamp('cancelled_at'),
@@ -119,14 +119,14 @@ export const subscriptions = pgTable('subscriptions', {
   planFkIdx: index('subscriptions_plan_fk_idx').on(table.planId),
 }));
 
-// Payment orders for subscriptions, boosts, advertising, and Serenatas bookings.
+// Payment orders for subscriptions, boosts, and advertising
 export const paymentOrders = pgTable('payment_orders', {
   id: uuid('id').primaryKey().defaultRandom(),
   accountId: uuid('account_id').references(() => accounts.id),
   userId: uuid('user_id').references(() => users.id).notNull(),
   subscriptionId: uuid('subscription_id').references(() => subscriptions.id),
-  vertical: varchar('vertical', { length: 20 }).notNull(), // 'autos' | 'propiedades' | 'agenda' | 'serenatas'
-  kind: varchar('kind', { length: 30 }).notNull(), // 'subscription' | 'boost' | 'advertising' | 'serenata_booking'
+  vertical: varchar('vertical', { length: 20 }).notNull(), // 'autos' | 'propiedades' | 'agenda'
+  kind: varchar('kind', { length: 30 }).notNull(), // 'subscription' | 'boost' | 'advertising'
   title: varchar('title', { length: 255 }).notNull(),
   amount: decimal('amount', { precision: 10, scale: 2 }).notNull(),
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),

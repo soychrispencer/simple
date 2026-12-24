@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, text, timestamp, jsonb, decimal, integer, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core';
-import { users, accounts } from './users.js';
+import { boolean, decimal, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { publicProfiles } from './social.js';
+import { accounts, users } from './users.js';
 
 // Listings table
 export const listings = pgTable('listings', {
@@ -84,4 +85,27 @@ export const boostOrders = pgTable('boost_orders', {
   endsAt: timestamp('ends_at'),
 }, (table) => ({
   userFkIdx: index('boost_orders_user_fk_idx').on(table.userId),
+}));
+
+export const marketplaceOperatorProducts = pgTable('marketplace_operator_products', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  publicProfileId: uuid('public_profile_id').references(() => publicProfiles.id, { onDelete: 'cascade' }).notNull(),
+  vertical: varchar('vertical', { length: 20 }).notNull(),
+  name: varchar('name', { length: 160 }).notNull(),
+  description: text('description'),
+  imageUrl: varchar('image_url', { length: 500 }),
+  category: varchar('category', { length: 40 }).notNull().default('other'),
+  price: decimal('price', { precision: 10, scale: 2 }).notNull(),
+  promoPrice: decimal('promo_price', { precision: 10, scale: 2 }),
+  currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
+  stock: integer('stock'),
+  sku: varchar('sku', { length: 80 }),
+  isActive: boolean('is_active').notNull().default(true),
+  position: integer('position').notNull().default(0),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  profileIdx: index('marketplace_operator_products_profile_idx').on(table.publicProfileId),
+  verticalActiveIdx: index('marketplace_operator_products_vertical_active_idx').on(table.vertical, table.isActive),
 }));
