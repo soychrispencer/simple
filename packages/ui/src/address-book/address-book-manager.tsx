@@ -171,7 +171,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap gap-4" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div className="flex flex-wrap gap-4 justify-between items-start">
                 {showHeader ? (
                     <div>
                         <h2 className="text-base font-semibold mb-1 text-(--fg)">{title}</h2>
@@ -216,7 +216,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                 {composerOpen ? (
                     <PanelCard tone="surface" size="lg" className="shadow-xs">
                         <div className="space-y-5">
-                            <div className="flex flex-wrap gap-3" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div className="flex flex-wrap gap-3 justify-between items-start">
                                 <p className="text-base font-semibold pr-2 text-(--fg)">{editingId ? 'Editar dirección' : 'Nueva dirección'}</p>
                                 <PanelButton type="button" variant="ghost" size="sm" onClick={handleReset} className="ml-auto">
                                     Cancelar

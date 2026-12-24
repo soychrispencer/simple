@@ -184,10 +184,7 @@ export default function NpsPublicPage() {
                                 onMouseLeave={() => setHoveredStar(null)}
                                 aria-label={`${value} ${value === 1 ? 'estrella' : 'estrellas'}`}
                                 aria-pressed={stars === value}
-                                className="p-1.5 rounded-xl transition-transform hover:scale-110 focus:outline-none"
-                                style={{
-                                    color: active ? '#f59e0b' : 'var(--border-strong, var(--border))',
-                                }}
+                                className={`p-1.5 rounded-xl transition-transform hover:scale-110 focus:outline-none ${active ? 'text-[#f59e0b]' : 'text-[color:var(--border-strong,var(--border))]'}`}
                             >
                                 <svg
                                     viewBox="0 0 24 24"

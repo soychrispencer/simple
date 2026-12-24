@@ -27,8 +27,7 @@ export function SkeletonList({ count = 3 }: { count?: number }) {
             {Array.from({ length: count }).map((_, i) => (
                 <div
                     key={i}
-                    className="flex items-center gap-3 px-4 py-3"
-                    style={{ borderTop: i > 0 ? '1px solid var(--border)' : 'none' }}
+                    className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-t-(--border)' : 'border-t-0'}`}
                 >
                     <Skeleton className="h-8 w-8 rounded-full shrink-0" />
                     <div className="flex-1 min-w-0">

@@ -327,7 +327,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                         >
                             <IconAdjustmentsHorizontal size={14} />
                             Filtros
-                            <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                            <IconChevronDown size={14} className={`${isExpanded ? 'rotate-180' : 'transform-none'}`} style={{ transition: 'transform 0.2s' }} />
                         </button>
                     </div>
                 ) : (
@@ -351,7 +351,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                                 >
                                     <IconAdjustmentsHorizontal size={14} />
                                     {isExpanded ? 'Ocultar' : 'Mostrar'}
-                                    <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                                    <IconChevronDown size={14} className={`${isExpanded ? 'rotate-180' : 'transform-none'}`} style={{ transition: 'transform 0.2s' }} />
                                 </button>
                             </div>
                         </div>

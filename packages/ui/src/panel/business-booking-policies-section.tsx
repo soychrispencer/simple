@@ -54,7 +54,7 @@ export function BusinessBookingPoliciesSection({
             {generating ? (
                 <p className="text-xs text-(--fg-muted)">Puede tardar hasta medio minuto.</p>
             ) : generateError ? (
-                <p className="text-xs" role="alert" style={{ color: 'var(--color-danger, #b91c1c)' }}>{generateError}</p>
+                <p className="text-xs text-[color:var(--color-danger,#b91c1c)]" role="alert">{generateError}</p>
             ) : null}
             <PanelField
                 label={BUSINESS_BOOKING_POLICIES_FIELD.label}

@@ -89,7 +89,7 @@ export function PanelAccountSwitcher({
         if (!error) return null;
         return (
             <div className="container-app flex items-center justify-end gap-3 py-2" role="status" aria-live="polite">
-                <p className="text-xs" style={{ color: 'var(--danger, #b42318)' }}>{error}</p>
+                <p className="text-xs text-[color:var(--danger,#b42318)]">{error}</p>
                 <button
                     type="button"
                     className="shrink-0 text-xs font-semibold underline underline-offset-2 text-(--fg)"
@@ -195,11 +195,11 @@ export function PanelAccountSwitcher({
                     </label>
                     <div className="flex justify-end gap-2">
                         <button type="button" disabled={saving} onClick={() => setShowCreateForm(false)} className="rounded-lg px-3 py-2 text-xs font-medium text-(--fg-muted)">Cancelar</button>
-                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-button px-3 py-2 text-xs font-semibold bg-(--accent)" style={{ color: 'var(--on-accent, #fff)' }}>{saving ? 'Creando…' : 'Crear espacio'}</button>
+                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-button px-3 py-2 text-xs font-semibold bg-(--accent) text-[color:var(--on-accent,#fff)]">{saving ? 'Creando…' : 'Crear espacio'}</button>
                     </div>
                 </form>
             ) : null}
-            {error ? <p className="text-xs" style={{ color: 'var(--danger, #b42318)' }}>{error}</p> : null}
+            {error ? <p className="text-xs text-[color:var(--danger,#b42318)]">{error}</p> : null}
         </div>
     );
 }

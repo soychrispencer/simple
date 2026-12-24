@@ -6,22 +6,22 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 
 /** Tope de `style={{` por carpeta. Solo puede bajar: usa clases del tema en vez de estilos inline. */
 const LIMITS: Record<string, number> = {
-    'apps/simpleadmin': 3,
-    'apps/simpleagenda': 136,
-    'apps/simpleautos': 19,
-    'apps/simplefans': 158,
+    'apps/simpleadmin': 2,
+    'apps/simpleagenda': 40,
+    'apps/simpleautos': 5,
+    'apps/simplefans': 35,
     'apps/simpleplataforma': 0,
-    'apps/simplepropiedades': 18,
-    'apps/simpleserenatas': 4,
+    'apps/simplepropiedades': 0,
+    'apps/simpleserenatas': 0,
     'apps/simpletickets': 1,
     'apps/simpletiendas': 1,
-    'packages/auth': 10,
+    'packages/auth': 0,
     'packages/config': 0,
     'packages/logger': 0,
-    'packages/marketplace-header': 4,
-    'packages/simulador-ui': 2,
+    'packages/marketplace-header': 0,
+    'packages/simulador-ui': 1,
     'packages/types': 0,
-    'packages/ui': 226,
+    'packages/ui': 85,
     'packages/utils': 0,
 };
 

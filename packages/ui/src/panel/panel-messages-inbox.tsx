@@ -320,11 +320,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                         key={thread.id}
                                         type="button"
                                         onClick={() => setSelectedId(thread.id)}
-                                        className="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left md:grid-cols-[1fr_70px] md:gap-4"
-                                        style={{
-                                            borderTop: index ? '1px solid var(--border)' : 'none',
-                                            background: selected ? 'var(--bg-subtle)' : 'transparent',
-                                        }}
+                                        className={`grid w-full grid-cols-1 gap-2 px-4 py-3 text-left md:grid-cols-[1fr_70px] md:gap-4 ${index ? 'border-t border-t-(--border)' : 'border-t-0'} ${selected ? 'bg-(--bg-subtle)' : 'bg-transparent'}`}
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
@@ -371,7 +367,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     placeholder="Escribe tu mensaje…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={contextSending || !contextDraft.trim()}>
@@ -438,12 +434,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     entries.map((entry) => (
                                         <div key={entry.id} className={`flex ${entry.isMine ? 'justify-end' : 'justify-start'}`}>
                                             <div
-                                                className="max-w-[85%] rounded-card border px-3.5 py-3"
-                                                style={{
-                                                    borderColor: entry.isMine ? 'var(--button-primary-border)' : 'var(--border)',
-                                                    background: entry.isMine ? 'var(--button-primary-bg)' : 'var(--bg-subtle)',
-                                                    color: entry.isMine ? 'var(--button-primary-color)' : 'var(--fg)',
-                                                }}
+                                                className={`max-w-[85%] rounded-card border px-3.5 py-3 ${entry.isMine ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--button-primary-color)' : 'border-(--border) bg-(--bg-subtle) text-(--fg)'}`}
                                             >
                                                 <p className="whitespace-pre-wrap text-sm">{entry.body}</p>
                                                 <p className="mt-1 text-2xs opacity-70">{entry.createdAgo}</p>
@@ -461,7 +452,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                                     placeholder="Escribe tu respuesta…"
                                 />
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="text-xs" style={{ color: error ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                                         {error || text.footerHint}
                                     </div>
                                     <PanelButton type="submit" disabled={sending || !draft.trim()}>

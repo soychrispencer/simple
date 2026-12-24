@@ -610,9 +610,7 @@ export default function MarketplaceReelListingCard({
                     'marketplace-reel-card marketplace-reel-card--list group/card relative flex w-full min-h-[9.5rem] overflow-visible rounded-2xl border shadow-md select-none transition duration-200 hover:-translate-y-[1px] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2 sm:min-h-[11rem]',
                     (onSave || preview) && 'marketplace-reel-card--has-save',
                     preview ? 'cursor-default' : 'cursor-pointer',
-                    className,
-                )}
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    className, 'border-(--border) bg-(--surface)')}
             >
                 <div className="marketplace-reel-card__list-media relative w-[7.25rem] shrink-0 self-stretch overflow-hidden rounded-l-2xl bg-[#0a0a0a] sm:w-[8.75rem] md:w-[10rem]">
                     <div className="absolute inset-0">{mediaLayer}</div>

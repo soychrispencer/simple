@@ -83,7 +83,7 @@ export function MarketplaceOperatorAnalyticsView({
                 {!operator.isPublished ? (
                     <PanelNotice tone="info" className="mt-4">
                         Activa tu perfil público en{' '}
-                        <Link href={miNegocioHref} className="underline" style={{ color: 'inherit' }}>
+                        <Link href={miNegocioHref} className="underline text-inherit">
                             Mi negocio
                         </Link>{' '}
                         para que los visitantes te conozcan además de tus avisos.
@@ -143,8 +143,8 @@ export function MarketplaceOperatorAnalyticsView({
                                     </div>
                                     <div className="h-1.5 rounded-full bg-(--bg-muted)">
                                         <div
-                                            className="h-full rounded-full bg-(--fg)"
-                                            style={{ width: `${summary.views > 0 ? (row.views / summary.views) * 100 : 0}%`, opacity: 0.7 }}
+                                            className="h-full rounded-full bg-(--fg) opacity-70"
+                                            style={{ width: `${summary.views > 0 ? (row.views / summary.views) * 100 : 0}%` }}
                                         />
                                     </div>
                                 </div>
@@ -168,8 +168,8 @@ export function MarketplaceOperatorAnalyticsView({
                                 </div>
                                 <div className="h-1.5 rounded-full bg-(--bg-muted)">
                                     <div
-                                        className="h-full rounded-full bg-(--fg)"
-                                        style={{ width: `${summary.totalListings > 0 ? (row.count / summary.totalListings) * 100 : 0}%`, opacity: 0.7 }}
+                                        className="h-full rounded-full bg-(--fg) opacity-70"
+                                        style={{ width: `${summary.totalListings > 0 ? (row.count / summary.totalListings) * 100 : 0}%` }}
                                     />
                                 </div>
                             </div>

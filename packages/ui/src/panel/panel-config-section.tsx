@@ -93,13 +93,9 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                     const pendingRequired = isRequired && !isDone;
 
                     const content = (
-                        <div className="flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong)" style={{ borderColor: pendingRequired ? 'var(--accent-border)' : 'var(--border)', background: pendingRequired ? 'var(--accent-soft)' : 'var(--surface)' }}>
+                        <div className={`flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${pendingRequired ? 'border-(--accent-border) bg-(--accent-soft)' : 'border-(--border) bg-(--surface)'}`}>
                             <div
-                                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
-                                style={{
-                                    background: isDone ? 'var(--accent-surface)' : 'var(--bg-muted)',
-                                    color: isDone ? 'var(--accent-surface-fg)' : 'var(--fg-muted)',
-                                }}
+                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isDone ? 'bg-(--accent-surface) text-(--accent-surface-fg)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                             >
                                 {isDone ? (
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -144,8 +140,7 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                             <a
                                 key={item.key}
                                 href={item.href}
-                                className="block"
-                                style={{ pointerEvents: item.disabled ? 'none' : 'auto', opacity: item.disabled ? 0.6 : 1 }}
+                                className={`block ${item.disabled ? 'pointer-events-none opacity-60' : 'pointer-events-auto opacity-100'}`}
                             >
                                 {content}
                             </a>
@@ -158,8 +153,7 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                             type="button"
                             onClick={item.onClick}
                             disabled={item.disabled}
-                            className="block w-full text-left"
-                            style={{ pointerEvents: item.disabled ? 'none' : 'auto', opacity: item.disabled ? 0.6 : 1 }}
+                            className={`block w-full text-left ${item.disabled ? 'pointer-events-none opacity-60' : 'pointer-events-auto opacity-100'}`}
                         >
                             {content}
                         </button>

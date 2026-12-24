@@ -47,7 +47,7 @@ export function ClientAccessLog({ clientId }: { clientId: string }) {
                     <span className="block text-sm font-semibold text-(--fg)">Registro de accesos</span>
                     <span className="block text-xs text-(--fg-muted)">Quién abrió o modificó esta ficha y cuándo.</span>
                 </span>
-                <IconChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} style={{ color: 'var(--fg-muted)' }} />
+                <IconChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''} text-(--fg-muted)`} />
             </button>
             {open && (
                 <div className="border-t px-5 pb-4 pt-3 border-(--border)">

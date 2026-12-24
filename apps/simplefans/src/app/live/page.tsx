@@ -721,12 +721,7 @@ function LiveCoStreamContent() {
                                 key={r.id}
                                 type="button"
                                 onClick={() => setSelectedRoomId(r.id)}
-                                className="shrink-0 h-8 rounded-full border px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                                style={{
-                                    borderColor: r.id === activeRoom?.id ? 'var(--accent)' : 'var(--border)',
-                                    background: r.id === activeRoom?.id ? 'var(--accent-subtle)' : 'var(--surface)',
-                                    color: r.id === activeRoom?.id ? 'var(--accent-ink)' : 'var(--fg)',
-                                }}
+                                className={`shrink-0 h-8 rounded-full border px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition ${r.id === activeRoom?.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg)'}`}
                             >
                                 <span className="h-1.5 w-1.5 rounded-full bg-live animate-pulse" />
                                 @{r.hostHandle} · {r.viewersCount}

@@ -25,11 +25,10 @@ function MetricCard({
     if (compact) {
         return (
             <div
-                className={`flex items-center gap-1 rounded-md border px-2 py-1${reel ? ' marketplace-reel-card__metric' : ''}`}
-                style={reel ? undefined : { borderColor: 'var(--border)', background: 'var(--bg-subtle)' }}
+                className={`flex items-center gap-1 rounded-md border px-2 py-1${reel ? ' marketplace-reel-card__metric' : ''} ${reel ? '' : 'border-(--border) bg-(--bg-subtle)'}`}
             >
-                <span style={reel ? { color: '#fff' } : { color: 'var(--accent-ink)' }}>{icon}</span>
-                <span className="text-2xs font-medium" style={reel ? { color: '#fff' } : { color: 'var(--fg)' }}>
+                <span className={`${reel ? 'text-white' : 'text-(--accent-ink)'}`}>{icon}</span>
+                <span className={`text-2xs font-medium ${reel ? 'text-white' : 'text-(--fg)'}`}>
                     {value}
                 </span>
             </div>
@@ -38,8 +37,7 @@ function MetricCard({
 
     return (
         <div
-            className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors hover:border-(--accent) bg-(--bg-subtle)"
-            style={{ borderColor: 'var(--border)' }}
+            className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors hover:border-(--accent) bg-(--bg-subtle) border-(--border)"
         >
             <span className="text-(--accent-ink)">{icon}</span>
             <div className="flex flex-col leading-none">
@@ -139,8 +137,7 @@ export default function ListingEngagementRow({ engagement, layout = 'row', dense
                 .map((item) => (
                     <div
                         key={item.key}
-                        className="rounded-lg border px-2 py-2 text-center transition-colors hover:border-(--accent) bg-(--bg-subtle)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="rounded-lg border px-2 py-2 text-center transition-colors hover:border-(--accent) bg-(--bg-subtle) border-(--border)"
                     >
                         <div className="flex items-center justify-center gap-1 text-(--accent-ink)">
                             {item.icon}

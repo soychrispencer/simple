@@ -660,8 +660,8 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 step={step}
                 value={value}
                 onChange={(event) => onChange(Number(event.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full"
-                style={{ accentColor: 'var(--fg)', background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
+                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-(--fg)"
+                style={{ background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
             />
             <div className="flex justify-between text-xs text-fg-muted">
                 <span>{minLabel}</span>
@@ -1045,7 +1045,7 @@ function PublicidadPage() {
                                 </div>
                             ) : (
                                 <div className="overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
-                                    <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
+                                    <div className="relative flex aspect-[9/16] flex-col justify-between p-4 bg-[image:linear-gradient(160deg,#1f2937_0%,#0f172a_60%,#020617_100%)]">
                                         <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-2xs font-semibold backdrop-blur">
                                             <IconBrandInstagram size={13} /> {badgeLabel}
                                         </span>
@@ -1153,12 +1153,7 @@ function PublicidadPage() {
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setCreativeMode(opt.id)}
-                                                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                                                style={{
-                                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                    background: active ? 'var(--accent-soft)' : 'var(--surface)',
-                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                }}
+                                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                             >
                                                 {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
                                                 {opt.label}

@@ -51,8 +51,7 @@ export function PublicProfessionalCard({
             coverUrl={cover}
             coverFallback={(
                 <div
-                    className="h-full w-full"
-                    style={{ background: 'radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 60%), linear-gradient(135deg, var(--accent-ink, #0f3d3a), color-mix(in srgb, var(--accent-ink, #0f3d3a) 70%, black))' }}
+                    className="h-full w-full bg-[image:radial-gradient(120%_90%_at_85%_10%,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_60%),linear-gradient(135deg,var(--accent-ink,#0f3d3a),color-mix(in_srgb,var(--accent-ink,#0f3d3a)_70%,black))]"
                     aria-hidden
                 />
             )}

@@ -216,12 +216,9 @@ export function StudioMetricsDashboard({
                         type="button"
                         onClick={onGoToFinanzas}
                         disabled={!onGoToFinanzas}
-                        className="rounded-card border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90"
-                        style={pendingPayments > 0
-                            ? { borderColor: 'rgba(245,158,11,0.5)', background: 'rgba(245,158,11,0.10)' }
-                            : { borderColor: 'var(--border)', background: 'var(--surface)' }}
+                        className={`rounded-card border p-4 sm:p-5 space-y-1 text-left transition hover:opacity-90 ${pendingPayments > 0 ? 'border-[rgba(245,158,11,0.5)] bg-[rgba(245,158,11,0.10)]' : 'border-(--border) bg-(--surface)'}`}
                     >
-                        <div className={`text-xs font-semibold ${pendingPayments > 0 ? 'text-warning' : ''}`} style={pendingPayments > 0 ? undefined : { color: 'var(--fg-muted)' }}>
+                        <div className={`text-xs font-semibold ${pendingPayments > 0 ? 'text-warning' : 'text-(--fg-muted)'}`}>
                             Pagos por confirmar
                         </div>
                         <div className={`text-3xl font-bold tracking-tight ${pendingPayments > 0 ? 'text-warning' : ''}`}>{pendingPayments}</div>
@@ -251,17 +248,10 @@ export function StudioMetricsDashboard({
                         {checklist.steps.map((st) => {
                             const content = (
                                 <div
-                                    className="rounded-2xl p-2.5 text-xs flex items-center gap-2 transition hover:opacity-90"
-                                    style={{
-                                        background: st.done ? 'rgba(16,185,129,0.10)' : 'var(--bg-subtle)',
-                                    }}
+                                    className={`rounded-2xl p-2.5 text-xs flex items-center gap-2 transition hover:opacity-90 ${st.done ? 'bg-[rgba(16,185,129,0.10)]' : 'bg-(--bg-subtle)'}`}
                                 >
                                     <span
-                                        className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 text-2xs font-bold"
-                                        style={{
-                                            background: st.done ? '#10B981' : 'var(--surface)',
-                                            color: st.done ? '#ffffff' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 text-2xs font-bold ${st.done ? 'bg-[#10B981] text-white' : 'bg-(--surface) text-(--fg-muted)'}`}
                                     >
                                         {st.done ? <IconCheck size={12} /> : '•'}
                                     </span>
@@ -283,8 +273,7 @@ export function StudioMetricsDashboard({
             ) : null}
             {pendingOrdersCount > 0 && canViewStore ? (
                 <div
-                    className="rounded-card border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-                    style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.09)' }}
+                    className="rounded-card border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.09)]"
                 >
                     <div>
                         <strong className="text-warning">
@@ -336,7 +325,7 @@ export function StudioMetricsDashboard({
                     </div>
                 </div>
 
-                <div className="rounded-card border p-4 space-y-1" style={{ borderColor: 'rgba(16,185,129,0.35)', background: 'rgba(16,185,129,0.08)' }}>
+                <div className="rounded-card border p-4 space-y-1 border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.08)]">
                     <div className="text-2xs font-medium text-success">Rendimiento acumulado</div>
                     <div className="text-xl font-bold text-success">
                         {fmt(totalGross)}
@@ -370,11 +359,7 @@ export function StudioMetricsDashboard({
                                         key={r.id}
                                         type="button"
                                         onClick={() => setChartRange(r.id)}
-                                        className="h-6 rounded-full px-2.5 font-bold transition"
-                                        style={{
-                                            background: chartRange === r.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: chartRange === r.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-6 rounded-full px-2.5 font-bold transition ${chartRange === r.id ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                     >
                                         {r.label}
                                     </button>
@@ -412,17 +397,13 @@ export function StudioMetricsDashboard({
                                         className="flex flex-col items-center gap-1 h-full justify-end min-w-0"
                                     >
                                         {chartRange === '7d' ? (
-                                            <span className="text-2xs font-semibold truncate max-w-full" style={{ color: d.gross > 0 ? 'var(--fg)' : 'var(--fg-muted)' }}>
+                                            <span className={`text-2xs font-semibold truncate max-w-full ${d.gross > 0 ? 'text-(--fg)' : 'text-(--fg-muted)'}`}>
                                                 {d.gross > 0 ? fmt(d.gross) : ''}
                                             </span>
                                         ) : null}
                                         <div
-                                            className="w-full max-w-8 rounded-t-md transition-all"
-                                            style={{
-                                                height: `${heightPct}%`,
-                                                background: d.gross > 0 ? 'var(--accent)' : 'var(--border)',
-                                                opacity: d.gross > 0 ? 1 : 0.45,
-                                            }}
+                                            className={`w-full max-w-8 rounded-t-md transition-all ${d.gross > 0 ? 'bg-(--accent) opacity-100' : 'bg-(--border) opacity-45'}`}
+                                            style={{ height: `${heightPct}%` }}
                                         />
                                         <span className="text-2xs capitalize whitespace-nowrap overflow-visible leading-none text-(--fg-muted)">
                                             {showX ? d.dayLabel : ''}
@@ -564,7 +545,7 @@ export function StudioMetricsDashboard({
                                             <span className="text-(--fg-muted)">
                                                 {t.subscribersCount ?? 0} sub{(t.subscribersCount ?? 0) === 1 ? '' : 's'}
                                             </span>
-                                            <span className="font-bold" style={{ color: estRev > 0 ? '#10B981' : 'var(--fg-muted)' }}>
+                                            <span className={`font-bold ${estRev > 0 ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}>
                                                 {formatApproximateCurrency(estRev, tierCurr, displayCurrency)}/ciclo
                                             </span>
                                         </div>

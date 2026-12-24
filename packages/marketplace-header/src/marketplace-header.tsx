@@ -309,8 +309,7 @@ export function MarketplaceHeader({
                     {open ? (
                       <div
                         role="menu"
-                        className="header-nav-dropdown absolute left-0 z-[60] animate-slide-down"
-                        style={{ top: 'calc(100% + 12px)' }}
+                        className="header-nav-dropdown absolute left-0 z-[60] animate-slide-down top-[calc(100%_+_12px)]"
                       >
                         <div className="flex flex-col gap-1.5 p-1.5">
                         {l.items.map((item) => {
@@ -529,25 +528,10 @@ export function MarketplaceHeader({
                           href={item.href}
                           prefetch={panelLinkPrefetch}
                           onClick={() => setAccountOpen(false)}
-                          className="group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle)"
-                          style={{
-                            color: active ? 'var(--fg)' : 'var(--fg-secondary)',
-                            background: active ? 'var(--bg-subtle)' : 'transparent',
-                          }}
+                          className={`group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) ${active ? 'text-(--fg) bg-(--bg-subtle)' : 'text-(--fg-secondary) bg-transparent'}`}
                         >
                           <span
-                            className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg)"
-                            style={{
-                              borderColor: active
-                                ? 'var(--panel-nav-active-icon-border, var(--button-primary-border))'
-                                : 'var(--border)',
-                              background: active
-                                ? 'var(--panel-nav-active-icon-background, var(--button-primary-bg))'
-                                : 'color-mix(in srgb, var(--bg-subtle) 70%, transparent)',
-                              color: active
-                                ? 'var(--panel-nav-active-icon-color, var(--button-primary-color))'
-                                : 'var(--fg-secondary)',
-                            }}
+                            className={`w-9 h-9 rounded-button border flex items-center justify-center transition-colors ${active ? 'border-[color:var(--panel-nav-active-icon-border,var(--button-primary-border))] bg-[color:var(--panel-nav-active-icon-background,var(--button-primary-bg))] text-[color:var(--panel-nav-active-icon-color,var(--button-primary-color))]' : 'group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) bg-(--bg-subtle)/70 text-(--fg-secondary)'}`}
                           >
                             <ItemIcon size={17} stroke={1.9} />
                           </span>
@@ -585,8 +569,7 @@ export function MarketplaceHeader({
                       className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                     >
                       <span
-                        className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg)"
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                        className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) text-(--fg-secondary)"
                       >
                         <IconLogout size={17} stroke={1.9} />
                       </span>

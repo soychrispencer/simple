@@ -63,11 +63,7 @@ function ModalityOption({
         >
             <div className="flex items-center gap-3">
                 <span
-                    className="flex size-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                        background: active ? 'var(--accent-subtle)' : 'var(--bg-subtle)',
-                        color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                    }}
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-(--bg-subtle) text-(--fg-muted)'}`}
                 >
                     {icon}
                 </span>
@@ -310,12 +306,10 @@ export function AgendaAttendanceContent() {
                         />
                     </div>
                     <div
-                        className="flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
-                        style={{ borderColor: googleConnected ? 'var(--accent)' : 'var(--border)', background: googleConnected ? 'color-mix(in oklab, var(--accent-subtle) 40%, transparent)' : 'var(--bg-subtle)' }}
+                        className={`flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${googleConnected ? 'border-(--accent) bg-(--accent-subtle)/40' : 'border-(--border) bg-(--bg-subtle)'}`}
                     >
                         <span
-                            className="flex size-9 shrink-0 items-center justify-center rounded-xl"
-                            style={{ background: googleConnected ? 'var(--accent-subtle)' : 'var(--surface)', color: googleConnected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${googleConnected ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-(--surface) text-(--fg-muted)'}`}
                         >
                             <IconBrandGoogle size={18} aria-hidden />
                         </span>

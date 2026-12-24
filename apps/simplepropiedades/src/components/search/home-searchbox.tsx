@@ -394,8 +394,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                                 onFocus={() => setShowSuggestions(true)}
                                 onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))}
                                 placeholder={tabMeta.placeholder}
-                                className="form-input h-11"
-                                style={{ paddingLeft: '2.75rem', paddingRight: '2.5rem' }}
+                                className="form-input h-11 pl-11 pr-10"
                             />
                             {filters.query ? (
                                 <button

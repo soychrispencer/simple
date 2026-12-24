@@ -77,7 +77,7 @@ export function OperatorSiteScheduleSection({ schedule }: { schedule: OperatorSi
                 <h2 className="os-section__title">Cuándo atiendo</h2>
                 <ScheduleBody schedule={schedule} />
                 {schedule.scheduleNote ? (
-                    <p className="os-section__lead" style={{ marginTop: '1rem' }}>{schedule.scheduleNote}</p>
+                    <p className="os-section__lead mt-4!">{schedule.scheduleNote}</p>
                 ) : null}
             </div>
         </section>

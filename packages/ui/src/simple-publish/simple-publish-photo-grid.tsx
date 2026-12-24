@@ -63,16 +63,11 @@ function SortableTile({
     return (
         <div
             ref={setNodeRef}
-            style={{
-                transform: CSS.Transform.toString(transform),
-                transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
-                touchAction: 'none',
-            }}
+            style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)' }}
             className={joinClasses(
                 'group relative aspect-square cursor-grab overflow-hidden rounded-2xl border-2 transition active:cursor-grabbing',
                 index === 0 ? 'border-(--accent) shadow-md' : 'border-(--border)',
-                isDragging ? 'z-50 opacity-30 shadow-none' : '',
-            )}
+                isDragging ? 'z-50 opacity-30 shadow-none' : '', 'touch-none')}
             {...attributes}
             {...listeners}
         >

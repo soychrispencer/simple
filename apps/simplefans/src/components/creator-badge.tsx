@@ -34,8 +34,7 @@ export function CreatorKindBadge({
     if (creatorKind === 'ai_authorized_twin') {
         return (
             <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold"
-                style={{ background: 'rgba(13, 148, 136, 0.14)', color: '#0D9488' }}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold bg-[rgba(13,148,136,0.14)] text-[#0D9488]"
                 title="Gemelo Digital IA autorizado legalmente por la persona real"
             >
                 <IconSparkles size={13} strokeWidth={2.2} />
@@ -46,11 +45,7 @@ export function CreatorKindBadge({
 
     return (
         <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold"
-            style={{
-                background: verificationStatus === 'verified' ? 'var(--accent-subtle)' : 'rgba(148,163,184,0.16)',
-                color: verificationStatus === 'verified' ? 'var(--accent-ink)' : 'var(--fg-muted)',
-            }}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold ${verificationStatus === 'verified' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-[rgba(148,163,184,0.16)] text-(--fg-muted)'}`}
             title="Persona física verificada"
         >
             <IconRosetteDiscountCheck size={13} strokeWidth={2.2} />
@@ -117,12 +112,7 @@ export function CreatorTrustMarks({
 export function AiDisclosureBanner({ text, compact = false }: { text?: string | null; compact?: boolean }) {
     return (
         <div
-            className={`flex items-start gap-2 rounded-xl border ${compact ? 'px-2.5 py-1.5 text-2xs' : 'px-3 py-2 text-xs'}`}
-            style={{
-                borderColor: 'rgba(124, 58, 237, 0.25)',
-                background: 'var(--fans-ai-subtle)',
-                color: 'var(--fg)',
-            }}
+            className={`flex items-start gap-2 rounded-xl border ${compact ? 'px-2.5 py-1.5 text-2xs' : 'px-3 py-2 text-xs'} border-[rgba(124,58,237,0.25)] bg-(--fans-ai-subtle) text-(--fg)`}
         >
             <IconAlertTriangle size={compact ? 14 : 16} className="shrink-0 mt-0.5 text-(--fans-ai)" />
             <span>

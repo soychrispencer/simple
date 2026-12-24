@@ -480,12 +480,7 @@ export function PublishComposerForm({
     return (
         <form
             onSubmit={handlePublishPost}
-            className={`${borderless ? '' : 'rounded-3xl border'} overflow-hidden transition`}
-            style={{
-                borderColor: borderless ? 'transparent' : (isDraggingFiles ? 'var(--accent)' : 'var(--border)'),
-                background: 'var(--surface)',
-                boxShadow: !borderless && isDraggingFiles ? '0 0 0 2px var(--accent)' : 'none',
-            }}
+            className={`${borderless ? '' : `rounded-3xl border ${isDraggingFiles ? 'border-(--accent)' : 'border-(--border)'}`} overflow-hidden transition bg-(--surface) ${!borderless && isDraggingFiles ? 'shadow-[0_0_0_2px_var(--accent)]' : 'shadow-none'}`}
         >
             <div
                 onDragOver={(e) => {
@@ -529,11 +524,7 @@ export function PublishComposerForm({
                                     key={t.id}
                                     type="button"
                                     onClick={() => setPostType(t.id)}
-                                    className="h-7 rounded-lg px-2.5 text-2xs font-bold transition"
-                                    style={{
-                                        background: postType === t.id ? 'var(--surface)' : 'transparent',
-                                        color: postType === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-7 rounded-lg px-2.5 text-2xs font-bold transition ${postType === t.id ? 'bg-(--surface) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                 >
                                     {t.label}
                                 </button>
@@ -545,8 +536,7 @@ export function PublishComposerForm({
                         <Link
                             href="/cuenta?tab=plan"
                             title="Espacio incluido en tu plan SimpleFans"
-                            className="hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-2xs font-semibold transition hover:opacity-85 bg-(--bg)"
-                            style={{ borderColor: usedPct >= 85 ? 'rgba(245,158,11,0.5)' : 'var(--border)', color: usedPct >= 85 ? '#d97706' : 'var(--fg-muted)' }}
+                            className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-2xs font-semibold transition hover:opacity-85 bg-(--bg) ${usedPct >= 85 ? 'border-[rgba(245,158,11,0.5)] text-[#d97706]' : 'border-(--border) text-(--fg-muted)'}`}
                         >
                             {formatBytes(usedBytes)} / {formatBytes(quotaBytes)}
                         </Link>
@@ -588,12 +578,7 @@ export function PublishComposerForm({
                                 <button
                                     type="button"
                                     onClick={() => setFreePreviewCount((c) => (c > 0 ? 0 : 1))}
-                                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-bold border transition"
-                                    style={{
-                                        borderColor: freePreviewCount > 0 ? 'var(--accent)' : 'var(--border)',
-                                        background: freePreviewCount > 0 ? 'var(--accent-soft)' : 'var(--bg)',
-                                        color: freePreviewCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-bold border transition ${freePreviewCount > 0 ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                 >
                                     {freePreviewCount > 0 ? <IconLockOpen size={11} /> : <IconLock size={11} />}
                                     {freePreviewCount > 0 ? '1ra foto gratis ✓' : 'Todo bloqueado'}
@@ -604,8 +589,7 @@ export function PublishComposerForm({
                             {attachments.map((att, idx) => (
                                 <div
                                     key={att.key}
-                                    className="group relative h-28 w-24 shrink-0 rounded-2xl overflow-hidden border bg-media"
-                                    style={{ borderColor: idx === 0 && freePreviewCount > 0 && isPaywalled ? 'var(--accent)' : 'var(--border)' }}
+                                    className={`group relative h-28 w-24 shrink-0 rounded-2xl overflow-hidden border bg-media ${idx === 0 && freePreviewCount > 0 && isPaywalled ? 'border-(--accent)' : 'border-(--border)'}`}
                                 >
                                     {att.mediaType === 'image' ? (
                                         <img src={att.previewUrl} alt={att.title} className="h-full w-full object-cover" />
@@ -626,11 +610,7 @@ export function PublishComposerForm({
 
                                     {isPaywalled ? (
                                         <span
-                                            className="absolute bottom-1.5 left-1.5 rounded-full px-1.5 py-0.5 text-2xs font-bold backdrop-blur-sm"
-                                            style={{
-                                                background: idx === 0 && freePreviewCount > 0 ? 'rgba(16,185,129,0.9)' : 'rgba(15,23,42,0.8)',
-                                                color: '#fff',
-                                            }}
+                                            className={`absolute bottom-1.5 left-1.5 rounded-full px-1.5 py-0.5 text-2xs font-bold backdrop-blur-sm text-white ${idx === 0 && freePreviewCount > 0 ? 'bg-[rgba(16,185,129,0.9)]' : 'bg-[rgba(15,23,42,0.8)]'}`}
                                         >
                                             {idx === 0 && freePreviewCount > 0 ? 'Gratis' : 'Exclusivo 🔒'}
                                         </span>
@@ -694,11 +674,7 @@ export function PublishComposerForm({
                             fileInputRef.current?.click();
                         }
                     }}
-                    className="rounded-2xl border border-dashed px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition hover:opacity-90"
-                    style={{
-                        borderColor: isDraggingFiles ? 'var(--accent)' : 'var(--border)',
-                        background: isDraggingFiles ? 'var(--accent-soft)' : 'var(--bg)',
-                    }}
+                    className={`rounded-2xl border border-dashed px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition hover:opacity-90 ${isDraggingFiles ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
                 >
                     <div className="flex items-center gap-2 text-xs">
                         <IconUpload size={15} className="text-(--accent-ink)" />
@@ -741,12 +717,7 @@ export function PublishComposerForm({
                                     key={opt.id}
                                     type="button"
                                     onClick={() => setVisibility(opt.id)}
-                                    className="h-8 rounded-button px-3 text-xs font-semibold border transition"
-                                    style={{
-                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                        background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-8 rounded-button px-3 text-xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                 >
                                     {opt.label}
                                 </button>
@@ -763,12 +734,7 @@ export function PublishComposerForm({
                                         key={amt}
                                         type="button"
                                         onClick={() => setPpvPrice(String(amt))}
-                                        className="h-8 rounded-button px-2.5 text-2xs font-semibold border transition"
-                                        style={{
-                                            borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                            background: active ? 'var(--accent-soft)' : 'var(--bg)',
-                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-8 rounded-button px-2.5 text-2xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                     >
                                         {formatFansMoney(amt, profile?.currency)}
                                     </button>
@@ -790,12 +756,7 @@ export function PublishComposerForm({
                             <button
                                 type="button"
                                 onClick={() => setMinTierId('')}
-                                className="h-7 rounded-lg px-2.5 text-2xs font-semibold border"
-                                style={{
-                                    borderColor: minTierId === '' ? 'var(--accent)' : 'var(--border)',
-                                    background: minTierId === '' ? 'var(--accent-soft)' : 'var(--bg)',
-                                    color: minTierId === '' ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                }}
+                                className={`h-7 rounded-lg px-2.5 text-2xs font-semibold border ${minTierId === '' ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                             >
                                 Cualquier plan
                             </button>
@@ -804,12 +765,7 @@ export function PublishComposerForm({
                                     key={t.id}
                                     type="button"
                                     onClick={() => setMinTierId(t.id)}
-                                    className="h-7 rounded-lg px-2.5 text-2xs font-semibold border"
-                                    style={{
-                                        borderColor: minTierId === t.id ? 'var(--accent)' : 'var(--border)',
-                                        background: minTierId === t.id ? 'var(--accent-soft)' : 'var(--bg)',
-                                        color: minTierId === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-7 rounded-lg px-2.5 text-2xs font-semibold border ${minTierId === t.id ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                 >
                                     {t.name}
                                 </button>
@@ -915,12 +871,7 @@ export function PublishComposerForm({
                                         key={mf.id}
                                         type="button"
                                         onClick={() => setReuseMediaFilter(mf.id)}
-                                        className="h-7 rounded-lg px-2.5 text-2xs font-bold border"
-                                        style={{
-                                            borderColor: reuseMediaFilter === mf.id ? 'var(--accent)' : 'var(--border)',
-                                            background: reuseMediaFilter === mf.id ? 'var(--surface)' : 'transparent',
-                                            color: reuseMediaFilter === mf.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-7 rounded-lg px-2.5 text-2xs font-bold border ${reuseMediaFilter === mf.id ? 'border-(--accent) bg-(--surface) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                     >
                                         {mf.label}
                                     </button>
@@ -945,11 +896,7 @@ export function PublishComposerForm({
                                         key={item.id}
                                         type="button"
                                         onClick={() => toggleExistingMedia(item)}
-                                        className="rounded-xl border overflow-hidden text-left transition"
-                                        style={{
-                                            borderColor: selected ? 'var(--accent)' : 'var(--border)',
-                                            boxShadow: selected ? '0 0 0 2px var(--accent)' : 'none',
-                                        }}
+                                        className={`rounded-xl border overflow-hidden text-left transition ${selected ? 'border-(--accent) shadow-[0_0_0_2px_var(--accent)]' : 'border-(--border) shadow-none'}`}
                                     >
                                         <div className="aspect-square bg-media relative">
                                             {item.mediaType === 'image' ? (
@@ -1076,11 +1023,7 @@ export function PublishComposerForm({
                         <button
                             type="button"
                             onClick={() => setActiveDrawer((d) => (d === 'reuse' ? null : 'reuse'))}
-                            className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                            style={{
-                                background: activeDrawer === 'reuse' ? 'var(--accent-subtle)' : 'transparent',
-                                color: activeDrawer === 'reuse' ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                            }}
+                            className={`h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition ${activeDrawer === 'reuse' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                         >
                             <IconPhoto size={15} /> Reutilizar media ({vaultItems.length})
                         </button>
@@ -1088,44 +1031,28 @@ export function PublishComposerForm({
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'poll' ? null : 'poll'))}
-                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                        style={{
-                            background: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'poll' || hasValidPoll ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                        }}
+                        className={`h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition ${activeDrawer === 'poll' || hasValidPoll ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                     >
                         <IconChartBar size={15} /> Encuesta
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'schedule' ? null : 'schedule'))}
-                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                        style={{
-                            background: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'schedule' || scheduledFor ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                        }}
+                        className={`h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition ${activeDrawer === 'schedule' || scheduledFor ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                     >
                         <IconCalendar size={15} /> Programar
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'collab' ? null : 'collab'))}
-                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                        style={{
-                            background: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'collab' || collabs.length > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                        }}
+                        className={`h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition ${activeDrawer === 'collab' || collabs.length > 0 ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                     >
                         <IconUsers size={15} /> Colaborar {collabs.length > 0 ? `(${collabs.length})` : ''}
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveDrawer((d) => (d === 'goal' ? null : 'goal'))}
-                        className="h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition"
-                        style={{
-                            background: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-subtle)' : 'transparent',
-                            color: activeDrawer === 'goal' || goalTitle.trim() ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                        }}
+                        className={`h-8 rounded-button px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 transition ${activeDrawer === 'goal' || goalTitle.trim() ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                     >
                         <IconFlame size={15} /> Meta
                     </button>
@@ -1264,12 +1191,7 @@ export function StudioPostsManager({
                                 key={f.id}
                                 type="button"
                                 onClick={() => setFilterKind(f.id)}
-                                className="h-7 rounded-full border px-2.5 text-2xs font-bold transition"
-                                style={{
-                                    borderColor: filterKind === f.id ? 'var(--accent)' : 'var(--border)',
-                                    background: filterKind === f.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                    color: filterKind === f.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                }}
+                                className={`h-7 rounded-full border px-2.5 text-2xs font-bold transition ${filterKind === f.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                             >
                                 {f.label}
                             </button>
@@ -1427,11 +1349,7 @@ export function StudioPostsManager({
                                                 });
                                             }}
                                             title={post.isPinned ? 'Desfijar' : 'Fijar arriba'}
-                                            className="h-7 w-7 rounded-lg border flex items-center justify-center"
-                                            style={{
-                                                borderColor: post.isPinned ? 'var(--accent)' : 'var(--border)',
-                                                color: post.isPinned ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                            }}
+                                            className={`h-7 w-7 rounded-lg border flex items-center justify-center ${post.isPinned ? 'border-(--accent) text-(--accent-ink)' : 'border-(--border) text-(--fg-muted)'}`}
                                         >
                                             <IconPin size={13} />
                                         </button>

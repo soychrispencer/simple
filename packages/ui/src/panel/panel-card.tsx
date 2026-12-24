@@ -24,16 +24,9 @@ export function PanelCard(props: PanelCardProps) {
             ? 'p-5 md:p-6'
             : 'p-4 md:p-5';
 
-    const background = tone === 'default'
-        ? 'var(--bg)'
-        : tone === 'subtle'
-            ? 'color-mix(in oklab, var(--bg) 78%, transparent)'
-            : 'var(--surface)';
-
     return (
         <div
-            className={joinClasses('panel-card', paddingClass, className)}
-            style={{ background }}
+            className={joinClasses('panel-card', `panel-card--${tone}`, paddingClass, className)}
         >
             {children}
         </div>

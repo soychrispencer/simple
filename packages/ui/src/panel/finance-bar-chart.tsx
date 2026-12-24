@@ -27,11 +27,8 @@ export function FinanceBarChart({
                         </span>
                         <div className="flex-1 h-5 rounded-md overflow-hidden bg-(--bg-muted)">
                             <div
-                                className="h-full rounded-md transition-[width] duration-300"
-                                style={{
-                                    width: `${Math.max(pct, 2)}%`,
-                                    background: 'var(--signal, var(--accent))',
-                                }}
+                                className="h-full rounded-md transition-[width] duration-300 bg-[color:var(--signal,var(--accent))]"
+                                style={{ width: `${Math.max(pct, 2)}%` }}
                             />
                         </div>
                         <span className="w-16 shrink-0 text-xs font-medium text-right text-(--fg)">

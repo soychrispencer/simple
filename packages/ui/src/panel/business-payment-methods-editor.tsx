@@ -174,7 +174,7 @@ export function BusinessPaymentMethodsEditor({
                             <div
                                 className="flex items-start gap-2 mb-3 px-3 py-2 rounded-xl text-xs bg-(--color-warning-bg) text-(--color-warning-text) border border-(--color-warning-border)"
                             >
-                                <IconAlertCircle size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+                                <IconAlertCircle size={13} className="shrink-0 mt-px" />
                                 Activa al menos un medio de pago abajo para que esto tenga efecto.
                             </div>
                         ) : null}
@@ -212,8 +212,7 @@ export function BusinessPaymentMethodsEditor({
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink)"
-                            style={{ background: value.acceptsTransfer ? 'var(--accent-soft)' : 'var(--accent-soft)' }}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink) ${value.acceptsTransfer ? 'bg-(--accent-soft)' : 'bg-(--accent-soft)'}`}
                         >
                             <IconBuildingBank size={18} />
                         </div>
@@ -335,11 +334,7 @@ export function BusinessPaymentMethodsEditor({
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                                 <div
-                                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                    style={{
-                                        background: value.acceptsMp ? 'rgba(0,158,227,0.12)' : 'var(--accent-soft)',
-                                        color: '#009EE3',
-                                    }}
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-[#009EE3] ${value.acceptsMp ? 'bg-[rgba(0,158,227,0.12)]' : 'bg-(--accent-soft)'}`}
                                 >
                                     <IconCash size={18} />
                                 </div>
@@ -383,7 +378,7 @@ export function BusinessPaymentMethodsEditor({
 
                 {!mercadoPagoSlot && value.acceptsMp && mercadoPago.mode === 'oauth' && !mpConnected ? (
                     <div className="mt-4 pt-4 flex items-start gap-3 border-t border-(--border)">
-                        <IconAlertCircle size={15} className="text-(--color-warning)" style={{ flexShrink: 0, marginTop: 1 }} />
+                        <IconAlertCircle size={15} className="text-(--color-warning) shrink-0 mt-px" />
                         <div className="flex-1 min-w-0">
                             <p className="text-xs font-medium mb-1 text-(--fg)">
                                 Cuenta no conectada
@@ -396,8 +391,7 @@ export function BusinessPaymentMethodsEditor({
                             {!mercadoPago.inlineCard && mercadoPago.integrationsHref ? (
                                 <Link
                                     href={mercadoPago.integrationsHref}
-                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
-                                    style={{ background: '#009EE3', color: '#fff' }}
+                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80 bg-[#009EE3] text-white"
                                 >
                                     <IconExternalLink size={12} />
                                     Conectar en Integraciones
@@ -447,8 +441,7 @@ export function BusinessPaymentMethodsEditor({
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink)"
-                            style={{ background: value.acceptsPaymentLink ? 'var(--accent-soft)' : 'var(--accent-soft)' }}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--accent-ink) ${value.acceptsPaymentLink ? 'bg-(--accent-soft)' : 'bg-(--accent-soft)'}`}
                         >
                             <IconLink size={18} />
                         </div>

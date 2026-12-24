@@ -129,8 +129,7 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => logoUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent)"
-            style={{ color: 'var(--accent-contrast, #fff)' }}
+            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
             aria-label={logoActionLabel}
         >
             {logoUploading ? (
@@ -146,19 +145,8 @@ export function PanelProfileBrandImages({
             <div
                 className={
                     isProfilePage
-                        ? 'flex size-20 items-center justify-center overflow-hidden rounded-2xl text-xl font-bold shadow-lg sm:size-24 sm:text-2xl'
+                        ? `flex size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--bg) text-xl font-bold shadow-lg sm:size-24 sm:text-2xl ${hasLogo ? 'text-transparent' : 'bg-(--accent-soft) text-(--accent-ink)'}`
                         : 'flex size-14 items-center justify-center overflow-hidden rounded-[14px] border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
-                }
-                style={
-                    isProfilePage
-                        ? {
-                            border: '4px solid var(--bg)',
-                            background: hasLogo
-                                ? undefined
-                                : 'var(--accent-soft)',
-                            color: hasLogo ? 'transparent' : 'var(--accent-ink)',
-                        }
-                        : undefined
                 }
             >
                 {hasLogo ? (
@@ -282,8 +270,7 @@ export function PanelProfileBrandImages({
                 </div>
 
                 <span
-                    className="mt-auto inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl text-sm font-semibold bg-(--accent)"
-                    style={{ color: 'var(--accent-contrast, #fff)' }}
+                    className="mt-auto inline-flex h-10 w-full items-center justify-center gap-1 rounded-xl text-sm font-semibold bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
                 >
                     {marketplaceCtaLabel}
                     <IconChevronRight size={16} aria-hidden />
@@ -299,13 +286,7 @@ export function PanelProfileBrandImages({
             <div className="flex flex-col items-center px-4 pt-4">
                 <div className="relative w-full">
                     <div
-                        className="relative w-full overflow-hidden rounded-2xl shadow-sm"
-                        style={{
-                            height: 180,
-                            background: resolvedCoverUrl
-                                ? undefined
-                                : 'var(--agenda-green, var(--accent))',
-                        }}
+                        className={`relative w-full overflow-hidden rounded-2xl shadow-sm h-45 ${resolvedCoverUrl ? '' : 'bg-[color:var(--agenda-green,var(--accent))]'}`}
                     >
                         {resolvedCoverUrl ? (
                             <img
@@ -317,7 +298,7 @@ export function PanelProfileBrandImages({
                         {coverEditButton}
                     </div>
 
-                    <div className="absolute left-1/2 z-10 -translate-x-1/2" style={{ bottom: -32 }}>
+                    <div className="absolute left-1/2 z-10 -translate-x-1/2 -bottom-8">
                         {logoAvatar}
                     </div>
                 </div>

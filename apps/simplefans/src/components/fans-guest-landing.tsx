@@ -268,11 +268,7 @@ export function FansGuestLanding({
                 {/* HERO: mensaje para creadores + mosaico de fotos reales */}
                 <section className="fans-hero relative overflow-hidden bg-media text-white">
                     <div
-                        className="pointer-events-none absolute inset-0"
-                        style={{
-                            background:
-                                'radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 45%), radial-gradient(circle at 88% 85%, rgba(124,58,237,0.30), transparent 50%)',
-                        }}
+                        className="pointer-events-none absolute inset-0 bg-[image:radial-gradient(circle_at_12%_18%,color-mix(in_srgb,var(--accent)_32%,transparent),transparent_45%),radial-gradient(circle_at_88%_85%,rgba(124,58,237,0.30),transparent_50%)]"
                     />
                     <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 pb-12 sm:pt-14 sm:pb-20 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-12 items-center">
                         <div className="space-y-5 sm:space-y-6">
@@ -334,7 +330,7 @@ export function FansGuestLanding({
                                 { icon: IconCurrencyDollar, label: 'USDC', fee: 'usdc_direct' },
                             ] as const).map(({ icon: Icon, label, fee }) => (
                                 <span key={label} className="inline-flex items-center gap-2">
-                                    <Icon size={18} style={{ color: 'var(--accent-ink)' }} />
+                                    <Icon size={18} className="text-(--accent-ink)" />
                                     {label}
                                     <PaymentFeeBadge fee={PAYMENT_METHOD_FEES[fee]} showDetail={false} />
                                 </span>
@@ -360,8 +356,7 @@ export function FansGuestLanding({
                         {CATEGORY_PHOTOS.map((cat) => (
                             <div
                                 key={cat.id}
-                                className="group relative shrink-0 w-[42vw] sm:w-auto snap-start overflow-hidden rounded-2xl bg-media"
-                                style={{ aspectRatio: '4 / 5' }}
+                                className="group relative shrink-0 w-[42vw] sm:w-auto snap-start overflow-hidden rounded-2xl bg-media aspect-[4/5]"
                             >
                                 <img
                                     src={stockPhoto(cat.id, 480, 600)}
@@ -490,7 +485,7 @@ export function FansGuestLanding({
                             { icon: IconShieldCheck, label: 'Identidad verificada' },
                         ].map(({ icon: Icon, label }) => (
                             <div key={label} className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-sm font-semibold border-(--border)">
-                                <Icon size={18} className="shrink-0" style={{ color: 'var(--accent-ink)' }} />
+                                <Icon size={18} className="shrink-0 text-(--accent-ink)" />
                                 {label}
                             </div>
                         ))}
@@ -523,15 +518,14 @@ export function FansGuestLanding({
                                     step={100}
                                     value={monthlySales}
                                     onChange={(e) => setMonthlySales(Number(e.target.value))}
-                                    className="w-full cursor-pointer"
-                                    style={{ accentColor: 'var(--accent)' }}
+                                    className="w-full cursor-pointer accent-(--accent)"
                                 />
                                 <div className="grid grid-cols-2 gap-3 text-center">
                                     <div className="rounded-xl bg-white/5 px-3 py-2.5">
                                         <div className="text-2xs text-white/55">Con 20% de comisión</div>
                                         <div className="text-lg font-bold text-white/60 line-through decoration-rose-400/70 tabular-nums">US${keptElsewhere.toLocaleString('es-CL')}</div>
                                     </div>
-                                    <div className="rounded-xl px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--accent) 22%, transparent)' }}>
+                                    <div className="rounded-xl px-3 py-2.5 bg-(--accent)/22">
                                         <div className="text-2xs text-white/80">En SimpleFans</div>
                                         <div className="text-lg font-bold tabular-nums">US${keptHere.toLocaleString('es-CL')}</div>
                                     </div>
@@ -632,8 +626,7 @@ export function FansGuestLanding({
 
             {/* CTA fijo en móvil al hacer scroll */}
             <div
-                className={`fixed inset-x-0 bottom-0 z-40 border-t p-3 backdrop-blur-md transition-transform duration-300 sm:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'}`}
-                style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--surface) 92%, transparent)' }}
+                className={`fixed inset-x-0 bottom-0 z-40 border-t p-3 backdrop-blur-md transition-transform duration-300 sm:hidden ${showStickyCta ? 'translate-y-0' : 'translate-y-full'} border-(--border) bg-(--surface)/92`}
             >
                 <div className="flex gap-2">
                     <button

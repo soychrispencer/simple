@@ -651,7 +651,7 @@ export function Field(props: { label: string; required?: boolean; error?: string
             </label>
             {props.children}
             {props.hint ? <p className="text-xs mt-1 text-(--fg-muted)">{props.hint}</p> : null}
-            {props.error ? <p className="text-xs mt-1" style={{ color: '#b42318' }}>{props.error}</p> : null}
+            {props.error ? <p className="text-xs mt-1 text-[#b42318]">{props.error}</p> : null}
         </div>
     );
 }
@@ -687,8 +687,8 @@ export function StyledSelect(props: {
         <div
             ref={popoverRef}
             role="listbox"
-            className="max-h-64 overflow-auto rounded-xl border p-1.5 bg-(--surface)"
-            style={{ position: 'fixed', top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: FLOATING_POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 18px 44px rgba(0,0,0,0.16)' }}
+            className="max-h-64 overflow-auto rounded-xl border p-1.5 bg-(--surface) fixed border-(--border) shadow-[0_18px_44px_rgba(0,0,0,0.16)]"
+            style={{ top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: FLOATING_POPOVER_Z_INDEX }}
         >
             {options.map((option) => {
                 if (option.kind === 'header') {
@@ -712,11 +712,7 @@ export function StyledSelect(props: {
                             onChange(option.value);
                             setOpen(false);
                         }}
-                        className="flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors"
-                        style={{
-                            background: isSelected ? 'var(--bg-subtle)' : 'transparent',
-                            color: option.disabled ? 'var(--fg-faint)' : 'var(--fg)',
-                        }}
+                        className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors ${isSelected ? 'bg-(--bg-subtle)' : 'bg-transparent'} ${option.disabled ? 'text-(--fg-faint)' : 'text-(--fg)'}`}
                     >
                         <span className="truncate">{option.label}</span>
                         {isSelected ? <span className="text-(--fg-secondary)">✓</span> : null}
@@ -736,11 +732,7 @@ export function StyledSelect(props: {
                 aria-expanded={open}
                 disabled={disabled}
                 onClick={() => !disabled && setOpen((current) => !current)}
-                className={joinClasses('form-input flex items-center text-left', invalid && 'form-input-error')}
-                style={{
-                    color: selectedOption ? 'var(--fg)' : 'var(--fg-muted)',
-                    paddingRight: '2.4rem',
-                }}
+                className={joinClasses('form-input flex items-center text-left', invalid && 'form-input-error', 'pr-[2.4rem]', selectedOption ? 'text-(--fg)' : 'text-(--fg-muted)')}
             >
                 <span className="truncate pr-1">{selectedOption?.label ?? placeholder}</span>
                 <span

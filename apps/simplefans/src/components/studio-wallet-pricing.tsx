@@ -512,12 +512,12 @@ export function StudioWalletPricing({
                 </div>
 
                 {billingState?.effectiveStatus === 'trialing' ? (
-                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs" style={{ borderColor: 'rgba(14,165,233,0.35)', background: 'rgba(14,165,233,0.08)' }}>
+                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs border-[rgba(14,165,233,0.35)] bg-[rgba(14,165,233,0.08)]">
                         Tu período de prueba de <strong>14 días gratis</strong> está activo ({billingState.daysRemaining ?? 0} días restantes). Si pagas en USDC, la renovación mensual se realiza manualmente con 5 días de gracia; si no renuevas, tus fans conservan acceso a lo que ya compraron.
                     </div>
                 ) : null}
                 {billingState?.effectiveStatus === 'grace' || billingState?.effectiveStatus === 'paused' ? (
-                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs" style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.1)' }}>
+                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.1)]">
                         {billingState.effectiveStatus === 'grace'
                             ? `Tu ciclo venció y estás en período de gracia (${billingState.daysRemaining ?? 0} días restantes). Elige o renueva un plan por Mercado Pago o USDC para evitar la pausa comercial.`
                             : 'Tu perfil está pausado: nuevas ventas, publicaciones y visibilidad en Explorar están suspendidas hasta activar un plan. Tus fans mantienen acceso a contenido previamente adquirido.'}
@@ -550,11 +550,7 @@ export function StudioWalletPricing({
                         return (
                             <div
                                 key={p.id}
-                                className="rounded-2xl border p-4 flex flex-col justify-between gap-3"
-                                style={{
-                                    borderColor: isActivePlan || isTrialCurrent ? 'var(--accent)' : 'var(--border)',
-                                    background: isActivePlan || isTrialCurrent ? 'var(--accent-soft)' : 'var(--bg)',
-                                }}
+                                className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${isActivePlan || isTrialCurrent ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
                             >
                                 <div>
                                     <div className="flex items-center justify-between">
@@ -585,11 +581,7 @@ export function StudioWalletPricing({
                                     type="button"
                                     disabled={isActivePlan}
                                     onClick={() => handleSelectPlan(p)}
-                                    className="h-9 w-full rounded-xl text-xs font-bold transition disabled:opacity-50"
-                                    style={{
-                                        background: isActivePlan ? 'var(--surface)' : 'var(--accent)',
-                                        color: isActivePlan ? 'var(--fg-muted)' : 'var(--accent-contrast)',
-                                    }}
+                                    className={`h-9 w-full rounded-xl text-xs font-bold transition disabled:opacity-50 ${isActivePlan ? 'bg-(--surface) text-(--fg-muted)' : 'bg-(--accent) text-(--accent-contrast)'}`}
                                 >
                                     {isActivePlan
                                         ? 'Plan activo'
@@ -614,7 +606,7 @@ export function StudioWalletPricing({
                                 <span className="font-bold">
                                     {isStudioShared ? 'Pool compartido Estudio / Agencia' : 'Espacio incluido en tu galería'}
                                 </span>
-                                <span className="font-semibold" style={{ color: pct >= 90 ? '#F59E0B' : 'var(--fg-muted)' }}>
+                                <span className={`font-semibold ${pct >= 90 ? 'text-[#F59E0B]' : 'text-(--fg-muted)'}`}>
                                     {formatBytes(used)} / {formatBytes(quota)} ({pct}%)
                                 </span>
                             </div>
@@ -765,12 +757,7 @@ export function StudioWalletPricing({
                                     key={f.id}
                                     type="button"
                                     onClick={() => setLedgerFilter(f.id)}
-                                    className="h-7 rounded-full border px-2.5 text-2xs font-bold transition"
-                                    style={{
-                                        borderColor: ledgerFilter === f.id ? 'var(--accent)' : 'var(--border)',
-                                        background: ledgerFilter === f.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: ledgerFilter === f.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-7 rounded-full border px-2.5 text-2xs font-bold transition ${ledgerFilter === f.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                 >
                                     {f.label}
                                 </button>

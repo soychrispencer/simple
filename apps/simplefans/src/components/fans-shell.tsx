@@ -418,8 +418,7 @@ export function FansShell({
                                                     key={n.id}
                                                     href={n.href || '/'}
                                                     onClick={() => setNotifOpen(false)}
-                                                    className="block rounded-card px-3 py-2.5 transition-colors hover:bg-(--bg-subtle)"
-                                                    style={{ background: n.isRead ? 'transparent' : 'var(--accent-soft)' }}
+                                                    className={`block rounded-card px-3 py-2.5 transition-colors hover:bg-(--bg-subtle) ${n.isRead ? 'bg-transparent' : 'bg-(--accent-soft)'}`}
                                                 >
                                                     <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
                                                     {n.body ? (

@@ -118,12 +118,7 @@ function ExploreDirectoryContent() {
                         <button
                             type="button"
                             onClick={() => setFiltersOpen((v) => !v)}
-                            className="h-9 px-3 rounded-button border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition"
-                            style={{
-                                borderColor: filtersOpen || activeFilterCount > 0 ? 'var(--accent)' : 'var(--border)',
-                                background: filtersOpen || activeFilterCount > 0 ? 'var(--accent-subtle)' : 'var(--bg)',
-                                color: filtersOpen || activeFilterCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                            }}
+                            className={`h-9 px-3 rounded-button border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition ${filtersOpen || activeFilterCount > 0 ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                             aria-expanded={filtersOpen}
                         >
                             <IconAdjustmentsHorizontal size={15} />
@@ -156,12 +151,7 @@ function ExploreDirectoryContent() {
                                         key={cat.id}
                                         type="button"
                                         onClick={() => setCategory(cat.id)}
-                                        className="h-7 shrink-0 rounded-full px-3 text-2xs font-semibold border transition"
-                                        style={{
-                                            borderColor: category === cat.id ? 'var(--accent)' : 'var(--border)',
-                                            background: category === cat.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: category === cat.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-7 shrink-0 rounded-full px-3 text-2xs font-semibold border transition ${category === cat.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                     >
                                         {cat.label}
                                     </button>
@@ -182,12 +172,7 @@ function ExploreDirectoryContent() {
                                                 key={f.id}
                                                 type="button"
                                                 onClick={() => setKindFilter(f.id)}
-                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                                style={{
-                                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                    background: active ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                }}
+                                                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                             >
                                                 <Icon size={13} /> {f.label}
                                             </button>
@@ -197,12 +182,7 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyVipPass((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                        style={{
-                                            borderColor: onlyVipPass ? '#10B981' : 'var(--border)',
-                                            background: onlyVipPass ? 'rgba(16,185,129,0.12)' : 'transparent',
-                                            color: onlyVipPass ? '#10B981' : 'var(--fg-muted)',
-                                        }}
+                                        className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyVipPass ? 'border-[#10B981] bg-[rgba(16,185,129,0.12)] text-[#10B981]' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                     >
                                         <IconGift size={13} /> Acceso exclusivo o prueba
                                     </button>
@@ -210,12 +190,7 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyAgenda((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                        style={{
-                                            borderColor: onlyAgenda ? 'var(--accent)' : 'var(--border)',
-                                            background: onlyAgenda ? 'var(--accent-subtle)' : 'transparent',
-                                            color: onlyAgenda ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyAgenda ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                     >
                                         <IconCalendar size={13} /> Sesiones 1 a 1
                                     </button>
@@ -237,11 +212,7 @@ function ExploreDirectoryContent() {
                                                 }
                                                 setLaneFilter(l.id);
                                             }}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition"
-                                            style={{
-                                                background: laneFilter === l.id ? 'var(--fans-adult-subtle)' : 'transparent',
-                                                color: laneFilter === l.id ? 'var(--fans-adult)' : 'var(--fg-muted)',
-                                            }}
+                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition ${laneFilter === l.id ? 'bg-(--fans-adult-subtle) text-(--fans-adult)' : 'bg-transparent text-(--fg-muted)'}`}
                                         >
                                             {l.id === 'adult_verified' ? <IconFlame size={12} /> : null}
                                             {l.label}

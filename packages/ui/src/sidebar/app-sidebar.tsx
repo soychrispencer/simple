@@ -64,7 +64,7 @@ function SidebarAvatar({ user, className = 'w-8 h-8 rounded-button' }: { user: U
 
     if (avatarSrc && !imageFailed) {
         return (
-            <span className={baseClass} style={{ background: 'var(--bg-muted)' }}>
+            <span className={`${baseClass} bg-(--bg-muted)`}>
                 <img
                     src={avatarSrc}
                     alt=""
@@ -75,7 +75,7 @@ function SidebarAvatar({ user, className = 'w-8 h-8 rounded-button' }: { user: U
         );
     }
     return (
-        <span className={baseClass} style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+        <span className={`${baseClass} bg-(--bg-muted) text-(--fg)`}>
             {userInitial}
         </span>
     );
@@ -200,8 +200,7 @@ function CardSidebar({
                         <button
                             type="button"
                             onClick={onToggle}
-                            className="flex h-10 w-10 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) shadow-xs"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}
+                            className="flex h-10 w-10 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) shadow-xs border-(--border) bg-(--surface) text-(--fg-muted)"
                             aria-label={collapsed ? 'Expandir sidebar' : 'Contraer sidebar'}
                         >
                             {collapsed ? <IconChevronRight size={15} /> : <IconChevronLeft size={15} />}
@@ -214,11 +213,7 @@ function CardSidebar({
                 ) : accountHref ? (
                     <Link
                         href={accountHref}
-                        className={`group mb-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
-                        style={{
-                            borderColor: 'var(--border)',
-                            background: accountActive ? 'var(--bg-subtle)' : undefined,
-                        }}
+                        className={`group mb-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'} border-(--border) ${accountActive ? 'bg-(--bg-subtle)' : ''}`}
                         title={collapsed ? `${userName} · ${accountLabel}` : accountLabel}
                         aria-current={accountActive ? 'page' : undefined}
                     >
@@ -260,8 +255,7 @@ function CardSidebar({
                     <button
                         type="button"
                         onClick={onSearchClick}
-                        className={`mb-3 flex h-9 w-full items-center rounded-button border text-sm transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
-                        style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                        className={`mb-3 flex h-9 w-full items-center rounded-button border text-sm transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'justify-center' : 'gap-2 px-2.5'} border-(--border) text-(--fg-muted)`}
                         aria-label="Buscar en el panel"
                         title="Buscar (Ctrl+K)"
                     >
@@ -290,8 +284,7 @@ function CardSidebar({
                             href={footerHref}
                             className={`group flex h-10 items-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) ${
                                 collapsed ? 'justify-center' : 'gap-2 px-2.5'
-                            }`}
-                            style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                            } border-(--border) text-(--fg-secondary)`}
                             title={collapsed ? footerLabel : undefined}
                         >
                             <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-(--bg-muted)">

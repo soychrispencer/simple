@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { IconArrowUpRight } from '@tabler/icons-react';
 import { resolveOperatorDisplayLabel, type AccountWorkspaceSettings, type MarketplaceOperatorAnalytics } from '@simple/utils';
 import {
-    getPanelButtonClassName,
-    getPanelButtonStyle,
-    PanelCard,
+    getPanelButtonClassName,    PanelCard,
 } from '@simple/ui/panel';
 
 type WorkspaceExperience = {
@@ -202,24 +200,21 @@ export function PanelRoleWorkspace({
                 <div className="flex flex-wrap gap-2">
                     <Link
                         href={primaryActionHref}
-                        className={getPanelButtonClassName()}
-                        style={getPanelButtonStyle('primary')}
+                        className={getPanelButtonClassName({ variant: 'primary' })}
                     >
                         {experience.primaryActionLabel}
                         <IconArrowUpRight size={15} />
                     </Link>
                     <Link
                         href="/panel/contactos"
-                        className={getPanelButtonClassName()}
-                        style={getPanelButtonStyle('secondary')}
+                        className={getPanelButtonClassName({ variant: 'secondary' })}
                     >
                         Ver contactos
                     </Link>
                     {memberRole !== 'agent' ? (
                         <Link
                             href="/panel/mi-negocio"
-                            className={getPanelButtonClassName()}
-                            style={getPanelButtonStyle('ghost')}
+                            className={getPanelButtonClassName({ variant: 'ghost' })}
                         >
                             Mi negocio
                         </Link>

@@ -165,8 +165,7 @@ function PublicPropertyListingPageContent(props: {
                         <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                             <button
                                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                                className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
                                 aria-label={filtersCollapsed ? 'Expandir filtros' : 'Contraer filtros'}
                             >
                                 {filtersCollapsed ? <IconChevronRight size={15} /> : <IconChevronLeft size={15} />}
@@ -177,8 +176,7 @@ function PublicPropertyListingPageContent(props: {
                             <button
                                 type="button"
                                 onClick={() => setFiltersCollapsed(false)}
-                                className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
-                                style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
                                 aria-label="Mostrar filtros"
                                 title="Filtros"
                             >

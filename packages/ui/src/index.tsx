@@ -33,7 +33,7 @@ export {
 } from './location/listing-location-editor';
 export { AddressBookManager, type AddressBookManagerSubmitInput } from './address-book/address-book-manager';
 export { useAddressBookPage } from './address-book/use-address-book-page';
-export { PanelButton, getPanelButtonClassName, getPanelButtonStyle, type PanelButtonProps } from './panel/panel-button';
+export { PanelButton, getPanelButtonClassName, type PanelButtonProps } from './panel/panel-button';
 export { PanelCard, type PanelCardProps } from './panel/panel-card';
 export { PanelFilterChip, type PanelFilterChipProps } from './panel/panel-filter-chip';
 export {

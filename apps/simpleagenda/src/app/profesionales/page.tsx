@@ -217,12 +217,7 @@ function ProfesionalesPageInner() {
                                     type="button"
                                     aria-pressed={active}
                                     onClick={() => applyFilters({ profession: active ? '' : chip.value })}
-                                    className="rounded-full border px-3 py-1 text-xs font-medium transition-colors"
-                                    style={{
-                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                        background: active ? 'var(--accent-soft)' : 'var(--surface)',
-                                        color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                    }}
+                                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                 >
                                     {chip.label}
                                 </button>

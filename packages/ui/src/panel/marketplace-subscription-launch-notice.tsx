@@ -15,8 +15,7 @@ export function MarketplaceSubscriptionLaunchNotice({ appLabel }: Props) {
             <PanelCard size="md" className="space-y-4">
                 <div className="flex flex-wrap items-start gap-3">
                     <span
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--accent-ink)"
-                        style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)' }}
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--accent-ink) bg-(--accent)/14"
                     >
                         <IconRocket size={20} />
                     </span>

@@ -39,18 +39,10 @@ type AuthModalProps = {
     registerSubtitle?: ReactNode;
 };
 
-const INPUT_CLASS = 'form-input form-input-has-leading-icon w-full';
-const INPUT_STYLE: CSSProperties = {
-    background: 'var(--surface)',
-    color: 'var(--fg)',
-    borderColor: 'var(--border)',
-    height: '44px',
-};
-const ICON_STYLE: CSSProperties = { color: 'var(--fg-muted)', left: '14px', top: '50%', transform: 'translateY(-50%)' };
-const LABEL_CLASS = 'text-xs font-medium';
-const LABEL_STYLE: CSSProperties = { color: 'var(--fg-muted)' };
+const INPUT_CLASS = 'form-input form-input-has-leading-icon auth-input w-full';
+const LABEL_CLASS = 'text-xs font-medium text-(--fg-muted)';
 const BTN_CLASS = 'h-11 w-full';
-const FORM_STACK_STYLE: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '16px' };
+const FORM_STACK_CLASS = 'flex flex-col gap-4';
 
 const BUILD_RECAPTCHA_SITE_KEY = (process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? '').trim();
 let cachedRuntimeSiteKey: string | null | undefined;
@@ -122,11 +114,11 @@ function getAppPanelHome(currentApp?: string | null): string | undefined {
 function Field({ label, htmlFor, icon, children }: { label: string; htmlFor: string; icon: ReactNode; children: ReactNode }) {
     return (
         <div className="grid gap-1.5">
-            <label htmlFor={htmlFor} className={LABEL_CLASS} style={LABEL_STYLE}>
+            <label htmlFor={htmlFor} className={LABEL_CLASS}>
                 {label}
             </label>
             <div className="relative w-full">
-                <span className="pointer-events-none absolute flex" style={ICON_STYLE}>
+                <span className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 text-(--fg-muted)">
                     {icon}
                 </span>
                 {children}
@@ -528,8 +520,7 @@ export function AuthModal({
                     aria-label="Cerrar modal"
                     disabled={submitting}
                     type="button"
-                    className="absolute top-4 right-4 z-10 flex items-center justify-center w-9 h-9 rounded-button bg-transparent border-none transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
-                    style={{ cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.5 : 1 }}
+                    className={`absolute top-4 right-4 z-10 flex items-center justify-center w-9 h-9 rounded-button bg-transparent border-none transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) ${submitting ? 'cursor-not-allowed opacity-50' : 'cursor-pointer opacity-100'}`}
                 >
                     <IconX size={18} />
                 </button>
@@ -573,10 +564,10 @@ export function AuthModal({
                             </span>
                             <div className="h-px flex-1 bg-(--border)" />
                         </div>
-                        <form onSubmit={handleLogin} style={FORM_STACK_STYLE} aria-label="Formulario de inicio de sesión">
+                        <form onSubmit={handleLogin} className={FORM_STACK_CLASS} aria-label="Formulario de inicio de sesión">
                             <div className="relative w-full">
                                 <label htmlFor="auth-login-email" className="sr-only">Correo electrónico</label>
-                                <IconMail size={16} className="pointer-events-none absolute" style={ICON_STYLE} />
+                                <IconMail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
                                 <input
                                     id="auth-login-email"
                                     type="email"
@@ -586,7 +577,6 @@ export function AuthModal({
                                     className={INPUT_CLASS}
                                     placeholder="Correo electrónico"
                                     required
-                                    style={INPUT_STYLE}
                                 />
                             </div>
                             <label htmlFor="auth-login-password" className="sr-only">Contraseña</label>
@@ -671,13 +661,13 @@ export function AuthModal({
                         </div>
                         <form onSubmit={handleRegister} className="grid gap-4" aria-label="Formulario de registro">
                             <Field label="Nombre completo" htmlFor="auth-register-name" icon={<IconUser size={16} />}>
-                                <input id="auth-register-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder="Tu nombre y apellido" required style={INPUT_STYLE} />
+                                <input id="auth-register-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder="Tu nombre y apellido" required />
                             </Field>
                             <Field label="Correo electrónico" htmlFor="auth-register-email" icon={<IconMail size={16} />}>
-                                <input id="auth-register-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required style={INPUT_STYLE} />
+                                <input id="auth-register-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required />
                             </Field>
                             <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-password" className={LABEL_CLASS} style={LABEL_STYLE}>
+                                <label htmlFor="auth-register-password" className={LABEL_CLASS}>
                                     Contraseña
                                 </label>
                                 <PasswordInput
@@ -690,21 +680,21 @@ export function AuthModal({
                                     required
                                 />
                                 {password ? (
-                                    <p className="text-xs" style={{ color: passwordStrength === 'Débil' ? 'var(--color-error)' : 'var(--fg-muted)' }}>
+                                    <p className={`text-xs ${passwordStrength === 'Débil' ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
                                         Fortaleza: {passwordStrength}
                                     </p>
                                 ) : null}
                             </div>
                             {hideRegisterPhone ? null : (
                             <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-phone" className={LABEL_CLASS} style={LABEL_STYLE}>
+                                <label htmlFor="auth-register-phone" className={LABEL_CLASS}>
                                     WhatsApp <span className="font-normal">(opcional)</span>
                                 </label>
                                 <div className="relative flex items-center">
-                                    <span className="pointer-events-none absolute flex" style={ICON_STYLE}>
+                                    <span className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 text-(--fg-muted)">
                                         <IconPhone size={16} />
                                     </span>
-                                    <span className="pointer-events-none absolute text-sm font-medium text-(--fg)" style={{ left: '42px' }}>
+                                    <span className="pointer-events-none absolute text-sm font-medium text-(--fg) left-10.5">
                                         +569
                                     </span>
                                     <input
@@ -713,13 +703,12 @@ export function AuthModal({
                                         inputMode="numeric"
                                         value={phoneDigits}
                                         onChange={(e) => handlePhoneChange(e.target.value)}
-                                        className="form-input"
+                                        className="form-input auth-input auth-input--phone"
                                         placeholder="12345678"
                                         pattern="[0-9]{8}"
                                         maxLength={8}
                                         autoComplete="tel-national"
                                         aria-describedby={registerPhoneHint ? 'auth-register-phone-hint' : undefined}
-                                        style={{ ...INPUT_STYLE, paddingLeft: '84px' }}
                                     />
                                 </div>
                                 {registerPhoneHint ? <p id="auth-register-phone-hint" className="text-xs text-(--fg-muted)">{registerPhoneHint}</p> : null}
@@ -778,7 +767,7 @@ export function AuthModal({
                         ) : null}
                         <form onSubmit={handleRecovery} className="grid gap-4" aria-label="Formulario de recuperación de contraseña">
                             <Field label="Correo electrónico" htmlFor="auth-recovery-email" icon={<IconMail size={16} />}>
-                                <input id="auth-recovery-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required style={INPUT_STYLE} />
+                                <input id="auth-recovery-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required />
                             </Field>
                             <PanelButton type="submit" variant="primary" className={`mt-1 ${BTN_CLASS}`} disabled={submitting || recoveryCooldown > 0}>
                                 {recoveryCooldown > 0 ? `Reintenta en ${recoveryCooldown}s` : 'Enviar enlace'}
@@ -795,8 +784,8 @@ export function AuthModal({
                 {mode === 'verify-email' && (
                     <>
                         <div className="text-center mb-7">
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-5" style={{ background: 'rgba(34, 197, 94, 0.1)' }}>
-                                <IconMailCheck size={32} style={{ color: 'rgb(34, 197, 94)' }} />
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-5 bg-[rgba(34,197,94,0.1)]">
+                                <IconMailCheck size={32} className="text-[rgb(34,197,94)]" />
                             </div>
                             <h2 id="auth-modal-title" className="text-xl font-semibold leading-tight text-(--fg)">
                                 Verifica tu email
@@ -807,7 +796,7 @@ export function AuthModal({
                             </p>
                         </div>
 
-                        <div className="p-4 rounded-xl mb-5" style={{ background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.15)' }}>
+                        <div className="p-4 rounded-xl mb-5 bg-[rgba(59,130,246,0.08)] border border-[rgba(59,130,246,0.15)]">
                             <p className="text-sm leading-relaxed text-(--fg)">
                                 <strong>¿Qué hacer ahora?</strong><br />
                                 1. Revisa tu bandeja de entrada (y Spam / Promociones)<br />

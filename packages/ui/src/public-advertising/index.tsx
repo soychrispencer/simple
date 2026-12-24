@@ -98,11 +98,8 @@ export function PublicAdInlineCard({
     if (!campaign) {
         return (
             <article
-                className={`relative col-span-full overflow-hidden rounded-xl min-h-[96px] md:min-h-[110px] ${className}`.trim()}
-                style={{
-                    border: '1px solid var(--border)',
-                    background: `linear-gradient(to right, rgba(0,0,0,0.6), rgba(0,0,0,0.3)), url(${placeholderImageUrl}) center / cover no-repeat`,
-                }}
+                className={`relative col-span-full overflow-hidden rounded-xl border border-(--border) bg-cover bg-center min-h-[96px] md:min-h-[110px] ${className}`.trim()}
+                style={{ backgroundImage: `linear-gradient(to right, rgba(0,0,0,0.6), rgba(0,0,0,0.3)), url(${placeholderImageUrl})` }}
             >
                 <div className="flex h-full items-start p-4 md:p-5">
                     <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
@@ -117,13 +114,8 @@ export function PublicAdInlineCard({
 
     return (
         <article
-            className={`relative col-span-full overflow-hidden rounded-xl min-h-[96px] md:min-h-[110px] ${className}`.trim()}
-            style={{
-                border: '1px solid var(--border)',
-                background: image
-                    ? `linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.28)), url(${image}) center / cover no-repeat`
-                    : 'var(--bg-muted)',
-            }}
+            className={`relative col-span-full overflow-hidden rounded-xl border border-(--border) bg-(--bg-muted) bg-cover bg-center min-h-[96px] md:min-h-[110px] ${className}`.trim()}
+            style={image ? { backgroundImage: `linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.28)), url(${image})` } : undefined}
         >
             {hasLink ? (
                 <Link

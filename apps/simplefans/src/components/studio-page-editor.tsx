@@ -710,12 +710,7 @@ export function StudioPageEditor({
                                     key={ly.id}
                                     type="button"
                                     onClick={() => setThemeLayoutDraft(ly.id)}
-                                    className="h-8 rounded-xl border text-2xs font-bold"
-                                    style={{
-                                        borderColor: themeLayoutDraft === ly.id ? 'var(--accent)' : 'var(--border)',
-                                        background: themeLayoutDraft === ly.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: themeLayoutDraft === ly.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-8 rounded-xl border text-2xs font-bold ${themeLayoutDraft === ly.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                 >
                                     {ly.label}
                                 </button>
@@ -750,11 +745,8 @@ export function StudioPageEditor({
                         <span>{themeLayoutDraft === 'cards' ? 'Tarjetas + Grilla' : themeLayoutDraft === 'minimal' ? 'Link-in-Bio centrado' : 'Editorial clásico'}</span>
                     </div>
                     <div
-                        className={`overflow-hidden rounded-xl border transition-all ${themeLayoutDraft === 'cards' ? 'border-2 shadow-sm' : ''}`}
-                        style={{
-                            borderColor: themeLayoutDraft === 'cards' ? `${themeAccentDraft}55` : 'var(--border)',
-                            background: 'var(--surface)',
-                        }}
+                        className={`overflow-hidden rounded-xl border transition-all ${themeLayoutDraft === 'cards' ? 'border-2 shadow-sm' : ''} bg-(--surface)`}
+                        style={{ borderColor: themeLayoutDraft === 'cards' ? `${themeAccentDraft}55` : 'var(--border)' }}
                     >
                         <div
                             className={`${themeLayoutDraft === 'minimal' ? 'h-9' : 'h-14'} w-full relative overflow-hidden`}
@@ -853,7 +845,7 @@ export function StudioPageEditor({
                         onClick={() => setFanPreviewOpen(false)}
                     >
                         <div className="flex flex-col items-center gap-3 fans-pop-in" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white" style={{ width: 'min(360px, 92vw)' }}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white w-[min(360px,92vw)]">
                                 <span className="min-w-0">Vista de visitante</span>
                                 <div className="flex items-center gap-1.5">
                                 <button
@@ -872,7 +864,7 @@ export function StudioPageEditor({
                                 </button>
                                 </div>
                             </div>
-                            <div className="rounded-[2.2rem] border-[6px] border-zinc-800 bg-black shadow-2xl overflow-hidden" style={{ width: 'min(360px, 92vw)', height: 'min(740px, 80vh)' }}>
+                            <div className="rounded-[2.2rem] border-[6px] border-zinc-800 bg-black shadow-2xl overflow-hidden w-[min(360px,92vw)] h-[min(740px,80vh)]">
                                 <iframe
                                     key={fanPreviewKey}
                                     src={`/creador/${activeProfile.handle}?asFan=1`}
@@ -974,7 +966,7 @@ export function StudioPageEditor({
                                                     }}
                                                     className="flex h-9 w-full items-center gap-2 rounded-button px-2.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                                                 >
-                                                    <SocialPlatformIcon platform={platform} size={15} style={{ color: 'var(--fg-muted)' }} />
+                                                    <SocialPlatformIcon platform={platform} size={15} className="text-(--fg-muted)" />
                                                     <span>{info.label}</span>
                                                 </button>
                                             );
@@ -1089,12 +1081,7 @@ export function StudioPageEditor({
 
                         {domainFeedback ? (
                             <div
-                                className="rounded-xl border px-3 py-2 text-xs font-medium"
-                                style={{
-                                    borderColor: domainFeedback.tone === 'error' ? 'rgba(244,63,94,0.4)' : 'rgba(16,185,129,0.4)',
-                                    background: domainFeedback.tone === 'error' ? 'rgba(244,63,94,0.08)' : 'rgba(16,185,129,0.08)',
-                                    color: domainFeedback.tone === 'error' ? '#e11d48' : '#059669',
-                                }}
+                                className={`rounded-xl border px-3 py-2 text-xs font-medium ${domainFeedback.tone === 'error' ? 'border-[rgba(244,63,94,0.4)] bg-[rgba(244,63,94,0.08)] text-[#e11d48]' : 'border-[rgba(16,185,129,0.4)] bg-[rgba(16,185,129,0.08)] text-[#059669]'}`}
                             >
                                 {domainFeedback.text}
                             </div>

@@ -78,7 +78,7 @@ export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous 
                     <h2 className="mb-2 text-xl font-semibold tracking-tight sm:text-2xl text-(--fg)">
                         {ACCESS_COPY[brandAppId]?.title ?? 'Tu espacio de trabajo Simple'}
                     </h2>
-                    <p className="mb-2 text-sm leading-6 sm:text-base" style={{ color: 'var(--fg-secondary, var(--fg-muted))' }}>
+                    <p className="mb-2 text-sm leading-6 sm:text-base text-[color:var(--fg-secondary,var(--fg-muted))]">
                         {ACCESS_COPY[brandAppId]?.description ?? 'Simple reúne las herramientas que necesitas para trabajar en un mismo espacio.'}
                     </p>
                     <p className="mb-6 text-sm text-(--fg-muted)">

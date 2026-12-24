@@ -72,8 +72,8 @@ export function PanelBusinessSetupCard({
                         aria-label="Progreso de configuración del negocio"
                     >
                         <div
-                            className="h-full rounded-full transition-[width] duration-300"
-                            style={{ width: `${percent}%`, background: 'var(--signal, var(--accent))' }}
+                            className="h-full rounded-full transition-[width] duration-300 bg-[color:var(--signal,var(--accent))]"
+                            style={{ width: `${percent}%` }}
                         />
                     </div>
                 </div>

@@ -372,8 +372,7 @@ export function FinanzasView({
                                     <button
                                         key={item.id}
                                         type="button"
-                                        className="rounded-card border px-4 py-3 text-left transition-colors hover:border-(--accent-border) hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                        className="rounded-card border px-4 py-3 text-left transition-colors hover:border-(--accent-border) hover:bg-(--bg-subtle) border-(--border) bg-(--surface)"
                                         onClick={() => setPayoutSerenata(item)}
                                     >
                                         <p className="font-semibold text-(--fg)">{item.recipientName}</p>

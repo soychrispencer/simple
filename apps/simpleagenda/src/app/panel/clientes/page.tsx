@@ -370,12 +370,8 @@ export default function ClientesPage() {
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => chooseQuickFilter(key)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
-                                style={{
-                                    background: active ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    border: `1px solid ${active ? 'var(--accent-border, var(--border))' : 'var(--border)'}`,
-                                }}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${active ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
+                                style={{ border: `1px solid ${active ? 'var(--accent-border, var(--border))' : 'var(--border)'}` }}
                             >
                                 {label}
                                 <span className="text-2xs opacity-70">{filterCounts[key]}</span>
@@ -499,8 +495,7 @@ export default function ClientesPage() {
                         return (
                             <div
                                 key={client.id}
-                                className="group relative flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border] hover:bg-(--bg-subtle)"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                                className="group relative flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border] hover:bg-(--bg-subtle) border-(--border) bg-(--surface)"
                             >
                                 {/* Avatar */}
                                 <span aria-hidden className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
@@ -727,8 +722,7 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
                 aria-label={`Más opciones de ${client.firstName}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
-                style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border) bg-(--surface)"
             >
                 <IconDots size={15} />
             </button>
@@ -737,20 +731,20 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
                     role="menu"
                     className={`absolute right-0 z-50 min-w-[180px] rounded-xl border border-(--border) bg-(--surface) py-1 shadow-lg ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
                 >
-                    <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                    <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
                         <IconId size={13} className="text-(--fg-muted)" />
                         Ver ficha
                     </Link>
-                    <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                    <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
                         <IconCalendarPlus size={13} className="text-(--fg-muted)" />
                         Agendar cita
                     </Link>
-                    <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={itemClass} style={{ color: 'var(--fg-secondary)' }}>
+                    <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={`${itemClass} text-(--fg-secondary)`}>
                         <IconEdit size={13} className="text-(--fg-muted)" />
                         Editar datos
                     </button>
                     <div className="my-1 border-t border-(--border)" />
-                    <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={itemClass} style={{ color: 'var(--color-error)' }}>
+                    <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={`${itemClass} text-(--color-error)`}>
                         <IconTrash size={13} />
                         Eliminar {clientLabel}
                     </button>

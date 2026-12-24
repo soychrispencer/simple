@@ -80,7 +80,7 @@ function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-button' }: { user:
 
     if (avatarSrc && !imageFailed) {
         return (
-            <span className={className} style={{ background: 'var(--bg-muted)' }}>
+            <span className={`${className ?? ''} bg-(--bg-muted)`}>
                 <img
                     src={avatarSrc}
                     alt=""
@@ -91,7 +91,7 @@ function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-button' }: { user:
         );
     }
     return (
-        <span className={className} style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}>
+        <span className={`${className ?? ''} bg-(--bg-muted) text-(--fg)`}>
             {userInitial}
         </span>
     );
@@ -202,8 +202,7 @@ export function PanelShell({
                                 <button
                                     type="button"
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex h-8 w-8 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
-                                    style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
+                                    className="flex h-8 w-8 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
                                     aria-label="Cerrar menú"
                                 >
                                     <IconX size={15} />
@@ -269,8 +268,7 @@ export function PanelShell({
                                     <Link
                                         href={footer.href}
                                         onClick={() => setMobileOpen(false)}
-                                        className="group flex h-10 items-center gap-2 rounded-button border px-2.5 transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)"
-                                        style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                                        className="group flex h-10 items-center gap-2 rounded-button border px-2.5 transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-secondary)"
                                     >
                                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-(--bg-muted)">
                                             {FooterIcon ? <FooterIcon size={13} stroke={1.9} /> : null}
@@ -287,8 +285,7 @@ export function PanelShell({
             <section className="min-w-0 flex-1 overflow-x-clip">
                 {showVerificationBanner && !isVerified ? (
                     <div
-                        className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle)"
-                        style={{ borderColor: 'rgba(217, 119, 6, 0.3)' }}
+                        className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle) border-[rgba(217,119,6,0.3)]"
                     >
                         <div className="flex flex-1 items-center gap-3">
                             <div className="text-lg">⚠️</div>

@@ -118,8 +118,7 @@ export function BrandLogo({
         <span
             role="img"
             aria-label={brand.shortName}
-            className={clsx('inline-flex items-center group shrink-0', showIcon ? 'gap-2.5' : 'gap-0', className)}
-            style={variant === 'watermark' ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.32))' } : undefined}
+            className={clsx('inline-flex items-center group shrink-0', showIcon ? 'gap-2.5' : 'gap-0', variant === 'watermark' && 'drop-shadow-[0_1px_3px_rgba(0,0,0,0.32)]', className)}
         >
             {showIcon ? (
                 <span className={iconBox} style={brandLogoIconWrapStyle(variant, appId)}>
@@ -131,16 +130,11 @@ export function BrandLogo({
             {showWordmark ? (
                 <span
                     aria-hidden="true"
-                    className="brand-logo__wordmark inline-flex shrink-0 whitespace-nowrap leading-none"
-                    style={{
-                        color: wordmarkPrimary,
-                        fontFamily: 'var(--font-display, Instrument Sans, Inter, sans-serif)',
-                        fontSize: `${wordmarkFontSize}px`,
-                        letterSpacing: '-0.045em',
-                    }}
+                    className="brand-logo__wordmark inline-flex shrink-0 whitespace-nowrap leading-none tracking-[-0.045em]"
+                    style={{ color: wordmarkPrimary, fontFamily: 'var(--font-display, Instrument Sans, Inter, sans-serif)', fontSize: `${wordmarkFontSize}px` }}
                 >
-                    <span style={{ fontWeight: 700 }}>Simple</span>
-                    <span style={{ fontWeight: 400 }}>{wordmarkSuffix}</span>
+                    <span className="font-bold">Simple</span>
+                    <span className="font-normal">{wordmarkSuffix}</span>
                 </span>
             ) : null}
         </span>

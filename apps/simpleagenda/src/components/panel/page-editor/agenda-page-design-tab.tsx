@@ -52,7 +52,7 @@ function LayoutSchematic({ layout, accent }: { layout: OperatorSiteLayout; accen
                     <div className="h-1.5 w-2/3 rounded bg-zinc-200 dark:bg-zinc-700" />
                     <div className="space-y-1">
                         <div className="h-2 rounded bg-zinc-100 dark:bg-zinc-800" />
-                        <div className="h-2 rounded" style={{ background: accent, opacity: 0.85 }} />
+                        <div className="h-2 rounded opacity-85" style={{ background: accent }} />
                     </div>
                 </div>
             </div>

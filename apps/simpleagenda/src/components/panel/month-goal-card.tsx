@@ -196,7 +196,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                 aria-valuenow={Math.min(100, pct)}
             >
                 {isRevenue && goal.scheduled > 0 ? (
-                    <span className="agenda-home-progress-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, scheduledPct)}%`, opacity: 0.35 }} />
+                    <span className="agenda-home-progress-fill absolute inset-y-0 left-0 rounded-full opacity-35" style={{ width: `${Math.min(100, scheduledPct)}%` }} />
                 ) : null}
                 <span className="agenda-home-progress-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, pct)}%` }} />
             </div>

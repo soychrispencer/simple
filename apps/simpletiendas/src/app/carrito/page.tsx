@@ -3,7 +3,7 @@
 import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelEmptyState, getPanelButtonClassName } from '@simple/ui/panel';
 import { IconArrowRight, IconShieldCheck, IconShoppingBag, IconTrash } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { Header } from '@/components/layout/header';
@@ -40,7 +40,7 @@ export default function CarritoPage() {
                 </div>
 
                 {groupsByStore.length === 0 ? (
-                    <PanelEmptyState illustration={<IconShoppingBag size={28} className="text-(--fg-muted)" />} title="Tu bolsa está vacía" description="Explora productos nuevos y usados de tiendas verificadas en Chile." action={<Link href="/explorar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Explorar productos</Link>} />
+                    <PanelEmptyState illustration={<IconShoppingBag size={28} className="text-(--fg-muted)" />} title="Tu bolsa está vacía" description="Explora productos nuevos y usados de tiendas verificadas en Chile." action={<Link href="/explorar" className={getPanelButtonClassName({ variant: 'primary' })}>Explorar productos</Link>} />
                 ) : (
                     <div className="space-y-6">
                         {groupsByStore.map((group) => (

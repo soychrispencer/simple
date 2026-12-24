@@ -372,8 +372,7 @@ export function PostRegistrationRoleWizard({
                 aria-describedby="role-onboarding-step-description"
                 tabIndex={-1}
                 onKeyDown={handleDialogKeyDown}
-                className="role-onboarding-gate fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-sm"
-                style={{ background: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
+                className="role-onboarding-gate fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-sm bg-(--bg)/92"
             >
                 <div ref={stepContentRef} className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
                     <div className="mb-4 flex items-center justify-between gap-3">
@@ -495,7 +494,7 @@ export function PostRegistrationRoleWizard({
 
                 <PanelCard size="lg" className="overflow-hidden p-0 lg:h-[min(46rem,calc(100dvh-3rem))]">
                     <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
-                        <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10" style={{ background: 'color-mix(in srgb, var(--accent) 7%, var(--surface))' }}>
+                        <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10 bg-[color-mix(in_srgb,var(--accent)_7%,var(--surface))]">
                             <div>
                                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
                                     Empecemos por lo que necesitas
@@ -539,7 +538,7 @@ export function PostRegistrationRoleWizard({
                                     aria-valuetext={`Paso ${step + 1} de ${totalSteps}: ${activeStepLabel}`}
                                 >
                                     {Array.from({ length: totalSteps }, (_, index) => (
-                                        <span aria-hidden="true" key={index} className="h-1.5 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none" style={{ background: index <= step ? 'var(--accent)' : 'var(--border)' }} />
+                                        <span aria-hidden="true" key={index} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none ${index <= step ? 'bg-(--accent)' : 'bg-(--border)'}`} />
                                     ))}
                                 </div>
                             </div>

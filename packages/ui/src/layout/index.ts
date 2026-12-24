@@ -27,11 +27,7 @@ export {
     bottomNavIsCompact,
     bottomNavMarketplaceVisibilityClass,
     bottomNavPanelVisibilityClass,
-    bottomNavPrimaryActionStyle,
     bottomNavShellClassName,
-    bottomNavShellStyle,
-    bottomNavStandardActiveColor,
-    bottomNavStandardMutedColor,
 } from './bottom-nav-styles';
 export {
     createPanelAccountNavItem,

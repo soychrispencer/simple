@@ -451,8 +451,7 @@ export default function ClienteFichaPage() {
                                     onClick={() => { setConfirmDelete(true); }}
                                     aria-label={`Eliminar ${vocab.client}`}
                                     title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--color-error)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--color-error) border-(--border)"
                                 >
                                     <IconTrash size={15} />
                                 </button>
@@ -486,8 +485,7 @@ export default function ClienteFichaPage() {
                             <button
                                 type="button"
                                 onClick={() => setTagPickerOpen((v) => !v)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors border border-dashed border-(--border)"
-                                style={{ background: tagPickerOpen ? 'var(--accent-soft)' : 'var(--bg-muted)', color: tagPickerOpen ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors border border-dashed border-(--border) ${tagPickerOpen ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                                 aria-expanded={tagPickerOpen}
                             >
                                 <IconPlus size={11} />
@@ -579,12 +577,7 @@ export default function ClienteFichaPage() {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setActiveTab(key)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs font-medium whitespace-nowrap transition-colors"
-                            style={{
-                                background: isActive ? 'var(--accent-soft)' : 'transparent',
-                                color: isActive ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                fontWeight: isActive ? 600 : 500,
-                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs whitespace-nowrap transition-colors ${isActive ? 'bg-(--accent-soft) text-(--accent-ink) font-semibold' : 'bg-transparent text-(--fg-muted) font-medium'}`}
                         >
                             <Icon size={13} />
                             {label}
@@ -751,8 +744,7 @@ export default function ClienteFichaPage() {
                         <button
                             onClick={() => void handleSaveNotes()}
                             disabled={saving}
-                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                            style={{ borderColor: 'var(--border)', color: notesSaved ? 'var(--accent-ink)' : 'var(--fg-secondary)' }}
+                            className={`inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium ${notesSaved ? 'text-(--accent-ink)!' : ''}`}
                         >
                             {saving ? <IconLoader2 size={11} className="animate-spin" /> : notesSaved ? <IconCheck size={11} /> : null}
                             {notesSaved ? 'Guardado' : 'Guardar'}
@@ -878,8 +870,7 @@ export default function ClienteFichaPage() {
                                         onClick={() => void handleDeleteAttachment(att.id)}
                                         disabled={isDeleting}
                                         aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border shrink-0 disabled:opacity-50 text-(--fg-muted)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border shrink-0 disabled:opacity-50 text-(--fg-muted) border-(--border)"
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
                                     </button>

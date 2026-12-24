@@ -176,7 +176,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                         >
                             <IconAdjustmentsHorizontal size={14} />
                             {isExpanded ? 'Ocultar' : 'Mostrar'}
-                            <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                            <IconChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                         </button>
                     </div>
                 </div>

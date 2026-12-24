@@ -464,11 +464,7 @@ function CuentaContent() {
                                         key={t.id}
                                         type="button"
                                         onClick={() => switchTab(t.id)}
-                                        className="h-9 shrink-0 sm:flex-1 rounded-button text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap"
-                                        style={{
-                                            background: tab === t.id ? 'var(--accent-subtle)' : 'transparent',
-                                            color: tab === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-9 shrink-0 sm:flex-1 rounded-button text-xs font-semibold px-3 flex items-center justify-center gap-1.5 whitespace-nowrap ${tab === t.id ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                     >
                                         <Icon size={14} />
                                         <span>{t.label}</span>
@@ -999,12 +995,7 @@ function CuentaContent() {
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                 <label
-                                                    className="h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
-                                                    style={{
-                                                        borderColor: verifDocVaultId ? 'var(--accent)' : 'var(--border)',
-                                                        background: verifDocVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifDocVaultId ? 'var(--accent-ink)' : 'var(--fg)',
-                                                    }}
+                                                    className={`h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${verifDocVaultId ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                                 >
                                                     <span className="truncate">
                                                         {uploadingKycField === 'doc'
@@ -1025,12 +1016,7 @@ function CuentaContent() {
                                                 </label>
 
                                                 <label
-                                                    className="h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
-                                                    style={{
-                                                        borderColor: verifSelfieVaultId ? 'var(--accent)' : 'var(--border)',
-                                                        background: verifSelfieVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        color: verifSelfieVaultId ? 'var(--accent-ink)' : 'var(--fg)',
-                                                    }}
+                                                    className={`h-9 rounded-button border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${verifSelfieVaultId ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                                 >
                                                     <span className="truncate">
                                                         {uploadingKycField === 'selfie'

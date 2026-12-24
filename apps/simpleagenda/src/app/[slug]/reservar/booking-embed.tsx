@@ -45,11 +45,11 @@ export function AgendaBookingEmbed({ profile }: { profile: AgendaPublicProfile }
             accentFallback={AGENDA_ACCENT}
         >
             <div ref={rootRef} className="mx-auto w-full max-w-xl px-4 py-5">
-                <p className="mb-4 text-base font-semibold" style={{ color: 'var(--os-fg, var(--fg))' }}>
+                <p className="mb-4 text-base font-semibold text-[color:var(--os-fg,var(--fg))]">
                     Reserva con {profile.displayName}
                 </p>
                 <BookingFlow profile={profile} hasCustomAccent={hasCustomAccent} />
-                <p className="mt-5 text-center text-xs" style={{ color: 'var(--os-muted, var(--fg-muted))' }}>
+                <p className="mt-5 text-center text-xs text-[color:var(--os-muted,var(--fg-muted))]">
                     <a href={`/${profile.slug}`} target="_blank" rel="noopener" className="underline underline-offset-2">
                         Ver página completa
                     </a>

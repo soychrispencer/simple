@@ -405,11 +405,7 @@ function AgencyContent() {
                                         role="tab"
                                         aria-selected={active}
                                         onClick={() => goTo(s.id)}
-                                        className="h-9 shrink-0 sm:flex-1 rounded-button text-2xs sm:text-xs font-semibold px-3 whitespace-nowrap inline-flex items-center justify-center gap-1.5"
-                                        style={{
-                                            background: active ? 'var(--accent-subtle)' : 'transparent',
-                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-9 shrink-0 sm:flex-1 rounded-button text-2xs sm:text-xs font-semibold px-3 whitespace-nowrap inline-flex items-center justify-center gap-1.5 ${active ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                     >
                                         <Icon size={14} /> {s.label}
                                     </button>
@@ -434,7 +430,7 @@ function AgencyContent() {
                                             <div className="text-2xs font-semibold text-(--fg-muted)">Mensajes sin leer</div>
                                             <div className="text-xl font-bold">{totals.unread}</div>
                                         </div>
-                                        <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: totals.pending > 0 ? 'rgba(245,158,11,0.5)' : 'var(--border)' }}>
+                                        <div className={`rounded-2xl border p-3.5 bg-(--surface) ${totals.pending > 0 ? 'border-[rgba(245,158,11,0.5)]' : 'border-(--border)'}`}>
                                             <div className="text-2xs font-semibold text-(--fg-muted)">Pagos por confirmar</div>
                                             <div className="text-xl font-bold">{totals.pending}</div>
                                         </div>
@@ -493,7 +489,7 @@ function AgencyContent() {
                                                                 </span>
                                                             ) : null}
                                                             {cr.pendingManualPayments > 0 ? (
-                                                                <span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(245,158,11,0.15)', color: 'rgb(217,119,6)' }}>
+                                                                <span className="rounded-full px-2 py-0.5 bg-[rgba(245,158,11,0.15)] text-[rgb(217,119,6)]">
                                                                     {cr.pendingManualPayments} pago{cr.pendingManualPayments === 1 ? '' : 's'} por confirmar
                                                                 </span>
                                                             ) : null}
@@ -573,13 +569,9 @@ function AgencyContent() {
                                                         aria-checked={active}
                                                         onClick={() => setInviteRole(r.id)}
                                                         disabled={r.id === 'manager' && !data.agency?.isOwner}
-                                                        className="rounded-2xl border p-2.5 text-left space-y-0.5 transition disabled:opacity-40"
-                                                        style={{
-                                                            borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                            background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                        }}
+                                                        className={`rounded-2xl border p-2.5 text-left space-y-0.5 transition disabled:opacity-40 ${active ? 'border-(--accent) bg-(--accent-subtle)' : 'border-(--border) bg-(--bg)'}`}
                                                     >
-                                                        <div className="text-xs font-bold" style={{ color: active ? 'var(--accent-ink)' : 'var(--fg)' }}>{r.label}</div>
+                                                        <div className={`text-xs font-bold ${active ? 'text-(--accent-ink)' : 'text-(--fg)'}`}>{r.label}</div>
                                                         <div className="text-2xs leading-snug text-(--fg-muted)">{r.hint}</div>
                                                     </button>
                                                 );
@@ -605,12 +597,7 @@ function AgencyContent() {
                                                                 aria-pressed={checked}
                                                                 onClick={() => setInviteProfiles((prev) => (prev.includes(cr.id) ? prev.filter((id) => id !== cr.id) : [...prev, cr.id]))}
                                                                 title={eligible ? undefined : 'Este creador no tiene plan Estudio'}
-                                                                className="h-8 rounded-button border px-3 text-2xs font-semibold disabled:opacity-40"
-                                                                style={{
-                                                                    borderColor: checked ? 'var(--accent)' : 'var(--border)',
-                                                                    background: checked ? 'var(--accent)' : 'var(--bg)',
-                                                                    color: checked ? 'var(--accent-contrast)' : 'var(--fg)',
-                                                                }}
+                                                                className={`h-8 rounded-button border px-3 text-2xs font-semibold disabled:opacity-40 ${checked ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                                             >
                                                                 @{cr.handle}
                                                             </button>
@@ -725,7 +712,7 @@ function AgencyContent() {
                                                 <details key={p.userId} className="group rounded-2xl bg-(--bg-subtle)">
                                                     <summary className="list-none cursor-pointer p-3 flex items-center justify-between gap-3">
                                                         <div className="flex items-center gap-2.5 min-w-0">
-                                                            <span className="h-7 w-7 rounded-full text-2xs font-bold inline-flex items-center justify-center shrink-0" style={{ background: index === 0 ? 'var(--accent)' : 'var(--bg)', color: index === 0 ? 'var(--accent-contrast)' : 'var(--fg-muted)' }}>
+                                                            <span className={`h-7 w-7 rounded-full text-2xs font-bold inline-flex items-center justify-center shrink-0 ${index === 0 ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--bg) text-(--fg-muted)'}`}>
                                                                 {index + 1}
                                                             </span>
                                                             <div className="min-w-0">
@@ -835,8 +822,8 @@ function AgencyLogo({ name, logoUrl, size }: { name: string; logoUrl: string | n
             alt={`Logo de ${name}`}
             width={size}
             height={size}
-            className="rounded-2xl object-cover shrink-0 border"
-            style={{ width: size, height: size, borderColor: 'var(--border)' }}
+            className="rounded-2xl object-cover shrink-0 border border-(--border)"
+            style={{ width: size, height: size }}
         />
     ) : (
         <span
@@ -1055,12 +1042,7 @@ function TeamMemberCard({
                             aria-pressed={checked}
                             title={eligible ? undefined : 'Este creador no tiene plan Estudio'}
                             onClick={() => setProfiles((prev) => (prev.includes(cr.id) ? prev.filter((id) => id !== cr.id) : [...prev, cr.id]))}
-                            className="h-7 rounded-full border px-2.5 text-2xs font-bold disabled:opacity-40"
-                            style={{
-                                borderColor: checked ? 'var(--accent)' : 'var(--border)',
-                                background: checked ? 'var(--accent)' : 'var(--bg)',
-                                color: checked ? 'var(--accent-contrast)' : 'var(--fg)',
-                            }}
+                            className={`h-7 rounded-full border px-2.5 text-2xs font-bold disabled:opacity-40 ${checked ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                         >
                             @{cr.handle}
                         </button>

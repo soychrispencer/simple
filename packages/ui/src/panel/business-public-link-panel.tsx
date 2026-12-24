@@ -302,11 +302,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                             <span className="text-2xs text-(--fg-muted)">No visible hasta publicar</span>
                         ) : null}
                         <span
-                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium"
-                            style={{
-                                background: state.isPublished ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                color: state.isPublished ? 'var(--accent-ink, var(--accent))' : 'var(--fg-muted)',
-                            }}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${state.isPublished ? 'bg-(--accent-soft) text-[color:var(--accent-ink,var(--accent))]' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                         >
                             {state.isPublished ? <IconEye size={10} /> : <IconEyeOff size={10} />}
                             {state.isPublished ? 'Publicado' : 'Borrador'}
@@ -419,11 +415,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                         Tu link público
                     </p>
                     <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-                        style={{
-                            background: state.isPublished ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                            color: state.isPublished ? 'var(--accent-ink, var(--accent))' : 'var(--fg-muted)',
-                        }}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${state.isPublished ? 'bg-(--accent-soft) text-[color:var(--accent-ink,var(--accent))]' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                     >
                         {state.isPublished ? <IconEye size={11} /> : <IconEyeOff size={11} />}
                         {state.isPublished ? 'Publicado' : 'No publicado'}

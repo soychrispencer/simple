@@ -261,12 +261,7 @@ export default function FeedPage() {
                     <button
                         key={filter.value}
                         onClick={() => setSection(filter.value)}
-                        className="h-8 px-3.5 rounded-button text-sm border"
-                        style={{
-                            borderColor: section === filter.value ? 'var(--fg)' : 'var(--border)',
-                            background: section === filter.value ? 'var(--fg)' : 'var(--surface)',
-                            color: section === filter.value ? 'var(--bg)' : 'var(--fg-secondary)',
-                        }}
+                        className={`h-8 px-3.5 rounded-button text-sm border ${section === filter.value ? 'border-(--fg) bg-(--fg) text-(--bg)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                     >
                         {filter.label}
                     </button>
@@ -293,8 +288,7 @@ export default function FeedPage() {
                             <article
                                 key={clip.id}
                                 data-clip-id={clip.id}
-                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[430px] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer`}
-                                style={{ borderColor: 'var(--border)', background: '#0a0a0a' }}
+                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[430px] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer border-(--border) bg-[#0a0a0a]`}
                                 onClick={() => router.push(clip.href)}
                             >
                                 <video
@@ -379,8 +373,7 @@ export default function FeedPage() {
                                                         type="button"
                                                         onClick={(event) => handleFollow(clip, event)}
                                                         disabled={followBusy}
-                                                        className="h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-2xs font-medium text-white backdrop-blur"
-                                                        style={{ background: isFollowing ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)' }}
+                                                        className={`h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-2xs font-medium text-white backdrop-blur ${isFollowing ? 'bg-white/12' : 'bg-black/35'}`}
                                                         aria-label={isFollowing ? 'Siguiendo' : 'Seguir'}
                                                     >
                                                         {followBusy ? (

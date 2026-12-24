@@ -88,7 +88,7 @@ export function GoogleCalendarIntegrationCard({
         <PanelCard size="lg">
             {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
             <IntegrationConnectRow
-                icon={<IconCalendar size={18} style={{ color: '#4285F4' }} />}
+                icon={<IconCalendar size={18} className="text-[#4285F4]" />}
                 title="Google Calendar"
                 connected={connected}
                 connectedAccountLabel={connected ? (calendarId === 'primary' ? 'Calendario principal' : calendarId) : undefined}

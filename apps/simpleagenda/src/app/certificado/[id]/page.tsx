@@ -158,7 +158,7 @@ export default function CertificatePage() {
                     </button>
                 </div>
                 {isFuture && (
-                    <p className="mt-3 rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--color-warning-bg, #fef3c7)', color: 'var(--color-warning, #b45309)' }}>
+                    <p className="mt-3 rounded-lg px-3 py-2 text-xs bg-[color:var(--color-warning-bg,#fef3c7)] text-[color:var(--color-warning,#b45309)]">
                         Esta cita todavía no ocurre. Revisa la fecha antes de entregar el certificado.
                     </p>
                 )}

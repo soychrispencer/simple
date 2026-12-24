@@ -24,9 +24,7 @@ import {
     SkeletonCard,
     SkeletonList,
     PanelEmptyState,
-    getPanelButtonClassName,
-    getPanelButtonStyle,
-    PanelNotice,
+    getPanelButtonClassName,    PanelNotice,
 } from '@simple/ui/panel';
 import { TicketsOnboardingRail } from '@/components/panel/tickets-onboarding-rail';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
@@ -240,7 +238,7 @@ export default function TicketsPanelDashboardPage() {
                         illustration={<IconCalendarEvent size={28} className="text-(--fg-muted)" />}
                         title="Aún no has creado eventos"
                         description="Crea tu primer evento en borrador, configura tus entradas y publícalo cuando estés listo."
-                        action={<Link href="/panel/eventos/nuevo" className={getPanelButtonClassName()} style={getPanelButtonStyle('accent')}>Crear primer evento</Link>}
+                        action={<Link href="/panel/eventos/nuevo" className={getPanelButtonClassName({ variant: 'accent' })}>Crear primer evento</Link>}
                     />
                 ) : (
                     <div className="divide-y divide-(--border)">

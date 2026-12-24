@@ -10,19 +10,18 @@ export type FinanceSummaryCard = {
     tone?: 'default' | 'success' | 'warning' | 'danger';
 };
 
-const TONE_STYLES: Record<string, { bg: string; color: string }> = {
-    default: { bg: 'var(--bg-muted)', color: 'var(--fg-muted)' },
-    success: { bg: 'var(--color-success-bg)', color: 'var(--color-success-text)' },
-    warning: { bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' },
-    danger: { bg: 'var(--color-error-bg)', color: 'var(--color-error-text)' },
+const TONE_CLASSES: Record<NonNullable<FinanceSummaryCard['tone']>, string> = {
+    default: 'bg-(--bg-muted) text-(--fg-muted)',
+    success: 'bg-(--color-success-bg) text-(--color-success-text)',
+    warning: 'bg-(--color-warning-bg) text-(--color-warning-text)',
+    danger: 'bg-(--color-error-bg) text-(--color-error-text)',
 };
 
 export function FinanceSummaryCards({ cards }: { cards: FinanceSummaryCard[] }) {
     return (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {cards.map((card) => {
-                const tone = card.tone ?? 'default';
-                const style = TONE_STYLES[tone];
+                const toneClass = TONE_CLASSES[card.tone ?? 'default'];
                 return (
                     <div
                         key={card.label}
@@ -34,8 +33,7 @@ export function FinanceSummaryCards({ cards }: { cards: FinanceSummaryCard[] }) 
                             </span>
                             {card.icon ? (
                                 <span
-                                    className="flex h-7 w-7 items-center justify-center rounded-lg"
-                                    style={{ background: style.bg, color: style.color }}
+                                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${toneClass}`}
                                 >
                                     {card.icon}
                                 </span>

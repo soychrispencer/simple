@@ -579,7 +579,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                     <div className="flex flex-col gap-4 px-5 py-4">
                             {error && (
                                 <div className="flex items-start gap-2 p-3 rounded-xl text-xs bg-(--color-error-bg) text-(--color-error)">
-                                    <IconAlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                                    <IconAlertCircle size={14} className="shrink-0 mt-px" />
                                     {error}
                                 </div>
                             )}

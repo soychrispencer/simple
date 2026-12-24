@@ -94,13 +94,7 @@ export function BusinessBlockedDaysSection({
                                         key={mode}
                                         type="button"
                                         onClick={() => onFormFieldChange('mode', mode)}
-                                        className="flex-1 rounded-xl border py-2.5 text-sm transition-colors"
-                                        style={{
-                                            borderColor: form.mode === mode ? 'var(--signal, var(--accent))' : 'var(--border)',
-                                            background: form.mode === mode ? 'color-mix(in srgb, var(--signal, var(--accent)) 14%, var(--surface))' : 'transparent',
-                                            color: form.mode === mode ? 'var(--accent-ink, var(--accent))' : 'var(--fg-secondary)',
-                                            fontWeight: form.mode === mode ? 600 : 400,
-                                        }}
+                                        className={`flex-1 rounded-xl border py-2.5 text-sm transition-colors ${form.mode === mode ? 'border-[color:var(--signal,var(--accent))] bg-[color-mix(in_srgb,var(--signal,var(--accent))_14%,var(--surface))] text-[color:var(--accent-ink,var(--accent))] font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                     >
                                         {mode === 'fullDay' ? 'Día(s) completo(s)' : 'Horario específico'}
                                     </button>

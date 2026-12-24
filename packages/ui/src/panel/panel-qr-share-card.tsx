@@ -95,8 +95,7 @@ export function PanelQrShareCard({
         <PanelCard size="md" className={joinClasses('flex flex-col items-center justify-between text-center', className)}>
             <div>
                 <span
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-2xs font-semibold bg-(--accent-subtle)"
-                    style={{ color: 'var(--accent-ink, var(--accent))' }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-2xs font-semibold bg-(--accent-subtle) text-[color:var(--accent-ink,var(--accent))]"
                 >
                     <IconQrcode size={13} /> {badgeLabel}
                 </span>
@@ -119,8 +118,7 @@ export function PanelQrShareCard({
                     href={publicUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex max-w-full items-center justify-center gap-1 truncate font-mono text-xs hover:underline"
-                    style={{ color: 'var(--accent-ink, var(--accent))' }}
+                    className="inline-flex max-w-full items-center justify-center gap-1 truncate font-mono text-xs hover:underline text-[color:var(--accent-ink,var(--accent))]"
                 >
                     <span className="truncate">{publicUrl}</span>
                     <IconExternalLink size={12} className="shrink-0" />
