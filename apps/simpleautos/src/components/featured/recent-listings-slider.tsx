@@ -63,7 +63,7 @@ export default function RecentListingsSlider() {
 
     const loadItems = useCallback(async () => {
         setLoading(true);
-        const listings = await fetchPublicListings(section);
+        const listings = (await fetchPublicListings(section)) ?? [];
         setItems(selectRecentPublicListings(listings, MAX_CARDS));
         setLoading(false);
     }, [section]);

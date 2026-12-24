@@ -654,7 +654,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                     vehicle_type: filters.vehicleType,
                 });
 
-                const mappedPublications = listings.map((listing: any) => ({
+                const mappedPublications = (listings ?? []).map((listing: any) => ({
                     id: listing.id,
                     title: listing.title,
                     price: listing.price,

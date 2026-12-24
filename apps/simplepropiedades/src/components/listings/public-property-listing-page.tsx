@@ -14,8 +14,7 @@ import { fetchPublicListings, type PublicListing, type PublicListingSection } fr
 import { parsePropertyListingSearchParams } from '@/lib/property-search-params';
 import { resolveListingSellerAvatarUrl } from '@simple/utils';
 import { orderPropertyCardTags } from '@simple/ui/listings';
-import { PanelCard } from '@simple/ui/panel';
-import { PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
 type ViewMode = 'grid' | 'list';
 
@@ -90,16 +89,25 @@ function PublicPropertyListingPageContent(props: {
     }, [filtersCollapsed]);
     const [sortOrder, setSortOrder] = useState('recent');
     const [items, setItems] = useState<PublicListing[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         void (async () => {
             const filters = parsePropertyListingSearchParams(searchParams);
             const nextItems = await fetchPublicListings(props.section, filters);
-            setItems(nextItems);
+            // Si los filtros cambiaron mientras tanto, esta respuesta ya no corresponde.
+            if (!current) return;
+            setItems(nextItems ?? []);
+            setLoadFailed(nextItems === null);
             setLoading(false);
         })();
-    }, [props.section, searchParams]);
+        return () => {
+            current = false;
+        };
+    }, [props.section, searchParams, attempt]);
 
     const sortedItems = useMemo(() => {
         const next = [...items];
@@ -118,7 +126,7 @@ function PublicPropertyListingPageContent(props: {
 
             <PanelPageHeader
                 title={props.title}
-                description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                 actions={(
                     <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 sm:w-auto">
                         <ModernSelect
@@ -195,9 +203,20 @@ function PublicPropertyListingPageContent(props: {
                 <div className="w-full min-w-0 flex-1">
                     {loading ? null : cards.length === 0 ? (
                         <PanelCard size="lg">
-                            <PanelNotice tone="neutral">
-                                No encontramos publicaciones con esos filtros. Prueba ampliar la búsqueda o limpiar los filtros.
-                            </PanelNotice>
+                            {loadFailed ? (
+                                <PanelNotice tone="error">
+                                    <span className="flex flex-wrap items-center justify-between gap-3">
+                                        No pudimos cargar las publicaciones.
+                                        <PanelButton variant="secondary" size="sm" onClick={() => setAttempt((value) => value + 1)}>
+                                            Reintentar
+                                        </PanelButton>
+                                    </span>
+                                </PanelNotice>
+                            ) : (
+                                <PanelNotice tone="neutral">
+                                    No encontramos publicaciones con esos filtros. Prueba ampliar la búsqueda o limpiar los filtros.
+                                </PanelNotice>
+                            )}
                         </PanelCard>
                     ) : (
                         <div className={viewMode === 'grid' ? 'listings-grid grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'w-full space-y-3'}>

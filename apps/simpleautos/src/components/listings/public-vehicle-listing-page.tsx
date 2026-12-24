@@ -12,8 +12,7 @@ import VehicleFilters, { type VehicleType } from '@/components/listings/vehicle-
 import { fetchPublicListings, type PublicListing, type PublicListingSection, type PublicListingsFilters } from '@/lib/public-listings';
 import { resolveListingSellerAvatarUrl } from '@simple/utils';
 import { orderVehicleCardTags } from '@simple/ui/listings';
-import { PanelCard } from '@simple/ui/panel';
-import { PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
 type ViewMode = 'feed' | 'grid' | 'list';
 type FeedSection = PublicListingSection | 'all';
@@ -101,6 +100,8 @@ function PublicVehicleListingPageContent(props: {
     }, [filtersCollapsed]);
     const [sortOrder, setSortOrder] = useState('recent');
     const [items, setItems] = useState<PublicListing[]>([]);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const activeSection = props.integratedFeed
         ? feedSection === 'all' ? undefined : feedSection
         : props.section;
@@ -120,6 +121,7 @@ function PublicVehicleListingPageContent(props: {
     };
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         void (async () => {
             const filters: PublicListingsFilters = {
@@ -143,10 +145,16 @@ function PublicVehicleListingPageContent(props: {
                 aerial_type: searchParams.get('aerial_type') || undefined,
             };
             const nextItems = await fetchPublicListings(activeSection, filters);
-            setItems(nextItems);
+            // Si los filtros cambiaron mientras tanto, esta respuesta ya no corresponde.
+            if (!current) return;
+            setItems(nextItems ?? []);
+            setLoadFailed(nextItems === null);
             setLoading(false);
         })();
-    }, [activeSection, searchParams]);
+        return () => {
+            current = false;
+        };
+    }, [activeSection, searchParams, attempt]);
 
     const sortedItems = useMemo(() => {
         const next = [...items];
@@ -227,7 +235,7 @@ function PublicVehicleListingPageContent(props: {
                         <div>
                             <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05] text-(--fg)">{props.title}</h1>
                             <p className="mt-1 text-sm text-(--fg-muted)">
-                                {loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                                {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                             </p>
                         </div>
                         {headerActions}
@@ -238,7 +246,7 @@ function PublicVehicleListingPageContent(props: {
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <PanelPageHeader
                         title={props.title}
-                        description={loading ? 'Cargando publicaciones...' : `${cards.length.toLocaleString('es-CL')} resultados`}
+                        description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                         actions={headerActions}
                     />
                 </>
@@ -339,9 +347,20 @@ function PublicVehicleListingPageContent(props: {
                     {loading ? null : cards.length === 0 ? (
                         <div className={isFeedLayout ? 'mx-auto w-full max-w-[430px] md:max-w-[800px]' : undefined}>
                             <PanelCard size="lg">
-                                <PanelNotice tone="neutral">
-                                    Aún no hay publicaciones en esta sección. Crea una desde el panel para verla aquí.
-                                </PanelNotice>
+                                {loadFailed ? (
+                                    <PanelNotice tone="error">
+                                        <span className="flex flex-wrap items-center justify-between gap-3">
+                                            No pudimos cargar las publicaciones.
+                                            <PanelButton variant="secondary" size="sm" onClick={() => setAttempt((value) => value + 1)}>
+                                                Reintentar
+                                            </PanelButton>
+                                        </span>
+                                    </PanelNotice>
+                                ) : (
+                                    <PanelNotice tone="neutral">
+                                        No encontramos publicaciones con esos filtros. Prueba ampliar la búsqueda o limpiar los filtros.
+                                    </PanelNotice>
+                                )}
                             </PanelCard>
                         </div>
                     ) : (
