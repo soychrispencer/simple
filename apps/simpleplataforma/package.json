@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@simple/auth": "workspace:*",
     "@simple/config": "workspace:*",
     "@simple/ui": "workspace:*",
     "@tabler/icons-react": "catalog:",

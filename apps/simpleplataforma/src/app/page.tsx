@@ -1,12 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { SimpleAppId } from '@simple/config';
 import { AppGlyph, HomeLogo } from '@/components/home-logo';
-import { PanelButton } from '@simple/ui/panel';
 import { ThemeToggleButton } from '@simple/ui/theme';
-import { useAuth } from '@simple/auth';
 import { IconArrowRight, IconMoon, IconSun } from '@tabler/icons-react';
 
 type AppInfo = {
@@ -131,33 +129,19 @@ const APPS: AppInfo[] = [
 ];
 
 const STEPS = [
-    { title: 'Crea tu cuenta gratis', detail: 'Con tu correo o con Google.' },
-    { title: 'Elige lo que necesitas', detail: 'Entra a la app que te sirva hoy.' },
-    { title: 'Usa la misma cuenta', detail: 'La que creaste sirve en todas las apps de Simple.' },
+    { title: 'Elige una app', detail: 'La que te sirva hoy.' },
+    { title: 'Crea tu cuenta ahí', detail: 'Gratis, con tu correo o con Google.' },
+    { title: 'Úsala en las demás', detail: 'Entras a cualquier app de Simple con el mismo correo.' },
 ];
 
 const WHATSAPP_URL = 'https://wa.me/56978623828';
 const EMAIL = 'hola@simpleplataforma.app';
 
-function getAdminUrl() {
-    const configured = process.env.NEXT_PUBLIC_ADMIN_URL?.trim();
-    if (configured) return configured;
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        return 'http://localhost:3000';
-    }
-    return 'https://admin.simpleplataforma.app';
-}
+const ADMIN_URL = 'https://admin.simpleplataforma.app';
 
 export default function LandingPage() {
     const [activeKey, setActiveKey] = useState<AppInfo['key']>('agenda');
-    const { openAuth, user, isLoggedIn } = useAuth();
     const active = APPS.find((app) => app.key === activeKey) ?? APPS[0];
-
-    useEffect(() => {
-        if (isLoggedIn && user && (user.role === 'admin' || user.role === 'superadmin')) {
-            window.location.href = getAdminUrl();
-        }
-    }, [isLoggedIn, user]);
 
     return (
         <div className="flex min-h-dvh flex-col bg-(--bg) text-fg">
@@ -166,14 +150,14 @@ export default function LandingPage() {
                     <HomeLogo />
                     <nav className="hidden items-center gap-7 text-sm text-fg-muted md:flex">
                         <a href="#apps" className="transition-colors hover:text-fg">Apps</a>
-                        <a href="#cuenta" className="transition-colors hover:text-fg">Tu cuenta</a>
+                        <a href="#cuenta" className="transition-colors hover:text-fg">Cómo funciona</a>
                         <a href="#ayuda" className="transition-colors hover:text-fg">Ayuda</a>
                     </nav>
                     <div className="flex items-center gap-2">
                         <ThemeToggleButton variant="header-chip" SunIcon={IconSun} MoonIcon={IconMoon} />
-                        <PanelButton type="button" variant="accent" className="h-9 px-4" onClick={() => openAuth('login')}>
-                            Iniciar sesión
-                        </PanelButton>
+                        <a href="#apps" className="home-mark inline-flex h-9 items-center rounded-button px-4 text-sm font-semibold transition-opacity hover:opacity-90">
+                            Ver las apps
+                        </a>
                     </div>
                 </div>
             </header>
@@ -264,16 +248,15 @@ export default function LandingPage() {
                         <div>
                             <h2 className="home-title">Una cuenta para todo Simple.</h2>
                             <p className="mt-4 max-w-md opacity-75">
-                                Regístrate una sola vez y entra a cada app con el mismo correo. Sin contraseñas distintas que recordar.
+                                La cuenta que creas en una app te sirve en todas. Un solo correo y una sola contraseña que recordar.
                             </p>
-                            <button
-                                type="button"
-                                onClick={() => openAuth('register')}
+                            <a
+                                href="#apps"
                                 className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-(--bg) px-5 text-sm font-semibold text-fg transition-opacity hover:opacity-90"
                             >
-                                Crear cuenta gratis
+                                Elegir una app
                                 <IconArrowRight size={16} />
-                            </button>
+                            </a>
                         </div>
                         <ol>
                             {STEPS.map((step, index) => (
@@ -319,6 +302,7 @@ export default function LandingPage() {
                         <Link href="/terminos" className="py-1.5 hover:text-fg">Términos</Link>
                         <Link href="/privacidad" className="py-1.5 hover:text-fg">Privacidad</Link>
                         <Link href="/eliminacion-de-datos" className="py-1.5 hover:text-fg">Eliminación de datos</Link>
+                        <a href={ADMIN_URL} rel="nofollow" className="py-1.5 hover:text-fg">Administración</a>
                     </nav>
                 </div>
             </footer>
