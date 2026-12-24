@@ -1,7 +1,7 @@
 import { buildSimplePageMetadata } from '@simple/config';
 import { Suspense } from 'react';
 import { MarketplacePublicServicesPage } from '@simple/ui/panel';
-import { BoostedCatalogSlider } from '@/components/featured/boosted-catalog-slider';
+import { BoostedCatalogSlider } from '@simple/ui/marketplace';
 
 export const metadata = buildSimplePageMetadata('simpleautos', {
     title: 'Servicios automotrices',
@@ -11,7 +11,7 @@ export const metadata = buildSimplePageMetadata('simpleautos', {
 export default function ServiciosPage() {
     return (
         <Suspense fallback={null}>
-            <BoostedCatalogSlider section="services" />
+            <BoostedCatalogSlider vertical="autos" section="services" subtitle="Talleres y servicios con mayor visibilidad." />
             <MarketplacePublicServicesPage vertical="autos" />
         </Suspense>
     );

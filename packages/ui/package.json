@@ -48,6 +48,10 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./marketplace": {
+      "types": "./dist/marketplace/index.d.ts",
+      "default": "./dist/marketplace/index.js"
+    },
     "./listings": {
       "types": "./dist/listings/index.d.ts",
       "default": "./dist/listings/index.js"

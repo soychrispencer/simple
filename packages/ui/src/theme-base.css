@@ -1349,6 +1349,11 @@ button:disabled,
     -webkit-backdrop-filter: blur(12px);
 }
 
+.marketplace-hero {
+  background-image: linear-gradient(90deg, rgb(6 10 14 / 0.72) 0%, rgb(6 10 14 / 0.42) 46%, rgb(6 10 14 / 0.16) 100%), var(--hero-image);
+  background-size: cover;
+}
+
 .vertical-hero-texture {
     position: relative;
     isolation: isolate;

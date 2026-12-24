@@ -98,3 +98,4 @@ export * from './publish/index.js';
 export * from './simple-publish/index.js';
 export * from './platform/index.js';
 export * from './marketplace-seo.js';
+export * from './marketplace-public-listings.js';

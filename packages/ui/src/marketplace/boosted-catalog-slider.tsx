@@ -3,27 +3,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { FeaturedBoostSliderSection } from '@simple/ui/featured';
-import { resolveAppMediaUrl } from '@simple/utils';
-import { fetchFeaturedBoosted, type CatalogBoostSection, type FeaturedBoostItem } from '@/lib/boost';
-import { PanelCard } from '@simple/ui/panel';
+import { fetchFeaturedBoosted, resolveAppMediaUrl, type FeaturedBoostItem } from '@simple/utils';
+import { FeaturedBoostSliderSection } from '../featured/index.js';
+import { PanelCard } from '../panel/index.js';
+
+type CatalogBoostSection = 'products' | 'services';
 
 const CATALOG_SECTION_META: Record<CatalogBoostSection, { label: string; href: string }> = {
     products: { label: 'Productos', href: '/productos' },
     services: { label: 'Servicios', href: '/servicios' },
 };
 
-export function BoostedCatalogSlider({ section }: { section: CatalogBoostSection }) {
+/** Productos o servicios impulsados, arriba de cada catálogo. */
+export function BoostedCatalogSlider({ vertical, section, subtitle }: {
+    vertical: 'autos' | 'propiedades';
+    section: CatalogBoostSection;
+    subtitle: string;
+}) {
     const [items, setItems] = useState<FeaturedBoostItem[]>([]);
     const [loading, setLoading] = useState(true);
     const sectionMeta = CATALOG_SECTION_META[section];
 
     const loadItems = useCallback(async () => {
         setLoading(true);
-        const featured = await fetchFeaturedBoosted(section, 12);
+        const featured = await fetchFeaturedBoosted(vertical, section, 12);
         setItems(featured);
         setLoading(false);
-    }, [section]);
+    }, [vertical, section]);
 
     useEffect(() => {
         void loadItems();
@@ -64,9 +70,7 @@ export function BoostedCatalogSlider({ section }: { section: CatalogBoostSection
     return (
         <FeaturedBoostSliderSection
             title={section === 'products' ? 'Productos destacados' : 'Servicios destacados'}
-            subtitle={section === 'products'
-                ? 'Accesorios impulsados por negocios verificados.'
-                : 'Talleres y servicios con mayor visibilidad.'}
+            subtitle={subtitle}
             viewMoreHref={sectionMeta.href}
             viewMoreLabel={`Ver ${sectionMeta.label.toLowerCase()}`}
             tabs={[{ key: section, label: sectionMeta.label }]}
