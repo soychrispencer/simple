@@ -131,7 +131,7 @@ export const OPERATOR_SITE_ACCENT_OPTIONS: Array<{
 ];
 
 export const DEFAULT_OPERATOR_SITE_ACCENT: OperatorSiteAccentColor = 'teal';
-export const DEFAULT_OPERATOR_SITE_ACCENT_HEX = '#002E32';
+export const DEFAULT_OPERATOR_SITE_ACCENT_HEX = '#0B0B0C';
 
 /**
  * `auto` = sin color propio: la página usa el acento de la vertical

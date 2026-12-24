@@ -173,6 +173,28 @@ export function appointmentPaymentLabel(appt: AgendaAppointment): string | null 
     return appt.paymentStatus === 'pending' ? 'Por pagar' : null;
 }
 
+/** Saldo por cobrar: tiene precio y no está pagada, eximida ni devuelta. */
+export function isUnpaidAppointment(appt: AgendaAppointment): boolean {
+    return Number(appt.price ?? 0) > 0 && !['paid', 'not_required', 'waived', 'refunded'].includes(appt.paymentStatus ?? '');
+}
+
+const STATUS_DETAIL: Record<string, string> = {
+    pending: 'por confirmar',
+    completed: 'asistió',
+    cancelled: 'cancelada',
+    no_show: 'no asistió',
+};
+
+/** «Masaje, por confirmar, por pagar»: el estado de una cita en una línea, para las listas. */
+export function appointmentDetail(appt: AgendaAppointment, services: AgendaService[]): string {
+    const status = STATUS_DETAIL[appt.status] ?? (appt.clientConfirmedAt ? 'confirmó' : null);
+    const payment = appt.status === 'cancelled' || !(Number(appt.price ?? 0) > 0) ? null
+        : appt.paymentStatus === 'paid' ? 'pagada'
+            : appt.paymentStatus === 'partial' ? 'con abono'
+                : isUnpaidAppointment(appt) ? 'por pagar' : null;
+    return [appointmentServiceName(appt, services) ?? 'Cita', status, payment].filter(Boolean).join(', ');
+}
+
 export function isOpenAppointment(appt: AgendaAppointment): boolean {
     return appt.status !== 'cancelled' && appt.status !== 'completed';
 }
@@ -224,4 +246,32 @@ export function blockRangeLabel(startMin: number, endMin: number): string {
     if (startMin === 0 && endMin >= 23 * 60 + 59) return 'Todo el día';
     const label = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
     return `${label(startMin)}–${label(Math.min(endMin, 24 * 60 - 1))}`;
+}
+
+export const minutesLabel = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(Math.floor(minutes % 60))}`;
+
+const MIN_FREE_MINUTES = 30;
+
+type TimelineItem = { id: string; start: number; end: number; busy: boolean };
+type FreeItem = TimelineItem & { kind: 'free' };
+
+/**
+ * Ordena lo que hay en el día y agrega los espacios libres de 30 minutos o más entre una cosa y otra.
+ * `from` es desde cuándo interesa lo libre (ahora, si es hoy); null no agrega espacios (días pasados).
+ */
+export function dayTimeline<T extends TimelineItem>(items: T[], from: number | null): Array<T | FreeItem> {
+    const result: Array<T | FreeItem> = [];
+    let busyUntil: number | null = null;
+    for (const item of [...items].sort((a, b) => a.start - b.start || a.end - b.end)) {
+        if (item.busy) {
+            if (from !== null && busyUntil !== null) {
+                // Las horas libres parten en cuartos de hora: nadie agenda a las 12:07.
+                const start = Math.ceil(Math.max(busyUntil, from) / 15) * 15;
+                if (item.start - start >= MIN_FREE_MINUTES) result.push({ kind: 'free', id: `free-${start}`, start, end: item.start, busy: false });
+            }
+            busyUntil = Math.max(busyUntil ?? 0, item.end);
+        }
+        result.push(item);
+    }
+    return result;
 }

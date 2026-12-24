@@ -191,7 +191,7 @@ export function PanelShell({
                         aria-label="Cerrar menú del panel"
                         onClick={() => setMobileOpen(false)}
                     />
-                    <aside className="absolute left-0 top-0 h-full w-[min(340px,88vw)] p-3">
+                    <aside className="panel-mobile-menu absolute left-0 top-0 h-full w-[min(340px,88vw)] p-3">
                         <div
                             className="flex h-full flex-col rounded-card border p-3 bg-(--surface) shadow-md border-(--border)"
                         >
@@ -202,10 +202,10 @@ export function PanelShell({
                                 <button
                                     type="button"
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex h-8 w-8 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
+                                    className="simple-round simple-round--muted"
                                     aria-label="Cerrar menú"
                                 >
-                                    <IconX size={15} />
+                                    <IconX size={20} />
                                 </button>
                             </div>
 
@@ -215,7 +215,7 @@ export function PanelShell({
                                 <Link
                                     href={accountHref}
                                     onClick={() => setMobileOpen(false)}
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:bg-(--bg-subtle) border-(--border)"
+                                    className="mb-3 flex shrink-0 items-center gap-3 rounded-card bg-(--bg-subtle) p-3"
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export function PanelShell({
                                 </Link>
                             ) : (
                                 <div
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 border-(--border)"
+                                    className="mb-3 flex shrink-0 items-center gap-3 rounded-card bg-(--bg-subtle) p-3"
                                 >
                                     <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
                                     <span className="min-w-0 flex-1">
@@ -250,9 +250,9 @@ export function PanelShell({
                                 <button
                                     type="button"
                                     onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }}
-                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-button border px-2.5 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
+                                    className="mb-3 flex h-12 w-full shrink-0 items-center gap-3 rounded-button bg-(--bg-subtle) px-4 text-base text-(--fg-muted)"
                                 >
-                                    <IconSearch size={15} stroke={1.9} aria-hidden />
+                                    <IconSearch size={20} aria-hidden />
                                     Buscar
                                 </button>
                             ) : null}
@@ -301,7 +301,7 @@ export function PanelShell({
                     </div>
                 ) : null}
 
-                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'pb-24 lg:pb-0' : ''}`}>{children}</div>
+                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'panel-content-frame--bar pb-24 lg:pb-0' : ''}`}>{children}</div>
             </section>
 
             {hasBottomNav ? bottomNav : null}

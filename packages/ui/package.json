@@ -104,6 +104,10 @@
       "types": "./dist/fonts.d.ts",
       "default": "./dist/fonts.js"
     },
+    "./fonts-simple": {
+      "types": "./dist/fonts-simple.d.ts",
+      "default": "./dist/fonts-simple.js"
+    },
     "./theme-provider": {
       "types": "./dist/theme-provider.d.ts",
       "default": "./dist/theme-provider.js"

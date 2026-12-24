@@ -16,8 +16,8 @@
     --border: color-mix(in srgb, var(--agenda-ash) 72%, var(--agenda-white));
     --border-strong: color-mix(in srgb, var(--agenda-carbon) 32%, var(--agenda-white));
     --fg: var(--agenda-ink);
-    --fg-secondary: color-mix(in srgb, var(--agenda-ink) 65%, var(--agenda-white));
-    --fg-muted: color-mix(in srgb, var(--agenda-ink) 61%, var(--agenda-white));
+    --fg-secondary: color-mix(in srgb, var(--agenda-ink) 74%, var(--agenda-white));
+    --fg-muted: color-mix(in srgb, var(--agenda-ink) 66%, var(--agenda-white));
     --agenda-tint: color-mix(in srgb, var(--agenda-green) 8%, var(--agenda-white));
     --agenda-on-green: var(--agenda-white);
     --agenda-lime-ink: var(--agenda-ink);
@@ -27,8 +27,8 @@
     --agenda-primary-bg: var(--agenda-teal);
     --agenda-primary-fg: var(--agenda-white);
     --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-teal) 86%, var(--agenda-white));
-    --agenda-radius-panel: 1.25rem;
-    --agenda-radius-control: 0.75rem;
+    --agenda-radius-panel: 1.75rem;
+    --agenda-radius-control: 9999px;
     --radius-card: var(--agenda-radius-panel);
     --radius-button: var(--agenda-radius-control);
     --agenda-shadow: 0 10px 30px color-mix(in srgb, var(--agenda-ink) 8%, transparent);

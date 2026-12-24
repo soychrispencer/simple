@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconUsers, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload, IconDots, IconChevronRight, IconCalendarPlus, IconId } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload, IconDots, IconCalendarPlus, IconId } from '@tabler/icons-react';
 import Link from 'next/link';
-import { isPlatformLaunchActive } from '@simple/utils';
+import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { dateKey, isPlatformLaunchActive } from '@simple/utils';
 import {
     AGENDA_ACQUISITION_SOURCE_LABELS,
     AGENDA_HEALTH_INSURANCE_LABELS,
@@ -67,8 +68,17 @@ function matchesQuickFilter(client: AgendaClient, filter: QuickFilter): boolean 
     }
 }
 
-function formatNextAppointment(iso: string): string {
-    return new Date(iso).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** «Hoy, 10:00», «Mañana, 9:30» o «jue 7, 10:00». */
+function formatNextAppointment(iso: string, timezone = 'America/Santiago'): string {
+    const date = new Date(iso);
+    const key = dateKey(date, timezone);
+    const time = date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timezone });
+    if (key === dateKey(new Date(), timezone)) return `Hoy, ${time}`;
+    if (key === dateKey(new Date(Date.now() + DAY_MS), timezone)) return `Mañana, ${time}`;
+    const isNear = date.getTime() - Date.now() < 7 * DAY_MS;
+    return isNear
+        ? `${date.toLocaleDateString('es-CL', { weekday: 'short', timeZone: timezone }).replace('.', '')}, ${time}`
+        : date.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', timeZone: timezone }).replace('.', '');
 }
 
 function makeReactivationMessage(client: AgendaClient, bookingUrl: string): string {
@@ -91,6 +101,8 @@ export default function ClientesPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [query, setQuery] = useState('');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const searchRef = useRef<HTMLInputElement>(null);
     const [tags, setTags] = useState<AgendaClientTag[]>([]);
     const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
     const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => {
@@ -197,6 +209,22 @@ export default function ClientesPage() {
         }
     };
 
+    const openCreate = () => {
+        setShowForm(true);
+        setForm(emptyClientForm());
+        setError('');
+    };
+
+    useEffect(() => {
+        if (searchOpen) searchRef.current?.focus();
+    }, [searchOpen]);
+
+    /** Al cerrar el buscador se borra lo escrito, para no dejar la lista filtrada sin que se note. */
+    const toggleSearch = () => {
+        if (searchOpen) setQuery('');
+        setSearchOpen(!searchOpen);
+    };
+
     const openEdit = (c: AgendaClient, e: React.MouseEvent) => {
         e.preventDefault();
         setEditForm(clientToFormValues(c));
@@ -272,24 +300,24 @@ export default function ClientesPage() {
 
     const quickFilters: { key: QuickFilter; label: string }[] = [
         { key: 'all', label: 'Todos' },
-        { key: 'upcoming', label: 'Con próxima cita' },
-        { key: 'inactive', label: `Sin volver +${INACTIVE_DAYS} días` },
-        { key: 'pending', label: 'Con pago pendiente' },
-        { key: 'pack', label: 'Con pack activo' },
+        { key: 'upcoming', label: 'Con cita' },
+        { key: 'inactive', label: 'Sin volver' },
+        { key: 'pending', label: 'Por pagar' },
+        { key: 'pack', label: 'Con pack' },
     ];
 
-    const rowMeta = (client: AgendaClient): string | null => {
-        if (quickFilter === 'upcoming' && client.nextAppointmentAt) return `Próxima cita: ${formatNextAppointment(client.nextAppointmentAt)}`;
-        if (quickFilter === 'inactive') {
-            const days = daysSince(client.lastVisitAt);
-            return days !== null ? `Última atención hace ${days} días` : null;
-        }
-        if (quickFilter === 'pending') {
-            const count = client.pendingPayments ?? 0;
-            return `${count} ${count === 1 ? 'pago pendiente' : 'pagos pendientes'}`;
-        }
-        if (quickFilter === 'pack') return (client.activePacks ?? 0) > 1 ? `${client.activePacks} packs activos` : 'Pack activo';
-        return null;
+    /** Lo más útil de cada persona, a la derecha: su próxima cita, lo que debe o cuándo vino. */
+    const rowSide = (client: AgendaClient): { value: string; label: string } | null => {
+        const pendingCount = client.pendingPayments ?? 0;
+        const packs = client.activePacks ?? 0;
+        const pendingSide = { value: `${pendingCount} ${pendingCount === 1 ? 'pago' : 'pagos'}`, label: 'por cobrar' };
+        if (quickFilter === 'pending' && pendingCount > 0) return pendingSide;
+        if (quickFilter === 'pack' && packs > 0) return { value: String(packs), label: packs === 1 ? 'pack activo' : 'packs activos' };
+        if (client.nextAppointmentAt) return { value: formatNextAppointment(client.nextAppointmentAt, profile?.timezone), label: 'próxima' };
+        if (pendingCount > 0) return pendingSide;
+        const days = daysSince(client.lastVisitAt);
+        if (days === null) return null;
+        return days === 0 ? { value: 'Hoy', label: 'última visita' } : { value: `${days} ${days === 1 ? 'día' : 'días'}`, label: 'sin volver' };
     };
 
     const emptyFilterText: Record<QuickFilter, string> = {
@@ -304,108 +332,66 @@ export default function ClientesPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
-            <div className="flex items-center justify-between gap-3 mb-5 lg:mb-6">
-                <div className="min-w-0">
-                    <h1 className="type-page-title agenda-panel-fg">{vocab.Clients}</h1>
-                    <p className="text-sm mt-0.5 agenda-panel-muted">
-                        {clients.length} {clients.length !== 1 ? vocab.clients : vocab.client}
-                    </p>
-                    <Link
-                        href="/panel/clientes/referidos"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink) hover:underline"
-                    >
-                        Recomendaciones · Pro
-                    </Link>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        onClick={() => setShowImport(true)}
-                        aria-label={`Importar ${vocab.clients}`}
-                        className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
-                    >
-                        <IconUpload size={14} />
-                        <span className="hidden sm:inline">Importar</span>
+            <div className="mb-5 flex items-center justify-between gap-3 lg:mb-6">
+                <h1 className="type-page-title min-w-0">
+                    {loading || clients.length === 0 ? vocab.Clients : `${clients.length.toLocaleString('es-CL')} ${clients.length === 1 ? vocab.client : vocab.clients}`}
+                </h1>
+                <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" onClick={toggleSearch} className="simple-round lg:hidden" aria-pressed={searchOpen} aria-label={`Buscar ${vocab.clients}`}>
+                        <IconSearch size={20} aria-hidden />
+                    </button>
+                    <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
+                        <IconUpload size={18} aria-hidden /> Importar
                     </button>
                     {clients.length > 0 && (
-                        <button
-                            onClick={exportCSV}
-                            aria-label="Exportar a CSV"
-                            className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium"
-                        >
-                            <IconDownload size={14} />
-                            <span className="hidden sm:inline">Exportar CSV</span>
+                        <button type="button" onClick={exportCSV} className="simple-chip hidden lg:inline-flex">
+                            <IconDownload size={18} aria-hidden /> Exportar
                         </button>
                     )}
-                    <button
-                        onClick={() => { setShowForm(true); setForm(emptyClientForm()); setError(''); }}
-                        aria-label={vocab.newClient}
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-panel-btn-accent justify-center h-10 rounded-button text-sm font-medium"
-                    >
-                        <IconPlus size={15} />
-                        <span className="hidden sm:inline">{vocab.newClient}</span>
+                    <button type="button" onClick={openCreate} className="simple-round lg:hidden" aria-label={vocab.newClient}>
+                        <IconPlus size={20} aria-hidden />
+                    </button>
+                    <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
+                        <IconPlus size={18} aria-hidden /> {vocab.newClient}
                     </button>
                 </div>
             </div>
 
-            {/* Search */}
-            <div className="relative mb-3">
-                <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 agenda-panel-muted" />
+            {/* En el celular el buscador se abre con la lupa. */}
+            <div className={`relative mb-3 ${searchOpen ? '' : 'hidden lg:block'}`}>
+                <IconSearch size={18} className="absolute left-4 top-1/2 -translate-y-1/2 agenda-panel-muted" aria-hidden />
                 <input
-                    type="text"
+                    ref={searchRef}
+                    type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar por nombre, correo o teléfono…"
+                    placeholder="Nombre, correo o teléfono"
+                    aria-label={`Buscar ${vocab.clients}`}
                     className="field-input field-input-with-leading-icon"
                 />
             </div>
 
             {/* Filtros rápidos y etiquetas */}
             {clients.length > 0 && (
-                <div className="agenda-chip-scroll flex items-center gap-1.5 mb-5 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 sm:flex-wrap" role="group" aria-label={`Filtrar ${vocab.clients}`}>
-                    {quickFilters.map(({ key, label }) => {
-                        const active = quickFilter === key;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => chooseQuickFilter(key)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${active ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
-                                style={{ border: `1px solid ${active ? 'var(--accent-border, var(--border))' : 'var(--border)'}` }}
-                            >
-                                {label}
-                                <span className="text-2xs opacity-70">{filterCounts[key]}</span>
-                            </button>
-                        );
-                    })}
-                    {tags.length > 0 && <span className="mx-1 h-4 w-px shrink-0 bg-(--border)" aria-hidden />}
-                    {tags.map((t) => {
-                        const count = clients.filter((c) => c.tagIds?.includes(t.id)).length;
-                        const active = selectedTagId === t.id;
-                        return (
-                            <button
-                                key={t.id}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setSelectedTagId(active ? null : t.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors"
-                                style={{
-                                    background: active ? (t.color ? `${t.color}22` : 'var(--accent-soft)') : 'var(--bg-muted)',
-                                    color: active ? (t.color ?? 'var(--accent-ink)') : 'var(--fg-muted)',
-                                    border: `1px solid ${active ? (t.color ?? 'var(--accent-border, var(--border))') : 'var(--border)'}`,
-                                }}
-                            >
-                                <IconTag size={10} />
-                                {t.name}
-                                <span className="text-2xs opacity-70">{count}</span>
-                            </button>
-                        );
-                    })}
+                <div className="simple-scroll-row -mx-4 mb-4 px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label={`Filtrar ${vocab.clients}`}>
+                    {quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => (
+                        <button key={key} type="button" aria-pressed={quickFilter === key} onClick={() => chooseQuickFilter(key)} className="simple-chip">
+                            {label}
+                            {key === 'all' ? null : <span className="simple-chip__count">{filterCounts[key]}</span>}
+                        </button>
+                    ))}
+                    {tags.map((tag) => (
+                        <button key={tag.id} type="button" aria-pressed={selectedTagId === tag.id} onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)} className="simple-chip">
+                            <IconTag size={16} aria-hidden />
+                            {tag.name}
+                            <span className="simple-chip__count">{clients.filter((client) => client.tagIds?.includes(tag.id)).length}</span>
+                        </button>
+                    ))}
                 </div>
             )}
 
             {quickFilter === 'inactive' && filtered.length > 0 && (
-                <div className="mb-4 flex flex-col gap-2 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-3.5 text-sm text-(--accent-ink) sm:flex-row sm:items-center sm:justify-between">
+                <div className="simple-notice mb-4">
                     <p>
                         {canMessageInactive
                             ? 'Escríbeles para invitarlos a volver: el mensaje se abre listo en WhatsApp y tú decides si enviarlo.'
@@ -466,92 +452,58 @@ export default function ClientesPage() {
                     <button type="button" className="mt-2 font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
             ) : loading ? (
-                <div className="flex items-center justify-center py-16 text-sm text-(--fg-muted)" role="status">
-                    Cargando {vocab.clients}…
-                </div>
+                <div className="simple-card flex justify-center py-16"><SimpleLoading label={`Cargando ${vocab.clients}`} /></div>
             ) : filtered.length === 0 ? (
-                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center agenda-panel-surface">
-                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 agenda-panel-accent-soft">
-                        <IconUsers size={20} />
-                    </div>
-                    <p className="text-sm font-medium mb-1 agenda-panel-fg">
-                        {isFiltering ? 'Sin resultados' : vocab.noClients}
-                    </p>
-                    <p className="text-sm text-(--fg-muted)">
+                <div className="simple-card p-6">
+                    <h2 className="type-section-title">{isFiltering ? 'Sin resultados' : vocab.noClients}</h2>
+                    <p className="mt-2 text-(--fg-muted)">
                         {query
-                            ? `No encontramos ${vocab.clients} con "${query}"`
+                            ? `No encontramos ${vocab.clients} con «${query}».`
                             : selectedTagId
                                 ? `No hay ${vocab.clients} con esa etiqueta.`
                                 : quickFilter !== 'all' ? emptyFilterText[quickFilter] : vocab.addFirstClient}
                     </p>
+                    {isFiltering ? null : <SimpleAction onClick={openCreate} className="mt-6">{vocab.newClient}</SimpleAction>}
                 </div>
             ) : (
-                <div className="flex flex-col gap-2">
+                <ul className="simple-card px-5 py-2">
                     {filtered.map((client) => {
-                        const meta = rowMeta(client);
+                        const side = rowSide(client);
+                        const clientTags = tags.filter((tag) => client.tagIds?.includes(tag.id));
                         const reactivationPhone = quickFilter === 'inactive' && canMessageInactive
                             ? resolveClientWhatsAppPhone(client.whatsapp, client.phone)
                             : null;
                         return (
-                            <div
-                                key={client.id}
-                                className="group relative flex items-center gap-4 p-4 rounded-2xl border transition-colors hover:border-[--accent-border] hover:bg-(--bg-subtle) border-(--border) bg-(--surface)"
-                            >
-                                {/* Avatar */}
-                                <span aria-hidden className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-(--accent-subtle) text-(--accent-ink)">
-                                    {initials(client)}
-                                </span>
-
-                                {/* Toda la fila abre la ficha (el enlace se estira sobre la tarjeta). */}
-                                <Link
-                                    href={`/panel/clientes/${client.id}`}
-                                    aria-label={`Abrir ficha de ${fullName(client)}`}
-                                    className="flex-1 min-w-0 after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-(--accent)"
-                                >
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <p className="text-sm font-semibold agenda-panel-fg">{fullName(client)}</p>
-                                        {(client.tagIds ?? []).slice(0, 2).map((tid) => {
-                                            const t = tags.find((x) => x.id === tid);
-                                            if (!t) return null;
-                                            return (
-                                                <span
-                                                    key={tid}
-                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-2xs font-medium"
-                                                    style={{
-                                                        background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                                        color: t.color ?? 'var(--accent-ink)',
-                                                    }}
-                                                >
-                                                    {t.name}
-                                                </span>
-                                            );
-                                        })}
-                                        {(client.tagIds?.length ?? 0) > 2 && (
-                                            <span className="text-2xs text-(--fg-muted)">
-                                                +{(client.tagIds!.length) - 2}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <p className="text-xs mt-0.5 text-(--fg-muted)">
-                                        {meta ?? ([client.email, client.phone].filter(Boolean).join(' · ') || 'Sin contacto registrado')}
-                                    </p>
+                            <li key={client.id} className="simple-row">
+                                <Link href={`/panel/clientes/${client.id}`} aria-label={`Abrir ficha de ${fullName(client)}`} className="simple-row__main">
+                                    <span aria-hidden className="simple-row__icon">{initials(client)}</span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="simple-row__title">{fullName(client)}</span>
+                                        <span className="simple-row__detail">
+                                            {clientTags.length > 0 ? clientTags.map((tag) => tag.name).join(', ') : client.phone || client.email || 'Sin contacto'}
+                                        </span>
+                                    </span>
+                                    {side && !reactivationPhone ? (
+                                        <span className="simple-row__end">
+                                            <span className="block">{side.value}</span>
+                                            <span className="simple-row__detail">{side.label}</span>
+                                        </span>
+                                    ) : null}
                                 </Link>
-
-                                {/* Acciones: quedan por encima del enlace de la fila. */}
-                                <div className="relative z-10 flex items-center gap-1.5 shrink-0">
-                                    {reactivationPhone ? (
-                                        <a
-                                            href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
-                                        >
-                                            <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" aria-hidden />
-                                            Escribir
-                                        </a>
-                                    ) : (
-                                        <ContactMenu client={client} />
-                                    )}
+                                {reactivationPhone ? (
+                                    <a
+                                        href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="simple-round simple-round--muted"
+                                        aria-label={`Escribir a ${fullName(client)} por WhatsApp`}
+                                    >
+                                        <IconBrandWhatsapp size={20} aria-hidden />
+                                    </a>
+                                ) : null}
+                                {/* En el celular, contactar, editar y eliminar están en la ficha. */}
+                                <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+                                    {reactivationPhone ? null : <ContactMenu client={client} />}
                                     <ClientRowMenu
                                         client={client}
                                         clientLabel={vocab.client}
@@ -559,12 +511,23 @@ export default function ClientesPage() {
                                         onDelete={() => setDeleteClient(client)}
                                     />
                                 </div>
-                                <IconChevronRight size={16} aria-hidden className="pointer-events-none hidden sm:block shrink-0 text-(--fg-muted) transition-transform group-hover:translate-x-0.5" />
-                            </div>
+                            </li>
                         );
                     })}
-                </div>
+                </ul>
             )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+                <Link href="/panel/clientes/referidos" className="simple-chip">Recomendaciones</Link>
+                <button type="button" onClick={() => setShowImport(true)} className="simple-chip lg:hidden">
+                    <IconUpload size={18} aria-hidden /> Importar
+                </button>
+                {clients.length > 0 && (
+                    <button type="button" onClick={exportCSV} className="simple-chip lg:hidden">
+                        <IconDownload size={18} aria-hidden /> Exportar
+                    </button>
+                )}
+            </div>
 
             {/* ── Edit modal ──────────────────────────────────────────── */}
             {editClient && (

@@ -54,7 +54,7 @@ export function AgendaOnboardingRail({ className = '' }: Props) {
                         <span className="text-fg-secondary">
                             Ya tienes servicio y horario listos: puedes agendar citas manualmente sin esperar a publicar tu página.
                         </span>
-                        <Link href="/panel/agenda?new=1">
+                        <Link href="/panel/agenda?nueva=1">
                             <PanelButton type="button" variant="secondary" size="sm">
                                 Ir a agendar
                             </PanelButton>

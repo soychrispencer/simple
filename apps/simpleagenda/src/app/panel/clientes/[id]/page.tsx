@@ -1,9 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
     IconArrowLeft,
+    IconBrandWhatsapp,
+    IconCalendarPlus,
+    IconMail,
+    IconPhone,
     IconCalendarEvent,
     IconLoader2,
     IconCheck,
@@ -29,6 +34,7 @@ import {
     IconHistory,
     IconCertificate,
 } from '@tabler/icons-react';
+import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
 import {
     fetchAgendaClient,
     fetchAgendaClientTimeline,
@@ -385,7 +391,7 @@ export default function ClienteFichaPage() {
     if (!client) return null;
 
     const fullName = `${client.firstName} ${client.lastName ?? ''}`.trim();
-    const initials = `${client.firstName.charAt(0)}${(client.lastName ?? '').charAt(0)}`.toUpperCase();
+    const whatsappPhone = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
     const sortedAppts = [...appointments].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
 
     const age = client.dateOfBirth ? (() => {
@@ -412,50 +418,39 @@ export default function ClienteFichaPage() {
                 Volver a {vocab.clients}
             </button>
 
-            {/* Header card */}
-            <div className="rounded-2xl border p-5 mb-6 bg-(--surface) border-(--border)">
-                <div className="flex items-start gap-4">
-                    <div
-                        className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0 bg-(--accent-subtle) text-(--accent-ink)"
-                    >
-                        {initials}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                                <h1 className="type-page-title text-(--fg)">{fullName}</h1>
-                                {client.city && <p className="text-xs mt-0.5 text-(--fg-muted)">{client.city}</p>}
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => void handleExportData()}
-                                    disabled={exportingData}
-                                    aria-label={`Descargar los datos del ${vocab.client}`}
-                                    title={`Descargar los datos del ${vocab.client} (por si los pide)`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-muted) border-(--border)"
-                                >
-                                    {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleEditClient}
-                                    aria-label={`Editar ${vocab.client}`}
-                                    title={`Editar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                                >
-                                    <IconEdit size={15} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setConfirmDelete(true); }}
-                                    aria-label={`Eliminar ${vocab.client}`}
-                                    title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--color-error) border-(--border)"
-                                >
-                                    <IconTrash size={15} />
-                                </button>
-                            </div>
+            {/* Nombre y lo que más se hace con esta persona */}
+            <div className="mb-6">
+                <div>
+                    <div>
+                        <h1 className="type-page-title break-words">{fullName}</h1>
+                        {client.city && <p className="mt-1 text-(--fg-muted)">{client.city}</p>}
+                        <div className="simple-scroll-row -mx-4 mt-5 px-4 lg:mx-0 lg:flex-wrap lg:px-0">
+                            <Link href={`/panel/agenda?nueva=1&cliente=${client.id}`} className="simple-chip simple-chip--ink">
+                                <IconCalendarPlus size={18} aria-hidden /> Agendar
+                            </Link>
+                            {whatsappPhone ? (
+                                <a href={buildWhatsAppClickUrl(whatsappPhone, `Hola ${client.firstName}, te escribo desde mi agenda.`)} target="_blank" rel="noopener noreferrer" className="simple-chip">
+                                    <IconBrandWhatsapp size={18} aria-hidden /> WhatsApp
+                                </a>
+                            ) : null}
+                            {client.phone ? <a href={`tel:${client.phone}`} className="simple-chip"><IconPhone size={18} aria-hidden /> Llamar</a> : null}
+                            {client.email ? <a href={`mailto:${client.email}`} className="simple-chip"><IconMail size={18} aria-hidden /> Correo</a> : null}
+                            <button type="button" onClick={handleEditClient} className="simple-round" aria-label={`Editar ${vocab.client}`} title={`Editar ${vocab.client}`}>
+                                <IconEdit size={20} aria-hidden />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void handleExportData()}
+                                disabled={exportingData}
+                                aria-label={`Descargar los datos del ${vocab.client}`}
+                                title={`Descargar los datos del ${vocab.client} (por si los pide)`}
+                                className="simple-round disabled:opacity-60"
+                            >
+                                {exportingData ? <IconLoader2 size={20} className="animate-spin" aria-hidden /> : <IconDownload size={20} aria-hidden />}
+                            </button>
+                            <button type="button" onClick={() => { setConfirmDelete(true); }} aria-label={`Eliminar ${vocab.client}`} title={`Eliminar ${vocab.client}`} className="simple-round text-(--color-error)">
+                                <IconTrash size={20} aria-hidden />
+                            </button>
                         </div>
 
                         {exportError ? <p role="alert" className="mt-2 text-xs text-(--color-error)">{exportError}</p> : null}

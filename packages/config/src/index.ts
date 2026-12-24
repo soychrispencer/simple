@@ -196,8 +196,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
             'gestión de clientes',
             'Chile',
         ],
-        accentLight: '#002E32',
-        accentDark: '#002E32',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleserenatas: {
         id: 'simpleserenatas',
@@ -617,14 +617,12 @@ export function buildSimpleAppManifest(appId: SimpleAppId) {
 }
 
 export function getSimpleBrandIconTokens(appId: SimpleAppId) {
-    const brand = getSimpleAppBrand(appId);
-
     return {
         canvas: SHARED_THEME.backgroundColorLight,
         tile: SHARED_THEME.foregroundLight,
-        // SimpleAgenda: cuadro teal profundo con el ícono en lima (la firma de la marca).
-        glyph: appId === 'simpleagenda' ? '#B8DB3A' : SIMPLE_BRAND_ARTWORK[appId].glyph,
-        accent: appId === 'simpleagenda' ? '#002E32' : brand.accentLight,
+        // Dibujo negro sobre el color de la app; la marca Simple va en blanco y negro.
+        glyph: SIMPLE_BRAND_ARTWORK[appId].glyph,
+        accent: SIMPLE_BRAND_ARTWORK[appId].color,
         ring: '#e7e5e4',
     };
 }

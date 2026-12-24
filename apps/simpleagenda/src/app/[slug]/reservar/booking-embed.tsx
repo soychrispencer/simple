@@ -10,12 +10,12 @@ import BookingFlow from '../BookingFlow';
 import type { AgendaPublicProfile } from '../agenda-public-site';
 
 const AGENDA_ACCENT = {
-    light: 'var(--agenda-green, #002E32)',
-    dark: 'var(--agenda-lime, #B8DB3A)',
-    lightInk: 'var(--agenda-green, #002E32)',
-    darkInk: 'var(--agenda-lime, #B8DB3A)',
+    light: 'var(--agenda-green, #0B0B0C)',
+    dark: 'var(--agenda-white, #FFFFFF)',
+    lightInk: 'var(--agenda-green, #0B0B0C)',
+    darkInk: 'var(--agenda-white, #FFFFFF)',
     lightContrast: 'var(--agenda-white, #FFFFFF)',
-    darkContrast: 'var(--agenda-green, #002E32)',
+    darkContrast: 'var(--agenda-green, #0B0B0C)',
 };
 
 /** Solo el flujo de reserva, para insertarlo en la web del profesional. */

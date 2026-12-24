@@ -2,7 +2,7 @@ import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
-import { simpleFontClassName } from '@simple/ui/fonts';
+import { simpleGeistClassName } from '@simple/ui/fonts-simple';
 import { ClientProviders } from '@/components/client-providers';
 import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 import { isPlatformLaunchActive } from '@simple/utils';
@@ -116,7 +116,7 @@ export default function RootLayout({
 }) {
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
-            <body className={`${simpleFontClassName} simpleagenda-root`}>
+            <body className={`${simpleGeistClassName} simpleagenda-root`}>
                 <ThemeProvider>
                     <ClientProviders agendaLaunchMode={isPlatformLaunchActive('agenda')}>
                         {children}

@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { localDateKey } from '@simple/utils';
 import { usePanelUndo } from '@simple/ui/panel';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaBlockSlotModal } from '@/components/panel/agenda/agenda-block-slot-modal';
+import { AgendaDayList } from '@/components/panel/agenda/agenda-day-list';
 import { AgendaDayView } from '@/components/panel/agenda/agenda-day-view';
 import { AgendaFilters } from '@/components/panel/agenda/agenda-filters';
 import { AgendaFreedSlotNotice } from '@/components/panel/agenda/agenda-freed-slot-notice';
 import { addDays, getWeekStart, visibleRange, type ViewMode, type WeekRule } from '@/components/panel/agenda/agenda-helpers';
+import { AgendaMobileHeader } from '@/components/panel/agenda/agenda-mobile-header';
+import { AgendaMonthMobile } from '@/components/panel/agenda/agenda-month-mobile';
 import { AgendaMonthView } from '@/components/panel/agenda/agenda-month-view';
 import { AgendaBlockedSlotModal, AgendaSlotMenu } from '@/components/panel/agenda/agenda-slot-modals';
 import { AgendaToolbar } from '@/components/panel/agenda/agenda-toolbar';
@@ -98,7 +102,10 @@ export default function AgendaPage() {
         () => services.filter((service) => service.kind !== 'group_event' && service.isActive),
         [services],
     );
-    const { from, to } = visibleRange(view, { day: dayDate, week: weekStart, month: monthDate });
+    // En la vista de día se carga la semana completa: cambiar de día es inmediato y la tira marca los ocupados.
+    const { from, to } = view === 'day'
+        ? visibleRange('week', { day: dayDate, week: getWeekStart(dayDate), month: monthDate })
+        : visibleRange(view, { day: dayDate, week: weekStart, month: monthDate });
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -208,7 +215,7 @@ export default function AgendaPage() {
     /** Tocar un espacio vacío: elegir entre nueva cita o bloquear (no en fechas pasadas). */
     const openSlotMenu = (date: Date, hour?: number) => {
         const at = new Date(date);
-        at.setHours(hour ?? 10, 0, 0, 0);
+        at.setHours(Math.floor(hour ?? 10), Math.round(((hour ?? 0) % 1) * 60), 0, 0);
         const isPast = hour === undefined ? startOfDay(date) < startOfDay(new Date()) : at.getTime() < Date.now();
         if (!isPast) setSlotMenu({ at, withTime: hour !== undefined });
     };
@@ -274,6 +281,21 @@ export default function AgendaPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
+            <AgendaMobileHeader
+                view={view}
+                day={dayDate}
+                month={monthDate}
+                calendar={calendar}
+                waitlistCount={waitlist.length}
+                searchOpen={searchOpen}
+                filtersActive={filtersActive}
+                onViewChange={changeView}
+                onDayChange={setDayDate}
+                onMove={move}
+                onToday={goToday}
+                onToggleSearch={() => setSearchOpen((open) => !open)}
+                onOpenWaitlist={() => openWaitlist(null)}
+            />
             <AgendaToolbar
                 title={rangeTitle(view, { day: dayDate, week: weekStart, month: monthDate })}
                 view={view}
@@ -314,14 +336,26 @@ export default function AgendaPage() {
                 query={searchQuery}
                 status={statusFilter}
                 filtersActive={filtersActive}
-                resultCount={visibleAppointments.length}
+                resultCount={view === 'day' ? calendar.appointmentsOn(localDateKey(dayDate)).length : visibleAppointments.length}
                 onQueryChange={setSearchQuery}
                 onStatusChange={setStatusFilter}
                 onClear={clearFilters}
             />
 
-            {view === 'day' ? <AgendaDayView date={dayDate} {...viewProps} /> : null}
-            {view === 'month' ? <AgendaMonthView month={monthDate} {...viewProps} /> : null}
+            {view === 'day' ? (
+                <>
+                    <div className="sm:hidden"><AgendaDayList date={dayDate} {...viewProps} /></div>
+                    <div className="hidden sm:block"><AgendaDayView date={dayDate} {...viewProps} /></div>
+                </>
+            ) : null}
+            {view === 'month' ? (
+                <>
+                    <div className="sm:hidden">
+                        <AgendaMonthMobile month={monthDate} calendar={calendar} onPickDay={(day) => { setDayDate(day); setView('day'); }} />
+                    </div>
+                    <div className="hidden sm:block"><AgendaMonthView month={monthDate} {...viewProps} /></div>
+                </>
+            ) : null}
             {view === 'week' ? <AgendaWeekView weekStart={weekStart} {...viewProps} /> : null}
 
             {selectedAppt ? (

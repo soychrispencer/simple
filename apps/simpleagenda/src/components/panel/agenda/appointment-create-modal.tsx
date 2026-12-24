@@ -4,6 +4,7 @@ import { IconLoader2 } from '@tabler/icons-react';
 import { ModernDateInput, ModernTimeSelect } from '@simple/ui';
 import { ClpInput } from '@simple/ui/panel';
 import { parseDateTimeInTimezone } from '@simple/utils';
+import { SimpleAction } from '@simple/ui/layout';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -182,25 +183,13 @@ export function AppointmentCreateModal({
         }
     };
 
+    const when = form.startsAt && !Number.isNaN(new Date(form.startsAt).getTime())
+        ? new Date(form.startsAt).toLocaleString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
+        : undefined;
     const footer = (
-        <div className="modal-actions">
-            <button
-                type="button"
-                onClick={() => onClose()}
-                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                onClick={() => void handleCreate()}
-                disabled={creating}
-                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
-            >
-                {creating && <IconLoader2 size={14} className="animate-spin" />}
-                {creating ? 'Guardando…' : 'Crear cita'}
-            </button>
-        </div>
+        <SimpleAction onClick={() => void handleCreate()} loading={creating} detail={when}>
+            {creating ? 'Guardando' : 'Crear cita'}
+        </SimpleAction>
     );
 
     return (
@@ -255,7 +244,7 @@ export function AppointmentCreateModal({
                         </div>
                     </div>
                     {(overlappingAppt || overlappingBlock) && (
-                        <p className="rounded-xl border px-3 py-2 text-xs text-(--fg) border-(--color-warning) bg-(--color-warning)/10">
+                        <p className="simple-notice bg-(--bg-subtle)">
                             {overlappingAppt
                                 ? `Aviso: ya tienes una cita con ${overlappingAppt.clientName || vocab.client} en este horario. Puedes agendar igual si es sobrecupo.`
                                 : 'Aviso: tienes un bloqueo en este horario. Puedes agendar igual si lo necesitas.'}

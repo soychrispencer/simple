@@ -9,7 +9,7 @@ import {
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { resolveAccountAvatarUrl } from '@simple/utils';
-import { BrandLogo } from '@simple/ui/brand';
+import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
 import { PanelButton } from '@simple/ui/panel';
 
 export type MarketplacePanelNavItem = {
@@ -111,6 +111,8 @@ export type MarketplaceHeaderProps = {
     clearCache: () => void;
     syncFromApi: () => Promise<unknown>;
   };
+  /** En celular y tablet, tocar el ícono abre la pantalla para cambiar de app. */
+  appSwitcher?: boolean;
   /** Ruta de inicio al hacer clic en el logo (default "/"). */
   homeHref?: string;
   /** Contenido central opcional. Si se entrega, reemplaza la navegación pública en desktop. */
@@ -146,6 +148,7 @@ export function MarketplaceHeader({
   isPanelNavActive,
   fetchPanelNotifications,
   savedListings,
+  appSwitcher = false,
   homeHref = '/',
   centerSlot,
   rightSlot,
@@ -168,6 +171,7 @@ export function MarketplaceHeader({
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -272,9 +276,15 @@ export function MarketplaceHeader({
       className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
     >
       <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-2 py-2 sm:gap-3 md:min-h-[4.5rem]">
-        <Link href={homeHref} className="flex items-center gap-2 group shrink-0">
+        {appSwitcher ? (
+          <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
+            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+          </button>
+        ) : null}
+        <Link href={homeHref} className={`items-center gap-2 group shrink-0 ${appSwitcher ? 'hidden lg:flex' : 'flex'}`}>
           <BrandLogo appId={brandAppId} />
         </Link>
+        {switcherOpen ? <AppSwitcher currentAppId={brandAppId} onClose={() => setSwitcherOpen(false)} /> : null}
 
         {centerSlot ? (
           <div className="flex min-w-0 flex-1 justify-center px-2">
@@ -601,7 +611,8 @@ export function MarketplaceHeader({
           ) : null}
 
           {isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
-            showPrimaryAction ? (
+            // Con la barra de abajo (appSwitcher), la acción principal ya está ahí.
+            showPrimaryAction && !appSwitcher ? (
               /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */
               <div className={mobileNavigationClass}>
                 <button

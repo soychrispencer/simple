@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { IconDotsCircleHorizontal } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
@@ -86,6 +86,15 @@ export function PanelPillNav(props: PanelPillNavProps) {
     } = props;
 
     const [mobileOpen, setMobileOpen] = useState(false);
+    const rowRef = useRef<HTMLElement>(null);
+
+    // Con muchas secciones la fila se desliza: la activa siempre parte a la vista.
+    useEffect(() => {
+        const row = rowRef.current;
+        const active = row?.querySelector<HTMLElement>('[data-active]');
+        if (row && active) row.scrollLeft = active.offsetLeft - row.offsetLeft - (row.clientWidth - active.clientWidth) / 2;
+    }, [activeKey]);
+
     const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
     const visibilityClass = breakpoint === 'sm'
         ? { mobile: 'sm:hidden', desktop: 'hidden sm:flex' }
@@ -106,7 +115,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
     return (
         <>
             {showMobileDropdown ? (
-                <div className={`${visibilityClass.mobile} space-y-1.5`}>
+                <div className={`panel-pill-nav__select ${visibilityClass.mobile} space-y-1.5`}>
                     <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
@@ -167,7 +176,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                 </div>
             ) : null}
 
-            <nav className={desktopRowClass} aria-label={ariaLabel}>
+            <nav ref={rowRef} className={`panel-pill-nav__row ${desktopRowClass}`} aria-label={ariaLabel}>
                 {items.map((item) => {
                     const isActive = item.key === activeKey;
                     const isDisabled = Boolean(item.disabled);

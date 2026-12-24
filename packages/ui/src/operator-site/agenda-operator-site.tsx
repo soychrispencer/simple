@@ -77,12 +77,12 @@ type Profile = AgendaOperatorSiteProps['profile'];
  * si el profesional elige un acento propio, ese color prevalece en su sitio.
  */
 const AGENDA_SITE_ACCENT: OperatorSiteAccentFallback = {
-    light: 'var(--agenda-green, #002E32)',
-    dark: 'var(--agenda-lime, #B8DB3A)',
-    lightInk: 'var(--agenda-green, #002E32)',
-    darkInk: 'var(--agenda-lime, #B8DB3A)',
+    light: 'var(--agenda-green, #0B0B0C)',
+    dark: 'var(--agenda-white, #FFFFFF)',
+    lightInk: 'var(--agenda-green, #0B0B0C)',
+    darkInk: 'var(--agenda-white, #FFFFFF)',
     lightContrast: 'var(--agenda-white, #FFFFFF)',
-    darkContrast: 'var(--agenda-green, #002E32)',
+    darkContrast: 'var(--agenda-green, #0B0B0C)',
 };
 
 const SERVICES_ID = 'servicios';
@@ -387,8 +387,9 @@ function HeroTrust({ profile, modality, services }: Pick<HeroProps, 'profile' | 
 function HeroActions({ whatsappHref, onBook, inverted = false }: { whatsappHref: string | null; onBook: () => void; inverted?: boolean }) {
     return (
         <div className="sp-hero__actions">
-            <button type="button" className={`sp-btn sp-btn--primary sp-btn--lg${inverted ? ' sp-btn--on-media' : ''}`} onClick={onBook}>
-                <IconCalendarEvent size={19} aria-hidden /> Reservar hora
+            <button type="button" className={`sp-btn sp-btn--primary sp-btn--lg sp-btn--action${inverted ? ' sp-btn--on-media' : ''}`} onClick={onBook}>
+                Reservar hora
+                <span className="sp-btn__circle" aria-hidden><IconArrowRight size={20} /></span>
             </button>
             {whatsappHref ? (
                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`sp-btn sp-btn--ghost sp-btn--lg${inverted ? ' sp-btn--ghost-media' : ''}`}>
@@ -1290,12 +1291,12 @@ function MobileBookBar({ visible, onBook, whatsappHref, modality, nextShortLabel
                         <IconBrandWhatsapp size={20} />
                     </a>
                 ) : null}
-                <button type="button" className="sp-btn sp-btn--primary sp-btn--block" onClick={onBook} tabIndex={visible ? 0 : -1}>
-                    <IconCalendarEvent size={18} aria-hidden />
+                <button type="button" className="sp-btn sp-btn--primary sp-btn--block sp-btn--action" onClick={onBook} tabIndex={visible ? 0 : -1}>
                     Reservar hora
                     {nextShortLabel
                         ? <span className="sp-mobilebar__hint">· {nextShortLabel}</span>
                         : modality && !(modality.online && modality.inPerson) ? <span className="sp-mobilebar__hint">· {modality.short}</span> : null}
+                    <span className="sp-btn__circle" aria-hidden><IconArrowRight size={20} /></span>
                 </button>
             </div>
         </div>

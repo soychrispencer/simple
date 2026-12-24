@@ -74,7 +74,7 @@ export function AgendaPageShareTab({
     const pageUrl = profile.customDomain && profile.customDomainStatus === 'verified' ? `https://${profile.customDomain}` : `${APP_URL}/${slug}`;
     const embedUrl = `${APP_URL}/${slug}/reservar`;
     const iframeCode = `<iframe src="${embedUrl}" title="Reserva con ${draft.displayName || 'nosotros'}" style="width:100%;min-height:720px;border:0" loading="lazy"></iframe>`;
-    const buttonCode = `<a href="${pageUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#002E32;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none">Reservar hora</a>`;
+    const buttonCode = `<a href="${pageUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#0B0B0C;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none">Reservar hora</a>`;
     const instagramUrl = `${pageUrl}?utm_source=instagram&utm_medium=bio`;
 
     const seoTitle = content.seoTitle.trim() || `${draft.displayName || 'Tu negocio'}${profile.profession ? ` — ${profile.profession}` : ''}`;

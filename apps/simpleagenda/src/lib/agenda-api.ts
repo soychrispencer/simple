@@ -969,6 +969,11 @@ export type AgendaReceivable = {
     createdAt: string;
 };
 
+/** Lo que te deben: sin contar los pagos en línea que se confirman solos. */
+export function totalReceivables(items: AgendaReceivable[]): number {
+    return items.reduce((sum, item) => (item.kind === 'online' ? sum : sum + item.amountDue), 0);
+}
+
 export async function fetchAgendaReceivables(): Promise<{ items: AgendaReceivable[]; windowDays: number }> {
     const data = await apiFetch<{ ok: boolean; items?: AgendaReceivable[]; windowDays?: number; error?: string }>('/api/agenda/payments/receivables');
     if (!data.ok) throw new Error(data.error ?? 'No se pudo cargar lo que tienes por cobrar.');

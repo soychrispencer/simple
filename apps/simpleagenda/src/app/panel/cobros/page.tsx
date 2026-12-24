@@ -12,6 +12,7 @@ import {
     IconLock,
     IconMail,
 } from '@tabler/icons-react';
+import { SimpleLoading } from '@simple/ui/layout';
 import { ClpInput, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
@@ -19,6 +20,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaProfile,
     fetchAgendaReceivables,
+    totalReceivables,
     hasAgendaFullAccess,
     markAppointmentPaid,
     patchAgendaPayment,
@@ -113,7 +115,7 @@ export default function PorCobrarPage() {
     }, [items]);
 
     const actionable = useMemo(() => items.filter((item) => item.kind !== 'online'), [items]);
-    const totalDue = useMemo(() => actionable.reduce((sum, item) => sum + item.amountDue, 0), [actionable]);
+    const totalDue = useMemo(() => totalReceivables(items), [items]);
 
     const openPay = (item: AgendaReceivable) => {
         setActionError('');
@@ -213,12 +215,14 @@ export default function PorCobrarPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
-            <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                <div className="min-w-0">
-                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
-                    <p className="text-sm mt-0.5 agenda-pagos-muted">Lo que te deben, lo que te pagaron y cómo te pagan.</p>
-                </div>
-            </div>
+            <header className="mb-5">
+                <h1 className="type-page-title">
+                    {loading || loadError ? 'Cobros' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}
+                </h1>
+                {!loading && actionable.length > 0 ? (
+                    <p className="mt-2 text-(--fg-muted)">{actionable.length} {actionable.length === 1 ? 'cobro pendiente' : 'cobros pendientes'}</p>
+                ) : null}
+            </header>
             <div className="mb-5">
                 <PanelSectionTabs items={paymentsTabs} activeKey="por-cobrar" ariaLabel="Secciones de cobros" />
             </div>
@@ -253,7 +257,7 @@ export default function PorCobrarPage() {
             )}
 
             {loading ? (
-                <div className="flex items-center gap-2 py-10 text-sm agenda-pagos-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>
+                <div className="simple-card flex justify-center py-16"><SimpleLoading label="Cargando tus cobros" /></div>
             ) : items.length === 0 ? (
                 <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6 bg-(--surface) border-(--border)">
                     <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
@@ -267,27 +271,16 @@ export default function PorCobrarPage() {
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 mb-6 max-w-xl">
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalDue)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Por cobrar</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{actionable.length}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">{actionable.length === 1 ? 'Cobro pendiente' : 'Cobros pendientes'}</p>
-                        </div>
-                    </div>
-
                     <div className="flex flex-col gap-6">
                         {grouped.map(({ kind, items: sectionItems }) => (
                             <section key={kind} aria-labelledby={`cobros-${kind}`}>
                                 <div className="mb-2">
-                                    <h2 id={`cobros-${kind}`} className="text-sm font-semibold text-(--fg)">
+                                    <h2 id={`cobros-${kind}`} className="text-xl font-semibold tracking-tight">
                                         {SECTION_COPY[kind].title} <span className="agenda-pagos-muted font-normal">· {sectionItems.length}</span>
                                     </h2>
                                     <p className="text-xs mt-0.5 agenda-pagos-muted">{SECTION_COPY[kind].hint}</p>
                                 </div>
-                                <div className="rounded-2xl border overflow-hidden border-(--border)">
+                                <div className="simple-card overflow-hidden">
                                     {sectionItems.map((item, index) => {
                                         const key = itemKey(item);
                                         const busy = busyKey === key;
@@ -300,11 +293,11 @@ export default function PorCobrarPage() {
                                         return (
                                             <div
                                                 key={key}
-                                                className={`flex flex-wrap items-center gap-3 p-4 bg-(--surface) ${index < sectionItems.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
+                                                className={`flex flex-wrap items-center gap-3 px-5 py-4 ${index < sectionItems.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                                             >
                                                 <div className="flex-1 min-w-[12rem]">
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="text-sm font-semibold text-(--fg)">{formatClp(item.amountDue)}</p>
+                                                        <p className="text-xl font-semibold tracking-tight">{formatClp(item.amountDue)}</p>
                                                         {isDepositDue ? (
                                                             <span className="px-2 py-0.5 rounded-full text-2xs font-medium bg-(--accent-soft) text-(--accent-ink)">Abono</span>
                                                         ) : null}
@@ -336,8 +329,18 @@ export default function PorCobrarPage() {
                                                         {item.startsAt ? ` · ${fmtDateMedium(item.startsAt)}` : ` · Anotado ${fmtDateMedium(item.createdAt)}`}
                                                     </p>
                                                 </div>
+                                                {item.appointmentId && kind !== 'manual' && kind !== 'online' ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => void waive(item)}
+                                                        disabled={busy}
+                                                        className="simple-link shrink-0 px-2 text-(--fg-muted) disabled:opacity-60"
+                                                    >
+                                                        No cobrar
+                                                    </button>
+                                                ) : null}
                                                 {kind !== 'online' ? (
-                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                    <div className="flex w-full items-center gap-2 lg:w-auto">
                                                         {canSendEmail ? (
                                                             <button
                                                                 type="button"
@@ -345,10 +348,9 @@ export default function PorCobrarPage() {
                                                                 disabled={sendingEmail}
                                                                 aria-label="Enviar cobro por correo"
                                                                 title={`Enviar cobro por correo a ${item.clientEmail}`}
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-secondary) border-(--border)"
+                                                                className="simple-round simple-round--muted disabled:opacity-60"
                                                             >
-                                                                {sendingEmail ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
-                                                                <span className="hidden sm:inline">Correo</span>
+                                                                {sendingEmail ? <IconLoader2 size={20} className="animate-spin" aria-hidden /> : <IconMail size={20} aria-hidden />}
                                                             </button>
                                                         ) : null}
                                                         {reminder ? (
@@ -358,30 +360,19 @@ export default function PorCobrarPage() {
                                                                 rel="noopener noreferrer"
                                                                 aria-label="Recordar por WhatsApp"
                                                                 title="Recordar por WhatsApp"
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
+                                                                className="simple-round simple-round--muted disabled:opacity-60"
                                                             >
-                                                                <IconBrandWhatsapp size={15} />
-                                                                <span className="hidden sm:inline">Recordar</span>
+                                                                <IconBrandWhatsapp size={20} aria-hidden />
                                                             </a>
-                                                        ) : null}
-                                                        {item.appointmentId && kind !== 'manual' ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => void waive(item)}
-                                                                disabled={busy}
-                                                                className="px-2.5 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline inline-flex items-center justify-center h-9 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
-                                                            >
-                                                                No cobrar
-                                                            </button>
                                                         ) : null}
                                                         <button
                                                             type="button"
                                                             onClick={() => openPay(item)}
                                                             disabled={busy}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                                            className="simple-chip simple-chip--ink ml-auto disabled:opacity-60"
                                                         >
-                                                            {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
-                                                            {kind === 'confirm' ? 'Confirmar pago' : 'Pagado'}
+                                                            {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={18} aria-hidden />}
+                                                            {kind === 'confirm' ? 'Confirmar' : 'Pagado'}
                                                         </button>
                                                     </div>
                                                 ) : null}
@@ -446,7 +437,7 @@ export default function PorCobrarPage() {
                             <span className="text-xs font-medium text-(--fg-muted)">Monto recibido</span>
                             <ClpInput
                                 value={payAmount}
-                                onValueChange={setPayAmount}
+                                onValueChange={setPayAmount}
                                 className="field-input"
                             />
                         </label>
