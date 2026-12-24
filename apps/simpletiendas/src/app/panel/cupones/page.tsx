@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconTrash } from '@tabler/icons-react';
 import type { TiendaCouponView } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelField } from '@simple/ui/panel';
-import { formatClp } from '@/lib/format';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { couponLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerCouponsResponse } from '@/lib/tiendas-api';
 
 export default function SellerCouponsPage() {
@@ -52,83 +52,42 @@ export default function SellerCouponsPage() {
     };
 
     return (
-        <div className="space-y-5">
-            <PanelPageHeader
-                title="Cupones de descuento"
-                description="Comparte códigos promocionales en Instagram o WhatsApp (Plan Pro y Negocios)."
-            />
-            <PanelCard size="md">
-            <form onSubmit={handleCreate} className="space-y-4">
-                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                    <PanelField label="Código">
-                        <input
-                            type="text"
-                            required
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.toUpperCase())}
-                            placeholder="BIENVENIDA10"
-                            className="form-input uppercase"
-                        />
-                    </PanelField>
-                    <PanelField label="Tipo de descuento">
-                        <select
-                            value={discountType}
-                            onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
-                            className="form-select"
-                        >
-                            <option value="percent">Porcentaje (%)</option>
-                            <option value="fixed">Monto fijo (CLP)</option>
-                        </select>
-                    </PanelField>
-                    <PanelField label={discountType === 'percent' ? 'Porcentaje' : 'Monto (CLP)'}>
-                        <input
-                            type="number"
-                            min={1}
-                            required
-                            value={discountValue}
-                            onChange={(e) => setDiscountValue(e.target.value)}
-                            placeholder="Valor"
-                            className="form-input"
-                        />
-                    </PanelField>
-                    <PanelField label="Compra mínima (CLP)">
-                        <input
-                            type="number"
-                            min={0}
-                            value={minOrderClp}
-                            onChange={(e) => setMinOrderClp(e.target.value)}
-                            placeholder="Compra mínima CLP"
-                            className="form-input"
-                        />
-                    </PanelField>
-                </div>
-                <PanelButton type="submit" variant="primary" className="h-9 px-4 text-xs">
-                    Crear cupón
-                </PanelButton>
-            </form>
-            </PanelCard>
+        <div className="grid gap-4">
+            <PanelPageHeader title="Cupones" description="Un código para compartir con tus clientes. Desde el plan Pro." />
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
-            {coupons.length > 0 ? (
-                <div className="divide-y divide-(--border) rounded-2xl border border-(--border) bg-(--surface) px-5">
-                    {coupons.map((c) => (
-                        <div key={c.id} className="flex items-center justify-between py-3.5 text-xs">
-                            <div>
-                                <span className="rounded-lg bg-(--accent-subtle) px-2.5 py-1 font-mono font-bold text-(--accent-ink)">
-                                    {c.code}
-                                </span>
-                                <span className="ml-3 font-medium">
-                                    {c.discountType === 'percent' ? `${c.discountValue}% dcto.` : `${formatClp(c.discountValue)} dcto.`}
-                                </span>
-                                <span className="ml-2 text-(--fg-muted)">· {c.usedCount} usos</span>
-                            </div>
-                            <button aria-label="Eliminar cupón" type="button" onClick={() => void handleDelete(c.id)} className="text-(--fg-muted) hover:text-error">
-                                <IconTrash size={16} />
-                            </button>
-                        </div>
-                    ))}
+            <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5">
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <PanelField label="Código"><input type="text" required value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="BIENVENIDA10" className="form-input uppercase" /></PanelField>
+                    <PanelField label={discountType === 'percent' ? 'Descuento en %' : 'Descuento en pesos'}><input type="number" min={1} max={discountType === 'percent' ? 100 : undefined} required inputMode="numeric" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} className="form-input" /></PanelField>
+                    <PanelField label="Compra mínima"><input type="number" min={0} inputMode="numeric" value={minOrderClp} onChange={(event) => setMinOrderClp(event.target.value)} className="form-input" /></PanelField>
                 </div>
-            ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex gap-2" role="group" aria-label="Tipo de descuento">
+                        <button type="button" className="simple-chip simple-chip--soft" aria-pressed={discountType === 'percent'} onClick={() => setDiscountType('percent')}>Porcentaje</button>
+                        <button type="button" className="simple-chip simple-chip--soft" aria-pressed={discountType === 'fixed'} onClick={() => setDiscountType('fixed')}>Monto</button>
+                    </div>
+                    <button type="submit" className="simple-chip simple-chip--ink">Crear cupón</button>
+                </div>
+            </form>
+
+            {coupons.length === 0 ? (
+                <PanelEmptyState title="Aún no tienes cupones" description="Crea el primero y compártelo con tus clientes." />
+            ) : (
+                <ul className="simple-card px-5 py-2">
+                    {coupons.map((coupon) => (
+                        <li key={coupon.id} className="simple-row">
+                            <span className="min-w-0 flex-1">
+                                <span className="simple-row__title">{coupon.code}</span>
+                                <span className="simple-row__detail whitespace-normal!">
+                                    {[couponLabel(coupon), coupon.minOrderClp > 0 ? `desde ${formatClp(coupon.minOrderClp)}` : null, coupon.usedCount === 1 ? '1 uso' : `${coupon.usedCount} usos`].filter(Boolean).join(', ')}
+                                </span>
+                            </span>
+                            <button type="button" onClick={() => void handleDelete(coupon.id)} className="simple-round simple-round--muted" aria-label={`Eliminar ${coupon.code}`}><IconTrash size={18} /></button>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

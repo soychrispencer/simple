@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { usePathname } from 'next/navigation';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
 import {
     PanelAccountSwitcher,
     PanelPageFrame,
@@ -13,6 +14,7 @@ import {
     getTiendasPanelNavItems,
     isTiendasPanelNavActive,
 } from '@/components/panel/panel-nav-config';
+import { fetchTiendasNotifications } from '@/components/layout/header';
 import { TiendasPanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import {
     buildTiendasCommandItems,
@@ -23,7 +25,7 @@ import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 const STORAGE_COLLAPSED = 'simpletiendas:panel:collapsed';
 
 export function TiendasPanelShell({ children }: { children: ReactNode }) {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
     const [accountContext, setAccountContext] = useState<{
         userId: string;
@@ -94,12 +96,12 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
     const role = accountContext?.userId === user?.id ? accountContext?.role ?? null : null;
     const accountName = accountContext?.userId === user?.id ? accountContext?.accountName ?? null : null;
     const roleLabel = isPersonal
-        ? 'Tienda personal'
+        ? 'Tu tienda'
         : role === 'owner'
-            ? `${accountName || 'Equipo'} · Dueño`
+            ? accountName || 'Equipo'
             : role === 'admin'
-                ? `${accountName || 'Equipo'} · Admin`
-                : `${accountName || 'Equipo'} · Integrante`;
+                ? `${accountName || 'Equipo'}, administra`
+                : `${accountName || 'Equipo'}, integrante`;
 
     const displayName = storeMeta?.displayName || user?.name?.trim() || 'Mi tienda';
 
@@ -117,9 +119,14 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
             accountHref="/panel/mi-cuenta"
             accountLabel="Tu cuenta"
             footerHref="/explorar"
-            footerLabel="Ir al marketplace"
+            footerLabel="Ver productos"
             footerIcon={IconArrowLeft}
-            bottomNav={<TiendasPanelBottomNav />}
+            bottomNav={<TiendasPanelBottomNav pendingOrders={storeMeta?.pendingActionCount} />}
+            frame={{
+                appId: 'simpletiendas',
+                notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTiendasNotifications} />,
+                onLogout: () => void logout(),
+            }}
             commandPalette={commandPalette}
             isVerified={!user || user.status === 'verified'}
         >

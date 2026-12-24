@@ -2,29 +2,22 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import {
-    IconAlertTriangle,
-    IconArrowRight,
-    IconCheck,
-    IconCreditCard,
-    IconExternalLink,
-    IconFileInvoice,
-    IconPhotoPlus,
-    IconShieldCheck,
-    IconShoppingBag,
-    IconStarFilled,
-    IconTruck,
-} from '@tabler/icons-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { IconCheck, IconFileInvoice, IconMapPin, IconPhotoPlus, IconStar, IconStarFilled, IconTruck } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { OrderChatBox } from '@/components/orders/order-chat-box';
 import { useCart } from '@/context/cart-context';
 import { trackPurchaseOnce } from '@/lib/analytics';
-import { formatClp, orderStatusMeta, paymentMethodLabel } from '@/lib/format';
+import { formatClp, formatDay, orderStatusMeta, paymentMethodLabel } from '@/lib/format';
 import { tiendasFetch, uploadTiendaImage } from '@/lib/tiendas-api';
 
-const TIMELINE_STEPS = ['Pedido creado', 'Pago confirmado', 'Preparando', 'En camino / Retiro', 'Entregado'];
+const REPORT_REASONS = [
+    { value: 'Demora excesiva o falta de respuesta de la tienda', label: 'No llega o no responden' },
+    { value: 'Producto distinto al publicado', label: 'Llegó algo distinto' },
+    { value: 'Posible fraude en transferencia', label: 'Parece una estafa' },
+];
 
 export default function BuyerOrderDetailPage() {
     const params = useParams<{ orderId: string }>();
@@ -37,7 +30,7 @@ export default function BuyerOrderDetailPage() {
     const [transferRef, setTransferRef] = useState('');
     const [receiptUrl, setReceiptUrl] = useState('');
     const [sendingProof, setSendingProof] = useState(false);
-    const [proofError, setProofError] = useState('');
+    const [error, setError] = useState('');
 
     // Reseña
     const [rating, setRating] = useState(5);
@@ -46,7 +39,7 @@ export default function BuyerOrderDetailPage() {
 
     // Reporte
     const [reportOpen, setReportOpen] = useState(false);
-    const [reportReason, setReportReason] = useState('Demora excesiva o falta de respuesta de la tienda');
+    const [reportReason, setReportReason] = useState(REPORT_REASONS[0]!.value);
     const [reportDetails, setReportDetails] = useState('');
     const [reportSent, setReportSent] = useState(false);
 
@@ -87,12 +80,13 @@ export default function BuyerOrderDetailPage() {
         if (!file) return;
         const res = await uploadTiendaImage(file, 'cover');
         if (res.ok && res.data?.url) setReceiptUrl(res.data.url);
+        else setError(res.error || 'No pudimos subir la imagen.');
     };
 
     const handleSubmitProof = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!order || !transferRef.trim()) return;
-        setProofError('');
+        setError('');
         setSendingProof(true);
         const res = await tiendasFetch<{ order: TiendaOrderView }>(`/api/tiendas/my-orders/${order.id}/transfer-proof`, {
             method: 'POST',
@@ -104,9 +98,9 @@ export default function BuyerOrderDetailPage() {
         setSendingProof(false);
         if (res.ok && res.data?.order) {
             setOrder(res.data.order);
-            setNotice('Comprobante enviado a la tienda para validación.');
+            setNotice('Avisamos a la tienda. Te confirmará el pago.');
         } else {
-            setProofError(res.error || 'No pudimos enviar el comprobante.');
+            setError(res.error || 'No pudimos enviar el comprobante.');
             void loadOrder();
         }
     };
@@ -118,7 +112,9 @@ export default function BuyerOrderDetailPage() {
         });
         if (res.ok && res.data?.order) {
             setOrder(res.data.order);
-            setNotice('¡Gracias por confirmar la recepción de tu pedido!');
+            setNotice('Gracias por confirmar.');
+        } else {
+            setError(res.error || 'No pudimos confirmar la entrega.');
         }
     };
 
@@ -132,8 +128,10 @@ export default function BuyerOrderDetailPage() {
         });
         setSendingReview(false);
         if (res.ok) {
-            setNotice('Tu calificación verificada fue publicada.');
+            setNotice('Publicamos tu opinión. Gracias.');
             void loadOrder();
+        } else {
+            setError(res.error || 'No pudimos publicar tu opinión.');
         }
     };
 
@@ -151,309 +149,177 @@ export default function BuyerOrderDetailPage() {
             }),
         });
         if (res.ok) setReportSent(true);
+        else setError(res.error || 'No pudimos enviar tu aviso.');
     };
 
-    if (loading) {
-        return <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando pedido…</div>;
-    }
+    if (loading) return <SimpleLoading />;
 
     if (!order) {
-        return <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm">Pedido no encontrado.</div>;
+        return <PanelEmptyState title="No encontramos este pedido" description="Revisa el enlace o búscalo en tus compras." action={<Link href="/panel/compras" className="simple-chip simple-chip--ink">Tus compras</Link>} />;
     }
 
     const meta = orderStatusMeta(order.status);
-    const nextPendingStore = groupsByStore[0] ?? null;
+    const nextStore = groupsByStore[0] ?? null;
+    const isShipping = order.deliveryMethod === 'shipping';
+    const steps = ['Pedido', 'Pagado', 'En preparación', isShipping ? 'En camino' : 'Listo para retirar', 'Entregado'];
+    const bank = order.bankTransferDetails;
+    const showBank = order.paymentMethod === 'bank_transfer' && bank && ['pending_payment', 'awaiting_transfer_review'].includes(order.status);
+    const document = order.billingDocument;
 
     return (
-        <div className="space-y-5">
-            {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
-            {proofError ? <PanelNotice tone="error">{proofError}</PanelNotice> : null}
+        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
+            <div className="lg:col-span-3">
+                <PanelPageHeader title={meta.label} description={<>Pedido {order.orderNumber} en <Link href={`/tienda/${order.storeSlug}`} className="underline underline-offset-4">{order.storeName}</Link>, {formatDay(order.createdAt)}</>} />
+            </div>
 
-            {nextPendingStore ? (
-                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-(--accent-border) bg-(--accent-soft) p-5 sm:flex-row sm:items-center">
-                    <div className="flex items-start gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--button-primary-bg) text-(--accent-contrast)">
-                            <IconShoppingBag size={20} />
-                        </span>
-                        <div className="text-xs">
-                            <p className="text-sm font-bold text-(--fg)">
-                                Te {groupsByStore.length === 1 ? 'queda 1 vitrina pendiente' : `quedan ${groupsByStore.length} vitrinas pendientes`} en Mi Bolsa
-                            </p>
-                            <p className="mt-0.5 text-(--fg-muted)">
-                                Siguiente pedido: <strong>{nextPendingStore.storeName}</strong> ({formatClp(nextPendingStore.subtotalClp)}) · Tus datos de entrega ya están pre-cargados.
-                            </p>
-                        </div>
-                    </div>
-                    <Link
-                        href={`/checkout/${nextPendingStore.storeId}`}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-button bg-(--button-primary-bg) px-4 text-xs font-bold text-(--accent-contrast) shadow-sm hover:opacity-95"
-                    >
-                        Continuar pago en 1 clic <IconArrowRight size={15} />
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+                {notice ? <PanelNotice tone="success">{notice}</PanelNotice> : null}
+                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+
+                {nextStore ? (
+                    <Link href={`/checkout/${nextStore.storeId}`} className="simple-card simple-card--signal block p-5">
+                        <span className="block text-sm">{groupsByStore.length === 1 ? 'Te queda 1 tienda por pagar' : `Te quedan ${groupsByStore.length} tiendas por pagar`}</span>
+                        <span className="mt-1 block text-xl font-semibold tracking-tight">Seguir con {nextStore.storeName}</span>
+                        <span className="simple-card__button mt-4">Pagar {formatClp(nextStore.subtotalClp)}</span>
                     </Link>
-                </div>
-            ) : null}
+                ) : null}
 
-            <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h1 className="type-page-title">Pedido {order.orderNumber}</h1>
-                        <p className="text-xs text-(--fg-muted)">
-                            Tienda:{' '}
-                            <Link href={`/tienda/${order.storeSlug}`} className="inline-flex items-center gap-1 font-semibold text-(--accent-ink) hover:underline">
-                                {order.storeName} {order.storeIsVerified ? <IconShieldCheck size={14} /> : null}
-                            </Link>
-                        </p>
-                    </div>
-                    <span className="rounded-full bg-(--accent-subtle) px-3.5 py-1 text-xs font-semibold text-(--accent-ink)">
-                        {meta.label}
-                    </span>
-                </div>
-
-                {/* Línea de tiempo */}
                 {meta.stepIndex >= 0 ? (
-                    <div className="mt-6 grid grid-cols-5 gap-2 text-center text-2xs">
-                        {TIMELINE_STEPS.map((label, idx) => {
-                            const done = idx <= meta.stepIndex;
+                    <ol className="simple-card grid gap-4 p-5">
+                        {steps.map((label, index) => {
+                            const done = index <= meta.stepIndex;
                             return (
-                                <div key={label} className="flex flex-col items-center gap-1.5">
-                                    <span
-                                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                                            done ? 'bg-(--button-primary-bg) text-(--accent-contrast)' : 'bg-(--bg-subtle) text-(--fg-muted)'
-                                        }`}
-                                    >
-                                        {done ? <IconCheck size={13} /> : idx + 1}
-                                    </span>
-                                    <span className={done ? 'font-semibold text-(--fg)' : 'text-(--fg-muted)'}>{label}</span>
-                                </div>
+                                <li key={label} className={`flex items-center gap-3 ${done ? '' : 'text-(--fg-muted)'}`} aria-current={index === meta.stepIndex ? 'step' : undefined}>
+                                    <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${done ? 'bg-(--fg) text-(--bg)' : 'bg-(--bg-subtle)'}`} aria-hidden>{done ? <IconCheck size={16} /> : null}</span>
+                                    <span className={index === meta.stepIndex ? 'text-xl font-semibold tracking-tight' : ''}>{label}</span>
+                                </li>
                             );
                         })}
-                    </div>
+                    </ol>
                 ) : null}
 
                 {order.paymentStatus === 'refund_required' ? (
-                    <div className="mt-5">
-                        <PanelNotice tone="warning">
-                            Este pedido está cancelado, pero tu pago de {formatClp(order.totalClp)} fue aprobado. {order.storeName} debe devolverte el dinero.
-                        </PanelNotice>
-                    </div>
+                    <PanelNotice tone="warning">El pedido se canceló, pero pagaste {formatClp(order.totalClp)}. {order.storeName} debe devolverte el dinero.</PanelNotice>
                 ) : order.paymentStatus === 'expired' ? (
-                    <div className="mt-5">
-                        <PanelNotice tone="neutral">
-                            Venció el plazo de pago y liberamos los productos. Si todavía los quieres, puedes volver a comprarlos.
-                        </PanelNotice>
-                    </div>
+                    <PanelNotice tone="neutral">Venció el plazo para pagar. Si aún lo quieres, puedes comprarlo de nuevo.</PanelNotice>
                 ) : null}
 
-                {/* Botón Mercado Pago si quedó pendiente */}
                 {order.paymentMethod === 'mercadopago' && order.status === 'pending_payment' && order.mpCheckoutUrl ? (
-                    <div className="mt-5 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4">
-                        <a
-                            href={order.mpCheckoutUrl}
-                            className="inline-flex h-10 items-center gap-2 rounded-button bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)"
-                        >
-                            <IconCreditCard size={16} /> Completar pago en Mercado Pago
-                        </a>
-                        <p className="mt-2 text-xs text-(--fg-muted)">Tienes 1 hora desde la compra para pagar. Después se liberan los productos.</p>
+                    <div className="grid gap-2">
+                        <SimpleAction href={order.mpCheckoutUrl} LinkComponent={ExternalLink} detail={formatClp(order.totalClp)}>Pagar con Mercado Pago</SimpleAction>
+                        <p className="px-2 text-sm text-(--fg-muted)">Guardamos los productos 1 hora desde la compra.</p>
                     </div>
                 ) : null}
 
-                {/* Datos de transferencia bancaria + subida de comprobante */}
-                {order.paymentMethod === 'bank_transfer' && order.bankTransferDetails && order.status !== 'cancelled' ? (
-                    <div className="mt-5 space-y-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-4 text-xs">
-                        <p className="font-bold text-(--fg)">Datos de transferencia directa a {order.storeName}:</p>
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                            <p>Banco: <strong>{order.bankTransferDetails.bankName}</strong></p>
-                            <p>Tipo: <strong>{order.bankTransferDetails.accountType}</strong></p>
-                            <p>Cuenta: <strong>{order.bankTransferDetails.accountNumber}</strong></p>
-                            <p>RUT: <strong>{order.bankTransferDetails.holderTaxId}</strong></p>
-                            <p className="sm:col-span-2">Titular: <strong>{order.bankTransferDetails.holderName}</strong></p>
+                {showBank ? (
+                    <section className="simple-card grid gap-4 p-5">
+                        <div>
+                            <h2 className="text-xl font-semibold tracking-tight">Transfiere {formatClp(order.totalClp)}</h2>
+                            {order.status === 'pending_payment' ? <p className="mt-1 text-(--fg-muted)">Tienes 48 horas desde la compra para pagar y avisar aquí.</p> : null}
                         </div>
-
-                        {order.status === 'pending_payment' ? (
-                            <p className="text-(--fg-muted)">Tienes 48 horas desde la compra para transferir e informarlo aquí. Después se liberan los productos.</p>
-                        ) : null}
-                        {['pending_payment', 'awaiting_transfer_review'].includes(order.status) ? (
-                            <form onSubmit={handleSubmitProof} className="flex flex-wrap items-center gap-2 pt-2">
-                                <input
-                                    type="text"
-                                    required
-                                    value={transferRef}
-                                    onChange={(e) => setTransferRef(e.target.value)}
-                                    placeholder="N° comprobante o transferencia"
-                                    className="form-input form-input--sm flex-1"
-                                />
-                                <label className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-(--border) bg-(--surface) px-3 text-xs font-semibold">
-                                    <IconPhotoPlus size={15} /> {receiptUrl ? 'Foto cargada' : 'Subir captura'}
-                                    <input type="file" accept="image/*" onChange={handleUploadReceipt} className="hidden" />
-                                </label>
-                                <PanelButton type="submit" variant="primary" disabled={sendingProof} className="h-9 px-4 text-xs">
-                                    {sendingProof ? 'Enviando…' : 'Informar transferencia'}
-                                </PanelButton>
-                            </form>
-                        ) : null}
-                    </div>
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            {[['Banco', bank.bankName], ['Tipo de cuenta', bank.accountType], ['Número', bank.accountNumber], ['RUT', bank.holderTaxId], ['A nombre de', bank.holderName]].map(([label, value]) => (
+                                <div key={label}><dt className="text-sm text-(--fg-muted)">{label}</dt><dd className="font-semibold select-all">{value}</dd></div>
+                            ))}
+                        </dl>
+                        <form onSubmit={handleSubmitProof} className="grid gap-3 border-t border-(--border) pt-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                            <PanelField label="Número de la transferencia"><input type="text" required value={transferRef} onChange={(event) => setTransferRef(event.target.value)} className="form-input" /></PanelField>
+                            <label className="simple-chip simple-chip--soft cursor-pointer justify-center"><IconPhotoPlus size={18} aria-hidden /> {receiptUrl ? 'Foto lista' : 'Agregar foto'}<input type="file" accept="image/*" onChange={handleUploadReceipt} className="sr-only" /></label>
+                            <button type="submit" className="simple-chip simple-chip--ink justify-center" disabled={sendingProof}>{sendingProof ? 'Enviando…' : 'Ya transferí'}</button>
+                        </form>
+                    </section>
                 ) : null}
 
-                {/* Tracking con link automático a courier chileno */}
-                {order.trackingCode ? (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--accent-soft) p-3.5 text-xs">
-                        <span className="inline-flex items-center gap-2">
-                            <IconTruck size={18} className="text-(--accent-ink)" />
-                            <span>
-                                Despachado vía <strong>{order.courierName || 'Courier'}</strong> · Código:{' '}
-                                <strong className="font-mono">{order.trackingCode}</strong>
-                            </span>
-                        </span>
-                        {order.trackingUrl ? (
-                            <a
-                                href={order.trackingUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-button bg-(--button-primary-bg) px-3 py-1.5 font-bold text-(--accent-contrast) hover:opacity-95"
-                            >
-                                Seguir envío en {order.courierName || 'courier'} <IconExternalLink size={13} />
-                            </a>
-                        ) : null}
-                    </div>
-                ) : null}
-
-                {/* Documento Tributario SII */}
-                {order.billingDocument?.folio || order.billingDocument?.documentUrl ? (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5 text-xs">
-                        <span className="inline-flex items-center gap-2">
-                            <IconFileInvoice size={17} className="text-(--accent-ink)" />
-                            <span>
-                                {order.billingDocument.type === 'factura' ? 'Factura Electrónica SII' : 'Boleta Electrónica SII'}
-                                {order.billingDocument.folio ? ` · Folio #${order.billingDocument.folio}` : ''}
-                            </span>
-                        </span>
-                        {order.billingDocument.documentUrl ? (
-                            <a
-                                href={order.billingDocument.documentUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 font-bold text-(--accent-ink) hover:underline"
-                            >
-                                Ver documento PDF <IconExternalLink size={13} />
-                            </a>
-                        ) : null}
-                    </div>
-                ) : null}
-
-                {/* Confirmar recepción */}
-                {['paid', 'preparing', 'shipped', 'ready_for_pickup'].includes(order.status) ? (
-                    <div className="mt-5">
-                        <PanelButton type="button" variant="primary" onClick={handleConfirmDelivery} className="h-10 px-5 text-xs">
-                            <IconCheck size={15} className="mr-1" /> Confirmar que ya recibí mi pedido
-                        </PanelButton>
-                    </div>
-                ) : null}
-            </div>
-
-            {/* Canal privado directo con la tienda */}
-            <OrderChatBox
-                orderId={order.id}
-                viewerRole="buyer"
-                counterpartName={order.storeName}
-            />
-
-            {/* Reseña verificada (solo entregados) */}
-            {order.status === 'delivered' && !order.hasReview ? (
-                <form onSubmit={handleSubmitReview} className="space-y-3 rounded-2xl border border-(--accent-border) bg-(--surface) p-5">
-                    <h2 className="text-base font-bold">Califica tu experiencia con {order.storeName}</h2>
-                    <div className="flex gap-1.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                            <button
-                                key={star}
-                                type="button"
-                                onClick={() => setRating(star)}
-                                className={`rounded-button border px-3 py-1.5 text-xs font-bold ${
-                                    rating >= star ? 'border-warning-border bg-warning-subtle text-warning' : 'border-(--border)'
-                                }`}
-                            >
-                                <IconStarFilled size={14} className="inline" /> {star}
-                            </button>
-                        ))}
-                    </div>
-                    <textarea
-                        rows={2}
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="¿Cómo llegó el producto y la atención de la tienda?"
-                        className="form-textarea min-h-0"
-                    />
-                    <PanelButton type="submit" variant="primary" disabled={sendingReview} className="h-9 px-4 text-xs">
-                        Publicar reseña verificada
-                    </PanelButton>
-                </form>
-            ) : null}
-
-            {/* Detalle de productos */}
-            <div className="rounded-2xl border border-(--border) bg-(--surface) p-5 text-xs">
-                <h2 className="mb-3 text-sm font-bold">Detalle de productos ({paymentMethodLabel(order.paymentMethod)})</h2>
-                <div className="divide-y divide-(--border)">
-                    {order.items.map((it) => (
-                        <div key={it.id} className="flex justify-between py-2.5">
-                            <span>
-                                {it.quantity}× {it.titleSnapshot} {it.variantSnapshot ? `(${it.variantSnapshot})` : ''}
-                            </span>
-                            <span className="font-semibold">{formatClp(it.lineTotalClp)}</span>
+                {order.status === 'delivered' && !order.hasReview ? (
+                    <form onSubmit={handleSubmitReview} className="simple-card grid gap-4 p-5">
+                        <h2 className="text-xl font-semibold tracking-tight">¿Cómo te fue con {order.storeName}?</h2>
+                        <div className="flex gap-1" role="radiogroup" aria-label="Nota">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                                <button key={star} type="button" role="radio" aria-checked={rating === star} aria-label={`${star} de 5`} onClick={() => setRating(star)} className="flex size-12 items-center justify-center">
+                                    {rating >= star ? <IconStarFilled size={30} /> : <IconStar size={30} className="text-(--fg-muted)" />}
+                                </button>
+                            ))}
                         </div>
-                    ))}
-                </div>
-                <div className="mt-3 space-y-1 border-t border-(--border) pt-3">
-                    <div className="flex justify-between text-(--fg-muted)">
-                        <span>Envío</span>
-                        <span>{order.shippingCostClp === 0 ? 'Gratis' : formatClp(order.shippingCostClp)}</span>
-                    </div>
-                    <div className="flex justify-between text-(--accent-ink)">
-                        <span>Comisión SimpleTiendas</span>
-                        <span>$0 (0%)</span>
-                    </div>
-                    <div className="flex justify-between text-sm font-bold">
-                        <span>Total</span>
-                        <span>{formatClp(order.totalClp)}</span>
-                    </div>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={() => setReportOpen((v) => !v)}
-                    className="mt-4 inline-flex items-center gap-1 text-xs text-(--fg-muted) hover:text-error"
-                >
-                    <IconAlertTriangle size={14} /> Reportar un problema con este pedido
-                </button>
-
-                {reportOpen ? (
-                    <form onSubmit={handleSendReport} className="mt-3 space-y-2 rounded-xl bg-(--bg-subtle) p-3.5">
-                        {reportSent ? (
-                            <p className="font-semibold text-success">Caso registrado en SimpleAdmin para revisión antifraude.</p>
-                        ) : (
-                            <>
-                                <select aria-label="Motivo del reclamo"
-                                    value={reportReason}
-                                    onChange={(e) => setReportReason(e.target.value)}
-                                    className="form-select h-9 w-full rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"
-                                >
-                                    <option>Demora excesiva o falta de respuesta de la tienda</option>
-                                    <option>Producto distinto al publicado</option>
-                                    <option>Posible fraude en transferencia</option>
-                                </select>
-                                <textarea
-                                    rows={2}
-                                    value={reportDetails}
-                                    onChange={(e) => setReportDetails(e.target.value)}
-                                    placeholder="Cuéntanos qué ocurrió…"
-                                    className="form-textarea min-h-0"
-                                />
-                                <PanelButton type="submit" variant="primary" className="h-8 px-3 text-xs">
-                                    Enviar reporte
-                                </PanelButton>
-                            </>
-                        )}
+                        <textarea rows={2} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Cuéntales a otros (opcional)" aria-label="Tu opinión" className="form-textarea" />
+                        <button type="submit" className="simple-chip simple-chip--ink justify-self-start" disabled={sendingReview}>{sendingReview ? 'Publicando…' : 'Publicar opinión'}</button>
                     </form>
                 ) : null}
+
+                <section className="grid gap-3">
+                    <h2 className="type-section-title">Mensajes</h2>
+                    <div className="simple-card p-2"><OrderChatBox orderId={order.id} viewerRole="buyer" counterpartName={order.storeName} /></div>
+                </section>
+            </div>
+
+            <div className="grid min-w-0 gap-4">
+                <section className="simple-card grid gap-3 p-5">
+                    <h2 className="text-xl font-semibold tracking-tight">Tu compra</h2>
+                    <ul className="grid gap-2">
+                        {order.items.map((item) => (
+                            <li key={item.id} className="flex justify-between gap-3">
+                                <span className="min-w-0">{item.quantity > 1 ? `${item.quantity} ` : ''}{item.titleSnapshot}{item.variantSnapshot ? <span className="block text-sm text-(--fg-muted)">{item.variantSnapshot}</span> : null}</span>
+                                <span className="shrink-0">{formatClp(item.lineTotalClp)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <dl className="grid gap-1 border-t border-(--border) pt-3">
+                        {order.discountClp > 0 ? <Line label="Descuento">-{formatClp(order.discountClp)}</Line> : null}
+                        <Line label="Entrega">{order.shippingCostClp === 0 ? 'Gratis' : formatClp(order.shippingCostClp)}</Line>
+                        <Line label="Pago">{paymentMethodLabel(order.paymentMethod)}</Line>
+                        <div className="mt-1 flex justify-between gap-3 text-xl font-semibold tracking-tight"><dt>Total</dt><dd>{formatClp(order.totalClp)}</dd></div>
+                    </dl>
+                </section>
+
+                <ul className="simple-card px-5 py-2">
+                    <InfoRow
+                        icon={isShipping ? <IconTruck size={20} aria-hidden /> : <IconMapPin size={20} aria-hidden />}
+                        title={isShipping ? (order.trackingCode ? `${order.courierName || 'Envío'} ${order.trackingCode}` : 'Envío a domicilio') : 'Retiro en la tienda'}
+                        detail={isShipping
+                            ? [order.shippingAddress?.addressLine1, order.shippingAddress?.communeName].filter(Boolean).join(', ')
+                            : [order.pickupDetails?.addressLabel, order.pickupDetails?.communeName, order.pickupDetails?.instructions].filter(Boolean).join('. ') || 'La tienda te confirmará la dirección'}
+                        link={order.trackingUrl ? { href: order.trackingUrl, label: 'Seguir' } : undefined}
+                    />
+                    {document?.folio || document?.documentUrl ? (
+                        <InfoRow icon={<IconFileInvoice size={20} aria-hidden />} title={document.type === 'factura' ? 'Factura' : 'Boleta'} detail={document.folio ? `Número ${document.folio}` : ''} link={document.documentUrl ? { href: document.documentUrl, label: 'Ver' } : undefined} />
+                    ) : null}
+                </ul>
+
+                {['paid', 'preparing', 'shipped', 'ready_for_pickup'].includes(order.status) ? <SimpleAction onClick={() => void handleConfirmDelivery()}>Ya lo recibí</SimpleAction> : null}
+
+                {reportSent ? <PanelNotice tone="success">Gracias por avisar. Vamos a revisar tu caso.</PanelNotice> : reportOpen ? (
+                    <form onSubmit={handleSendReport} className="simple-card grid gap-3 p-5">
+                        <h2 className="text-xl font-semibold tracking-tight">¿Qué pasó?</h2>
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Motivo">
+                            {REPORT_REASONS.map(({ value, label }) => <button key={value} type="button" className="simple-chip simple-chip--soft" aria-pressed={reportReason === value} onClick={() => setReportReason(value)}>{label}</button>)}
+                        </div>
+                        <textarea rows={2} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder="Cuéntanos más" aria-label="Más detalles" className="form-textarea" />
+                        <button type="submit" className="simple-chip simple-chip--ink justify-self-start">Enviar</button>
+                    </form>
+                ) : (
+                    <button type="button" className="simple-link justify-self-start text-(--fg-muted)" onClick={() => setReportOpen(true)}>Tuve un problema</button>
+                )}
             </div>
         </div>
+    );
+}
+
+function ExternalLink(props: { href: string; className?: string; children: ReactNode }) {
+    return <a {...props} />;
+}
+
+function Line({ label, children }: { label: string; children: ReactNode }) {
+    return <div className="flex justify-between gap-3 text-(--fg-muted)"><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+function InfoRow({ icon, title, detail, link }: { icon: ReactNode; title: string; detail: string; link?: { href: string; label: string } }) {
+    return (
+        <li className="simple-row">
+            <span className="simple-row__icon">{icon}</span>
+            <span className="min-w-0 flex-1">
+                <span className="simple-row__title simple-row__title--wrap">{title}</span>
+                {detail ? <span className="simple-row__detail whitespace-normal!">{detail}</span> : null}
+            </span>
+            {link ? <a href={link.href} target="_blank" rel="noreferrer" className="simple-chip simple-chip--soft">{link.label}</a> : null}
+        </li>
     );
 }

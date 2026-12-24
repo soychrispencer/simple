@@ -8,6 +8,8 @@ export type SimpleBarItem = {
     label: string;
     icon: ComponentType<{ size?: number; stroke?: number }>;
     active?: boolean;
+    /** Cuántos hay, sobre el ícono: productos en el carro. */
+    count?: number;
 };
 
 export type SimpleBarProps = {
@@ -41,7 +43,7 @@ export function SimpleBar({
 
     return (
         <nav className="simple-bar" aria-label={ariaLabel} data-items={items.length + (onMoreClick ? 1 : 0)} data-active={activeIndex}>
-            {items.map(({ href, label, icon: Icon }, index) => {
+            {items.map(({ href, label, icon: Icon, count = 0 }, index) => {
                 const active = index === activeIndex;
                 return (
                     <LinkComponent
@@ -51,7 +53,10 @@ export function SimpleBar({
                         aria-current={active ? 'page' : undefined}
                         data-active={active || undefined}
                     >
-                        <Icon size={22} stroke={active ? 2 : 1.6} />
+                        <span className="relative">
+                            <Icon size={22} stroke={active ? 2 : 1.6} />
+                            {count > 0 ? <span className="simple-count simple-count--bar">{count > 99 ? '99+' : count}</span> : null}
+                        </span>
                         <span>{label}</span>
                     </LinkComponent>
                 );

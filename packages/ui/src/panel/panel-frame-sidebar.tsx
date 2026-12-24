@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconArrowUpRight, IconLogout, IconMoon, IconSearch, IconSun } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { AppSwitcher } from '../brand/app-switcher';
@@ -31,6 +31,13 @@ export function PanelFrameSidebar({
     appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout,
 }: PanelFrameSidebarProps) {
     const [switcherOpen, setSwitcherOpen] = useState(false);
+    const navRef = useRef<HTMLElement>(null);
+
+    // En pantallas bajas el menú se desplaza: la sección abierta siempre queda a la vista.
+    useEffect(() => {
+        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    }, [activeHref]);
+
     const account = (
         <>
             {avatar}
@@ -51,7 +58,7 @@ export function PanelFrameSidebar({
             </div>
             {switcherOpen ? <AppSwitcher currentAppId={appId} onClose={() => setSwitcherOpen(false)} /> : null}
 
-            <nav className="simple-side__nav" aria-label="Secciones">
+            <nav ref={navRef} className="simple-side__nav" aria-label="Secciones">
                 {onSearch ? (
                     <button type="button" onClick={onSearch} className="simple-side__item">
                         <IconSearch size={20} stroke={1.8} aria-hidden />

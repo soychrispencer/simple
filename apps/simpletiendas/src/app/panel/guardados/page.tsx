@@ -1,69 +1,42 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconHeart, IconTrendingDown } from '@tabler/icons-react';
 import type { TiendaProductCardView } from '@simple/types';
-import { PanelPageHeader, PanelStatusBadge, PanelEmptyState } from '@simple/ui/panel';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { ProductCard } from '@/components/public/product-card';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
-type SavedFavoriteItem = TiendaProductCardView & {
-    savedPriceClp?: number | null;
-};
+type SavedProduct = TiendaProductCardView & { savedPriceClp?: number | null };
 
-export default function BuyerFavoritesPage() {
-    const [items, setItems] = useState<SavedFavoriteItem[]>([]);
-    const [loading, setLoading] = useState(true);
+const priceDrop = (product: SavedProduct) => Math.max(0, (product.savedPriceClp ?? 0) - product.priceClp);
+
+export default function SavedProductsPage() {
+    const [items, setItems] = useState<SavedProduct[] | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
-        void tiendasFetch<{ items: SavedFavoriteItem[] }>('/api/tiendas/favorites').then((res) => {
-            if (res.ok && res.data) setItems(res.data.items);
-            setLoading(false);
+        void tiendasFetch<{ items: SavedProduct[] }>('/api/tiendas/favorites').then((res) => {
+            if (res.data) setItems(res.data.items);
+            else setFailed(true);
         });
     }, []);
 
-    const droppedCount = items.filter((it) => it.savedPriceClp && it.priceClp < it.savedPriceClp).length;
-
     return (
-        <div className="space-y-5">
-            <PanelPageHeader
-                title="Productos guardados y alertas"
-                description="Te avisamos en la campana y por correo cuando uno de tus favoritos baja de precio o recupera stock."
-                actions={<PanelStatusBadge tone="accent" label="Alertas activas" />}
-            />
-
-            {droppedCount > 0 ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-success-border bg-success-subtle px-4 py-3 text-xs font-bold text-success">
-                    <IconTrendingDown size={17} />
-                    <span>
-                        ¡Buenas noticias! {droppedCount === 1 ? '1 producto guardado bajó' : `${droppedCount} productos guardados bajaron`} de precio desde que {droppedCount === 1 ? 'lo agregaste' : 'los agregaste'}.
-                    </span>
-                </div>
-            ) : null}
-
-            {loading ? (
-                <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
-            ) : items.length === 0 ? (
-                <PanelEmptyState illustration={<IconHeart size={28} className="text-(--fg-muted)" />} title="Aún no tienes productos guardados" description="Toca el corazón de un producto para guardarlo y ver si baja de precio." />
+        <div className="grid gap-4">
+            <PanelPageHeader title="Guardados" description="Te avisamos si bajan de precio o vuelve el stock." />
+            {failed ? <PanelNotice tone="error">No pudimos cargar tus guardados.</PanelNotice> : !items ? <SimpleLoading /> : items.length === 0 ? (
+                <PanelEmptyState title="Aún no guardas nada" description="Toca el corazón de un producto para encontrarlo aquí." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} />
             ) : (
-                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-                    {items.map((product) => {
-                        const priceDropClp =
-                            product.savedPriceClp && product.priceClp < product.savedPriceClp
-                                ? product.savedPriceClp - product.priceClp
-                                : 0;
-                        return (
-                            <div key={product.id} className="flex flex-col gap-1.5">
-                                {priceDropClp > 0 ? (
-                                    <div className="inline-flex items-center gap-1 self-start rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-bold text-success">
-                                        <IconTrendingDown size={13} /> ¡Bajó {formatClp(priceDropClp)} desde que lo guardaste!
-                                    </div>
-                                ) : null}
-                                <ProductCard product={product} />
-                            </div>
-                        );
-                    })}
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {items.map((product) => (
+                        <div key={product.id} className="grid grid-rows-[1fr_auto] gap-2">
+                            <ProductCard product={product} />
+                            {priceDrop(product) > 0 ? <p className="px-2 text-sm font-semibold">Bajó {formatClp(priceDrop(product))}</p> : null}
+                        </div>
+                    ))}
                 </div>
             )}
         </div>

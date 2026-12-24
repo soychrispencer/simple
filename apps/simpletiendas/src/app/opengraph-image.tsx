@@ -7,6 +7,6 @@ export const contentType = 'image/png';
 export default function HomeOgImage() {
     return createAppOgImage('simpletiendas', {
         headline: 'Compra directo a tiendas chilenas.',
-        detail: '0% de comisión, tiendas verificadas y pago directo a cada vendedor.',
+        detail: 'Sin comisión por venta: pagas directo a cada tienda.',
     });
 }

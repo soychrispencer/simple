@@ -34,6 +34,7 @@ export {
     type PublicListingDetailItem,
     type PublicListingDetailPageProps,
 } from './public-listing-detail-page';
+export { default as PublicListingDetailGallery } from './public-listing-detail-gallery';
 export { useSavedListing } from './use-saved-listing';
 export type {
     ListingAccent,

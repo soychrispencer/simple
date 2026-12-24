@@ -8,7 +8,7 @@ import type { TiendasPanelNavItem } from '@/components/panel/panel-nav-config';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 const TAB_KEYWORDS: Record<string, string> = {
-    tienda: 'vitrina logo mercado pago transferencia rut envios despacho retiro antifraude',
+    tienda: 'logo mercado pago transferencia rut envios despacho retiro',
     planes: 'free pro negocios suscripcion 0 comision',
     datos: 'perfil personal nombre foto correo',
     ubicacion: 'direcciones comuna region despacho libreta',
@@ -38,14 +38,14 @@ export function buildTiendasCommandItems(navItems: TiendasPanelNavItem[]): Panel
         ...navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
         {
             id: 'publicar-producto',
-            label: 'Publicar nuevo producto',
+            label: 'Publicar un producto',
             href: '/panel/publicar',
             group: 'Acciones',
             keywords: 'crear producto vender nuevo ia catalogo',
         },
         {
             id: 'migrar-catalogo',
-            label: 'Migrar catálogo desde Mercado Libre / Shopify',
+            label: 'Traer productos desde una planilla',
             href: '/panel/productos',
             group: 'Acciones',
             keywords: 'csv importar migrar shopify mercadolibre',
@@ -72,7 +72,7 @@ export function createTiendasProductSearch(): NonNullable<PanelCommandPalettePro
             .map((item) => ({
                 id: item.id,
                 label: item.title,
-                description: `$${item.priceClp.toLocaleString('es-CL')} · Stock ${item.stock}`,
+                description: `${item.priceClp.toLocaleString('es-CL')}, quedan ${item.stock}`,
                 href: `/panel/publicar?edit=${encodeURIComponent(item.id)}`,
                 group: 'Productos',
             }));

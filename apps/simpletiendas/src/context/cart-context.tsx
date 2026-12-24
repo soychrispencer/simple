@@ -283,7 +283,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 storeName: item.storeName,
                 storeIsVerified: item.storeIsVerified,
                 storeRegionId: item.storeRegionId ?? null,
-                freeShippingOverClp: item.storeFreeShippingOverClp === undefined ? 39990 : item.storeFreeShippingOverClp,
+                freeShippingOverClp: item.storeFreeShippingOverClp ?? null,
                 localRateClp: item.storeLocalRateClp ?? 3490,
                 nationalRateClp: item.storeNationalRateClp ?? 5490,
                 items: [],

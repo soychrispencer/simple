@@ -2,16 +2,8 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-    IconBuildingBank,
-    IconCreditCard,
-    IconLock,
-    IconMapPin,
-    IconShieldCheck,
-    IconTicket,
-    IconTruck,
-} from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { IconBuildingBank, IconBuildingStore, IconCreditCard, IconMapPin, IconTruck, type Icon } from '@tabler/icons-react';
 import type { AddressBookEntry, TiendaDeliveryMethod, TiendaPaymentMethod, TiendaStoreSummaryView } from '@simple/types';
 import { PanelAuthGuard, useAuth } from '@simple/auth';
 import {
@@ -20,9 +12,8 @@ import {
     getCommunesForRegion,
     LOCATION_REGIONS,
 } from '@simple/utils';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
+import { SimpleAction } from '@simple/ui/layout';
+import { StoreFrame } from '@/components/layout/store-frame';
 import { useCart } from '@/context/cart-context';
 import { trackBeginCheckout } from '@/lib/analytics';
 import { formatClp } from '@/lib/format';
@@ -49,7 +40,7 @@ function CheckoutInner() {
     const [deliveryMethod, setDeliveryMethod] = useState<TiendaDeliveryMethod>('shipping');
     const [paymentMethod, setPaymentMethod] = useState<TiendaPaymentMethod>('mercadopago');
 
-    // Dirección de despacho pre-rellenada con la comuna elegida en el header
+    // Dirección de despacho pre-rellenada con la comuna elegida al comprar
     const [recipientName, setRecipientName] = useState(user?.name ?? '');
     const [recipientPhone, setRecipientPhone] = useState(user?.phone ?? '');
     const [regionId, setRegionId] = useState(deliveryLocation.regionId || LOCATION_REGIONS[0]?.id || '');
@@ -58,7 +49,7 @@ function CheckoutInner() {
     const [addressLine2, setAddressLine2] = useState('');
     const [saveToAddressBook, setSaveToAddressBook] = useState(true);
 
-    // Cupón pre-cargado si el usuario lo activó en 1 clic en la vitrina o producto
+    // Cupón pre-cargado si el usuario lo activó en la tienda o en la ficha
     const preSavedCoupon = params?.storeId ? (savedCouponsByStore[params.storeId] ?? null) : null;
     const [couponInput, setCouponInput] = useState(preSavedCoupon ?? '');
     const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(preSavedCoupon);
@@ -175,7 +166,7 @@ function CheckoutInner() {
                 }),
             });
             if (!res.ok || !res.data) {
-                setQuoteError(res.error || 'No pudimos calcular el despacho.');
+                setQuoteError(res.error || 'No pudimos calcular el envío.');
                 return;
             }
             setQuote(res.data.quote);
@@ -196,8 +187,7 @@ function CheckoutInner() {
         setSaveToAddressBook(false);
     };
 
-    const handleApplyCoupon = (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleApplyCoupon = () => {
         const code = couponInput.trim().toUpperCase();
         void refreshQuote(code || null);
     };
@@ -212,7 +202,7 @@ function CheckoutInner() {
             return;
         }
         if (billingType === 'factura' && (!facturaTaxId.trim() || !facturaLegalName.trim())) {
-            setSubmitError('Para solicitar Factura electrónica ingresa el RUT y Razón Social.');
+            setSubmitError('Para la factura necesitamos el RUT y la razón social.');
             return;
         }
 
@@ -289,7 +279,7 @@ function CheckoutInner() {
                     id: crypto.randomUUID(),
                     kind: 'shipping',
                     scope: 'personal',
-                    label: selectedCommune?.name ? `Despacho ${selectedCommune.name}` : 'Mi dirección',
+                    label: selectedCommune?.name ? `Envío a ${selectedCommune.name}` : 'Mi dirección',
                     countryCode: 'CL',
                     regionId,
                     regionName: selectedRegion?.name ?? regionId,
@@ -315,396 +305,200 @@ function CheckoutInner() {
 
     if (!group) {
         return (
-            <div className="mx-auto max-w-2xl py-16 text-center">
-                <h1 className="type-page-title mb-2">No tienes productos pendientes para esta tienda</h1>
-                <Link href="/explorar" className="text-sm font-semibold text-(--accent-ink) hover:underline">
-                    Volver a explorar
-                </Link>
+            <div className="simple-card grid justify-items-start gap-3 p-6">
+                <h1 className="type-section-title">No hay nada por pagar en esta tienda</h1>
+                <Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>
             </div>
         );
     }
 
-    const noPaymentConfigured =
-        storeDetail && !storeDetail.mpConnected && !storeDetail.acceptsBankTransfer && !storeDetail.acceptsCashOnPickup;
+    const shipping = storeDetail?.shippingConfig;
+    const noPayment = Boolean(storeDetail && !storeDetail.mpConnected && !storeDetail.acceptsBankTransfer && !storeDetail.acceptsCashOnPickup);
+    const paymentOptions: Array<{ id: TiendaPaymentMethod; icon: Icon; title: string; detail: string }> = [];
+    if (storeDetail?.mpConnected) paymentOptions.push({ id: 'mercadopago', icon: IconCreditCard, title: 'Mercado Pago', detail: 'Débito, crédito o cuotas' });
+    if (storeDetail?.acceptsBankTransfer) paymentOptions.push({ id: 'bank_transfer', icon: IconBuildingBank, title: 'Transferencia', detail: 'Te damos los datos y subes el comprobante' });
+    if (storeDetail?.acceptsCashOnPickup && deliveryMethod === 'pickup') paymentOptions.push({ id: 'cash_on_pickup', icon: IconBuildingStore, title: 'Pagar al retirar', detail: 'Reservas ahora y pagas en la tienda' });
+    const canPay = paymentOptions.some((option) => option.id === paymentMethod);
+
+    const chooseDelivery = (method: TiendaDeliveryMethod) => {
+        setDeliveryMethod(method);
+        // Pagar al retirar no existe con envío: pasa al otro medio que tenga la tienda.
+        if (method === 'shipping' && paymentMethod === 'cash_on_pickup') setPaymentMethod(storeDetail?.mpConnected ? 'mercadopago' : 'bank_transfer');
+    };
 
     return (
-        <form onSubmit={handleConfirmOrder} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-                {groupsByStore.length > 1 ? (
-                    <div className="rounded-2xl border border-(--accent-border) bg-(--surface) px-5 py-3.5 text-xs text-(--fg)">
-                        <p className="font-bold text-(--accent-ink)">
-                            Compra multi-tienda en Mi Bolsa ({groupsByStore.length} vitrinas independientes)
-                        </p>
-                        <p className="mt-0.5 text-(--fg-muted)">
-                            Cada pago va 100% directo a su tienda sin intermediarios. Al confirmar <strong>{group.storeName}</strong>, podrás continuar en 1 clic con la siguiente vitrina con tus datos ya pre-cargados.
-                        </p>
-                    </div>
-                ) : null}
+        <form onSubmit={handleConfirmOrder} className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
+            <div className="grid min-w-0 content-start gap-8">
+                <header>
+                    <h1 className="type-page-title">Terminar tu compra</h1>
+                    <p className="mt-2 text-(--fg-muted)">En {group.storeName}{groupsByStore.length > 1 ? '. Las otras tiendas de tu carro se pagan después.' : ''}</p>
+                </header>
 
-                {/* Identidad verificada del comprador */}
-                <div className="flex items-center justify-between rounded-2xl border border-(--accent-border) bg-(--accent-soft) px-5 py-3.5 text-xs">
-                    <span className="inline-flex items-center gap-2 font-medium text-(--fg)">
-                        <IconShieldCheck size={17} className="text-(--accent-ink)" />
-                        Comprando con cuenta verificada: <strong>{user?.email}</strong>
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-(--fg-muted)">
-                        <IconLock size={14} /> Antifraude activo
-                    </span>
-                </div>
-
-                {/* 1. Método de entrega */}
-                <section className="rounded-2xl border border-(--border) bg-(--surface) p-6">
-                    <h2 className="mb-4 text-base font-bold">1. ¿Cómo quieres recibir tu pedido?</h2>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {storeDetail?.shippingConfig.shippingEnabled !== false ? (
-                            <button
-                                type="button"
-                                onClick={() => setDeliveryMethod('shipping')}
-                                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left text-xs transition-colors ${
-                                    deliveryMethod === 'shipping'
-                                        ? 'border-(--accent) bg-(--accent-subtle)'
-                                        : 'border-(--border)'
-                                }`}
-                            >
-                                <IconTruck size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
-                                <div>
-                                    <p className="font-semibold text-(--fg)">Despacho a domicilio</p>
-                                    <p className="text-(--fg-muted)">{storeDetail?.shippingConfig.estimatedDaysLabel || '2 a 4 días hábiles'}</p>
-                                </div>
-                            </button>
+                <Step title="Cómo lo recibes">
+                    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Entrega">
+                        {shipping?.shippingEnabled !== false ? (
+                            <Choice icon={IconTruck} title="A domicilio" detail={shipping?.estimatedDaysLabel || 'La tienda confirma el día'} selected={deliveryMethod === 'shipping'} onSelect={() => chooseDelivery('shipping')} />
                         ) : null}
-
-                        {storeDetail?.shippingConfig.pickupEnabled !== false ? (
-                            <button
-                                type="button"
-                                onClick={() => setDeliveryMethod('pickup')}
-                                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left text-xs transition-colors ${
-                                    deliveryMethod === 'pickup'
-                                        ? 'border-(--accent) bg-(--accent-subtle)'
-                                        : 'border-(--border)'
-                                }`}
-                            >
-                                <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
-                                <div>
-                                    <p className="font-semibold text-(--fg)">Retiro gratis en tienda</p>
-                                    <p className="text-(--fg-muted)">
-                                        {storeDetail?.shippingConfig.pickupCommuneName || storeDetail?.communeName || 'Sin costo'}
-                                    </p>
-                                </div>
-                            </button>
+                        {shipping?.pickupEnabled ? (
+                            <Choice icon={IconMapPin} title="Retiro gratis" detail={shipping.pickupCommuneName || storeDetail?.communeName || 'En la tienda'} selected={deliveryMethod === 'pickup'} onSelect={() => chooseDelivery('pickup')} />
                         ) : null}
                     </div>
 
                     {deliveryMethod === 'shipping' ? (
-                        <div className="mt-5 space-y-3">
+                        <div className="simple-card grid gap-4 p-5">
                             {savedAddresses.length > 0 ? (
-                                <div className="flex flex-wrap gap-2">
-                                    {savedAddresses.map((addr) => (
-                                        <button
-                                            key={addr.id}
-                                            type="button"
-                                            onClick={() => handleSelectSavedAddress(addr)}
-                                            className="rounded-full border border-(--border) bg-(--bg-subtle) px-3 py-1 text-xs font-medium hover:border-(--accent)"
-                                        >
-                                            Usar: {addr.label} ({addr.communeName})
-                                        </button>
+                                <div className="flex flex-wrap gap-2" role="group" aria-label="Tus direcciones">
+                                    {savedAddresses.map((address) => (
+                                        <button key={address.id} type="button" className="simple-chip simple-chip--soft" aria-pressed={address.addressLine1 === addressLine1 && address.communeId === communeId} onClick={() => handleSelectSavedAddress(address)}>{address.label}</button>
                                     ))}
                                 </div>
                             ) : null}
-
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <input
-                                    type="text"
-                                    required
-                                    value={recipientName}
-                                    onChange={(e) => setRecipientName(e.target.value)}
-                                    placeholder="Nombre de quien recibe"
-                                    className="form-input"
-                                />
-                                <input
-                                    type="tel"
-                                    required
-                                    value={recipientPhone}
-                                    onChange={(e) => setRecipientPhone(e.target.value)}
-                                    placeholder="Teléfono (+569...)"
-                                    className="form-input"
-                                />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field label="Quién recibe"><input type="text" required autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className="form-input w-full" /></Field>
+                                <Field label="Teléfono"><input type="tel" required autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} placeholder="+56 9" className="form-input w-full" /></Field>
+                                <Field label="Región">
+                                    <select value={regionId} onChange={(event) => setRegionId(event.target.value)} className="form-select w-full">
+                                        {LOCATION_REGIONS.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label="Comuna">
+                                    <select value={communeId} onChange={(event) => setCommuneId(event.target.value)} className="form-select w-full">
+                                        {communes.map((commune) => <option key={commune.id} value={commune.id}>{commune.name}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label="Calle y número"><input type="text" required autoComplete="address-line1" value={addressLine1} onChange={(event) => setAddressLine1(event.target.value)} className="form-input w-full" /></Field>
+                                <Field label="Depto, casa o referencia"><input type="text" autoComplete="address-line2" value={addressLine2} onChange={(event) => setAddressLine2(event.target.value)} placeholder="Opcional" className="form-input w-full" /></Field>
                             </div>
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <select aria-label="Región"
-                                    value={regionId}
-                                    onChange={(e) => setRegionId(e.target.value)}
-                                    className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                                >
-                                    {LOCATION_REGIONS.map((reg) => (
-                                        <option key={reg.id} value={reg.id}>{reg.name}</option>
-                                    ))}
-                                </select>
-                                <select aria-label="Comuna"
-                                    value={communeId}
-                                    onChange={(e) => setCommuneId(e.target.value)}
-                                    className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                                >
-                                    {communes.map((com) => (
-                                        <option key={com.id} value={com.id}>{com.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <input
-                                type="text"
-                                required
-                                value={addressLine1}
-                                onChange={(e) => setAddressLine1(e.target.value)}
-                                placeholder="Calle y número"
-                                className="form-input"
-                            />
-                            <input
-                                type="text"
-                                value={addressLine2}
-                                onChange={(e) => setAddressLine2(e.target.value)}
-                                placeholder="Depto / Casa / Referencia (opcional)"
-                                className="form-input"
-                            />
-                            <label className="flex items-center gap-2 pt-1 text-xs font-medium text-(--fg-muted)">
-                                <input
-                                    type="checkbox"
-                                    checked={saveToAddressBook}
-                                    onChange={(e) => setSaveToAddressBook(e.target.checked)}
-                                    className="accent-(--accent)"
-                                />
-                                Guardar esta dirección en mi Cuenta Simple para futuras compras en todo el ecosistema
+                            <label className="flex min-h-11 items-center gap-3">
+                                <input type="checkbox" checked={saveToAddressBook} onChange={(event) => setSaveToAddressBook(event.target.checked)} className="size-5 accent-(--fg)" />
+                                Guardar esta dirección para la próxima
                             </label>
                         </div>
                     ) : (
-                        <div className="mt-4 rounded-xl bg-(--bg-subtle) p-3.5 text-xs text-(--fg-muted)">
-                            <strong>Instrucciones de retiro:</strong>{' '}
-                            {storeDetail?.shippingConfig.pickupInstructions || 'La tienda te confirmará dirección exacta y horario apenas se registre tu pedido.'}
-                        </div>
+                        <p className="simple-notice">{shipping?.pickupInstructions || 'La tienda te confirmará la dirección y el horario.'}</p>
                     )}
-                </section>
+                </Step>
 
-                {/* 2. Medio de pago directo a la tienda */}
-                <section className="rounded-2xl border border-(--border) bg-(--surface) p-6">
-                    <h2 className="mb-1 text-base font-bold">2. Pago directo a {group.storeName}</h2>
-                    <p className="mb-4 text-xs text-(--fg-muted)">Simple no cobra comisión ni retiene tu dinero.</p>
-
-                    {noPaymentConfigured ? (
-                        <PanelNotice tone="warning">
-                            Esta tienda aún no ha activado sus métodos de cobro (Mercado Pago o transferencia).
-                        </PanelNotice>
+                <Step title="Cómo pagas" detail="El dinero llega directo a la tienda.">
+                    {noPayment ? (
+                        <p className="simple-notice simple-notice--error">Esta tienda aún no puede recibir pagos.</p>
                     ) : (
-                        <div className="space-y-2.5">
-                            {storeDetail?.mpConnected ? (
-                                <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-xs ${paymentMethod === 'mercadopago' ? 'border-(--accent) bg-(--accent-subtle)' : 'border-(--border)'}`}>
-                                    <input
-                                        type="radio"
-                                        name="paymentMethod"
-                                        checked={paymentMethod === 'mercadopago'}
-                                        onChange={() => setPaymentMethod('mercadopago')}
-                                        className="mt-1 accent-(--accent)"
-                                    />
-                                    <IconCreditCard size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
-                                    <div>
-                                        <p className="font-semibold text-(--fg)">Mercado Pago (Tarjetas débito, crédito, cuotas)</p>
-                                        <p className="text-(--fg-muted)">Confirmación automática e inmediata directo en la cuenta de la tienda.</p>
-                                    </div>
-                                </label>
-                            ) : null}
-
-                            {storeDetail?.acceptsBankTransfer ? (
-                                <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-xs ${paymentMethod === 'bank_transfer' ? 'border-(--accent) bg-(--accent-subtle)' : 'border-(--border)'}`}>
-                                    <input
-                                        type="radio"
-                                        name="paymentMethod"
-                                        checked={paymentMethod === 'bank_transfer'}
-                                        onChange={() => setPaymentMethod('bank_transfer')}
-                                        className="mt-1 accent-(--accent)"
-                                    />
-                                    <IconBuildingBank size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
-                                    <div>
-                                        <p className="font-semibold text-(--fg)">Transferencia bancaria electrónica</p>
-                                        <p className="text-(--fg-muted)">Verás los datos bancarios de la tienda y podrás adjuntar el comprobante.</p>
-                                    </div>
-                                </label>
-                            ) : null}
-
-                            {deliveryMethod === 'pickup' && storeDetail?.acceptsCashOnPickup ? (
-                                <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-xs ${paymentMethod === 'cash_on_pickup' ? 'border-(--accent) bg-(--accent-subtle)' : 'border-(--border)'}`}>
-                                    <input
-                                        type="radio"
-                                        name="paymentMethod"
-                                        checked={paymentMethod === 'cash_on_pickup'}
-                                        onChange={() => setPaymentMethod('cash_on_pickup')}
-                                        className="mt-1 accent-(--accent)"
-                                    />
-                                    <div>
-                                        <p className="font-semibold text-(--fg)">Pago presencial al retirar</p>
-                                        <p className="text-(--fg-muted)">Reserva tu stock y paga directamente al retirar en la tienda.</p>
-                                    </div>
-                                </label>
-                            ) : null}
+                        <div className="grid gap-3" role="radiogroup" aria-label="Medio de pago">
+                            {paymentOptions.map((option) => (
+                                <Choice key={option.id} icon={option.icon} title={option.title} detail={option.detail} selected={paymentMethod === option.id} onSelect={() => setPaymentMethod(option.id)} />
+                            ))}
                         </div>
                     )}
+                </Step>
 
-                    {/* Documento Tributario SII */}
-                    <div className="mt-5 border-t border-(--border) pt-4">
-                        <p className="mb-2 text-xs font-bold text-(--fg)">Documento tributario (SII)</p>
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setBillingType('boleta')}
-                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
-                                    billingType === 'boleta'
-                                        ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
-                                        : 'border-(--border) text-(--fg-muted)'
-                                }`}
-                            >
-                                Boleta electrónica
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setBillingType('factura')}
-                                className={`rounded-button border px-3.5 py-1.5 text-xs font-semibold ${
-                                    billingType === 'factura'
-                                        ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
-                                        : 'border-(--border) text-(--fg-muted)'
-                                }`}
-                            >
-                                Factura con RUT
-                            </button>
-                        </div>
-
-                        {billingType === 'factura' ? (
-                            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                <input
-                                    type="text"
-                                    required
-                                    value={facturaTaxId}
-                                    onChange={(e) => setFacturaTaxId(e.target.value)}
-                                    placeholder="RUT Empresa (76.123.456-7)"
-                                    className="form-input form-input--sm"
-                                />
-                                <input
-                                    type="text"
-                                    required
-                                    value={facturaLegalName}
-                                    onChange={(e) => setFacturaLegalName(e.target.value)}
-                                    placeholder="Razón Social"
-                                    className="form-input form-input--sm"
-                                />
-                                <input
-                                    type="text"
-                                    value={facturaGiro}
-                                    onChange={(e) => setFacturaGiro(e.target.value)}
-                                    placeholder="Giro comercial"
-                                    className="form-input form-input--sm"
-                                />
-                            </div>
-                        ) : null}
+                <Step title="Boleta o factura">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Documento">
+                        <button type="button" className="simple-chip" aria-pressed={billingType === 'boleta'} onClick={() => setBillingType('boleta')}>Boleta</button>
+                        <button type="button" className="simple-chip" aria-pressed={billingType === 'factura'} onClick={() => setBillingType('factura')}>Factura</button>
                     </div>
-
-                    <textarea
-                        rows={2}
-                        value={buyerNotes}
-                        onChange={(e) => setBuyerNotes(e.target.value)}
-                        placeholder="Nota opcional para la tienda (ej. horario preferido)…"
-                        className="form-textarea min-h-0 mt-4"
-                    />
-                </section>
+                    {billingType === 'factura' ? (
+                        <div className="simple-card grid gap-4 p-5 sm:grid-cols-3">
+                            <Field label="RUT de la empresa"><input type="text" required value={facturaTaxId} onChange={(event) => setFacturaTaxId(event.target.value)} placeholder="76.123.456-7" className="form-input w-full" /></Field>
+                            <Field label="Razón social"><input type="text" required value={facturaLegalName} onChange={(event) => setFacturaLegalName(event.target.value)} className="form-input w-full" /></Field>
+                            <Field label="Giro"><input type="text" value={facturaGiro} onChange={(event) => setFacturaGiro(event.target.value)} placeholder="Opcional" className="form-input w-full" /></Field>
+                        </div>
+                    ) : null}
+                    <Field label="Mensaje para la tienda (opcional)">
+                        <textarea rows={2} value={buyerNotes} onChange={(event) => setBuyerNotes(event.target.value)} className="form-textarea w-full" />
+                    </Field>
+                </Step>
             </div>
 
-            {/* Resumen de la orden */}
-            <div className="lg:col-span-5">
-                <div className="sticky top-20 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                    <h2 className="mb-4 text-base font-bold">Resumen del pedido</h2>
-                    <div className="mb-4 space-y-2.5 border-b border-(--border) pb-4 text-xs">
-                        {group.items.map((it) => (
-                            <div key={it.key} className="flex justify-between gap-2">
-                                <span className="truncate text-(--fg-muted)">
-                                    {it.quantity}× {it.title} {it.variantTitle ? `(${it.variantTitle})` : ''}
+            <aside className="min-w-0">
+                <div className="simple-card grid gap-4 p-5 lg:sticky lg:top-24">
+                    <h2 className="text-xl font-semibold tracking-tight">Tu pedido</h2>
+                    <ul className="grid gap-2">
+                        {group.items.map((item) => (
+                            <li key={item.key} className="flex justify-between gap-3">
+                                <span className="min-w-0">
+                                    <span className="line-clamp-2">{item.quantity > 1 ? `${item.quantity} ` : ''}{item.title}</span>
+                                    {item.variantTitle ? <span className="block text-sm text-(--fg-muted)">{item.variantTitle}</span> : null}
                                 </span>
-                                <span className="shrink-0 font-semibold">{formatClp(it.unitPriceClp * it.quantity)}</span>
-                            </div>
+                                <span className="shrink-0 font-semibold">{formatClp(item.unitPriceClp * item.quantity)}</span>
+                            </li>
                         ))}
+                    </ul>
+
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(event) => setCouponInput(event.target.value.toUpperCase())}
+                            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); handleApplyCoupon(); } }}
+                            placeholder="Cupón"
+                            aria-label="Cupón"
+                            className="form-input min-w-0 flex-1"
+                        />
+                        <button type="button" onClick={handleApplyCoupon} className="simple-chip simple-chip--soft">Usar</button>
                     </div>
 
-                    {/* Cupón */}
-                    <div className="mb-4 flex gap-2">
-                        <div className="relative flex-1">
-                            <IconTicket size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--fg-muted)" />
-                            <input
-                                type="text"
-                                value={couponInput}
-                                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                                placeholder="Código de descuento"
-                                className="form-input form-input--sm uppercase pl-9"
-                            />
+                    <dl className="grid gap-2 border-t border-(--border) pt-4">
+                        <Line label="Productos" value={formatClp(quote?.subtotalClp ?? group.subtotalClp)} />
+                        {quote && quote.discountClp > 0 ? <Line label={`Cupón ${quote.couponCode}`} value={`-${formatClp(quote.discountClp)}`} /> : null}
+                        <Line label="Entrega" value={quote ? (quote.shippingCostClp === 0 ? 'Gratis' : formatClp(quote.shippingCostClp)) : 'Calculando…'} />
+                        <div className="mt-2 flex items-baseline justify-between gap-3">
+                            <dt className="font-semibold">Total</dt>
+                            <dd className="text-[1.75rem] leading-none font-semibold tracking-tight">{quote ? formatClp(quote.totalClp) : '…'}</dd>
                         </div>
-                        <button
-                            type="button"
-                            onClick={handleApplyCoupon}
-                            className="h-9 rounded-button border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
-                        >
-                            Aplicar
-                        </button>
-                    </div>
+                    </dl>
 
-                    {quoteError ? <PanelNotice tone="error" className="mb-3">{quoteError}</PanelNotice> : null}
-                    {submitError ? <PanelNotice tone="error" className="mb-3">{submitError}</PanelNotice> : null}
+                    {quoteError ? <p className="simple-notice simple-notice--error" role="alert">{quoteError}</p> : null}
+                    {submitError ? <p className="simple-notice simple-notice--error" role="alert">{submitError}</p> : null}
 
-                    <div className="space-y-2 text-xs">
-                        <div className="flex justify-between">
-                            <span className="text-(--fg-muted)">Subtotal</span>
-                            <span>{formatClp(quote?.subtotalClp ?? group.subtotalClp)}</span>
-                        </div>
-                        {quote && quote.discountClp > 0 ? (
-                            <div className="flex justify-between text-success">
-                                <span>Descuento ({quote.couponCode})</span>
-                                <span>-{formatClp(quote.discountClp)}</span>
-                            </div>
-                        ) : null}
-                        <div className="flex justify-between">
-                            <span className="text-(--fg-muted)">Entrega</span>
-                            <span>{quote ? (quote.shippingCostClp === 0 ? 'Gratis' : formatClp(quote.shippingCostClp)) : 'Calculando…'}</span>
-                        </div>
-                        <div className="flex justify-between text-(--accent-ink)">
-                            <span>Comisión SimpleTiendas</span>
-                            <span className="font-semibold">$0 (0%)</span>
-                        </div>
-                        <div className="flex justify-between border-t border-(--border) pt-3 text-base font-bold">
-                            <span>Total a pagar</span>
-                            <span>{formatClp(quote?.totalClp ?? group.subtotalClp)}</span>
-                        </div>
-                    </div>
-
-                    <PanelButton
-                        type="submit"
-                        variant="primary"
-                        disabled={submitting || Boolean(noPaymentConfigured)}
-                        className="mt-5 h-11 w-full text-sm"
-                    >
-                        {submitting
-                            ? 'Confirmando pedido…'
-                            : paymentMethod === 'mercadopago'
-                                ? 'Ir a pagar con Mercado Pago'
-                                : 'Confirmar pedido seguro'}
-                    </PanelButton>
+                    <SimpleAction type="submit" disabled={submitting || !canPay || !quote}>
+                        {submitting ? 'Confirmando…' : paymentMethod === 'mercadopago' ? 'Pagar' : 'Confirmar pedido'}
+                    </SimpleAction>
                 </div>
-            </div>
+            </aside>
         </form>
     );
 }
 
+function Step({ title, detail, children }: { title: string; detail?: string; children: ReactNode }) {
+    return (
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <div>
+                <h2 className="type-section-title">{title}</h2>
+                {detail ? <p className="mt-1 text-(--fg-muted)">{detail}</p> : null}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+function Choice({ icon: ChoiceIcon, title, detail, selected, onSelect }: { icon: Icon; title: string; detail: string; selected: boolean; onSelect: () => void }) {
+    return (
+        <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className="simple-option">
+            <ChoiceIcon size={24} className="shrink-0" aria-hidden />
+            <span className="min-w-0">
+                <span className="block text-lg leading-tight font-semibold tracking-tight">{title}</span>
+                <span className="mt-1 block text-sm text-(--fg-muted)">{detail}</span>
+            </span>
+        </button>
+    );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+    return <label className="grid gap-1.5 text-sm text-(--fg-muted)">{label}{children}</label>;
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+    return <div className="flex justify-between gap-3"><dt className="text-(--fg-muted)">{label}</dt><dd>{value}</dd></div>;
+}
+
 export default function CheckoutPage() {
     return (
-        <>
-            <Header />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <StoreFrame>
+            <div className="container-app pt-3 pb-12 lg:pt-8">
                 <PanelAuthGuard appLabel="SimpleTiendas" brandAppId="simpletiendas">
                     <CheckoutInner />
                 </PanelAuthGuard>
-            </main>
-            <Footer />
-        </>
+            </div>
+        </StoreFrame>
     );
 }

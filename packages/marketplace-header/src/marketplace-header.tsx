@@ -119,6 +119,8 @@ export type MarketplaceHeaderProps = {
   centerSlot?: ReactNode;
   /** Acciones personalizadas opcionales a la derecha. Si se entrega, reemplaza el bloque por defecto. */
   rightSlot?: ReactNode;
+  /** Botón propio de la app, antes de los avisos (el carro de Tiendas). También lo ve quien no ha ingresado. */
+  extraAction?: ReactNode;
   /** Contenido opcional para el menú hamburguesa mobile. */
   renderMobileMenu?: (closeMenu: () => void) => ReactNode;
   /** Slot opcional para notificaciones cuando una vertical ya tiene su propio flujo. */
@@ -294,6 +296,7 @@ export function MarketplaceHeader({
   homeHref = '/',
   centerSlot,
   rightSlot,
+  extraAction,
   renderMobileMenu,
   notificationSlot,
   primaryActionLabel = 'Publicar',
@@ -486,6 +489,7 @@ export function MarketplaceHeader({
             <div className="flex items-center gap-2">{rightSlot}</div>
           ) : (
             <>
+          {extraAction}
           {isLoggedIn && notificationSlot ? notificationSlot : null}
 
           {isLoggedIn && !notificationSlot && (

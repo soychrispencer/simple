@@ -124,7 +124,7 @@ export function PublicListingDetailPage({
 
             <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
                 <PublicListingDetailGallery
-                    accent={accent}
+                    appId={accent === 'propiedades' ? 'simplepropiedades' : 'simpleautos'}
                     title={item.title}
                     images={item.images}
                     videoUrl={item.videoUrl}

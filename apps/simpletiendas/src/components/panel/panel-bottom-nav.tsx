@@ -2,48 +2,35 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-    IconLayoutDashboard,
-    IconPackage,
-    IconPlus,
-    IconReceipt2,
-} from '@tabler/icons-react';
-import { PanelBottomNav as SharedPanelBottomNav, openPanelMobileMenu } from '@simple/ui/panel';
-import { applyBottomNavPrimaryHighlight } from '@simple/ui/layout';
+import { IconHome, IconPackage, IconPlus, IconReceipt2 } from '@tabler/icons-react';
+import { SimpleBar } from '@simple/ui/layout';
+import { openPanelMobileMenu } from '@simple/ui/panel';
 import { isTiendasPanelNavActive } from '@/components/panel/panel-nav-config';
 
-const BOTTOM_NAV_HREFS = ['/panel', '/panel/productos', '/panel/pedidos'];
+const ITEMS = [
+    { href: '/panel', label: 'Inicio', icon: IconHome },
+    { href: '/panel/productos', label: 'Catálogo', icon: IconPackage },
+    { href: '/panel/publicar', label: 'Publicar', icon: IconPlus },
+    { href: '/panel/pedidos', label: 'Ventas', icon: IconReceipt2 },
+];
 
-export function TiendasPanelBottomNav() {
+export function TiendasPanelBottomNav({ pendingOrders = 0 }: { pendingOrders?: number }) {
     const pathname = usePathname() ?? '';
-    const primaryHref = '/panel/publicar';
-
-    const items = [
-        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
-        { href: '/panel/productos', label: 'Catálogo', icon: IconPackage },
-        { href: primaryHref, label: 'Publicar', icon: IconPlus },
-        { href: '/panel/pedidos', label: 'Ventas', icon: IconReceipt2 },
-    ];
-
-    const navItems = applyBottomNavPrimaryHighlight(
-        items.map((item) => ({
-            ...item,
-            active: isTiendasPanelNavActive(pathname, item.href),
-        })),
-        primaryHref,
-    );
-
-    const moreActive =
-        pathname.startsWith('/panel')
-        && !BOTTOM_NAV_HREFS.some((href) => isTiendasPanelNavActive(pathname, href));
+    const publishing = pathname.startsWith('/panel/publicar');
+    const items = ITEMS.map((item) => ({
+        ...item,
+        // Publicar tiene su lugar propio, aunque en el menú sea parte del catálogo.
+        active: item.href === '/panel/publicar' ? publishing : !publishing && isTiendasPanelNavActive(pathname, item.href),
+        count: item.href === '/panel/pedidos' ? pendingOrders : 0,
+    }));
 
     return (
-        <SharedPanelBottomNav
-            items={navItems}
+        <SimpleBar
+            items={items}
             LinkComponent={Link}
-            highlightStyle={{ boxShadow: '0 0 0 1px var(--accent-ink)' }}
+            ariaLabel="Navegación del panel"
             onMoreClick={() => openPanelMobileMenu()}
-            moreActive={moreActive}
+            moreActive={!items.some((item) => item.active)}
         />
     );
 }

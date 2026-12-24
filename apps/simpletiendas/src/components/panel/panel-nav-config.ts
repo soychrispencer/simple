@@ -24,8 +24,8 @@ export type TiendasPanelNavItem = {
     attention?: boolean;
 };
 
-const GROWTH = 'Vitrina y crecimiento';
-const BUYER = 'Comprador';
+const GROWTH = 'Vender más';
+const BUYER = 'Tus compras';
 const SETTINGS = 'settings';
 
 export function getTiendasPanelNavItems(): TiendasPanelNavItem[] {
@@ -37,9 +37,9 @@ export function getTiendasPanelNavItems(): TiendasPanelNavItem[] {
         { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar },
         { href: '/panel/colecciones', label: 'Colecciones', icon: IconFolders, section: GROWTH },
         { href: '/panel/cupones', label: 'Cupones', icon: IconTicket, section: GROWTH },
-        { href: '/panel/resenas', label: 'Reseñas', icon: IconStar, section: GROWTH },
-        { href: '/panel/difusion', label: 'Difusión y QR', icon: IconQrcode, section: GROWTH },
-        { href: '/panel/compras', label: 'Mis compras', icon: IconShoppingBag, section: BUYER },
+        { href: '/panel/resenas', label: 'Opiniones', icon: IconStar, section: GROWTH },
+        { href: '/panel/difusion', label: 'Compartir', icon: IconQrcode, section: GROWTH },
+        { href: '/panel/compras', label: 'Compras', icon: IconShoppingBag, section: BUYER },
         { href: '/panel/guardados', label: 'Guardados', icon: IconHeart, section: BUYER },
         {
             href: '/panel/mi-tienda',

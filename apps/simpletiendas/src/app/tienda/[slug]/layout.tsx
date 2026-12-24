@@ -28,12 +28,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
     const { slug } = await params;
     const store = await loadStoreSeo(slug);
-    if (!store) return { title: 'Vitrina | SimpleTiendas' };
+    if (!store) return { title: 'Tienda | SimpleTiendas' };
 
-    const title = `${store.displayName}${store.isVerified ? ' (Vitrina Verificada)' : ''} | SimpleTiendas`;
+    const title = `${store.displayName} | SimpleTiendas`;
     const description =
         store.bio?.slice(0, 155)
-        || `Compra directo en ${store.displayName} con 0% comisión y despacho a todo Chile en SimpleTiendas.`;
+        || `Compra directo en ${store.displayName}.`;
     const ogImg = resolveAbsoluteMediaUrl(store.bannerUrl || store.logoUrl);
     const canonical = `${TIENDAS_SITE_URL}/tienda/${encodeURIComponent(store.slug)}`;
 
@@ -67,7 +67,7 @@ export default async function StoreSeoLayout({
             '@context': 'https://schema.org',
             '@type': 'Store',
             name: store.displayName,
-            description: store.bio || `Vitrina directa en SimpleTiendas`,
+            description: store.bio || `Tienda ${store.displayName}`,
             url: `${TIENDAS_SITE_URL}/tienda/${encodeURIComponent(store.slug)}`,
             image: resolveAbsoluteMediaUrl(store.logoUrl),
             address: {

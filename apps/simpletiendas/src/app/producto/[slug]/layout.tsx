@@ -36,7 +36,7 @@ export async function generateMetadata({
     const title = `${product.title} · ${formattedPrice} | ${product.store.displayName}`;
     const description =
         product.description?.slice(0, 155)
-        || `Compra ${product.title} directo en la vitrina ${product.store.displayName} con 0% comisión en SimpleTiendas.`;
+        || `Compra ${product.title} directo en ${product.store.displayName}.`;
     const ogImg = resolveAbsoluteMediaUrl(product.primaryImageUrl);
     const canonical = `${TIENDAS_SITE_URL}/producto/${encodeURIComponent(product.slug)}`;
 

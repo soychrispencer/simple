@@ -3,7 +3,7 @@ import './globals.css';
 import { ClientProviders } from '@/components/client-providers';
 import { MarketingPixels } from '@/components/analytics/marketing-pixels';
 import { ThemeProvider } from '@simple/ui/theme';
-import { simpleFontClassName } from '@simple/ui/fonts';
+import { simpleGeistClassName } from '@simple/ui/fonts-simple';
 import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 import { TIENDAS_SITE_URL } from '@/lib/site-url';
 
@@ -22,7 +22,7 @@ export const viewport = simpleAppViewport;
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
         <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
-            <body className={`${simpleFontClassName} simpletiendas-root`}>
+            <body className={simpleGeistClassName}>
                 <ThemeProvider defaultTheme="light">
                     <ClientProviders>{children}</ClientProviders>
                 </ThemeProvider>

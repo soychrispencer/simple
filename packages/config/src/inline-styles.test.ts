@@ -14,7 +14,7 @@ const LIMITS: Record<string, number> = {
     'apps/simplepropiedades': 0,
     'apps/simpleserenatas': 0,
     'apps/simpletickets': 1,
-    'apps/simpletiendas': 1,
+    'apps/simpletiendas': 0,
     'packages/auth': 0,
     'packages/config': 0,
     'packages/logger': 0,

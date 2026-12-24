@@ -13,11 +13,15 @@ import {
 } from '@tabler/icons-react';
 import { buildListingDetailMediaSlides, LISTING_IMAGE_WIDTHS, type ListingDetailMediaSlide } from '@simple/utils';
 import { BrandIcon } from '../brand/brand-logo';
-import type { ListingAccent } from '../listing-card/types';
+import type { SimpleAppId } from '@simple/config';
 import { ListingImage } from './listing-image';
 
 export type PublicListingDetailGalleryProps = {
-    accent: ListingAccent;
+    appId: SimpleAppId;
+    /** Fotos cuadradas y completas: productos. */
+    square?: boolean;
+    /** Foto que corresponde a la opción elegida; al cambiar, la galería va hasta ella. */
+    focusUrl?: string | null;
     title: string;
     images?: string[];
     videoUrl?: string | null;
@@ -28,7 +32,9 @@ export type PublicListingDetailGalleryProps = {
 
 /** Fotos y video de la ficha: se deslizan con el dedo y al tocar se abren en grande. */
 export default function PublicListingDetailGallery({
-    accent,
+    appId,
+    square = false,
+    focusUrl,
     title,
     images = [],
     videoUrl,
@@ -64,6 +70,12 @@ export default function PublicListingDetailGallery({
         const track = trackRef.current;
         track?.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' });
     };
+
+    useEffect(() => {
+        const index = focusUrl ? slides.findIndex((slide) => slide.url === focusUrl) : -1;
+        const track = trackRef.current;
+        if (index >= 0 && track) track.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' });
+    }, [focusUrl, slides]);
 
     const handleShare = useCallback(async () => {
         const url = typeof window === 'undefined' ? '' : window.location.href;
@@ -107,10 +119,10 @@ export default function PublicListingDetailGallery({
 
     return (
         <>
-            <div className="simple-photo">
+            <div className="simple-photo" data-square={square || undefined}>
                 {slides.length === 0 ? (
                     <div className="simple-photo__empty">
-                        <BrandIcon appId={accent === 'propiedades' ? 'simplepropiedades' : 'simpleautos'} size="xl" variant="ghost" />
+                        <BrandIcon appId={appId} size="xl" variant="ghost" />
                         <span>Aún sin fotos</span>
                     </div>
                 ) : (
