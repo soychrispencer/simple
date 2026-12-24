@@ -70,12 +70,18 @@ export function MarketingAnalytics() {
         if (marketing) setLoaded(true);
     }, [enabled, consent, marketing]);
 
-    // Registro completado (todos los registros pasan por POST /api/auth/register).
+    // Registro completado. Con Google termina en su página de retorno, donde la medición
+    // se carga solo si la persona ya la había aceptado.
     useEffect(() => {
-        const onRegistered = () => {
+        const onRegistered = (event: Event) => {
+            const method = (event as CustomEvent<{ method?: string }>).detail?.method ?? 'email';
             if (isMarketingPath(window.location.pathname)) {
-                track('sign_up', { method: 'email' });
+                track('sign_up', { method });
+                return;
             }
+            if (method !== 'google' || readConsent() !== 'granted') return;
+            setLoaded(true);
+            window.setTimeout(() => track('sign_up', { method }), 300);
         };
         window.addEventListener('simple:auth-registered', onRegistered);
         return () => window.removeEventListener('simple:auth-registered', onRegistered);

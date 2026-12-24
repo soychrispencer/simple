@@ -18,7 +18,7 @@ import {
 } from '@tabler/icons-react';
 import { LandingHeader } from '@/components/layout/landing-header';
 import { Footer } from '@/components/layout/footer';
-import { PanelButton, PanelButtonLink, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelButton, PanelButtonLink, getPanelButtonClassName } from '@simple/ui/panel';
 import { MarketplaceSearchPanel } from '@/components/public/marketplace-search-panel';
 import { FeaturedMariachisSection } from '@/components/landing/featured-mariachis-section';
 import {
@@ -44,17 +44,6 @@ type PublicLandingProps = {
 
 const HERO_IMAGE =
     'https://images.unsplash.com/photo-1769230367366-13ed92feb145?auto=format&fit=crop&w=1800&q=82';
-
-const HERO_SECONDARY_BUTTON_STYLE = {
-    '--panel-btn-bg': 'rgb(255 255 255 / 0.12)',
-    '--panel-btn-color': '#fff',
-    '--panel-btn-border': 'rgb(255 255 255 / 0.28)',
-    '--panel-btn-hover-bg': 'rgb(255 255 255 / 0.2)',
-    '--panel-btn-hover-color': '#fff',
-    '--panel-btn-hover-border': 'rgb(255 255 255 / 0.28)',
-    '--panel-btn-shadow': 'none',
-    '--panel-btn-hover-shadow': 'none',
-} as CSSProperties;
 
 const OCCASIONS = ['Cumpleaños', 'Aniversarios', 'Sorpresas', 'Bodas', 'Día de la Madre', 'Reconciliaciones'];
 
@@ -132,18 +121,16 @@ export function PublicLanding({
                                 {isLoggedIn ? (
                                     <PanelButtonLink
                                         href="/panel"
-                                        variant="ghost"
+                                        variant="on-image"
                                         className="h-13 border px-7 text-base backdrop-blur sm:h-14 sm:px-9"
-                                        style={HERO_SECONDARY_BUTTON_STYLE}
                                     >
                                         Mi panel
                                     </PanelButtonLink>
                                 ) : (
                                     <PanelButton
                                         type="button"
-                                        variant="ghost"
+                                        variant="on-image"
                                         className="h-13 border px-7 text-base backdrop-blur sm:h-14 sm:px-9"
-                                        style={HERO_SECONDARY_BUTTON_STYLE}
                                         onClick={onRegister}
                                     >
                                         Registrar mi mariachi
@@ -336,8 +323,7 @@ function AudienceCard({
                 <h3 className="text-xl font-bold text-fg">{title}</h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-fg-muted">{description}</p>
                 <span
-                    className={getPanelButtonClassName({ className: 'mt-5 inline-flex h-11 px-5' })}
-                    style={getPanelButtonStyle(accent ? 'accent' : 'secondary')}
+                    className={getPanelButtonClassName({ variant: accent ? 'accent' : 'secondary', className: 'mt-5 inline-flex h-11 px-5' })}
                 >
                     {cta}
                     <IconChevronRight size={17} />

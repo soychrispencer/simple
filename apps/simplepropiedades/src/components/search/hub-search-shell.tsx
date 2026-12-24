@@ -81,12 +81,7 @@ function HubSearchShellContent() {
                                     setActiveTab(tab.key);
                                     if (!isListingTab(tab.key)) setShowAdvanced(false);
                                 }}
-                                className="h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg)"
-                                style={{
-                                    background: activeTab === tab.key ? 'var(--button-primary-bg)' : 'transparent',
-                                    color: activeTab === tab.key ? 'var(--button-primary-color)' : 'var(--fg-secondary)',
-                                    borderColor: activeTab === tab.key ? 'var(--button-primary-border)' : 'transparent',
-                                }}
+                                className={`h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 ${activeTab === tab.key ? 'bg-(--button-primary-bg) text-(--button-primary-color) border-(--button-primary-border)' : 'hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) bg-transparent text-(--fg-secondary) border-transparent'}`}
                             >
                                 {tab.label}
                             </button>
@@ -106,8 +101,7 @@ function HubSearchShellContent() {
                             <span className="hidden sm:inline">Más filtros</span>
                             <IconChevronDown
                                 size={14}
-                                className="hidden sm:inline"
-                                style={{ transform: showAdvanced ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 180ms ease' }}
+                                className={`hidden transition-transform sm:inline ${showAdvanced ? 'rotate-180' : 'rotate-0'}`}
                             />
                         </PanelButton>
                     ) : null}

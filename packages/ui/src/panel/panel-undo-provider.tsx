@@ -114,7 +114,7 @@ export function PanelUndoProvider({ children }: { children: ReactNode }) {
                 {current ? (
                     <UndoBar key={current.id} pending={current} onUndo={() => undo(current.id)} onClose={() => void send(current.id)} />
                 ) : failure ? (
-                    <div role="alert" className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-lg bg-(--color-error-bg)" style={{ borderColor: 'var(--color-error-border)', color: 'var(--color-error-text, var(--color-error))' }}>
+                    <div role="alert" className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-lg bg-(--color-error-bg) border-(--color-error-border) text-[color:var(--color-error-text,var(--color-error))]">
                         <IconAlertCircle size={16} className="shrink-0" aria-hidden />
                         <span className="flex-1">{failure} Lo dejamos como estaba.</span>
                         <button type="button" onClick={() => setFailure(null)} className="shrink-0 rounded-full p-0.5 opacity-70 hover:opacity-100" aria-label="Cerrar">
@@ -147,8 +147,8 @@ function UndoBar({ pending, onUndo, onClose }: { pending: Pending; onUndo: () =>
             </button>
             <span
                 aria-hidden
-                className="absolute bottom-0 left-0 h-0.5 bg-(--bg)"
-                style={{ opacity: 0.4, animation: `panel-undo-countdown ${delay}ms linear forwards` }}
+                className="absolute bottom-0 left-0 h-0.5 bg-(--bg) opacity-40"
+                style={{ animation: `panel-undo-countdown ${delay}ms linear forwards` }}
             />
             <style>{'@keyframes panel-undo-countdown { from { width: 100%; } to { width: 0%; } }'}</style>
         </div>

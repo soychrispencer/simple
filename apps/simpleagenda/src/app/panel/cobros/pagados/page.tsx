@@ -566,13 +566,8 @@ export default function PagadosPage() {
                                     <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
                                         <div className="flex-1 w-full flex items-end">
                                             <div
-                                                className="w-full rounded-md transition-all"
-                                                style={{
-                                                    height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%`,
-                                                    background: isCurrent ? 'var(--signal)' : 'var(--accent-soft)',
-                                                    border: '1px solid var(--accent-border, var(--border))',
-                                                    opacity: b.total === 0 ? 0.4 : 1,
-                                                }}
+                                                className={`w-full rounded-md transition-all border border-[color:var(--accent-border,var(--border))] ${isCurrent ? 'bg-(--signal)' : 'bg-(--accent-soft)'} ${b.total === 0 ? 'opacity-40' : 'opacity-100'}`}
+                                                style={{ height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%` }}
                                             />
                                         </div>
                                         <span className="text-2xs capitalize truncate w-full text-center text-(--fg-muted)">
@@ -632,8 +627,7 @@ export default function PagadosPage() {
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
-                            className="flex items-center gap-4 p-4 bg-(--surface)"
-                            style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none' }}
+                            className={`flex items-center gap-4 p-4 bg-(--surface) ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                         >
                             <div
                                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -726,8 +720,7 @@ export default function PagadosPage() {
                                         onClick={() => setBoletaPaymentId(payment.id)}
                                         aria-label="Boleta de honorarios"
                                         title={payment.boletaIssuedAt ? 'Boleta de honorarios (emitida)' : 'Datos para emitir la boleta de honorarios en el SII'}
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', color: payment.boletaIssuedAt ? 'var(--fg-muted)' : 'var(--fg-secondary)' }}
+                                        className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) border-(--border) ${payment.boletaIssuedAt ? 'text-(--fg-muted)' : 'text-(--fg-secondary)'}`}
                                     >
                                         <IconFileInvoice size={14} />
                                         <span className="hidden sm:inline">Boleta</span>
@@ -746,8 +739,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted)"
-                                    style={{ borderColor: 'var(--border)' }}
+                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted) border-(--border)"
                                     title="Eliminar cobro"
                                 >
                                     <IconTrash size={13} />
@@ -864,13 +856,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setForm((p) => ({ ...p, method: m }))}
-                                            className="py-2 px-3 rounded-button border text-xs transition-colors"
-                                            style={{
-                                                borderColor: form.method === m ? 'var(--signal)' : 'var(--border)',
-                                                background: form.method === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
-                                                color: form.method === m ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                fontWeight: form.method === m ? 600 : 400,
-                                            }}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${form.method === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>
@@ -886,12 +872,8 @@ export default function PagadosPage() {
                                         <button
                                             key={s}
                                             onClick={() => setForm((p) => ({ ...p, status: s }))}
-                                            className="flex-1 py-2 rounded-xl border text-sm transition-colors"
-                                            style={{
-                                                borderColor: form.status === s ? STATUS_COLORS[s] : 'var(--border)',
-                                                color: form.status === s ? STATUS_COLORS[s] : 'var(--fg-secondary)',
-                                                fontWeight: form.status === s ? 600 : 400,
-                                            }}
+                                            className={`flex-1 py-2 rounded-xl border text-sm transition-colors ${form.status === s ? 'font-semibold' : 'font-normal'}`}
+                                            style={{ borderColor: form.status === s ? STATUS_COLORS[s] : 'var(--border)', color: form.status === s ? STATUS_COLORS[s] : 'var(--fg-secondary)' }}
                                         >
                                             {STATUS_LABELS[s]}
                                         </button>
@@ -962,13 +944,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setEditMethod(m)}
-                                            className="py-2 px-3 rounded-button border text-xs transition-colors"
-                                            style={{
-                                                borderColor: editMethod === m ? 'var(--signal)' : 'var(--border)',
-                                                background: editMethod === m ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
-                                                color: editMethod === m ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                fontWeight: editMethod === m ? 600 : 400,
-                                            }}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${editMethod === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>

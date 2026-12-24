@@ -256,7 +256,7 @@ export function AgendaAutoNoticesSettings({ remindersExtra }: { remindersExtra?:
                             id="survey-delay"
                             value={form.surveyDelayHours}
                             onChange={(event) => update({ surveyDelayHours: Number(event.target.value) })}
-                            className="field-input" style={{ width: 'auto', minWidth: '10rem' }}
+                            className="field-input w-auto! min-w-40"
                         >
                             {SURVEY_DELAYS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                         </select>
@@ -299,7 +299,7 @@ export function AgendaAutoNoticesSettings({ remindersExtra }: { remindersExtra?:
                                     id="winback-days"
                                     value={form.autoMessages.winback.days}
                                     onChange={(event) => updateMessage('winback', { days: Number(event.target.value) })}
-                                    className="field-input" style={{ width: 'auto', minWidth: '10rem' }}
+                                    className="field-input w-auto! min-w-40"
                                 >
                                     {WINBACK_DAYS.map((days) => <option key={days} value={days}>{days} días</option>)}
                                 </select>

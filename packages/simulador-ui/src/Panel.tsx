@@ -165,8 +165,7 @@ export function BotonSecundario({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg)"
-            style={{ background: 'transparent', borderColor: 'var(--border)' }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg) bg-transparent border-(--border)"
         >
             {children}
         </button>

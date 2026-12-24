@@ -583,24 +583,14 @@ function MessagesContent() {
                                         <button
                                             type="button"
                                             onClick={() => setCreatorToolsOpen((cur) => (cur === 'broadcast' ? 'none' : 'broadcast'))}
-                                            className="h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition"
-                                            style={{
-                                                borderColor: creatorToolsOpen === 'broadcast' ? 'var(--accent)' : 'var(--border)',
-                                                background: creatorToolsOpen === 'broadcast' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'broadcast' ? 'var(--accent-ink)' : 'var(--fg)',
-                                            }}
+                                            className={`h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition ${creatorToolsOpen === 'broadcast' ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                         >
                                             <IconSend size={13} /> Difusión masiva
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setCreatorToolsOpen((cur) => (cur === 'top_fans' ? 'none' : 'top_fans'))}
-                                            className="h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition"
-                                            style={{
-                                                borderColor: creatorToolsOpen === 'top_fans' ? 'var(--accent)' : 'var(--border)',
-                                                background: creatorToolsOpen === 'top_fans' ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorToolsOpen === 'top_fans' ? 'var(--accent-ink)' : 'var(--fg)',
-                                            }}
+                                            className={`h-8 rounded-full border px-3 text-xs font-bold inline-flex items-center gap-1.5 transition ${creatorToolsOpen === 'top_fans' ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                         >
                                             <IconUsers size={13} /> Fans destacados ({crmFans.length})
                                         </button>
@@ -727,10 +717,7 @@ function MessagesContent() {
                                         key={conv.id}
                                         type="button"
                                         onClick={() => setSelectedConvId(conv.id)}
-                                        className="relative w-full text-left rounded-2xl p-2.5 transition flex items-center justify-between gap-2 hover:bg-(--bg-subtle)"
-                                        style={{
-                                            background: selected ? 'var(--bg-subtle)' : 'transparent',
-                                        }}
+                                        className={`relative w-full text-left rounded-2xl p-2.5 transition flex items-center justify-between gap-2 hover:bg-(--bg-subtle) ${selected ? 'bg-(--bg-subtle)' : 'bg-transparent'}`}
                                     >
                                         {selected ? (
                                             <span
@@ -828,11 +815,7 @@ function MessagesContent() {
                                             return (
                                                 <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                                                     <div
-                                                        className="max-w-[85%] rounded-2xl p-3 text-xs space-y-2"
-                                                        style={{
-                                                            background: mine ? 'var(--accent)' : 'var(--bg-subtle)',
-                                                            color: mine ? 'var(--accent-contrast)' : 'var(--fg)',
-                                                        }}
+                                                        className={`max-w-[85%] rounded-2xl p-3 text-xs space-y-2 ${mine ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--bg-subtle) text-(--fg)'}`}
                                                     >
                                                         {m.isAiGenerated ? (
                                                             <div className="text-2xs font-semibold opacity-85 flex items-center gap-1">
@@ -1141,11 +1124,7 @@ function MessagesContent() {
                                     <div className="flex items-center justify-between">
                                         <span className="text-(--fg-muted)">Estado</span>
                                         <span
-                                            className="rounded-full px-2 py-0.5 text-2xs font-bold"
-                                            style={{
-                                                background: fanCrm?.isActiveSub ? 'rgba(16,185,129,0.15)' : 'var(--bg)',
-                                                color: fanCrm?.isActiveSub ? '#10B981' : 'var(--fg-muted)',
-                                            }}
+                                            className={`rounded-full px-2 py-0.5 text-2xs font-bold ${fanCrm?.isActiveSub ? 'bg-[rgba(16,185,129,0.15)] text-[#10B981]' : 'bg-(--bg) text-(--fg-muted)'}`}
                                         >
                                             {fanCrm?.isActiveSub
                                                 ? `${fanCrm.tierName || 'Suscriptor exclusivo'}${fanCrm.daysLeft != null ? ` · ${fanCrm.daysLeft}d` : ''}`

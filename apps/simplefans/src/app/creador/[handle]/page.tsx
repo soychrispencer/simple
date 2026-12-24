@@ -372,8 +372,7 @@ function CreatorProfileContent() {
 
                 {upsellOffer && creator ? (
                     <div
-                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
-                        style={{ borderColor: '#10B981', background: 'rgba(16,185,129,0.1)' }}
+                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)]"
                     >
                         <div>
                             <div className="font-bold text-success">
@@ -424,11 +423,7 @@ function CreatorProfileContent() {
                                     : themeLayout === 'cards'
                                         ? 'rounded-3xl border-2 shadow-lg'
                                         : 'rounded-3xl border shadow-sm'
-                            }`}
-                            style={{
-                                borderColor: themeLayout === 'cards' ? 'var(--accent-soft)' : 'var(--border)',
-                                background: 'var(--surface)',
-                            }}
+                            } bg-(--surface) ${themeLayout === 'cards' ? 'border-(--accent-soft)' : 'border-(--border)'}`}
                         >
                             <div
                                 className={`${
@@ -472,8 +467,7 @@ function CreatorProfileContent() {
                                     }`}
                                 >
                                     <div
-                                        className="rounded-full border-4 border-(--surface) shadow-lg shrink-0"
-                                        style={themeLayout === 'cards' ? { boxShadow: '0 0 0 3px var(--accent-soft)' } : undefined}
+                                        className={`rounded-full border-4 border-(--surface) shrink-0 ${themeLayout === 'cards' ? 'shadow-[0_0_0_3px_var(--accent-soft)]' : 'shadow-lg'}`}
                                     >
                                         <CreatorAvatar
                                             src={creator.avatarUrl}
@@ -510,8 +504,7 @@ function CreatorProfileContent() {
                                         <button
                                             type="button"
                                             onClick={handleFollow}
-                                            className="h-10 rounded-button px-3.5 text-xs font-semibold border transition bg-transparent"
-                                            style={{ borderColor: 'var(--border)', color: creator.followingByMe ? 'var(--fg-muted)' : 'var(--fg)' }}
+                                            className={`h-10 rounded-button px-3.5 text-xs font-semibold border transition bg-transparent border-(--border) ${creator.followingByMe ? 'text-(--fg-muted)' : 'text-(--fg)'}`}
                                         >
                                             {creator.followingByMe ? 'Siguiendo' : 'Seguir'}
                                         </button>
@@ -633,7 +626,7 @@ function CreatorProfileContent() {
                                                                     platform={lnk.label}
                                                                     url={lnk.url}
                                                                     size={13}
-                                                                    style={{ color: 'var(--accent-ink)' }}
+                                                                    className="text-(--accent-ink)"
                                                                 />
                                                                 <span>{lnk.label}</span>
                                                             </a>
@@ -695,8 +688,7 @@ function CreatorProfileContent() {
 
                         {creator.billingState?.effectiveStatus === 'paused' || creator.billingState?.effectiveStatus === 'suspended' ? (
                             <div
-                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 text-(--fg)"
-                                style={{ borderColor: 'rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.1)' }}
+                                className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 text-(--fg) border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.1)]"
                             >
                                 <span>
                                     Las nuevas suscripciones y compras de este perfil están pausadas temporalmente. Si ya compraste contenido o tienes una suscripción vigente, conservas tu acceso completo en Mi actividad.
@@ -730,8 +722,7 @@ function CreatorProfileContent() {
 
                         {promoOffer ? (
                             <div
-                                className="rounded-2xl border px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
-                                style={{ borderColor: '#10B981', background: 'rgba(16,185,129,0.1)', color: '#10B981' }}
+                                className="rounded-2xl border px-3.5 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)] text-[#10B981]"
                             >
                                 <span>
                                     Cupón activo <strong>?promo={promoOffer.code}</strong> · {promoOffer.discountPct}% de descuento ({promoOffer.sourceLabel})
@@ -808,11 +799,7 @@ function CreatorProfileContent() {
                                         role="tab"
                                         aria-selected={activeSection === t.id}
                                         onClick={() => setActiveSection(t.id)}
-                                        className="h-9 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
-                                        style={{
-                                            background: activeSection === t.id ? 'var(--fans-ink)' : 'transparent',
-                                            color: activeSection === t.id ? 'var(--fans-ink-contrast)' : 'var(--fg-muted)',
-                                        }}
+                                        className={`h-9 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition inline-flex items-center justify-center gap-1.5 ${activeSection === t.id ? 'bg-(--fans-ink) text-(--fans-ink-contrast)' : 'bg-transparent text-(--fg-muted)'}`}
                                     >
                                         {t.label}
                                         {t.count > 0 ? (
@@ -835,22 +822,14 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setPostsView('list')}
-                                                className="h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1"
-                                                style={{
-                                                    background: postsView === 'list' ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: postsView === 'list' ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                }}
+                                                className={`h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1 ${postsView === 'list' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                             >
                                                 <IconLayoutList size={13} /> Lista
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => setPostsView('grid')}
-                                                className="h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1"
-                                                style={{
-                                                    background: postsView === 'grid' ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: postsView === 'grid' ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                }}
+                                                className={`h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1 ${postsView === 'grid' ? 'bg-(--accent-subtle) text-(--accent-ink)' : 'bg-transparent text-(--fg-muted)'}`}
                                             >
                                                 <IconLayoutGrid size={13} /> Cuadrícula
                                             </button>
@@ -1076,11 +1055,7 @@ function CreatorProfileContent() {
                                         return (
                                             <div
                                                 key={tier.id}
-                                                className={`relative rounded-3xl p-4 flex flex-col gap-3 transition ${isRecommended ? 'border-2 shadow-lg' : 'border'}`}
-                                                style={{
-                                                    borderColor: isRecommended ? 'var(--accent)' : 'var(--border)',
-                                                    background: 'var(--surface)',
-                                                }}
+                                                className={`relative rounded-3xl p-4 flex flex-col gap-3 transition ${isRecommended ? 'border-2 shadow-lg' : 'border'} bg-(--surface) ${isRecommended ? 'border-(--accent)' : 'border-(--border)'}`}
                                             >
                                                 {isRecommended ? (
                                                     <span
@@ -1141,10 +1116,7 @@ function CreatorProfileContent() {
                                                             promoCode: promoOffer?.code ?? promoCode,
                                                         });
                                                     }}
-                                                    className="w-full h-11 rounded-2xl text-sm font-bold transition hover:opacity-90 active:scale-[0.98]"
-                                                    style={isRecommended
-                                                        ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                                        : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                                    className={`w-full h-11 rounded-2xl text-sm font-bold transition hover:opacity-90 active:scale-[0.98] ${isRecommended ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-(--fans-ink) text-(--fans-ink-contrast)'}`}
                                                 >
                                                     {creator.subscribedByMe
                                                         ? 'Renovar o cambiar plan'
@@ -1321,8 +1293,7 @@ function CreatorProfileContent() {
                     aria-hidden={!heroCtaHidden}
                 >
                     <div
-                        className="flex items-center gap-2.5 rounded-2xl border p-2 pl-2.5 shadow-2xl backdrop-blur-md"
-                        style={{ borderColor: 'var(--border)', background: 'color-mix(in srgb, var(--surface) 92%, transparent)' }}
+                        className="flex items-center gap-2.5 rounded-2xl border p-2 pl-2.5 shadow-2xl backdrop-blur-md border-(--border) bg-(--surface)/92"
                     >
                         <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} size="sm" isAi={creator.isAiProfile} />
                         <div className="min-w-0 flex-1 leading-tight">

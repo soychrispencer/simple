@@ -531,22 +531,8 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 onPointerDown={(event) => startPointerDrag(event, item)}
                 className={joinClasses(
                     'relative overflow-hidden rounded-card border ease-out',
-                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150',
-                )}
-                style={{
-                    borderColor: isDropTarget ? 'var(--signal, var(--accent))' : isCover ? 'var(--border-strong)' : 'var(--border)',
-                    background: 'var(--surface)',
-                    opacity: isActivelyDragging ? 0.52 : 1,
-                    transform: isDropTarget ? 'scale(1.015)' : 'scale(1)',
-                    boxShadow: isDropTarget
-                        ? '0 0 0 2px color-mix(in srgb, var(--signal, var(--accent)) 20%, transparent), 0 10px 26px color-mix(in srgb, var(--signal, var(--accent)) 12%, transparent)'
-                        : 'var(--shadow-xs)',
-                    cursor: isActivelyDragging ? 'grabbing' : 'grab',
-                    touchAction: 'none',
-                    willChange: isActivelyDragging ? 'opacity' : 'auto',
-                    zIndex: isActivelyDragging ? 5 : 1,
-                    pointerEvents: isActivelyDragging ? 'none' : 'auto',
-                }}
+                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150', 'bg-(--surface) touch-none', isActivelyDragging ? 'opacity-52 cursor-grabbing z-[5] pointer-events-none' : 'opacity-100 cursor-grab z-[1] pointer-events-auto', isDropTarget ? 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal,var(--accent))_20%,transparent),0_10px_26px_color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]' : 'shadow-(--shadow-xs)')}
+                style={{ borderColor: isDropTarget ? 'var(--signal, var(--accent))' : isCover ? 'var(--border-strong)' : 'var(--border)', transform: isDropTarget ? 'scale(1.015)' : 'scale(1)', willChange: isActivelyDragging ? 'opacity' : 'auto' }}
             >
                 <div className="relative aspect-4/3 overflow-hidden rounded-card">
                     {item.previewUrl ? (
@@ -566,8 +552,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                     <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
                         {isCover ? (
                             <span
-                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.12em]"
-                                style={{ background: 'rgba(17,24,39,0.82)', color: '#ffffff' }}
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.12em] bg-[rgba(17,24,39,0.82)] text-white"
                             >
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <path d="M12 17.3L18.18 21L16.54 13.97L22 9.24L14.81 8.63L12 2L9.19 8.63L2 9.24L7.46 13.97L5.82 21L12 17.3Z" />
@@ -576,8 +561,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             </span>
                         ) : (
                             <span
-                                className="rounded-full px-2 py-1 text-2xs font-medium"
-                                style={{ background: 'rgba(17,24,39,0.36)', color: 'rgba(255,255,255,0.78)' }}
+                                className="rounded-full px-2 py-1 text-2xs font-medium bg-[rgba(17,24,39,0.36)] text-white/78"
                             >
                                 {label}
                             </span>
@@ -586,8 +570,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             type="button"
                             aria-label={`Eliminar ${label}`}
                             data-panel-media-action="true"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full"
-                            style={{ background: 'rgba(17,24,39,0.76)', color: '#ffffff' }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(17,24,39,0.76)] text-white"
                             onClick={() => removeItem(item.id)}
                         >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -596,16 +579,15 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                         </button>
                     </div>
 
-                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3" style={{ background: 'linear-gradient(180deg, rgba(17,24,39,0), rgba(17,24,39,0.74))' }}>
-                        <p className="min-w-0 truncate text-2xs font-medium" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 bg-[image:linear-gradient(180deg,rgba(17,24,39,0),rgba(17,24,39,0.74))]">
+                        <p className="min-w-0 truncate text-2xs font-medium text-white/90">
                             {item.width} x {item.height} · {formatPanelMediaBytes(item.sizeBytes)}
                         </p>
                         {!isCover ? (
                             <button
                                 type="button"
                                 data-panel-media-action="true"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold text-(--fg)"
-                                style={{ background: 'color-mix(in oklab, var(--surface) 92%, transparent)' }}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold text-(--fg) bg-(--surface)/92"
                                 onClick={() => setCover(item.id)}
                             >
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -618,16 +600,12 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
 
                     {isDropTarget ? (
                         <div
-                            className="absolute inset-3 rounded-card border-2 border-dashed"
-                            style={{
-                                borderColor: 'var(--signal, var(--accent))',
-                                background: 'color-mix(in srgb, var(--signal, var(--accent)) 12%, transparent)',
-                            }}
+                            className="absolute inset-3 rounded-card border-2 border-dashed border-[color:var(--signal,var(--accent))] bg-[color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]"
                         />
                     ) : null}
 
                     {isActivelyDragging || isDropTarget ? (
-                        <div className="absolute inset-x-3 bottom-14 rounded-full px-3 py-1 text-2xs font-medium" style={{ background: 'rgba(17,24,39,0.76)', color: '#ffffff' }}>
+                        <div className="absolute inset-x-3 bottom-14 rounded-full px-3 py-1 text-2xs font-medium bg-[rgba(17,24,39,0.76)] text-white">
                             {isActivelyDragging ? 'Moviendo…' : isDropTarget ? 'Suelta aquí' : 'Arrastra'}
                         </div>
                     ) : null}
@@ -639,15 +617,11 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
     const renderPlaceholderTile = (label: string, index: number) => (
         <div
             key={`placeholder-${label}-${index}`}
-            className="relative aspect-4/3 rounded-card border border-dashed p-4"
-            style={{
-                borderColor: 'color-mix(in oklab, var(--border) 86%, transparent)',
-                background: 'color-mix(in oklab, var(--surface) 96%, var(--bg-subtle) 4%)',
-            }}
+            className="relative aspect-4/3 rounded-card border border-dashed p-4 border-(--border)/86 bg-[color-mix(in_oklab,var(--surface)_96%,var(--bg-subtle)_4%)]"
         >
             <span className="text-2xs font-medium text-(--fg-muted)">{label}</span>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted)" style={{ background: 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)' }}>
+                <span className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted) bg-(--bg-subtle)/78">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M4.5 18.5L8.5 13.5L12 17L14 15L19.5 20.5M7 8.5H7.01M6.8 20.5H17.2C18.8802 20.5 19.7202 20.5 20.362 20.173C20.9265 19.8854 21.3854 19.4265 21.673 18.862C22 18.2202 22 17.3802 22 15.7V8.3C22 6.61984 22 5.77976 21.673 5.13803C21.3854 4.57354 20.9265 4.1146 20.362 3.82698C19.7202 3.5 18.8802 3.5 17.2 3.5H6.8C5.11984 3.5 4.27976 3.5 3.63803 3.82698C3.07354 4.1146 2.6146 4.57354 2.32698 5.13803C2 5.77976 2 6.61984 2 8.3V15.7C2 17.3802 2 18.2202 2.32698 18.862C2.6146 19.4265 3.07354 19.8854 3.63803 20.173C4.27976 20.5 5.11984 20.5 6.8 20.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -729,17 +703,12 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 <div className="panel-media-grid">
                     <button
                         type="button"
-                        className="relative aspect-4/3 rounded-card border border-dashed p-4 text-left transition-colors"
-                        style={{
-                            borderColor: fileDragActive ? 'var(--border-strong)' : 'color-mix(in oklab, var(--border) 86%, transparent)',
-                            background: 'color-mix(in oklab, var(--surface) 96%, var(--bg-subtle) 4%)',
-                        }}
+                        className={`relative aspect-4/3 rounded-card border border-dashed p-4 text-left transition-colors bg-[color-mix(in_oklab,var(--surface)_96%,var(--bg-subtle)_4%)] ${fileDragActive ? 'border-(--border-strong)' : 'border-(--border)/86'}`}
                         onClick={() => inputRef.current?.click()}
                     >
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                             <span
-                                className="inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted)"
-                                style={{ background: fileDragActive ? 'var(--surface)' : 'color-mix(in oklab, var(--bg-subtle) 78%, transparent)' }}
+                                className={`inline-flex h-14 w-14 items-center justify-center rounded-card text-(--fg-muted) ${fileDragActive ? 'bg-(--surface)' : 'bg-(--bg-subtle)/78'}`}
                             >
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M12 16V7M12 7L8.5 10.5M12 7L15.5 10.5M5 17.5V18.5C5 19.6046 5.89543 20.5 7 20.5H17C18.1046 20.5 19 19.6046 19 18.5V17.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -839,8 +808,8 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                     <div className="space-y-3">
                         <div className="rounded-card border p-4 bg-(--bg-muted) border-(--border)">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                                <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface)" style={{ width: '116px', borderColor: 'var(--border)' }}>
-                                    <div className="relative w-[116px] overflow-hidden rounded-card border" style={{ borderColor: 'color-mix(in oklab, var(--border) 80%, transparent)', background: '#020617' }}>
+                                <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface) w-29 border-(--border)">
+                                    <div className="relative w-[116px] overflow-hidden rounded-card border border-(--border)/80 bg-[#020617]">
                                         <video
                                             src={asset.previewUrl}
                                             muted
@@ -848,14 +817,14 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                                             preload="metadata"
                                             className={`${LISTING_SOCIAL_VERTICAL_ASPECT} h-auto w-full bg-black object-cover`}
                                         />
-                                        <div className="absolute inset-x-0 top-0 h-14" style={{ background: 'linear-gradient(180deg, rgba(15,23,42,0.55), rgba(15,23,42,0))' }} />
-                                        <div className="absolute left-1/2 top-2 h-1.5 w-8 -translate-x-1/2 rounded-full" style={{ background: 'rgba(255,255,255,0.24)' }} />
+                                        <div className="absolute inset-x-0 top-0 h-14 bg-[image:linear-gradient(180deg,rgba(15,23,42,0.55),rgba(15,23,42,0))]" />
+                                        <div className="absolute left-1/2 top-2 h-1.5 w-8 -translate-x-1/2 rounded-full bg-white/24" />
                                         <div className="absolute inset-x-3 top-6 flex items-center justify-between text-2xs font-medium text-white/85">
                                             <span>Descubre</span>
                                             <span>Preview</span>
                                         </div>
                                         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                                            <div className="flex h-9 w-9 items-center justify-center rounded-full border text-white" style={{ borderColor: 'rgba(255,255,255,0.3)', background: 'rgba(0,0,0,0.3)' }}>
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-full border text-white border-white/30 bg-black/30">
                                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                                     <path d="M8.5 6.5V17.5L17 12L8.5 6.5Z" />
                                                 </svg>
@@ -882,11 +851,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                     </div>
                 ) : (
                     <div
-                        className="w-full overflow-hidden rounded-card border-2 border-dashed p-4 transition-colors sm:p-5"
-                        style={{
-                            borderColor: dragging ? 'var(--border-strong)' : 'var(--border)',
-                            background: dragging ? 'color-mix(in oklab, var(--surface) 98%, var(--bg-subtle) 2%)' : 'var(--surface)',
-                        }}
+                        className={`w-full overflow-hidden rounded-card border-2 border-dashed p-4 transition-colors sm:p-5 ${dragging ? 'border-(--border-strong) bg-[color-mix(in_oklab,var(--surface)_98%,var(--bg-subtle)_2%)]' : 'border-(--border) bg-(--surface)'}`}
                     >
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
                             <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--bg-subtle) text-(--fg)">
@@ -998,11 +963,7 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
                 />
 
                 <div
-                    className="w-full overflow-hidden rounded-card border-2 border-dashed p-4 transition-colors sm:p-5"
-                    style={{
-                        borderColor: dragging ? 'var(--border-strong)' : 'var(--border)',
-                        background: dragging ? 'color-mix(in oklab, var(--surface) 98%, var(--bg-subtle) 2%)' : 'var(--surface)',
-                    }}
+                    className={`w-full overflow-hidden rounded-card border-2 border-dashed p-4 transition-colors sm:p-5 ${dragging ? 'border-(--border-strong) bg-[color-mix(in_oklab,var(--surface)_98%,var(--bg-subtle)_2%)]' : 'border-(--border) bg-(--surface)'}`}
                 >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
                         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--bg-subtle) text-(--fg)">

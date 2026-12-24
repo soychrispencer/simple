@@ -13,7 +13,6 @@ import {
     bottomNavIsCompact,
     bottomNavMarketplaceVisibilityClass,
     bottomNavShellClassName,
-    bottomNavShellStyle,
 } from './bottom-nav-styles';
 import { shouldHideMarketplaceMobileNav } from './bottom-nav-utils';
 
@@ -60,7 +59,6 @@ export function MarketplaceMobileNav({
     return (
         <nav
             className={`${bottomNavShellClassName} ${bottomNavMarketplaceVisibilityClass}`}
-            style={bottomNavShellStyle}
             aria-label={ariaLabel}
         >
             <div className={BOTTOM_NAV_BAR_CLASS}>

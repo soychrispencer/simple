@@ -39,7 +39,7 @@ import {
 import { ModernSelect } from '../modern-select.js';
 import { estimateDataUrlBytes, fileToDataUrl, loadImage } from './client-image-optimize.js';
 import { PanelActions, PanelSummaryCard } from './panel-display.js';
-import { PanelButton, getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
+import { PanelButton, getPanelButtonClassName } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelStepNav, PanelSegmentedToggle } from './panel-navigation.js';
 import {
@@ -920,8 +920,7 @@ export function MarketplaceCampaignBuilder({
                                                 if (!lockCommercialFields) setDuration(days);
                                             }}
                                             disabled={lockCommercialFields}
-                                            className={`rounded-button border py-2 text-sm disabled:cursor-not-allowed campaign-duration-btn ${duration === days ? `campaign-duration-btn--active` : ''}`}
-                                            style={{ opacity: lockCommercialFields && duration !== days ? 0.6 : 1 }}
+                                            className={`rounded-button border py-2 text-sm disabled:cursor-not-allowed campaign-duration-btn ${duration === days ? `campaign-duration-btn--active` : ''} ${lockCommercialFields && duration !== days ? 'opacity-60' : 'opacity-100'}`}
                                         >
                                             {days} días
                                         </button>
@@ -1052,8 +1051,7 @@ export function MarketplaceCampaignBuilder({
                                                     if (!lockCommercialFields) setInlinePlacementSection(sectionOption.id);
                                                 }}
                                                 disabled={lockCommercialFields}
-                                                className={`rounded-lg border p-2 text-sm disabled:cursor-not-allowed campaign-inline-pick ${active ? `campaign-inline-pick--active` : ''}`}
-                                                style={{ opacity: lockCommercialFields && !active ? 0.6 : 1 }}
+                                                className={`rounded-lg border p-2 text-sm disabled:cursor-not-allowed campaign-inline-pick ${active ? `campaign-inline-pick--active` : ''} ${lockCommercialFields && !active ? 'opacity-60' : 'opacity-100'}`}
                                             >
                                                 {sectionOption.label}
                                             </button>
@@ -1245,8 +1243,7 @@ export function MarketplaceCampaignBuilder({
                             </PanelButton>
                             <Link
                                 href="/"
-                                className={getPanelButtonClassName({ className: 'mt-2 w-full' })}
-                                style={getPanelButtonStyle('secondary')}
+                                className={getPanelButtonClassName({ variant: 'secondary', className: 'mt-2 w-full' })}
                             >
                                 Ver portada en inicio
                             </Link>

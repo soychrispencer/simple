@@ -48,12 +48,7 @@ export function CreatorAvatar({
 
     return (
         <div
-            className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center font-bold text-white select-none ${AVATAR_SIZE_CLASSES[size]} ${ringClass} ${className}`}
-            style={{
-                background: isAi
-                    ? 'linear-gradient(135deg, #6D28D9, #0284C7)'
-                    : 'linear-gradient(135deg, #18181B, #3F3F46)',
-            }}
+            className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center font-bold text-white select-none ${isAi ? 'bg-[image:linear-gradient(135deg,#6D28D9,#0284C7)]' : 'bg-[image:linear-gradient(135deg,#18181B,#3F3F46)]'} ${AVATAR_SIZE_CLASSES[size]} ${ringClass} ${className}`}
         >
             {showImage ? (
                 <img
@@ -100,8 +95,8 @@ export function HeaderSelect({
     const label = resolveSelectedLabel(children, value);
     return (
         <div
-            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-button border border-(--border) bg-transparent px-3 text-sm font-medium transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
-            style={{ color: 'var(--fg)', ...props.style }}
+            className={`relative h-9 items-center gap-1.5 shrink-0 rounded-button border border-(--border) bg-transparent px-3 text-sm font-medium text-(--fg) transition-colors hover:bg-(--bg-subtle) ${wrapperClassName || 'inline-flex'} ${className}`}
+            style={props.style}
         >
             <span className="truncate pointer-events-none select-none leading-none">{label}</span>
             <IconChevronDown

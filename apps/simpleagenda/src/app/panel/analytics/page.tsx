@@ -261,12 +261,8 @@ export default function AnalyticsPage() {
                                     <div className="relative w-full flex-1 flex items-end">
                                         <div
                                             title={`${row.label}: ${formatClp(row.revenue)}`}
-                                            className="w-full rounded-t-md transition-all"
-                                            style={{
-                                                height: `${h}%`,
-                                                background: row.revenue > 0 ? 'var(--signal)' : 'var(--border)',
-                                                opacity: row.revenue > 0 ? 1 : 0.4,
-                                            }}
+                                            className={`w-full rounded-t-md transition-all ${row.revenue > 0 ? 'bg-(--signal) opacity-100' : 'bg-(--border) opacity-40'}`}
+                                            style={{ height: `${h}%` }}
                                         />
                                     </div>
                                     <span className="text-2xs truncate text-(--fg-muted)">
@@ -392,11 +388,7 @@ export default function AnalyticsPage() {
                                                 className="flex items-start gap-3 p-3 rounded-xl border border-(--border)"
                                             >
                                                 <span
-                                                    className="px-2 h-8 rounded-lg border flex items-center justify-center gap-1 text-xs font-semibold shrink-0"
-                                                    style={{
-                                                        borderColor: 'var(--border)',
-                                                        color: stars >= 4 ? '#d97706' : stars === 3 ? 'var(--color-warning)' : 'var(--color-error)',
-                                                    }}
+                                                    className={`px-2 h-8 rounded-lg border flex items-center justify-center gap-1 text-xs font-semibold shrink-0 border-(--border) ${stars >= 4 ? 'text-[#d97706]' : stars === 3 ? 'text-(--color-warning)' : 'text-(--color-error)'}`}
                                                     title={`${stars} de 5 estrellas`}
                                                 >
                                                     {stars} ★
@@ -418,12 +410,7 @@ export default function AnalyticsPage() {
                                                                 type="button"
                                                                 disabled={togglingReviewId === r.id}
                                                                 onClick={() => void handleToggleReviewVisibility(r)}
-                                                                className="text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors shrink-0 disabled:opacity-50"
-                                                                style={{
-                                                                    borderColor: r.isPublic ? 'var(--accent)' : 'var(--border)',
-                                                                    background: r.isPublic ? 'var(--accent-soft)' : 'transparent',
-                                                                    color: r.isPublic ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                                                }}
+                                                                className={`text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors shrink-0 disabled:opacity-50 ${r.isPublic ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-secondary)'}`}
                                                             >
                                                                 {togglingReviewId === r.id
                                                                     ? 'Guardando…'

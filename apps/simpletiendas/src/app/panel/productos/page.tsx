@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconEdit, IconExternalLink, IconFileImport, IconPlus, IconRocket, IconSparkles, IconUpload } from '@tabler/icons-react';
 import type { TiendaProductCardView, TiendaProductStatus } from '@simple/types';
-import { PanelButton, PanelButtonLink, PanelNotice, PanelPageHeader, PanelEmptyState, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelButton, PanelButtonLink, PanelNotice, PanelPageHeader, PanelEmptyState, getPanelButtonClassName } from '@simple/ui/panel';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -375,7 +375,7 @@ export default function SellerProductsPage() {
             {loading ? (
                 <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando inventario…</div>
             ) : items.length === 0 ? (
-                <PanelEmptyState title="Aún no tienes productos en tu catálogo" description="Publica el primero con fotos, precio y stock." action={<Link href="/panel/publicar" className={getPanelButtonClassName()} style={getPanelButtonStyle('primary')}>Publicar mi primer producto</Link>} />
+                <PanelEmptyState title="Aún no tienes productos en tu catálogo" description="Publica el primero con fotos, precio y stock." action={<Link href="/panel/publicar" className={getPanelButtonClassName({ variant: 'primary' })}>Publicar mi primer producto</Link>} />
             ) : (
                 <div className="overflow-x-auto rounded-2xl border border-(--border) bg-(--surface)">
                     <table className="table-stack w-full text-left text-xs">

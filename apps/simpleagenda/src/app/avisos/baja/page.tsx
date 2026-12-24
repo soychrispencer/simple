@@ -86,7 +86,7 @@ function UnsubscribeContent() {
     return (
         <div className="text-center">
             {state.unsubscribed
-                ? <IconCircleCheck size={36} className="mx-auto mb-3" style={{ color: 'var(--color-success, #16a34a)' }} />
+                ? <IconCircleCheck size={36} className="mx-auto mb-3 text-[color:var(--color-success,#16a34a)]" />
                 : <IconMailOff size={36} className="mx-auto mb-3 text-(--fg-muted)" />}
             <h1 className="type-page-title text-(--fg)">
                 {state.unsubscribed ? 'Listo, no te llegarán más mensajes automáticos' : `¿Dejar de recibir mensajes de ${state.professionalName}?`}
@@ -101,10 +101,7 @@ function UnsubscribeContent() {
                 type="button"
                 onClick={() => void submit(state.unsubscribed)}
                 disabled={busy}
-                className="mt-5 inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium disabled:opacity-60"
-                style={state.unsubscribed
-                    ? { border: '1px solid var(--border)', color: 'var(--fg)' }
-                    : { background: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                className={`mt-5 inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium disabled:opacity-60 ${state.unsubscribed ? 'border border-(--border) text-(--fg)' : 'bg-(--accent) text-(--accent-contrast)'}`}
             >
                 {busy ? <IconLoader2 size={14} className="animate-spin" /> : null}
                 {state.unsubscribed ? 'Volver a recibirlos' : 'Darme de baja'}

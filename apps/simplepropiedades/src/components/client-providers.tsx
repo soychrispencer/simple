@@ -25,7 +25,9 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                     <main className="min-h-dvh flex-1">{children}</main>
                 )}
                 {pathname !== '/alianzas-inmobiliarias' ? <MobileNav /> : null}
-                <AuthModal />
+                <AuthModal
+                    registerSubtitle="Publica tu propiedad, guarda favoritos y sigue tus publicaciones."
+                />
                 <ScrollTopButton />
             </NavigationProvider>
         </AuthProvider>

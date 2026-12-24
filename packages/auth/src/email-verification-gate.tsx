@@ -78,12 +78,12 @@ export function EmailVerificationGate({ appLabel, email, logout, refreshSession 
                 Te enviamos el enlace a <strong>{email}</strong>.
             </p>
             {error ? (
-                <p className="mt-4 text-sm" style={{ color: 'var(--color-error, #dc2626)' }}>
+                <p className="mt-4 text-sm text-[color:var(--color-error,#dc2626)]">
                     {error}
                 </p>
             ) : null}
             {success ? (
-                <p className="mt-4 text-sm" style={{ color: 'var(--color-success, #16a34a)' }}>
+                <p className="mt-4 text-sm text-[color:var(--color-success,#16a34a)]">
                     {success}
                 </p>
             ) : null}

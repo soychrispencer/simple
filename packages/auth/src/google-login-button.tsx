@@ -41,12 +41,7 @@ export default function GoogleLoginButton({
 
     return (
         <div
-            className="rounded-xl transition-shadow"
-            style={
-                highlighted
-                    ? { boxShadow: '0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--accent) 65%, transparent)' }
-                    : undefined
-            }
+            className={`rounded-xl transition-shadow ${highlighted ? 'shadow-[0_0_0_2px_var(--surface),0_0_0_4px_color-mix(in_srgb,var(--accent)_65%,transparent)]' : ''}`}
         >
             {cloneElement(children, {
                 onClick: handleGoogleLogin,

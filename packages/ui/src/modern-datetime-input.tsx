@@ -227,8 +227,8 @@ export function ModernDateInput({
             ref={popoverRef}
             role="dialog"
             aria-label="Calendario"
-            className="rounded-xl border p-3 bg-(--surface)"
-            style={{ position: 'fixed', top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: POPOVER_Z_INDEX, borderColor: 'var(--border)', boxShadow: '0 18px 44px rgba(0, 0, 0, 0.16)' }}
+            className="rounded-xl border p-3 bg-(--surface) fixed border-(--border) shadow-[0_18px_44px_rgba(0,0,0,0.16)]"
+            style={{ top: popoverPosition?.top ?? 0, left: popoverPosition?.left ?? 0, width: popoverPosition?.width ?? undefined, visibility: popoverPosition ? 'visible' : 'hidden', zIndex: POPOVER_Z_INDEX }}
         >
             <div className="mb-3 flex items-center justify-between gap-2">
                 <button
@@ -332,12 +332,7 @@ export function ModernDateInput({
                     if (disabled) return;
                     setOpen((current) => !current);
                 }}
-                className="form-input relative flex w-full items-center text-left"
-                style={{
-                    color: hasValue ? 'var(--fg)' : 'var(--fg-muted)',
-                    paddingLeft: '2.2rem',
-                    paddingRight: '2.4rem',
-                }}
+                className={`form-input relative flex w-full items-center text-left pl-[2.2rem] pr-[2.4rem] ${hasValue ? 'text-(--fg)' : 'text-(--fg-muted)'}`}
             >
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted">
                     <IconCalendar size={16} stroke={1.75} />

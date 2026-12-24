@@ -25,8 +25,6 @@ import { PanelCard } from './panel-card.js';
 import { PanelField, PanelIconButton } from './panel-display.js';
 import {
     PANEL_DROPDOWN_POPOVER_CLASS,
-    PANEL_DROPDOWN_POPOVER_STYLE,
-    panelDropdownItemStyle,
 } from '../shared/select-options.js';
 import { FLOATING_POPOVER_Z_INDEX } from '../floating-portal.js';
 import {
@@ -254,8 +252,7 @@ export function BusinessPublicContactCard({
                                     <button
                                         type="button"
                                         onClick={() => setShowPlatformPicker((value) => !value)}
-                                        className="form-input inline-flex h-[42px] w-auto items-center gap-1.5 px-3 text-xs font-medium"
-                                        style={{ color: 'var(--fg-secondary)' }}
+                                        className="form-input inline-flex h-[42px] w-auto items-center gap-1.5 px-3 text-xs font-medium text-(--fg-secondary)"
                                         disabled={disabled}
                                     >
                                         Agregar red social <IconChevronDown size={14} className="text-(--fg-muted)" />
@@ -263,7 +260,6 @@ export function BusinessPublicContactCard({
                                     {showPlatformPicker ? (
                                         <div
                                             className={`absolute left-0 mt-1.5 min-w-[200px] ${PANEL_DROPDOWN_POPOVER_CLASS}`}
-                                            style={{ ...PANEL_DROPDOWN_POPOVER_STYLE, zIndex: FLOATING_POPOVER_Z_INDEX }}
                                         >
                                             {available.map((platform) => {
                                                 const info = BUSINESS_SOCIAL_PLATFORM_META[platform];
@@ -276,11 +272,10 @@ export function BusinessPublicContactCard({
                                                             onSocialLinksChange([...socialLinks, { platform, username: '' }]);
                                                             setShowPlatformPicker(false);
                                                         }}
-                                                        className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors hover:bg-(--bg-muted)"
-                                                        style={panelDropdownItemStyle()}
+                                                        className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-(--fg) transition-colors hover:bg-(--bg-muted)"
                                                         disabled={disabled}
                                                     >
-                                                        <PlatformIcon size={15} style={{ color: 'var(--fg-muted)' }} />
+                                                        <PlatformIcon size={15} className="text-(--fg-muted)" />
                                                         {info.label}
                                                     </button>
                                                 );

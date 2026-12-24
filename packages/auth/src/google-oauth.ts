@@ -34,6 +34,22 @@ export type GoogleOAuthCallbackResult = {
     isNewUser?: boolean;
 };
 
+/** Campaña y página de llegada guardadas por la app, para saber de dónde viene cada registro. */
+export function readSignupAttribution(): Record<string, string> | undefined {
+    if (typeof window === 'undefined') return undefined;
+    try {
+        const parsed = JSON.parse(window.sessionStorage.getItem('simple:utm') ?? '{}') as Record<string, unknown>;
+        const cleaned: Record<string, string> = {};
+        for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'landingPath']) {
+            const value = parsed[key];
+            if (typeof value === 'string' && value.trim()) cleaned[key] = value.trim().slice(0, key === 'landingPath' ? 180 : 120);
+        }
+        return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 /** Completa el intercambio OAuth en same-origin para que la cookie quede en el dominio de la app. */
 export async function completeGoogleOAuthCallback(code: string, state: string): Promise<GoogleOAuthCallbackResult> {
     const currentApp = resolveAppFromBrowser();
@@ -44,7 +60,7 @@ export async function completeGoogleOAuthCallback(code: string, state: string): 
             'Content-Type': 'application/json',
             ...(currentApp ? { 'X-Simple-App': currentApp } : {}),
         },
-        body: JSON.stringify({ code, state }),
+        body: JSON.stringify({ code, state, attribution: readSignupAttribution() }),
     });
     const data = (await response.json().catch(() => null)) as {
         ok?: boolean;

@@ -1007,8 +1007,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 {flowSteps.map((s, i) => (
                                     <span
                                         key={s}
-                                        className="h-1 flex-1 rounded-full transition-colors"
-                                        style={{ background: i <= flowStepIndex ? 'var(--signal)' : 'var(--border)' }}
+                                        className={`h-1 flex-1 rounded-full transition-colors ${i <= flowStepIndex ? 'bg-(--signal)' : 'bg-(--border)'}`}
                                     />
                                 ))}
                             </div>

@@ -809,8 +809,7 @@ function StudioContent() {
                                     {canManageAgency ? (
                                         <Link
                                             href="/agencia"
-                                            className="h-10 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle)"
-                                            style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                            className="h-10 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle) border-(--border) bg-(--bg)"
                                         >
                                             ← Agencia
                                         </Link>
@@ -911,15 +910,7 @@ function StudioContent() {
 
                         {activeProfile && activeProfile.billingState?.effectiveStatus !== 'active' ? (
                             <div
-                                className="rounded-card border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3"
-                                style={{
-                                    borderColor: activeProfile.billingState?.effectiveStatus === 'paused' || activeProfile.billingState?.effectiveStatus === 'grace'
-                                        ? 'rgba(245,158,11,0.45)'
-                                        : 'rgba(14,165,233,0.35)',
-                                    background: activeProfile.billingState?.effectiveStatus === 'paused' || activeProfile.billingState?.effectiveStatus === 'grace'
-                                        ? 'rgba(245,158,11,0.08)'
-                                        : 'rgba(14,165,233,0.08)',
-                                }}
+                                className={`rounded-card border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3 ${activeProfile.billingState?.effectiveStatus === 'paused' || activeProfile.billingState?.effectiveStatus === 'grace' ? 'border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.08)]' : 'border-[rgba(14,165,233,0.35)] bg-[rgba(14,165,233,0.08)]'}`}
                             >
                                 <div className="space-y-0.5">
                                     <div className="font-bold">
@@ -978,12 +969,7 @@ function StudioContent() {
                                             key={opt.id}
                                             type="button"
                                             onClick={() => setCreatorKind(opt.id)}
-                                            className="h-10 rounded-button border px-3 text-xs font-semibold"
-                                            style={{
-                                                borderColor: creatorKind === opt.id ? 'var(--accent)' : 'var(--border)',
-                                                background: creatorKind === opt.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                color: creatorKind === opt.id ? 'var(--accent-ink)' : 'var(--fg)',
-                                            }}
+                                            className={`h-10 rounded-button border px-3 text-xs font-semibold ${creatorKind === opt.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                         >
                                             {opt.label}
                                         </button>
@@ -1198,16 +1184,7 @@ function StudioContent() {
                                                             key={sub.id}
                                                             type="button"
                                                             onClick={() => setGrowthSubTab(sub.id)}
-                                                            className="h-8 rounded-button px-3.5 text-xs font-semibold border transition"
-                                                            style={{
-                                                                borderColor: growthSubTab === sub.id ? 'var(--accent)' : 'var(--border)',
-                                                                background: growthSubTab === sub.id ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                                color: growthSubTab === sub.id
-                                                                    ? 'var(--accent)'
-                                                                    : sub.highlight
-                                                                        ? '#d97706'
-                                                                        : 'var(--fg-muted)',
-                                                            }}
+                                                            className={`h-8 rounded-button px-3.5 text-xs font-semibold border transition ${growthSubTab === sub.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent)' : `border-(--border) bg-(--bg) ${sub.highlight ? 'text-[#d97706]' : 'text-(--fg-muted)'}`}`}
                                                         >
                                                             {sub.label}
                                                         </button>
@@ -1339,8 +1316,7 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => void handleToggleTierActive(t.id, t.isActive === false)}
-                                                                                        className="h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface)"
-                                                                                        style={{ borderColor: 'var(--border)', color: t.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
+                                                                                        className={`h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface) border-(--border) ${t.isActive === false ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}
                                                                                     >
                                                                                         {t.isActive === false ? 'Activar' : 'Pausar'}
                                                                                     </button>
@@ -1495,8 +1471,7 @@ function StudioContent() {
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => void handleToggleCollectionActive(col.id, col.isActive === false)}
-                                                                                className="h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface)"
-                                                                                style={{ borderColor: 'var(--border)', color: col.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
+                                                                                className={`h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface) border-(--border) ${col.isActive === false ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}
                                                                             >
                                                                                 {col.isActive === false ? 'Activar' : 'Pausar'}
                                                                             </button>
@@ -2089,12 +2064,7 @@ function StudioContent() {
                                                                         key={pill.id}
                                                                         type="button"
                                                                         onClick={() => setOrdersFilter(pill.id)}
-                                                                        className="h-8 rounded-button border px-3 text-2xs font-semibold transition"
-                                                                        style={{
-                                                                            borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                                            background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                                                            color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                                        }}
+                                                                        className={`h-8 rounded-button border px-3 text-2xs font-semibold transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
                                                                     >
                                                                         {pill.label}
                                                                     </button>
@@ -2126,8 +2096,7 @@ function StudioContent() {
                                                                 return (
                                                                     <div
                                                                         key={req.id}
-                                                                        className="rounded-2xl border p-4 space-y-3 text-xs bg-(--bg)"
-                                                                        style={{ borderColor: isOpen ? 'var(--accent-border)' : 'var(--border)' }}
+                                                                        className={`rounded-2xl border p-4 space-y-3 text-xs bg-(--bg) ${isOpen ? 'border-(--accent-border)' : 'border-(--border)'}`}
                                                                     >
                                                                         <div className="flex flex-wrap items-start justify-between gap-2">
                                                                             <div className="space-y-1">
@@ -2464,12 +2433,7 @@ function StudioContent() {
                                                         key={vi.id}
                                                         type="button"
                                                         onClick={() => setCollectionVaultIds((prev) => picked ? prev.filter((id) => id !== vi.id) : [...prev, vi.id])}
-                                                        className="rounded-full px-2.5 py-1 text-2xs font-bold border transition"
-                                                        style={{
-                                                            borderColor: picked ? 'var(--accent)' : 'var(--border)',
-                                                            background: picked ? 'var(--accent-subtle)' : 'var(--surface)',
-                                                            color: picked ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                        }}
+                                                        className={`rounded-full px-2.5 py-1 text-2xs font-bold border transition ${picked ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-muted)'}`}
                                                     >
                                                         {picked ? '✓ ' : ''}{vi.title}
                                                     </button>

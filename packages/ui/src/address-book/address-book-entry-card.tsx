@@ -39,12 +39,7 @@ export function AddressBookEntryCard({
 
     return (
         <div
-            className="rounded-card border p-4 transition-colors"
-            style={{
-                borderColor: isEditing ? 'var(--fg)' : 'var(--border)',
-                background: isEditing ? 'var(--bg-subtle)' : 'var(--bg)',
-                opacity: dimmed ? 0.65 : 1,
-            }}
+            className={`rounded-card border p-4 transition-colors ${isEditing ? 'border-(--fg) bg-(--bg-subtle)' : 'border-(--border) bg-(--bg)'} ${dimmed ? 'opacity-65' : 'opacity-100'}`}
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -56,11 +51,7 @@ export function AddressBookEntryCard({
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {entry.isDefault ? (
                         <span
-                            className="rounded-full px-2 py-1 text-2xs font-medium"
-                            style={{
-                                background: featuredOnProfile ? 'var(--accent-soft)' : 'var(--bg-muted)',
-                                color: featuredOnProfile ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                            }}
+                            className={`rounded-full px-2 py-1 text-2xs font-medium ${featuredOnProfile ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-secondary)'}`}
                         >
                             {featuredOnProfile ? `${defaultBadgeLabel} · ${profileBadgeLabel}` : defaultBadgeLabel}
                         </span>

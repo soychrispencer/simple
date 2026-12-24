@@ -204,7 +204,7 @@ export function ClientConsentsPanel({
                                     <span className="shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold" style={tone}>
                                         {STATUS_LABEL[consent.status]}
                                     </span>
-                                    <IconChevronDown size={14} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ color: 'var(--fg-muted)' }} />
+                                    <IconChevronDown size={14} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''} text-(--fg-muted)`} />
                                 </button>
                                 {expanded && (
                                     <div className="border-t px-3 pb-3 pt-3 border-(--border)">
@@ -214,8 +214,7 @@ export function ClientConsentsPanel({
                                                     href={buildWhatsAppClickUrl(clientPhone, whatsappMessage(consent))}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-                                                    style={{ background: 'var(--brand-whatsapp, #25d366)', color: '#fff' }}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold bg-[color:var(--brand-whatsapp,#25d366)] text-white"
                                                 >
                                                     <IconBrandWhatsapp size={14} /> Enviar por WhatsApp
                                                 </a>
@@ -243,8 +242,7 @@ export function ClientConsentsPanel({
                                                             type="button"
                                                             onClick={() => void handleDelete(consent)}
                                                             disabled={busyId === consent.id}
-                                                            className="rounded-button px-2.5 py-1 text-xs font-semibold bg-(--color-error-solid)"
-                                                            style={{ color: '#fff' }}
+                                                            className="rounded-button px-2.5 py-1 text-xs font-semibold bg-(--color-error-solid) text-white"
                                                         >
                                                             {busyId === consent.id ? <IconLoader2 size={12} className="animate-spin" /> : 'Sí'}
                                                         </button>

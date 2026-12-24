@@ -112,7 +112,7 @@ export function PanelSummaryCard(props: PanelSummaryCardProps) {
     const { eyebrow, title, rows, children, className } = props;
 
     return (
-        <div className={joinClasses('rounded-card border p-4', className)} style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+        <div className={joinClasses('rounded-card border p-4', className, 'border-(--border) bg-(--bg)')}>
             {eyebrow ? (
                 <p className="text-xs uppercase tracking-[0.16em] text-(--fg-muted)">
                     {eyebrow}
@@ -128,7 +128,7 @@ export function PanelSummaryCard(props: PanelSummaryCardProps) {
                     {rows.map((row, index) => (
                         <div key={`${String(row.label)}-${index}`} className="flex items-start justify-between gap-3">
                             <span className="text-(--fg-muted)">{row.label}</span>
-                            <span className={joinClasses('text-right', row.valueClassName)} style={{ color: 'var(--fg-secondary)' }}>
+                            <span className={joinClasses('text-right', row.valueClassName, 'text-(--fg-secondary)')}>
                                 {row.value}
                             </span>
                         </div>
@@ -145,8 +145,7 @@ export function PanelList(props: PanelListProps) {
 
     return (
         <div
-            className={joinClasses('panel-list rounded-card border overflow-hidden', className)}
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className={joinClasses('panel-list rounded-card border overflow-hidden', className, 'border-(--border) bg-(--surface)')}
         >
             {children}
         </div>
@@ -158,8 +157,7 @@ export function PanelListHeader(props: PanelListHeaderProps) {
 
     return (
         <div
-            className={joinClasses('hidden md:grid px-4 py-2.5 text-xs font-medium uppercase tracking-wider', className)}
-            style={{ background: 'var(--bg-muted)', color: 'var(--fg-muted)' }}
+            className={joinClasses('hidden md:grid px-4 py-2.5 text-xs font-medium uppercase tracking-wider', className, 'bg-(--bg-muted) text-(--fg-muted)')}
         >
             {children}
         </div>
@@ -174,24 +172,16 @@ export function PanelListRow(props: PanelListRowProps) {
         tone = 'surface',
         hoverTone = 'subtle',
     } = props;
-    const [hovered, setHovered] = useState(false);
-
-    const baseBackground = tone === 'subtle' ? 'var(--bg-subtle)' : 'var(--surface)';
-    const nextBackground = hoverTone === 'muted'
-        ? 'var(--bg-muted)'
-        : hoverTone === 'subtle'
-            ? 'var(--bg-subtle)'
-            : baseBackground;
 
     return (
         <div
-            className={className}
-            style={{
-                background: hovered ? nextBackground : baseBackground,
-                borderTop: divider ? '1px solid var(--border)' : 'none',
-            }}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
+            className={joinClasses(
+                'panel-list-row',
+                tone === 'subtle' && 'panel-list-row--subtle',
+                hoverTone !== 'none' && `panel-list-row--hover-${hoverTone}`,
+                divider && 'panel-list-row--divided',
+                className,
+            )}
         >
             {children}
         </div>
@@ -211,13 +201,6 @@ export function PanelIconButton(props: PanelIconButtonProps) {
     } = props;
 
     const sizeClass = size === 'md' ? 'h-9 w-9' : 'h-8 w-8';
-    const variantStyle = variant === 'soft'
-        ? { background: 'var(--bg-muted)', color: 'var(--fg-muted)' }
-        : variant === 'inverse'
-            ? { background: 'var(--fg)', color: 'var(--bg)' }
-            : variant === 'overlay'
-                ? { background: 'color-mix(in oklab, var(--surface) 92%, transparent)', color: 'var(--fg)' }
-                : { background: 'transparent', color: 'var(--fg-muted)' };
 
     return (
         <button
@@ -227,10 +210,10 @@ export function PanelIconButton(props: PanelIconButtonProps) {
             disabled={disabled}
             className={joinClasses(
                 'tap-target rounded-button flex items-center justify-center shrink-0 transition-[background,color,opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+                `panel-icon-button--${variant}`,
                 sizeClass,
                 className,
             )}
-            style={variantStyle}
         >
             {children}
         </button>
@@ -342,50 +325,27 @@ export function PanelActions(props: PanelActionsProps) {
 
 export function PanelStatCard(props: PanelStatCardProps) {
     const { label, value, meta, icon, accent = false, trend } = props;
-    const accentSupportingText = 'var(--accent-surface-fg)';
-    const trendTone = trend?.tone ?? 'neutral';
-    const trendColor = accent
-        ? 'var(--signal-contrast, var(--accent-surface-fg))'
-        : trendTone === 'positive'
-            ? 'var(--color-success)'
-            : trendTone === 'negative'
-                ? 'var(--color-error)'
-                : 'var(--fg-secondary)';
-    const trendBg = accent
-        ? 'var(--signal, transparent)'
-        : trendTone === 'positive'
-            ? 'var(--color-success-subtle)'
-            : trendTone === 'negative'
-                ? 'var(--color-error-subtle)'
-                : 'var(--bg-muted)';
+    const trendTone = accent ? 'accent' : trend?.tone ?? 'neutral';
 
     return (
-        <div className="rounded-card border p-4" style={{ borderColor: accent ? 'var(--accent-surface)' : 'var(--border)', background: accent ? 'var(--accent-surface)' : 'var(--surface)' }}>
+        <div className={`rounded-card border p-4 ${accent ? 'border-(--accent-surface) bg-(--accent-surface)' : 'border-(--border) bg-(--surface)'}`}>
             {icon || trend ? <div className="mb-3 flex items-center justify-between gap-3">
                 {icon ? (
                     <div
-                        className="flex h-8 w-8 items-center justify-center rounded-xl"
-                        style={{
-                            background: accent
-                                ? 'var(--panel-stat-accent-icon-background, var(--accent-surface-tint))'
-                                : 'var(--panel-stat-icon-background, var(--bg-muted))',
-                            color: accent
-                                ? 'var(--panel-stat-accent-icon-color, var(--accent-surface-fg))'
-                                : 'var(--panel-stat-icon-color, var(--fg-muted))',
-                        }}
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl ${accent ? 'bg-[color:var(--panel-stat-accent-icon-background,var(--accent-surface-tint))] text-[color:var(--panel-stat-accent-icon-color,var(--accent-surface-fg))]' : 'bg-[color:var(--panel-stat-icon-background,var(--bg-muted))] text-[color:var(--panel-stat-icon-color,var(--fg-muted))]'}`}
                     >
                         {icon}
                     </div>
                 ) : <span />}
                 {trend ? (
-                    <span className="inline-flex items-center rounded-full px-2 py-1 text-2xs font-medium" style={{ background: trendBg, color: trendColor }}>
+                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-2xs font-medium panel-stat-trend--${trendTone}`}>
                         {trend.label}
                     </span>
                 ) : null}
             </div> : null}
-            <p className="text-2xl font-semibold tabular-nums" style={{ color: accent ? 'var(--panel-stat-accent-value, var(--signal, var(--accent-surface-fg)))' : 'var(--fg)' }}>{value}</p>
-            <p className="mt-1 text-xs" style={{ color: accent ? accentSupportingText : 'var(--fg-muted)' }}>{label}</p>
-            {meta ? <p className="mt-2 text-xs" style={{ color: accent ? accentSupportingText : 'var(--fg-secondary)' }}>{meta}</p> : null}
+            <p className={`text-2xl font-semibold tabular-nums ${accent ? 'text-[color:var(--panel-stat-accent-value,var(--signal,var(--accent-surface-fg)))]' : 'text-(--fg)'}`}>{value}</p>
+            <p className={`mt-1 text-xs ${accent ? 'text-(--accent-surface-fg)' : 'text-(--fg-muted)'}`}>{label}</p>
+            {meta ? <p className={`mt-2 text-xs ${accent ? 'text-(--accent-surface-fg)' : 'text-(--fg-secondary)'}`}>{meta}</p> : null}
         </div>
     );
 }

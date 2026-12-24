@@ -54,8 +54,7 @@ export function SimplePublishLayout({
     return (
         <div className="min-h-dvh bg-(--bg)">
             <header
-                className="sticky top-0 z-50 border-b border-(--border)/80 backdrop-blur-md"
-                style={{ background: 'color-mix(in oklab, var(--surface) 96%, transparent)' }}
+                className="sticky top-0 z-50 border-b border-(--border)/80 backdrop-blur-md bg-(--surface)/96"
             >
                 <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4 lg:max-w-5xl lg:px-8">
                     <button

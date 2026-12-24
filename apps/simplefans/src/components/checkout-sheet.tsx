@@ -676,10 +676,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 {success ? (
                     <div className="text-center space-y-3 py-4 fans-pop-in">
                         <div
-                            className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''}`}
-                            style={success.tone === 'done'
-                                ? { background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                : { background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}
+                            className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''} ${success.tone === 'done' ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-[rgba(245,158,11,0.15)] text-[#F59E0B]'}`}
                         >
                             {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
                         </div>
@@ -901,8 +898,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         <label
-                            className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90"
-                            style={{ borderColor: proofFile ? 'var(--accent)' : 'var(--border)', background: proofFile ? 'var(--accent-soft)' : 'var(--bg)' }}
+                            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90 ${proofFile ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
                         >
                             <IconPhotoUp className="h-6 w-6 text-(--accent-ink)" />
                             <span className="font-semibold">{proofFile ? proofFile.name : 'Sube la captura del comprobante'}</span>
@@ -962,15 +958,10 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 key={option.months}
                                                 type="button"
                                                 onClick={() => setPrepaidMonths(option.months)}
-                                                className="rounded-button border px-1 py-2 text-center text-xs transition"
-                                                style={
-                                                    selected
-                                                        ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
-                                                        : { borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }
-                                                }
+                                                className={`rounded-button border px-1 py-2 text-center text-xs transition ${selected ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
                                             >
                                                 <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
-                                                <div className="text-2xs" style={{ color: selected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}>
+                                                <div className={`text-2xs ${selected ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}>
                                                     {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
                                                 </div>
                                             </button>
@@ -991,12 +982,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     key={item.id}
                                                     type="button"
                                                     onClick={() => setSelectedMenuId(selectedMenuId === item.id ? null : item.id)}
-                                                    className="rounded-xl border p-2.5 text-left text-xs transition"
-                                                    style={
-                                                        selectedMenuId === item.id
-                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' }
-                                                            : { borderColor: 'var(--border)', background: 'var(--bg)' }
-                                                    }
+                                                    className={`rounded-xl border p-2.5 text-left text-xs transition ${selectedMenuId === item.id ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
                                                 >
                                                     <div className="font-semibold">{item.title}</div>
                                                     <div className="mt-0.5 font-medium text-(--accent-ink)">
@@ -1017,12 +1003,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     key={preset}
                                                     type="button"
                                                     onClick={() => setTipAmount(preset)}
-                                                    className="flex-1 rounded-lg border py-1.5 text-xs font-medium"
-                                                    style={
-                                                        tipAmount === preset
-                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
-                                                            : { borderColor: 'var(--border)', color: 'var(--fg-muted)' }
-                                                    }
+                                                    className={`flex-1 rounded-lg border py-1.5 text-xs font-medium ${tipAmount === preset ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) text-(--fg-muted)'}`}
                                                 >
                                                     {formatFansMoney(preset, currency)}
                                                 </button>
@@ -1064,8 +1045,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     <button
                                         type="button"
                                         onClick={() => validatePromoCode(promoInput, creator.id)}
-                                        className="rounded-full border px-3.5 py-2 text-xs font-semibold transition hover:bg-(--bg-subtle)"
-                                        style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+                                        className="rounded-full border px-3.5 py-2 text-xs font-semibold transition hover:bg-(--bg-subtle) border-(--border) bg-(--bg)"
                                     >
                                         Aplicar
                                     </button>
@@ -1120,24 +1100,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 disabled={!opt.available}
                                                 onClick={() => opt.available && setSelectedMethod(opt.id)}
                                                 className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
-                                                    !opt.available ? 'cursor-not-allowed opacity-55' : ''
-                                                }`}
-                                                style={
-                                                    !opt.available
-                                                        ? { borderColor: 'var(--border)', background: 'var(--bg)' }
-                                                        : isSelected
-                                                            ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' }
-                                                            : { borderColor: 'var(--border)', background: 'var(--bg)' }
-                                                }
+                                                    isSelected ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'
+                                                } ${!opt.available ? 'cursor-not-allowed opacity-55' : ''}`}
                                             >
                                                 <div className="flex items-start gap-2.5">
                                                     <span
-                                                        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
-                                                        style={
-                                                            isSelected
-                                                                ? { borderColor: 'var(--accent)', background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                                                : { borderColor: 'var(--border)' }
-                                                        }
+                                                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${isSelected ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)' : 'border-(--border)'}`}
                                                     >
                                                         {isSelected && <IconCheck className="h-2.5 w-2.5" />}
                                                     </span>

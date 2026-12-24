@@ -15,7 +15,7 @@ import {
 } from '@simple/utils';
 import { PanelCard } from './panel-card.js';
 import { PanelNotice } from './panel-primitives.js';
-import { getPanelButtonClassName, getPanelButtonStyle } from './panel-button.js';
+import { getPanelButtonClassName } from './panel-button.js';
 
 export function CatalogServiceDetailPage({ vertical }: { vertical: PublicProfileVertical }) {
     const params = useParams();
@@ -100,8 +100,7 @@ export function CatalogServiceDetailPage({ vertical }: { vertical: PublicProfile
                     </div>
                     <Link
                         href={item.provider.profileHref}
-                        className={getPanelButtonClassName({ className: 'w-full justify-center' })}
-                        style={getPanelButtonStyle('primary')}
+                        className={getPanelButtonClassName({ variant: 'primary', className: 'w-full justify-center' })}
                     >
                         Contactar
                     </Link>

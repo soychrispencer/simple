@@ -99,7 +99,7 @@ export function MercadoPagoIntegrationCard({
 
             {loading ? (
                 <IntegrationConnectRow
-                    icon={<IconCash size={18} style={{ color: '#009EE3' }} />}
+                    icon={<IconCash size={18} className="text-[#009EE3]" />}
                     title="Mercado Pago"
                     description={description}
                     connected={false}
@@ -127,7 +127,7 @@ export function MercadoPagoIntegrationCard({
                 </PanelNotice>
             ) : (
                 <IntegrationConnectRow
-                    icon={<IconCash size={18} style={{ color: '#009EE3' }} />}
+                    icon={<IconCash size={18} className="text-[#009EE3]" />}
                     title="Mercado Pago"
                     description={description}
                     connected={connected}

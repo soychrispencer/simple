@@ -142,8 +142,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Buscador rápido">
             <button type="button" className="absolute inset-0 modal-overlay" aria-label="Cerrar buscador" onClick={close} />
             <div
-                className="relative w-full max-w-lg overflow-hidden rounded-2xl border bg-(--surface)"
-                style={{ borderColor: 'var(--border)', boxShadow: 'var(--shadow-lg, var(--shadow-md))' }}
+                className="relative w-full max-w-lg overflow-hidden rounded-2xl border bg-(--surface) border-(--border) shadow-[var(--shadow-lg,var(--shadow-md))]"
             >
                 <div className="flex items-center gap-2 border-b px-3 border-(--border)">
                     <IconSearch size={17} className="text-(--fg-muted)" aria-hidden />
@@ -193,8 +192,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                                     data-index={index}
                                     onMouseMove={() => setActiveIndex(index)}
                                     onClick={() => go(item)}
-                                    className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left"
-                                    style={{ background: active ? 'var(--bg-subtle)' : undefined }}
+                                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left ${active ? 'bg-(--bg-subtle)' : ''}`}
                                 >
                                     <span className="min-w-0">
                                         <span className="block truncate text-sm text-(--fg)">{item.label}</span>

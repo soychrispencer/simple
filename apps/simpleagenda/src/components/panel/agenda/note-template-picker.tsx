@@ -164,8 +164,8 @@ export function NoteTemplatePicker({
                     ref={popoverRef}
                     role="dialog"
                     aria-label="Plantillas de nota"
-                    className="z-[1000] overflow-y-auto rounded-xl border p-1.5 shadow-lg"
-                    style={{ ...popoverStyle, background: 'var(--surface)', borderColor: 'var(--border)' }}
+                    className="z-[1000] overflow-y-auto rounded-xl border p-1.5 shadow-lg bg-(--surface) border-(--border)"
+                    style={popoverStyle}
                 >
                     {custom === null ? (
                         <p className="flex items-center gap-1.5 px-2 py-2 text-xs text-(--fg-muted)">

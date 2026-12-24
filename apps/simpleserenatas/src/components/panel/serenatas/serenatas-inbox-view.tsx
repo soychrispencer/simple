@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { PanelButton, PanelCard, PanelField, PanelStatusBadge, ContextMessagesLink, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelField, PanelStatusBadge, ContextMessagesLink, getPanelButtonClassName } from '@simple/ui/panel';
 import {
     IconCheck,
     IconClock,
@@ -704,8 +704,7 @@ function SerenataDetailGroupPicker({
                     <Link
                         href={groupsHref}
                         prefetch={false}
-                        className={getPanelButtonClassName({ size: 'sm', className: 'shrink-0 justify-center sm:w-auto w-full' })}
-                        style={getPanelButtonStyle('secondary')}
+                        className={getPanelButtonClassName({ variant: 'secondary', size: 'sm', className: 'shrink-0 justify-center sm:w-auto w-full' })}
                     >
                         Ir a Grupos
                     </Link>

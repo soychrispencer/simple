@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { IconChevronRight, IconMapPin } from '@tabler/icons-react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { getPanelButtonClassName, getPanelButtonStyle } from '../panel/panel-button.js';
+import { getPanelButtonClassName } from '../panel/panel-button.js';
 
 const CARD_SHELL_CLASS =
     'group/card flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm ring-1 ring-black/[0.03] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-(--accent) focus-within:ring-offset-2 dark:ring-white/10';
@@ -184,8 +184,7 @@ export function OperatorDirectoryCard({
             <div className="flex flex-1 flex-col gap-3.5 p-4">
                 {children}
                 <span
-                    className={getPanelButtonClassName({ className: 'mt-auto h-10 w-full' })}
-                    style={getPanelButtonStyle('accent')}
+                    className={getPanelButtonClassName({ variant: 'accent', className: 'mt-auto h-10 w-full' })}
                 >
                     {ctaLabel}
                     <IconChevronRight

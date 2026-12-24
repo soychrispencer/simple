@@ -112,8 +112,7 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
 
     return (
         <section
-            className={`relative flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${className ?? ''}`.trim()}
-            style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+            className={`relative flex flex-wrap items-center gap-3 rounded-2xl border border-(--border) bg-(--surface) px-4 py-3 ${className ?? ''}`.trim()}
             aria-label={`Instalar ${appName}`}
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-(--accent-soft) text-(--accent-ink)">

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AddressBookEntry, ListingLocation, ListingLocationKind, ListingLocationVisibilityMode } from '@simple/types';
 import { applyAddressBookEntryToLocation, patchListingLocation } from '@simple/types';
-import { PanelButton, getPanelButtonClassName, getPanelButtonStyle } from '../panel/panel-button';
+import { PanelButton, getPanelButtonClassName } from '../panel/panel-button';
 import {
     ADDRESS_KIND_OPTIONS,
     DEFAULT_VISIBILITY_OPTIONS,
@@ -165,8 +165,7 @@ export function LocationMapPreview({ location, title = 'Mapa público', subtitle
                             href={externalMapsUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className={getPanelButtonClassName({ size: 'sm', className: 'h-9 px-3 text-xs' })}
-                            style={getPanelButtonStyle('secondary')}
+                            className={getPanelButtonClassName({ variant: 'secondary', size: 'sm', className: 'h-9 px-3 text-xs' })}
                         >
                             Abrir en Google Maps
                         </a>
@@ -504,8 +503,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                 href={internalMapsUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className={getPanelButtonClassName({ className: 'h-10 px-3 text-sm whitespace-nowrap' })}
-                                style={getPanelButtonStyle('secondary')}
+                                className={getPanelButtonClassName({ variant: 'secondary', className: 'h-10 px-3 text-sm whitespace-nowrap' })}
                             >
                                 Ver en Google Maps
                             </a>
@@ -668,8 +666,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                     addressLine2: option.value === 'area_only' ? null : location.addressLine2,
                                     ...(option.value === 'area_only' ? clearResolvedGeo(location) : {}),
                                 }))}
-                                className={`rounded-xl border p-3 text-left ${active ? 'loc-editor-source-btn loc-editor-source-btn--active' : 'loc-editor-source-btn'}`}
-                                style={{ opacity: disabled ? 0.6 : 1 }}
+                                className={`rounded-xl border p-3 text-left ${active ? 'loc-editor-source-btn loc-editor-source-btn--active' : 'loc-editor-source-btn'} ${disabled ? 'opacity-60' : 'opacity-100'}`}
                             >
                                 <p className="text-sm font-semibold">{option.label}</p>
                                 <p className="text-xs mt-1">{option.description}</p>

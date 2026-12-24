@@ -4,7 +4,7 @@ import { operatorSiteSerif } from '@/lib/operator-site-fonts';
 /** Estilos del perfil público / landing del profesional (solo rutas /[slug]). */
 export default function OperatorSiteLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div className={operatorSiteSerif.variable} style={{ display: 'contents' }}>
+        <div className={`contents ${operatorSiteSerif.variable}`}>
             {children}
         </div>
     );

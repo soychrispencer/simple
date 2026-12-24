@@ -368,8 +368,7 @@ function SimpleFansFeedContent() {
 
                 {upsellOffer ? (
                     <div
-                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
-                        style={{ borderColor: '#10B981', background: 'rgba(16,185,129,0.1)' }}
+                        className="rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border-[#10B981] bg-[rgba(16,185,129,0.1)]"
                     >
                         <div>
                             <div className="font-bold text-success">
@@ -443,16 +442,7 @@ function SimpleFansFeedContent() {
                                     className="flex flex-col items-center gap-1 shrink-0 group relative"
                                 >
                                     <div
-                                        className="h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 relative"
-                                        style={{
-                                            background: isLiveNow
-                                                ? 'linear-gradient(135deg, #F43F5E, #FB7185)'
-                                                : isSeen
-                                                    ? 'rgba(148,163,184,0.45)'
-                                                    : st.creator.isAiProfile
-                                                        ? 'linear-gradient(135deg, #7C3AED, #38BDF8)'
-                                                        : 'linear-gradient(135deg, #0284C7, #10B981)',
-                                        }}
+                                        className={`h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 relative ${isLiveNow ? 'bg-linear-[135deg,#F43F5E,#FB7185]' : isSeen ? 'bg-slate-400/45' : st.creator.isAiProfile ? 'bg-linear-[135deg,#7C3AED,#38BDF8]' : 'bg-linear-[135deg,#0284C7,#10B981]'}`}
                                     >
                                         <div className="h-full w-full rounded-full overflow-hidden border-2 border-(--surface) bg-media">
                                             {st.creator.avatarUrl ? (
@@ -496,13 +486,11 @@ function SimpleFansFeedContent() {
                                         }
                                         setTab(item.id);
                                     }}
-                                    className="relative h-9 text-sm font-bold transition"
-                                    style={{ color: tab === item.id ? 'var(--fg)' : 'var(--fg-muted)' }}
+                                    className={`relative h-9 text-sm font-bold transition ${tab === item.id ? 'text-(--fg)' : 'text-(--fg-muted)'}`}
                                 >
                                     {item.label}
                                     <span
-                                        className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full transition-opacity bg-(--accent)"
-                                        style={{ opacity: tab === item.id ? 1 : 0 }}
+                                        className={`absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full transition-opacity bg-(--accent) ${tab === item.id ? 'opacity-100' : 'opacity-0'}`}
                                     />
                                 </button>
                             ))}
@@ -511,8 +499,7 @@ function SimpleFansFeedContent() {
                             <button
                                 type="button"
                                 onClick={() => setSearchOpen((v) => !v)}
-                                className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                style={{ color: searchOpen || searchInput ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                                className={`h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${searchOpen || searchInput ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
                                 aria-label="Buscar"
                                 aria-expanded={searchOpen}
                             >
@@ -528,8 +515,7 @@ function SimpleFansFeedContent() {
                                     <button
                                         type="button"
                                         onClick={() => setFiltersOpen((v) => !v)}
-                                        className="relative h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                        style={{ color: filtersOpen || activeFilterCount > 0 ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                                        className={`relative h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${filtersOpen || activeFilterCount > 0 ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
                                         aria-label="Filtros"
                                         aria-expanded={filtersOpen}
                                     >
@@ -547,8 +533,7 @@ function SimpleFansFeedContent() {
                             <button
                                 type="button"
                                 onClick={() => setViewMode(viewMode === 'cards' ? 'videos' : 'cards')}
-                                className="h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle)"
-                                style={{ color: viewMode === 'videos' ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                                className={`h-9 w-9 rounded-full inline-flex items-center justify-center transition hover:bg-(--bg-subtle) ${viewMode === 'videos' ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
                                 aria-label={viewMode === 'videos' ? 'Ver como feed' : 'Ver videos en pantalla completa'}
                                 title={viewMode === 'videos' ? 'Vista feed' : 'Vista videos'}
                             >
@@ -587,12 +572,7 @@ function SimpleFansFeedContent() {
                                                 key={f.id}
                                                 type="button"
                                                 onClick={() => setKindFilter(f.id)}
-                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                                style={{
-                                                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                                    background: active ? 'var(--accent-subtle)' : 'transparent',
-                                                    color: active ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                                }}
+                                                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                             >
                                                 <Icon size={13} /> {f.label}
                                             </button>
@@ -614,12 +594,7 @@ function SimpleFansFeedContent() {
                                         <button
                                             type="button"
                                             onClick={() => setOnlyVideoPosts((v) => !v)}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                            style={{
-                                                borderColor: onlyVideoPosts ? 'var(--accent)' : 'var(--border)',
-                                                background: onlyVideoPosts ? 'var(--accent-subtle)' : 'transparent',
-                                                color: onlyVideoPosts ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                            }}
+                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyVideoPosts ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                         >
                                             Solo videos
                                         </button>
@@ -640,11 +615,7 @@ function SimpleFansFeedContent() {
                                                 }
                                                 setLaneFilter(l.id);
                                             }}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition"
-                                            style={{
-                                                background: laneFilter === l.id ? 'var(--fans-adult-subtle)' : 'transparent',
-                                                color: laneFilter === l.id ? 'var(--fans-adult)' : 'var(--fg-muted)',
-                                            }}
+                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition ${laneFilter === l.id ? 'bg-(--fans-adult-subtle) text-(--fans-adult)' : 'bg-transparent text-(--fg-muted)'}`}
                                         >
                                             {l.id === 'adult_verified' ? <IconFlame size={12} /> : null}
                                             {l.label}
@@ -670,12 +641,7 @@ function SimpleFansFeedContent() {
                                             key={cat.id}
                                             type="button"
                                             onClick={() => setExploreCategory(cat.id)}
-                                            className="h-7 shrink-0 rounded-full px-2.5 text-2xs font-semibold border transition"
-                                            style={{
-                                                borderColor: exploreCategory === cat.id ? 'var(--accent)' : 'var(--border)',
-                                                background: exploreCategory === cat.id ? 'var(--accent-subtle)' : 'transparent',
-                                                color: exploreCategory === cat.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                            }}
+                                            className={`h-7 shrink-0 rounded-full px-2.5 text-2xs font-semibold border transition ${exploreCategory === cat.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
                                         >
                                             {cat.label}
                                         </button>
@@ -863,7 +829,7 @@ function SimpleFansFeedContent() {
                                                     <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName} size="sm" className="h-9 w-9" />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="text-xs font-bold truncate group-hover:underline">{sub.creator?.displayName ?? `@${sub.creator?.handle}`}</div>
-                                                        <div className={`text-2xs truncate ${soon ? 'font-bold text-warning' : ''}`} style={soon ? undefined : { color: 'var(--fg-muted)' }}>
+                                                        <div className={`text-2xs truncate ${soon ? 'font-bold text-warning' : 'text-(--fg-muted)'}`}>
                                                             {sub.autoRenew
                                                                 ? `Se renueva en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`
                                                                 : `Vence en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`}
@@ -913,12 +879,7 @@ function SimpleFansFeedContent() {
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleFollowRecommended(cr.id)}
-                                                    className="h-7 shrink-0 rounded-full border px-2.5 text-2xs font-bold transition"
-                                                    style={{
-                                                        borderColor: cr.followingByMe ? 'var(--border)' : 'var(--accent)',
-                                                        background: cr.followingByMe ? 'transparent' : 'var(--accent-subtle)',
-                                                        color: cr.followingByMe ? 'var(--fg-muted)' : 'var(--accent-ink)',
-                                                    }}
+                                                    className={`h-7 shrink-0 rounded-full border px-2.5 text-2xs font-bold transition ${cr.followingByMe ? 'border-(--border) bg-transparent text-(--fg-muted)' : 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'}`}
                                                 >
                                                     {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
                                                 </button>
@@ -1113,19 +1074,11 @@ function SimpleFansFeedContent() {
                                                         key={opt.key}
                                                         type="button"
                                                         onClick={() => void handleStoryVote(activeStory.id, opt.key)}
-                                                        className="relative w-full overflow-hidden flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition border"
-                                                        style={{
-                                                            borderColor: voted ? 'var(--accent)' : 'rgba(255,255,255,0.2)',
-                                                            background: 'rgba(255,255,255,0.1)',
-                                                            color: '#FFFFFF',
-                                                        }}
+                                                        className={`relative w-full overflow-hidden flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition border bg-white/10 text-white ${voted ? 'border-(--accent)' : 'border-white/20'}`}
                                                     >
                                                         <span
-                                                            className="absolute inset-y-0 left-0 transition-all duration-300"
-                                                            style={{
-                                                                width: `${pct}%`,
-                                                                background: voted ? 'rgba(14,165,233,0.55)' : 'rgba(255,255,255,0.18)',
-                                                            }}
+                                                            className={`absolute inset-y-0 left-0 transition-all duration-300 ${voted ? 'bg-[rgba(14,165,233,0.55)]' : 'bg-white/18'}`}
+                                                            style={{ width: `${pct}%` }}
                                                         />
                                                         <span className="relative z-10 truncate pr-2">{opt.label}</span>
                                                         <span className="relative z-10 shrink-0 text-2xs font-bold">
@@ -1277,10 +1230,7 @@ function SuggestedCreatorsRail({
                             <button
                                 type="button"
                                 onClick={() => onFollow(cr.id)}
-                                className="w-full h-8 rounded-full text-2xs font-bold transition active:scale-95"
-                                style={cr.followingByMe
-                                    ? { background: 'transparent', color: 'var(--fg-muted)', border: '1px solid var(--border)' }
-                                    : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
+                                className={`w-full h-8 rounded-full text-2xs font-bold transition active:scale-95 ${cr.followingByMe ? 'bg-transparent text-(--fg-muted) border border-(--border)' : 'bg-(--fans-ink) text-(--fans-ink-contrast)'}`}
                             >
                                 {cr.followingByMe ? 'Siguiendo' : 'Seguir'}
                             </button>

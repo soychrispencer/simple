@@ -67,16 +67,13 @@ function NavigationProgressBar() {
 
     return (
         <div
-            className="simple-nav-progress"
+            className={`simple-nav-progress ${visible || progress < 100 ? 'opacity-100' : 'opacity-0'}`}
             role="progressbar"
             aria-hidden="true"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress)}
-            style={{
-                width: `${progress}%`,
-                opacity: visible || progress < 100 ? 1 : 0,
-            }}
+            style={{ width: `${progress}%` }}
         />
     );
 }

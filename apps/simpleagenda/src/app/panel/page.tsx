@@ -369,8 +369,7 @@ export default function PanelHomePage() {
                                     const payChip = !hasPrice ? null : nextTodayAppt.paymentStatus === 'paid' ? 'Pagado' : nextTodayAppt.paymentStatus === 'partial' ? 'Abono' : 'Por pagar';
                                     return (
                                         <div
-                                            className="rounded-xl border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-                                            style={{ borderColor: 'var(--accent)', background: 'color-mix(in srgb, var(--accent-soft) 45%, var(--surface))' }}
+                                            className="rounded-xl border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-(--accent) bg-[color-mix(in_srgb,var(--accent-soft)_45%,var(--surface))]"
                                         >
                                             <Link href={`/panel/agenda?appt=${nextTodayAppt.id}`} className="min-w-0 flex-1">
                                                 <p className="text-2xs font-semibold uppercase tracking-wide agenda-home-accent">
@@ -384,7 +383,7 @@ export default function PanelHomePage() {
                                                     {nextTodayAppt.modality === 'online' ? <IconVideo size={13} aria-hidden /> : nextTodayAppt.modality === 'presential' ? <IconMapPin size={13} aria-hidden /> : null}
                                                     <span>{[nextTodayAppt.service?.name, statusChip[nextTodayAppt.status] ?? nextTodayAppt.status].filter(Boolean).join(' · ')}</span>
                                                     {payChip && (
-                                                        <span className="rounded px-1.5 py-0.5 text-2xs font-semibold" style={{ background: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
+                                                        <span className={`rounded px-1.5 py-0.5 text-2xs font-semibold ${nextTodayAppt.paymentStatus === 'paid' ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--color-warning-subtle) text-(--color-warning)'}`}>
                                                             {payChip}
                                                         </span>
                                                     )}
@@ -436,7 +435,7 @@ export default function PanelHomePage() {
                                                             {appt.modality === 'online' ? <IconVideo size={12} aria-hidden /> : appt.modality === 'presential' ? <IconMapPin size={12} aria-hidden /> : null}
                                                             <span className="truncate">{[appt.service?.name, statusChip[appt.status] ?? appt.status].filter(Boolean).join(' · ')}</span>
                                                             {payChip && (
-                                                                <span className="ml-1 shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold" style={{ background: appt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: appt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
+                                                                <span className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold ${appt.paymentStatus === 'paid' ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--color-warning-subtle) text-(--color-warning)'}`}>
                                                                     {payChip}
                                                                 </span>
                                                             )}

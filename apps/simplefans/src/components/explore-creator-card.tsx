@@ -70,8 +70,7 @@ export function ExploreCreatorCard({
 
     return (
         <article
-            className="rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md bg-(--surface)"
-            style={{ borderColor: cr.isFeatured ? 'color-mix(in srgb, #F59E0B 45%, var(--border))' : 'var(--border)' }}
+            className={`rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md bg-(--surface) ${cr.isFeatured ? 'border-[color-mix(in_srgb,#F59E0B_45%,var(--border))]' : 'border-(--border)'}`}
         >
             <div>
                 <Link

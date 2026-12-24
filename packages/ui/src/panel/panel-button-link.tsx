@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { CSSProperties, ComponentProps } from 'react';
-import { getPanelButtonClassName, getPanelButtonStyle, type PanelButtonProps } from './panel-button';
+import { getPanelButtonClassName, type PanelButtonProps } from './panel-button';
 
 type PanelButtonLinkProps = Omit<ComponentProps<typeof Link>, 'className' | 'style'> & {
     className?: string;
@@ -17,8 +17,8 @@ export function PanelButtonLink(props: PanelButtonLinkProps) {
     return (
         <Link
             {...linkProps}
-            className={getPanelButtonClassName({ size, className })}
-            style={{ ...getPanelButtonStyle(variant), ...style }}
+            className={getPanelButtonClassName({ size, variant, className })}
+            style={style}
         >
             {children}
         </Link>

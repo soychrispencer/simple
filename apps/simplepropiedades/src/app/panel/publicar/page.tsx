@@ -21,7 +21,7 @@ import {
     IconBox,
     IconTag,
 } from '@tabler/icons-react';
-import { MarketplaceOperatorPublishHint, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
+import { MarketplaceOperatorPublishHint, MarketplacePublishContactSection, useMarketplacePublishContact, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishField, SimplePublishPriceBlock, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, formatClPriceInput, parseDigits, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
 import { parseNumberFromString, generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType, todayKey, slugify } from '@simple/utils';
@@ -3352,7 +3352,8 @@ export default function PublishWizardPage() {
     const { confirm } = usePanelConfirm();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { requireAuth, refreshSession } = useAuth();
+    const { requireAuth, refreshSession, user } = useAuth();
+    const contact = useMarketplacePublishContact('propiedades', user);
     const googleMapsApiKey = useGoogleMapsBrowserKey();
     const editingId = searchParams.get('edit');
     const isEditing = Boolean(editingId);
@@ -3607,6 +3608,10 @@ export default function PublishWizardPage() {
         setMessage(null);
         setMediaUploadProgress(null);
         try {
+            if (!(await contact.save())) {
+                scrollToFirstPublishError({ delayMs: 80 });
+                return false;
+            }
             const prepared = await preparePropiedadesDraftMedia(dataRef.current, {
                 onMediaProgress: setMediaUploadProgress,
             });
@@ -3783,6 +3788,11 @@ export default function PublishWizardPage() {
                 setMessage('Inicia sesión para publicar en tu cuenta real.');
                 return;
             }
+            return;
+        }
+
+        if (!(await contact.save())) {
+            scrollToFirstPublishError({ delayMs: 80 });
             return;
         }
 
@@ -4190,6 +4200,7 @@ export default function PublishWizardPage() {
                         lifecyclePolicy={lifecyclePolicy}
                     />
                 )}
+                {step === 'publish' ? <MarketplacePublishContactSection contact={contact} disabled={publishing} /> : null}
                 <SimplePublishCtaCard
                     label={continueLabel}
                     loadingLabel={processingPhotos

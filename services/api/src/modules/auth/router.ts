@@ -14,6 +14,7 @@ import {
     verifyGoogleOAuthState,
     type GoogleOAuthStatePayload,
 } from './google-oauth-state.js';
+import { signupAttributionSchema } from '../../lib/request-schemas.js';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
 import {
     sendNotificationTestEmail,
@@ -98,7 +99,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
 
     type SimpleUserApp = 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans' | 'simpletiendas';
     type SignupSource = {
-        app: 'simpleadmin' | 'simpleplataforma' | SimpleUserApp | 'unknown';
+        app: 'simpleadmin' | 'simpleplataforma' | 'simpletickets' | SimpleUserApp | 'unknown';
         primaryVertical: 'agenda' | 'autos' | 'propiedades' | null;
     };
 
@@ -140,6 +141,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         if (hostname.includes('simpleautos') || port === '3002') return { app: 'simpleautos', primaryVertical: 'autos' };
         if (hostname.includes('simplepropiedades') || port === '3003') return { app: 'simplepropiedades', primaryVertical: 'propiedades' };
         if (hostname.includes('simpleserenatas') || port === '3005') return { app: 'simpleserenatas', primaryVertical: null };
+        if (hostname.includes('simpletickets') || port === '3006') return { app: 'simpletickets', primaryVertical: null };
         if (hostname.includes('simplefans') || port === '3008') return { app: 'simplefans', primaryVertical: null };
         if (hostname.includes('simpletiendas') || port === '3009') return { app: 'simpletiendas', primaryVertical: null };
         if (hostname.includes('simpleplataforma') || port === '3001') return { app: 'simpleplataforma', primaryVertical: null };
@@ -418,6 +420,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         state: string,
         c: any,
         linkToSessionUser?: { id: string; email: string },
+        attribution?: Record<string, string | undefined>,
     ): Promise<
         | { ok: true; user: any; origin: string; isNewUser: boolean }
         | { ok: false; error: string; status: number }
@@ -463,13 +466,49 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         let user = await deps.getUserByEmail(normalizedEmail);
         if (user && !deps.canAuthenticateUser(user)) return { ok: false, error: 'Tu cuenta está suspendida. Contacta al soporte.', status: 403 };
 
-        const isNewUser = false;
+        // Sin correo confirmado por Google no se puede probar que la cuenta es de esa persona.
+        if (!googleUser.verified_email) {
+            return { ok: false, error: 'Confirma tu correo en Google y vuelve a intentarlo.', status: 403 };
+        }
+
+        let isNewUser = false;
         if (!user) {
-            return {
-                ok: false,
-                error: 'Primero regístrate con tus datos y WhatsApp. Después podrás vincular Google desde tu cuenta.',
-                status: 409,
-            };
+            const source = resolveSignupSource(origin);
+            // Administración, la portada y los sitios con dominio propio no crean cuentas.
+            if (['simpleadmin', 'simpleplataforma', 'unknown'].includes(source.app)) {
+                return { ok: false, error: 'No encontramos una cuenta con ese correo de Google.', status: 404 };
+            }
+            const name = (deps.asString(googleUser.name).trim() || normalizedEmail.split('@')[0]).slice(0, 80);
+            const [created] = await deps.db.insert(deps.tables.users).values({
+                email: normalizedEmail,
+                passwordHash: null,
+                name,
+                phone: null,
+                avatarUrl: resolveAvatarAfterGoogleOAuth(null, googleUser.picture, deps.asString),
+                role: 'user',
+                status: 'verified',
+                provider: 'google',
+                providerId: deps.asString(googleUser.id) || null,
+                primaryVertical: source.primaryVertical,
+                signupApp: source.app,
+                signupOrigin: origin,
+                lastLoginAt: new Date(),
+            }).onConflictDoNothing({ target: deps.tables.users.email }).returning({ id: deps.tables.users.id });
+            user = created ? await deps.getUserById(created.id) : await deps.getUserByEmail(normalizedEmail);
+            if (!user || !deps.canAuthenticateUser(user)) {
+                return { ok: false, error: 'No pudimos crear tu cuenta. Inténtalo nuevamente.', status: 500 };
+            }
+            const personalAccount = await deps.ensurePrimaryAccountForUser(user);
+            user = { ...user, primaryAccountId: personalAccount.id };
+            isNewUser = Boolean(created);
+            if (created) {
+                await createUserRegistrationAudit({
+                    userId: user.id, email: normalizedEmail, provider: 'google', origin, source, attribution,
+                });
+                void deps.sendWelcomeEmail(normalizedEmail, name, origin, user.id).catch((error) => {
+                    logger.error('Welcome email delivery error:', error);
+                });
+            }
         } else {
             const personalAccount = await deps.ensurePrimaryAccountForUser(user);
             const nextLoginAt = new Date();
@@ -479,7 +518,9 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 avatarUrl: nextAvatarUrl,
                 provider: 'google',
                 providerId: deps.asString(googleUser.id) || user.providerId || null,
-                status: googleUser.verified_email ? 'verified' : user.status,
+                status: 'verified',
+                // Quien puso esa contraseña nunca confirmó el correo: podría no ser su dueño.
+                ...(user.status === 'active' ? { passwordHash: null } : {}),
                 updatedAt: nextLoginAt,
                 lastLoginAt: nextLoginAt,
             }).where(deps.eq(deps.tables.users.id, user.id));
@@ -626,11 +667,10 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 error: 'Este correo ya tiene una Cuenta Simple. Inicia sesión para activar esta plataforma con la misma cuenta, o usa otro correo si prefieres separar tus cuentas.',
             }, 409);
         }
-        // SimpleFans es para toda LatAm y no usa WhatsApp: ahí el teléfono es opcional.
-        const phoneOptional = resolveCurrentApp(c) === 'simplefans';
+        // El WhatsApp es opcional: con Google nunca se pide, y cada app lo solicita cuando lo necesita.
         const rawPhone = typeof parsed.data.phone === 'string' ? parsed.data.phone.trim() : '';
         const normalizedPhone = normalizeSignupPhone(parsed.data.phone);
-        if (!normalizedPhone && !(phoneOptional && rawPhone === '')) {
+        if (!normalizedPhone && rawPhone !== '') {
             return c.json({ ok: false, error: 'Ingresa un WhatsApp válido con formato +569XXXXXXXX.' }, 400);
         }
         if (parsed.data.termsAccepted !== true) {
@@ -1345,7 +1385,12 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         | { ok: true; result: { user: any; origin: string; isNewUser: boolean; stateData: GoogleOAuthStatePayload } }
         | { ok: false; error: string; status: number; stateData: GoogleOAuthStatePayload | null };
 
-    async function completeGoogleCallback(code: string, state: string, c: any): Promise<GoogleCallbackResult> {
+    async function completeGoogleCallback(
+        code: string,
+        state: string,
+        c: any,
+        attribution?: Record<string, string | undefined>,
+    ): Promise<GoogleCallbackResult> {
         if (!code || !state) {
             return { ok: false, error: 'Parámetros requeridos faltantes', status: 400, stateData: null };
         }
@@ -1376,7 +1421,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 };
             }
 
-            const result = await exchangeGoogleCode(code, state, c, linkToSessionUser);
+            const result = await exchangeGoogleCode(code, state, c, linkToSessionUser, attribution);
             if (!result.ok) {
                 return { ok: false, error: result.error, status: result.status, stateData };
             }
@@ -1441,7 +1486,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                 });
                 return c.redirect(redirectUrl, 302);
             }
-            return c.json({ ok: false, error: callback.error }, callback.status as 400 | 403 | 409 | 500);
+            return c.json({ ok: false, error: callback.error }, callback.status as 400 | 403 | 404 | 409 | 500);
         }
 
         const { stateData, origin } = callback.result;
@@ -1483,8 +1528,9 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         const body = deps.asObject(payload);
         const code = deps.asString(body.code);
         const state = deps.asString(body.state);
+        const attribution = signupAttributionSchema.safeParse(body.attribution);
 
-        const callback = await completeGoogleCallback(code, state, c);
+        const callback = await completeGoogleCallback(code, state, c, attribution.data);
         if (!callback.ok) {
             const errorCode = googleOAuthErrorCode(callback.error, callback.status);
             return c.json(
@@ -1493,7 +1539,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
                     error: callback.error,
                     ...(errorCode ? { code: errorCode } : {}),
                 },
-                callback.status as 400 | 403 | 409 | 500,
+                callback.status as 400 | 403 | 404 | 409 | 500,
             );
         }
 

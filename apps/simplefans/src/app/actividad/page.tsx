@@ -191,12 +191,7 @@ function ActividadContent() {
                                     key={t.id}
                                     type="button"
                                     onClick={() => setSection(t.id)}
-                                    className="h-8 shrink-0 rounded-full border px-3 text-xs font-bold transition"
-                                    style={{
-                                        borderColor: section === t.id ? 'var(--accent)' : 'var(--border)',
-                                        background: section === t.id ? 'var(--accent-subtle)' : 'var(--surface)',
-                                        color: section === t.id ? 'var(--accent-ink)' : 'var(--fg-muted)',
-                                    }}
+                                    className={`h-8 shrink-0 rounded-full border px-3 text-xs font-bold transition ${section === t.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-muted)'}`}
                                 >
                                     {t.label}
                                 </button>
@@ -261,8 +256,7 @@ function ActividadContent() {
                                                             type="button"
                                                             disabled={togglingSubId === sub.id}
                                                             onClick={() => void handleToggleAutoRenew(sub.id, !sub.autoRenew)}
-                                                            className="h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-2xs font-semibold inline-flex items-center gap-1 hover:opacity-80"
-                                                            style={{ color: sub.autoRenew ? 'var(--fg-muted)' : 'var(--accent-ink)' }}
+                                                            className={`h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-2xs font-semibold inline-flex items-center gap-1 hover:opacity-80 ${sub.autoRenew ? 'text-(--fg-muted)' : 'text-(--accent-ink)'}`}
                                                         >
                                                             <IconRefresh size={12} /> {sub.autoRenew ? 'Quitar aviso' : 'Activar aviso'}
                                                         </button>

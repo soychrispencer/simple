@@ -134,8 +134,8 @@ export default function ComprobantePage() {
 
     const row = (label: string, value: string | null | undefined) => (
         <div className="flex justify-between gap-4 py-1.5 text-sm">
-            <dt style={{ color: '#475569' }}>{label}</dt>
-            <dd className="text-right font-medium" style={{ color: '#0f172a' }}>{value || '—'}</dd>
+            <dt className="text-[#475569]">{label}</dt>
+            <dd className="text-right font-medium text-[#0f172a]">{value || '—'}</dd>
         </div>
     );
 
@@ -167,40 +167,40 @@ export default function ComprobantePage() {
                 </button>
             </div>
 
-            <article className="receipt-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-8 shadow-sm md:p-12" style={{ borderColor: '#e2e8f0', color: '#0f172a' }}>
-                <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5" style={{ borderColor: '#e2e8f0' }}>
+            <article className="receipt-sheet mx-auto max-w-3xl rounded-2xl border bg-white p-8 shadow-sm md:p-12 border-[#e2e8f0] text-[#0f172a]">
+                <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5 border-[#e2e8f0]">
                     <div>
                         <h1 className="text-xl font-bold">{receipt.professionalName}</h1>
-                        {receipt.professionalProfession ? <p className="text-sm" style={{ color: '#475569' }}>{receipt.professionalProfession}</p> : null}
-                        <p className="mt-1 text-xs" style={{ color: '#475569' }}>
+                        {receipt.professionalProfession ? <p className="text-sm text-[#475569]">{receipt.professionalProfession}</p> : null}
+                        <p className="mt-1 text-xs text-[#475569]">
                             {[
                                 professionalRut ? `RUT ${professionalRut}` : null,
                                 receipt.professionalRegistry ? `Registro Superintendencia de Salud N° ${receipt.professionalRegistry}` : null,
                             ].filter(Boolean).join(' · ')}
                         </p>
-                        {receipt.professionalAddress ? <p className="text-xs" style={{ color: '#475569' }}>{receipt.professionalAddress}</p> : null}
+                        {receipt.professionalAddress ? <p className="text-xs text-[#475569]">{receipt.professionalAddress}</p> : null}
                     </div>
-                    <div className="text-right text-xs" style={{ color: '#475569' }}>
+                    <div className="text-right text-xs text-[#475569]">
                         <p>Comprobante N.º</p>
-                        <p className="font-mono text-sm font-semibold" style={{ color: '#0f172a' }}>{receipt.id.slice(0, 8).toUpperCase()}</p>
+                        <p className="font-mono text-sm font-semibold text-[#0f172a]">{receipt.id.slice(0, 8).toUpperCase()}</p>
                     </div>
                 </header>
 
                 <h2 className="mt-6 text-center text-lg font-bold tracking-wide">COMPROBANTE DE ATENCIÓN Y PAGO</h2>
                 {cancelled ? (
-                    <p className="mt-2 text-center text-sm font-semibold" style={{ color: '#b91c1c' }}>Esta cita fue cancelada.</p>
+                    <p className="mt-2 text-center text-sm font-semibold text-[#b91c1c]">Esta cita fue cancelada.</p>
                 ) : null}
 
                 <section className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div>
-                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: '#64748b' }}>Paciente</h3>
+                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#64748b]">Paciente</h3>
                         <dl>
                             {row('Nombre', receipt.clientName)}
                             {row('RUT', clientRut)}
                         </dl>
                     </div>
                     <div>
-                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: '#64748b' }}>Atención</h3>
+                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#64748b]">Atención</h3>
                         <dl>
                             {row('Prestación', receipt.serviceName)}
                             {row('Fecha', day)}
@@ -211,11 +211,11 @@ export default function ComprobantePage() {
                 </section>
 
                 <section className="mt-6">
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: '#64748b' }}>Pagos</h3>
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748b]">Pagos</h3>
                     {payments.length > 0 ? (
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b text-left text-xs" style={{ borderColor: '#e2e8f0', color: '#64748b' }}>
+                                <tr className="border-b text-left text-xs border-[#e2e8f0] text-[#64748b]">
                                     <th className="py-1.5 font-medium">Fecha</th>
                                     <th className="py-1.5 font-medium">Medio de pago</th>
                                     <th className="py-1.5 text-right font-medium">Monto</th>
@@ -223,7 +223,7 @@ export default function ComprobantePage() {
                             </thead>
                             <tbody>
                                 {payments.map((payment, index) => (
-                                    <tr key={index} className="border-b" style={{ borderColor: '#f1f5f9' }}>
+                                    <tr key={index} className="border-b border-[#f1f5f9]">
                                         <td className="py-1.5">{payment.paidAt ? inZone(payment.paidAt, tz, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td>
                                         <td className="py-1.5">
                                             {METHOD_LABELS[payment.method ?? ''] ?? payment.method ?? '—'}
@@ -235,7 +235,7 @@ export default function ComprobantePage() {
                             </tbody>
                         </table>
                     ) : (
-                        <p className="text-sm" style={{ color: '#475569' }}>No hay pagos registrados para esta atención.</p>
+                        <p className="text-sm text-[#475569]">No hay pagos registrados para esta atención.</p>
                     )}
                     <dl className="mt-3 ml-auto max-w-xs">
                         {row('Valor de la atención', price > 0 ? money(price, receipt.currency) : '—')}
@@ -246,13 +246,13 @@ export default function ComprobantePage() {
                 </section>
 
                 <div className="mt-14 flex justify-center">
-                    <div className="w-64 border-t pt-2 text-center text-sm" style={{ borderColor: '#94a3b8' }}>
+                    <div className="w-64 border-t pt-2 text-center text-sm border-[#94a3b8]">
                         <p className="font-semibold">{receipt.professionalName}</p>
-                        {professionalRut ? <p className="text-xs" style={{ color: '#475569' }}>RUT {professionalRut}</p> : null}
+                        {professionalRut ? <p className="text-xs text-[#475569]">RUT {professionalRut}</p> : null}
                     </div>
                 </div>
 
-                <p className="mt-10 text-[11px] leading-relaxed" style={{ color: '#64748b' }}>
+                <p className="mt-10 text-[11px] leading-relaxed text-[#64748b]">
                     Documento de respaldo emitido a través de SimpleAgenda para solicitar reembolso. No reemplaza la boleta de honorarios ni otro documento tributario del SII: si tu Isapre o seguro la pide, solicítala al profesional.
                 </p>
             </article>

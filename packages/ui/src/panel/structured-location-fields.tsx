@@ -21,8 +21,6 @@ import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
 import { FLOATING_POPOVER_Z_INDEX } from '../floating-portal.js';
 import {
     PANEL_DROPDOWN_POPOVER_CLASS,
-    PANEL_DROPDOWN_POPOVER_STYLE,
-    panelDropdownItemStyle,
 } from '../shared/select-options.js';
 const LARGE_LOCALITY_THRESHOLD = 300;
 
@@ -93,7 +91,6 @@ function LocalitySearchField({
             {open && suggestions.length > 0 ? (
                 <ul
                     className={`absolute mt-1.5 w-full ${PANEL_DROPDOWN_POPOVER_CLASS}`}
-                    style={{ ...PANEL_DROPDOWN_POPOVER_STYLE, zIndex: FLOATING_POPOVER_Z_INDEX }}
                 >
                     {suggestions.map((item) => {
                         const selected = item.name === value;
@@ -101,8 +98,7 @@ function LocalitySearchField({
                             <li key={item.id}>
                                 <button
                                     type="button"
-                                    className="flex h-9 w-full items-center rounded-lg px-2.5 text-left text-sm transition-colors hover:bg-(--bg-muted)"
-                                    style={panelDropdownItemStyle(selected)}
+                                    className={`flex h-9 w-full items-center rounded-lg px-2.5 text-left text-sm transition-colors hover:bg-(--bg-muted) text-(--fg) ${selected ? 'bg-(--bg-subtle)' : ''}`}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         onSelect(item);

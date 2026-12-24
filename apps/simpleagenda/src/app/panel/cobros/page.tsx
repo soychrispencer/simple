@@ -300,8 +300,7 @@ export default function PorCobrarPage() {
                                         return (
                                             <div
                                                 key={key}
-                                                className="flex flex-wrap items-center gap-3 p-4 bg-(--surface)"
-                                                style={{ borderBottom: index < sectionItems.length - 1 ? '1px solid var(--border)' : 'none' }}
+                                                className={`flex flex-wrap items-center gap-3 p-4 bg-(--surface) ${index < sectionItems.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                                             >
                                                 <div className="flex-1 min-w-[12rem]">
                                                     <div className="flex items-center gap-2 flex-wrap">
@@ -459,13 +458,7 @@ export default function PorCobrarPage() {
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPayMethod(option.value)}
-                                        className="py-2 px-3 rounded-button border text-xs transition-colors"
-                                        style={{
-                                            borderColor: payMethod === option.value ? 'var(--signal)' : 'var(--border)',
-                                            background: payMethod === option.value ? 'color-mix(in srgb, var(--signal) 14%, var(--surface))' : 'transparent',
-                                            color: payMethod === option.value ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                            fontWeight: payMethod === option.value ? 600 : 400,
-                                        }}
+                                        className={`py-2 px-3 rounded-button border text-xs transition-colors ${payMethod === option.value ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                     >
                                         {option.label}
                                     </button>

@@ -313,8 +313,7 @@ export function FeedPostCard({
                                 setFollowedHere(true);
                                 void handleFollow();
                             }}
-                            className="h-8 rounded-full px-2 text-xs font-bold transition hover:opacity-80"
-                            style={{ color: following ? 'var(--fg-muted)' : 'var(--accent-ink)' }}
+                            className={`h-8 rounded-full px-2 text-xs font-bold transition hover:opacity-80 ${following ? 'text-(--fg-muted)' : 'text-(--accent-ink)'}`}
                         >
                             {following ? 'Siguiendo' : 'Seguir'}
                         </button>
@@ -629,8 +628,7 @@ export function FeedPostCard({
                         <button
                             type="button"
                             onClick={handleLike}
-                            className="inline-flex items-center gap-1 text-sm font-semibold transition active:scale-95"
-                            style={{ color: liked ? '#F43F5E' : 'var(--fg)' }}
+                            className={`inline-flex items-center gap-1 text-sm font-semibold transition active:scale-95 ${liked ? 'text-[#F43F5E]' : 'text-(--fg)'}`}
                             aria-label={`Me gusta (${likesCount})`}
                             aria-pressed={liked}
                         >
@@ -650,8 +648,7 @@ export function FeedPostCard({
                         <button
                             type="button"
                             onClick={() => void handleBookmark()}
-                            className="inline-flex items-center transition active:scale-95"
-                            style={{ color: bookmarked ? '#F59E0B' : 'var(--fg)' }}
+                            className={`inline-flex items-center transition active:scale-95 ${bookmarked ? 'text-[#F59E0B]' : 'text-(--fg)'}`}
                             aria-label="Guardar publicación"
                             title="Guardar en Mi actividad"
                         >
@@ -663,8 +660,7 @@ export function FeedPostCard({
                         <button
                             type="button"
                             onClick={() => void handleShare()}
-                            className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-2xs font-semibold transition hover:bg-(--bg-subtle)"
-                            style={{ color: copied ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
+                            className={`h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-2xs font-semibold transition hover:bg-(--bg-subtle) ${copied ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}
                             aria-label="Copiar enlace"
                             title="Copiar enlace"
                         >
@@ -750,17 +746,13 @@ export function FeedPostCard({
                                             key={opt.key}
                                             type="button"
                                             onClick={() => void handlePollVote(opt.key)}
-                                            className="relative w-full overflow-hidden rounded-xl border px-3 py-2 flex items-center justify-between text-xs font-semibold transition bg-(--surface)"
-                                            style={{ borderColor: voted ? 'var(--accent)' : 'var(--border)' }}
+                                            className={`relative w-full overflow-hidden rounded-xl border px-3 py-2 flex items-center justify-between text-xs font-semibold transition bg-(--surface) ${voted ? 'border-(--accent)' : 'border-(--border)'}`}
                                         >
                                             <span
-                                                className="absolute inset-y-0 left-0 transition-all duration-300"
-                                                style={{
-                                                    width: `${pct}%`,
-                                                    background: voted ? 'var(--accent-soft)' : 'rgba(148,163,184,0.16)',
-                                                }}
+                                                className={`absolute inset-y-0 left-0 transition-all duration-300 ${voted ? 'bg-(--accent-soft)' : 'bg-[rgba(148,163,184,0.16)]'}`}
+                                                style={{ width: `${pct}%` }}
                                             />
-                                            <span className="relative z-10 truncate pr-2" style={{ color: voted ? 'var(--accent-ink)' : 'var(--fg)' }}>
+                                            <span className={`relative z-10 truncate pr-2 ${voted ? 'text-(--accent-ink)' : 'text-(--fg)'}`}>
                                                 {opt.label}
                                             </span>
                                             <span className="relative z-10 shrink-0 text-2xs font-bold text-(--fg-muted)">
@@ -855,8 +847,7 @@ export function FeedPostCard({
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleLikeComment(cm.id)}
-                                                        className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold"
-                                                        style={{ color: cm.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
+                                                        className={`inline-flex shrink-0 items-center gap-1 text-2xs font-semibold ${cm.likedByMe ? 'text-[#E11D48]' : 'text-(--fg-muted)'}`}
                                                         aria-label="Me gusta comentario"
                                                     >
                                                         {cm.likedByMe ? <IconHeartFilled size={12} /> : <IconHeart size={12} />}
@@ -874,8 +865,7 @@ export function FeedPostCard({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => void handleLikeComment(rp.id)}
-                                                                    className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold"
-                                                                    style={{ color: rp.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
+                                                                    className={`inline-flex shrink-0 items-center gap-1 text-2xs font-semibold ${rp.likedByMe ? 'text-[#E11D48]' : 'text-(--fg-muted)'}`}
                                                                     aria-label="Me gusta respuesta"
                                                                 >
                                                                     {rp.likedByMe ? <IconHeartFilled size={11} /> : <IconHeart size={11} />}

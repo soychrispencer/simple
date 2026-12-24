@@ -58,8 +58,7 @@ export function MarketplaceMiNegocioProGate({
         return (
             <div className="container-app panel-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
                 <div
-                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-(--accent-ink)"
-                    style={{ background: 'color-mix(in oklab, var(--accent) 12%, transparent)' }}
+                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-(--accent-ink) bg-(--accent)/12"
                 >
                     <IconLock size={36} stroke={1.75} />
                 </div>

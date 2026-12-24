@@ -77,18 +77,18 @@ export function ColorPicker({
             >
                 {matched ? (
                     <>
-                        <span className="h-3.5 w-3.5 rounded-full shrink-0" style={{ background: matched.hex, border: '1px solid rgba(0,0,0,0.18)' }} />
+                        <span className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/18" style={{ background: matched.hex }} />
                         <span className="flex-1 text-sm text-(--fg)">{matched.label}</span>
                     </>
                 ) : value ? (
                     <>
-                        <span className="h-3.5 w-3.5 rounded-full shrink-0 bg-(--bg-muted)" style={{ border: '1px solid rgba(0,0,0,0.12)' }} />
+                        <span className="h-3.5 w-3.5 rounded-full shrink-0 bg-(--bg-muted) border border-black/12" />
                         <span className="flex-1 text-sm text-(--fg)">{value}</span>
                     </>
                 ) : (
                     <span className="flex-1 text-sm text-(--fg-muted)">Seleccionar</span>
                 )}
-                <IconChevronDown size={13} className="text-(--fg-muted)" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }} />
+                <IconChevronDown size={13} className={`text-(--fg-muted) shrink-0 ${open ? 'rotate-180' : ''}`} style={{ transition: 'transform 150ms' }} />
             </button>
 
             {/* Dropdown */}
@@ -104,9 +104,9 @@ export function ColorPicker({
                                     value === label ? 'bg-(--bg-subtle)' : 'hover:bg-(--bg-subtle)'
                                 }`}
                             >
-                                <span className="h-4 w-4 rounded-full shrink-0" style={{ background: hex, border: '1px solid rgba(0,0,0,0.18)' }} />
+                                <span className="h-4 w-4 rounded-full shrink-0 border border-black/18" style={{ background: hex }} />
                                 <span className="flex-1 text-(--fg)">{label}</span>
-                                {value === label && <IconCheck size={13} className="text-(--fg-muted)" style={{ flexShrink: 0 }} />}
+                                {value === label && <IconCheck size={13} className="text-(--fg-muted) shrink-0" />}
                             </button>
                         ))}
                     </div>
@@ -116,7 +116,7 @@ export function ColorPicker({
                             onClick={activateCustom}
                             className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs w-full text-left transition-colors hover:bg-(--bg-subtle) ${customMode ? 'bg-(--bg-subtle)' : ''}`}
                         >
-                            <IconPencil size={12} className="text-(--fg-muted)" style={{ flexShrink: 0 }} />
+                            <IconPencil size={12} className="text-(--fg-muted) shrink-0" />
                             <span className="text-(--fg-secondary)">Otro color…</span>
                         </button>
                     </div>

@@ -75,33 +75,16 @@ export function PanelGroupedNavList({
                                     aria-current={active ? 'page' : undefined}
                                     className={`group relative flex h-11 items-center rounded-xl text-sm transition-colors hover:bg-(--bg-subtle) ${
                                         collapsed ? 'justify-center px-1.5' : 'gap-2.5 px-2.5'
-                                    }`}
-                                    style={{
-                                        background: active ? 'var(--bg-subtle)' : 'transparent',
-                                        color: active ? 'var(--fg)' : 'var(--fg-secondary)',
-                                    }}
+                                    } ${active ? 'bg-(--bg-subtle) text-(--fg)' : 'bg-transparent text-(--fg-secondary)'}`}
                                 >
                                     <span
-                                        className="flex h-9 w-9 items-center justify-center rounded-button border transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg)"
-                                        style={{
-                                            borderColor: active
-                                                ? 'var(--panel-nav-active-icon-border, var(--accent-surface))'
-                                                : 'var(--panel-nav-icon-border, var(--border))',
-                                            background: active
-                                                ? 'var(--panel-nav-active-icon-background, var(--accent-surface))'
-                                                : 'var(--panel-nav-icon-background, transparent)',
-                                            color: active
-                                                ? 'var(--panel-nav-active-icon-color, var(--accent-surface-fg))'
-                                                : 'var(--panel-nav-icon-color, var(--fg-secondary))',
-                                            boxShadow: active ? 'var(--shadow-xs)' : 'none',
-                                        }}
+                                        className={`flex h-9 w-9 items-center justify-center rounded-button border transition-colors ${active ? 'border-[color:var(--panel-nav-active-icon-border,var(--accent-surface))] bg-[color:var(--panel-nav-active-icon-background,var(--accent-surface))] text-[color:var(--panel-nav-active-icon-color,var(--accent-surface-fg))] shadow-(--shadow-xs)' : 'group-hover:border-(--border-strong) group-hover:text-(--fg) border-[color:var(--panel-nav-icon-border,var(--border))] bg-[color:var(--panel-nav-icon-background,transparent)] text-[color:var(--panel-nav-icon-color,var(--fg-secondary))] shadow-none'}`}
                                     >
                                         <Icon size={17} stroke={1.9} />
                                     </span>
                                     {item.attention ? (
                                         <span
-                                            className={`absolute size-2 rounded-full ${collapsed ? 'right-1.5 top-1.5' : 'left-[2.35rem] top-1.5'}`}
-                                            style={{ background: 'var(--color-warning, #f59e0b)', boxShadow: '0 0 0 2px var(--surface)' }}
+                                            className={`absolute size-2 rounded-full ${collapsed ? 'right-1.5 top-1.5' : 'left-[2.35rem] top-1.5'} bg-[color:var(--color-warning,#f59e0b)] shadow-[0_0_0_2px_var(--surface)]`}
                                             aria-hidden
                                         />
                                     ) : null}

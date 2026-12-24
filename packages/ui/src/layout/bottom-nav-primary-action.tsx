@@ -1,10 +1,7 @@
 'use client';
 
-import type { ComponentType, CSSProperties } from 'react';
+import type { ComponentType } from 'react';
 import {
-    bottomNavPrimaryActionStyleWithShadow,
-    bottomNavStandardActiveColor,
-    bottomNavStandardMutedColor,
     BOTTOM_NAV_ITEM_CLASS,
     BOTTOM_NAV_ITEM_COMPACT_CLASS,
     BOTTOM_NAV_LABEL_CLASS,
@@ -14,7 +11,7 @@ type TablerIconProps = {
     size?: number;
     strokeWidth?: number;
     stroke?: number;
-    style?: CSSProperties;
+    className?: string;
 };
 
 export type BottomNavPrimaryActionProps = {
@@ -35,12 +32,12 @@ export function BottomNavPrimaryAction({
     return (
         <>
             <div
-                className="flex h-11 w-11 items-center justify-center rounded-button"
-                style={bottomNavPrimaryActionStyleWithShadow(boxShadow)}
+                className="flex h-11 w-11 items-center justify-center rounded-button bg-(--button-primary-bg) text-(--button-primary-color) shadow-(--button-primary-shadow)"
+                style={boxShadow ? { boxShadow } : undefined}
             >
                 <Icon size={18} strokeWidth={2.5} stroke={2.5} />
             </div>
-            <span className={labelClassName} style={{ color: 'var(--fg)' }}>
+            <span className={`${labelClassName} text-(--fg)`}>
                 {label}
             </span>
         </>
@@ -60,12 +57,12 @@ export function BottomNavStandardItem({
     active = false,
     labelClassName = BOTTOM_NAV_LABEL_CLASS,
 }: BottomNavStandardItemProps) {
-    const color = active ? bottomNavStandardActiveColor : bottomNavStandardMutedColor;
+    const colorClass = active ? 'text-(--accent-ink)' : 'text-(--fg-muted)';
 
     return (
         <>
-            <Icon size={20} strokeWidth={active ? 2 : 1.6} stroke={active ? 2 : 1.6} style={{ color }} />
-            <span className={labelClassName} style={{ color, fontWeight: active ? 600 : 500 }}>
+            <Icon size={20} strokeWidth={active ? 2 : 1.6} stroke={active ? 2 : 1.6} className={colorClass} />
+            <span className={`${labelClassName} ${colorClass} ${active ? 'font-semibold' : 'font-medium'}`}>
                 {label}
             </span>
         </>

@@ -38,7 +38,7 @@ function CopyRow({ label, value, hint }: { label: string; value: string | null; 
         <div className="flex items-center gap-3 py-2.5 border-b border-(--border)">
             <div className="min-w-0 flex-1">
                 <p className="text-2xs font-medium uppercase tracking-wide text-(--fg-muted)">{label}</p>
-                <p className="text-sm break-words" style={{ color: value ? 'var(--fg)' : 'var(--fg-muted)' }}>{value || '—'}</p>
+                <p className={`text-sm break-words ${value ? 'text-(--fg)' : 'text-(--fg-muted)'}`}>{value || '—'}</p>
                 {hint ? <p className="text-xs mt-0.5 text-(--fg-muted)">{hint}</p> : null}
             </div>
             {value ? (
@@ -47,8 +47,7 @@ function CopyRow({ label, value, hint }: { label: string; value: string | null; 
                     onClick={() => void copy()}
                     aria-label={`Copiar ${label.toLowerCase()}`}
                     title={`Copiar ${label.toLowerCase()}`}
-                    className="inline-flex shrink-0 items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
-                    style={{ borderColor: 'var(--border)', color: copied ? 'var(--color-success, #16a34a)' : 'var(--fg-secondary)' }}
+                    className={`inline-flex shrink-0 items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium ${copied ? 'text-(--color-success)!' : ''}`}
                 >
                     {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
                     {copied ? 'Copiado' : 'Copiar'}
@@ -180,15 +179,15 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                 <div className="flex flex-col gap-4">
                     <p className="text-sm text-(--fg-secondary)">
                         Emítela en el SII con tu clave tributaria{data.professionalRut ? ` (RUT ${formatRut(data.professionalRut)})` : ''}: entra a{' '}
-                        <a href={SII_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium underline" style={{ color: 'var(--accent-ink, var(--fg))' }}>
+                        <a href={SII_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium underline text-[color:var(--accent-ink,var(--fg))]">
                             sii.cl <IconExternalLink size={12} />
                         </a>
                         {' '}› Servicios online › Boletas de honorarios electrónicas › Emitir boleta. Copia estos datos:
                     </p>
 
                     {!clientRut ? (
-                        <div className="flex items-start gap-2 rounded-xl border p-3 text-sm text-(--fg)" style={{ borderColor: 'var(--color-warning-border, var(--border))', background: 'var(--color-warning-subtle, var(--bg-subtle))' }}>
-                            <IconAlertTriangle size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--color-warning, #b45309)' }} />
+                        <div className="flex items-start gap-2 rounded-xl border p-3 text-sm text-(--fg) border-[color:var(--color-warning-border,var(--border))] bg-[color:var(--color-warning-subtle,var(--bg-subtle))]">
+                            <IconAlertTriangle size={16} className="mt-0.5 shrink-0 text-[color:var(--color-warning,#b45309)]" />
                             <p>
                                 Falta el RUT del {clientLabel}; el SII lo pide.{' '}
                                 {data.client.id ? (

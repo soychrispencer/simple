@@ -25,7 +25,9 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                     <main className="min-h-dvh flex-1">{children}</main>
                 )}
                 <MobileNav />
-                <AuthModal />
+                <AuthModal
+                    registerSubtitle="Publica tu vehículo, guarda favoritos y sigue tus publicaciones."
+                />
                 <ScrollTopButton />
             </NavigationProvider>
         </AuthProvider>
