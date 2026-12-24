@@ -44,6 +44,24 @@ export function formatClpInput(raw: string | number | null | undefined): string 
     return n.toLocaleString('es-CL');
 }
 
+/** Número escrito a la chilena: «$15.000.000», «UF 4.200,5», «45.000 km». Vacío o ilegible → null. */
+export function parseNumberFromString(value: unknown): number | null {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string') return null;
+    // Solo el primer número del texto: en «100 m2» el 2 es parte de la unidad.
+    const first = value.match(/-?\d[\d.,]*/)?.[0];
+    if (!first) return null;
+    const parsed = Number(first.replace(/\.(?=\d{3}(?!\d))/g, '').replace(/[.,]+$/, '').replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Precio de una publicación como número y moneda («UF 4.200,5» → 4200.5 CLF). */
+export function parseListingPrice(value: string): { price: number; currency: 'CLP' | 'CLF' | 'USD' } | null {
+    const price = parseNumberFromString(value);
+    if (price == null || price <= 0) return null;
+    return { price, currency: /\bUF\b/i.test(value) ? 'CLF' : /\bUSD\b/i.test(value) ? 'USD' : 'CLP' };
+}
+
 /** Precio de publicación con separador chileno, respetando UF, USD o CLP. */
 export function formatListingPrice(price: string): string {
     const trimmed = price.trim();
@@ -93,11 +111,7 @@ function formatListingPriceCore(value: string): string {
 }
 
 function formatListingAmountDigits(value: string): string | null {
-    const digits = value.replace(/\D/g, '');
-    if (!digits) return null;
-    const amount = Number.parseInt(digits, 10);
-    if (!Number.isFinite(amount)) return null;
-    return amount.toLocaleString('es-CL');
+    return parseNumberFromString(value)?.toLocaleString('es-CL', { maximumFractionDigits: 2 }) ?? null;
 }
 
 /** Formatea una fecha corta: "lun. 3 abr." */

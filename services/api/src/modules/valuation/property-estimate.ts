@@ -27,7 +27,7 @@ import {
 import { MIN_COMPARABLES } from './partner-feeds.js';
 import { getValuationFeedRecords } from './property-feeds.js';
 import { daysSince, haversineDistanceKm } from './geo.js';
-import { detectPriceCurrency, parseMoneyAmount } from './money.js';
+import { detectPriceCurrency } from './money.js';
 import { propertyValuationRequestSchema } from './schemas.js';
 
 export { propertyValuationRequestSchema } from './schemas.js';
@@ -75,7 +75,7 @@ function extractPropertyComparable(
     const basic = asObject(payload.basic);
     const location = normalizeListingLocation(record.locationData ?? payload.location);
     const areaM2 = parseNumberFromString(basic.totalArea) ?? parseNumberFromString(basic.surface);
-    const price = parseMoneyAmount(record.price);
+    const price = parseNumberFromString(record.price);
     if (price == null || areaM2 == null || areaM2 <= 0) return null;
 
     return {

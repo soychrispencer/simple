@@ -10,7 +10,7 @@ import { ModernSelect } from '@simple/ui/forms';
 import VehicleListingCard, { type VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
 import VehicleFilters, { type VehicleType } from '@/components/listings/vehicle-filters';
 import { fetchPublicListings, type PublicListing, type PublicListingSection, type PublicListingsFilters } from '@/lib/public-listings';
-import { resolveListingSellerAvatarUrl } from '@simple/utils';
+import { parseNumberFromString, resolveListingSellerAvatarUrl } from '@simple/utils';
 import { orderVehicleCardTags } from '@simple/ui/listings';
 import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
@@ -28,11 +28,6 @@ function parseFeedSection(value: string | null): FeedSection | null {
     if (value === 'sale' || value === 'rent' || value === 'auction') return value;
     if (value === 'all') return 'all';
     return null;
-}
-
-function extractPriceNumber(value: string): number {
-    const normalized = value.replace(/[^\d]/g, '');
-    return Number(normalized || '0');
 }
 
 function toCardData(item: PublicListing): VehicleListingCardData {
@@ -158,8 +153,8 @@ function PublicVehicleListingPageContent(props: {
 
     const sortedItems = useMemo(() => {
         const next = [...items];
-        if (sortOrder === 'price_asc') return next.sort((a, b) => extractPriceNumber(a.price) - extractPriceNumber(b.price));
-        if (sortOrder === 'price_desc') return next.sort((a, b) => extractPriceNumber(b.price) - extractPriceNumber(a.price));
+        if (sortOrder === 'price_asc') return next.sort((a, b) => (parseNumberFromString(a.price) ?? 0) - (parseNumberFromString(b.price) ?? 0));
+        if (sortOrder === 'price_desc') return next.sort((a, b) => (parseNumberFromString(b.price) ?? 0) - (parseNumberFromString(a.price) ?? 0));
         if (sortOrder === 'views') return next.sort((a, b) => b.views - a.views);
         return next.sort((a, b) => b.updatedAt - a.updatedAt);
     }, [items, sortOrder]);

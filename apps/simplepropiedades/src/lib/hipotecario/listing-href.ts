@@ -1,3 +1,4 @@
+import { parseNumberFromString } from '@simple/utils';
 import type { TipoPropiedad } from './calculadora';
 
 export const SIMULADOR_HIPOTECARIO_PATH = '/simulador-hipotecario';
@@ -9,9 +10,8 @@ export function parseListingPriceToCLP(
 ): number | undefined {
   const trimmed = price.trim();
   if (!trimmed) return undefined;
-  const digits = trimmed.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
-  const amount = Number(digits);
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
+  const amount = parseNumberFromString(trimmed);
+  if (amount == null || amount <= 0) return undefined;
   if (/^UF\b/i.test(trimmed) || /\bUF\b/i.test(trimmed)) {
     return Math.round(amount * valorUF);
   }
@@ -31,9 +31,8 @@ export function parseListingPriceToUF(
   // Rangos: usar el primer valor
   const firstPart = core.split(/\s+-\s+/)[0]?.trim() ?? core;
 
-  const digits = firstPart.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
-  const amount = Number(digits);
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
+  const amount = parseNumberFromString(firstPart);
+  if (amount == null || amount <= 0) return undefined;
 
   if (/^UF\b/i.test(firstPart) || /\bUF\b/i.test(firstPart)) {
     return Math.round(amount);

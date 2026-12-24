@@ -11,6 +11,8 @@ describe('formatListingPrice', () => {
     it('respeta UF', () => {
         expect(formatListingPrice('UF 4850')).toBe('UF 4.850');
         expect(formatListingPrice('UF 4.850')).toBe('UF 4.850');
+        expect(formatListingPrice('UF 4.200,5')).toBe('UF 4.200,5');
+        expect(formatListingPrice('UF 4200.5')).toBe('UF 4.200,5');
     });
 
     it('respeta USD', () => {

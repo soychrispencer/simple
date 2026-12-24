@@ -1,3 +1,4 @@
+import { parseNumberFromString } from '@simple/utils';
 import type { ListingAccent, ListingBadge, ListingMode, ListingVariant, PublicListingCardProps } from '../types';
 
 export type MarketplaceCardLike = {
@@ -27,8 +28,7 @@ export type MarketplaceCardLike = {
 };
 
 export function parseListingPriceAmount(price: string): number {
-    const numeric = price.replace(/[^0-9]/g, '');
-    return parseInt(numeric, 10) || 0;
+    return parseNumberFromString(price) ?? 0;
 }
 
 function buildExtraBadges(data: MarketplaceCardLike): ListingBadge[] {

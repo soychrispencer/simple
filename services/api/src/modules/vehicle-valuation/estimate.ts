@@ -25,7 +25,6 @@ import {
     normalizeListingLocation,
 } from '../listings/location.js';
 import { daysSince, haversineDistanceKm } from '../valuation/geo.js';
-import { parseMoneyAmount } from '../valuation/money.js';
 import { MIN_COMPARABLES } from '../valuation/partner-feeds.js';
 import {
     getVehicleValuationFeedRecords,
@@ -71,7 +70,7 @@ function extractVehicleComparable(
     const commercialPrice = operationType === 'rent'
         ? commercial.rentDaily ?? commercial.rentWeekly ?? commercial.rentMonthly ?? record.price
         : commercial.price ?? record.price;
-    const price = parseMoneyAmount(commercialPrice);
+    const price = parseNumberFromString(commercialPrice);
 
     if (!brand || !model || price == null) return null;
 

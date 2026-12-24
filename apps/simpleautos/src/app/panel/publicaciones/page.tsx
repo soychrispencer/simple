@@ -1,5 +1,6 @@
 'use client';
 
+import { parseNumberFromString } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -332,7 +333,7 @@ export default function PublicacionesPage() {
     };
 
     const toOwnerCardData = (listing: PanelListing, mode: 'grid' | 'list') => {
-        const amount = parseInt(String(listing.price).replace(/[^\d]/g, ''), 10);
+        const amount = parseNumberFromString(String(listing.price)) ?? 0;
         const sectionToVariant: Record<PanelListing['section'], ListingVariant> = {
             sale: 'sale',
             rent: 'rent',

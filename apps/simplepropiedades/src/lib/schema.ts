@@ -1,25 +1,12 @@
+import { parseListingPrice } from '@simple/utils';
 import type { PublicListing } from './public-listings';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simplepropiedades.app';
 
-// ─── Price parser ────────────────────────────────────────────────────────────
-
-function parsePrice(priceStr: string): { price: number; currency: string } | null {
-    const ufMatch = priceStr.match(/UF\s*([\d.,]+)/i);
-    if (ufMatch) {
-        const n = parseFloat(ufMatch[1].replace(/\./g, '').replace(',', '.'));
-        if (!isNaN(n) && n > 0) return { price: n, currency: 'CLF' };
-    }
-    const digits = priceStr.replace(/[^\d]/g, '');
-    const n = parseInt(digits, 10);
-    if (!isNaN(n) && n > 0) return { price: n, currency: 'CLP' };
-    return null;
-}
-
 // ─── Property JSON-LD ────────────────────────────────────────────────────────
 
 export function buildPropertyJsonLd(item: PublicListing): object {
-    const offer = parsePrice(item.price);
+    const offer = parseListingPrice(item.price);
     const pageUrl = `${APP_URL}${item.href}`;
     const sectionPath = item.section === 'rent' ? '/arriendos' : item.section === 'project' ? '/proyectos' : '/ventas';
     const sectionLabel = item.sectionLabel;

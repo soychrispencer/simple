@@ -12,16 +12,11 @@ import PropertyListingCard, { type PropertyListingCardData } from '@/components/
 import PropertyFilters from '@/components/listings/property-filters';
 import { fetchPublicListings, type PublicListing, type PublicListingSection } from '@/lib/public-listings';
 import { parsePropertyListingSearchParams } from '@/lib/property-search-params';
-import { resolveListingSellerAvatarUrl } from '@simple/utils';
+import { parseNumberFromString, resolveListingSellerAvatarUrl } from '@simple/utils';
 import { orderPropertyCardTags } from '@simple/ui/listings';
 import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
 type ViewMode = 'grid' | 'list';
-
-function extractPriceNumber(value: string): number {
-    const normalized = value.replace(/[^\d]/g, '');
-    return Number(normalized || '0');
-}
 
 function toCardData(item: PublicListing): PropertyListingCardData {
     const meta = orderPropertyCardTags(item.summary);
@@ -111,8 +106,8 @@ function PublicPropertyListingPageContent(props: {
 
     const sortedItems = useMemo(() => {
         const next = [...items];
-        if (sortOrder === 'price_asc') return next.sort((a, b) => extractPriceNumber(a.price) - extractPriceNumber(b.price));
-        if (sortOrder === 'price_desc') return next.sort((a, b) => extractPriceNumber(b.price) - extractPriceNumber(a.price));
+        if (sortOrder === 'price_asc') return next.sort((a, b) => (parseNumberFromString(a.price) ?? 0) - (parseNumberFromString(b.price) ?? 0));
+        if (sortOrder === 'price_desc') return next.sort((a, b) => (parseNumberFromString(b.price) ?? 0) - (parseNumberFromString(a.price) ?? 0));
         if (sortOrder === 'views') return next.sort((a, b) => b.views - a.views);
         return next.sort((a, b) => b.updatedAt - a.updatedAt);
     }, [items, sortOrder]);

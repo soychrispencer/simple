@@ -24,7 +24,7 @@ import {
 import { MarketplaceOperatorPublishHint, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishField, SimplePublishPriceBlock, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, formatClPriceInput, parseDigits, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
-import { generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType, todayKey, slugify } from '@simple/utils';
+import { parseNumberFromString, generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType, todayKey, slugify } from '@simple/utils';
 import type { PropiedadesOperatorPublishContext } from '@simple/utils';
 import { ModernSelect } from '@simple/ui/forms';
 import { abbreviateListingSpecLabel, propertySpecIconForLabel } from '@simple/ui/listings';
@@ -247,7 +247,7 @@ function buildPropertyPreviewCardProps(data: WizardData): SimplePublishPreviewCa
             offerPrice: data.commercial.offerPrice,
             discountPercent: data.commercial.discountPercent,
             offerPriceMode: data.commercial.offerPriceMode,
-            parseMainPrice: (value) => parseNumber(value),
+            parseMainPrice: (value) => parseNumberFromString(value),
         }),
     );
     const price = data.setup.operationType === 'project' && data.project.priceStatus === 'to_confirm'
@@ -260,11 +260,11 @@ function buildPropertyPreviewCardProps(data: WizardData): SimplePublishPreviewCa
             offerPrice: data.commercial.offerPrice,
             discountPercent: data.commercial.discountPercent,
             offerPriceMode: data.commercial.offerPriceMode,
-            parseMainPrice: (value) => parseNumber(value),
+            parseMainPrice: (value) => parseNumberFromString(value),
         })
         : '';
-    const listNum = parseNumber(data.commercial.price);
-    const offerNum = offerValue ? parseNumber(offerValue) : null;
+    const listNum = parseNumberFromString(data.commercial.price);
+    const offerNum = offerValue ? parseNumberFromString(offerValue) : null;
     const discountPercent = listNum != null && offerNum != null && offerNum < listNum
         ? Math.round((1 - offerNum / listNum) * 100)
         : undefined;
@@ -769,13 +769,6 @@ function createDefaultData(): WizardData {
     };
 }
 
-function parseNumber(value: string): number | null {
-    const normalized = value.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.').trim();
-    if (!normalized) return null;
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
-}
-
 function formatAmount(value: number, currency: Currency): string {
     const formatted = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value);
     if (currency === 'UF') return `UF ${formatted}`;
@@ -967,7 +960,7 @@ function serializeDraft(data: WizardData, valuationEstimate: PropertyValuationEs
 }
 
 function parseNumberString(value: string): string {
-    return value.replace(/[^\d]/g, '');
+    return String(parseNumberFromString(value) ?? '');
 }
 
 function parseSlugFromHref(href: string): string {
@@ -1022,10 +1015,10 @@ function buildEditPayload(listing: PanelListing): { data: WizardData; valuationE
 
 function buildValuationRequest(data: WizardData): PropertyValuationRequest | null {
     if (data.setup.operationType !== 'sale' && data.setup.operationType !== 'rent') return null;
-    const areaM2 = parseNumber(data.basic.totalArea);
+    const areaM2 = parseNumberFromString(data.basic.totalArea);
     if (!data.setup.propertyType || !data.location.regionId || !data.location.communeId || !data.location.addressLine1 || areaM2 == null) return null;
 
-    const age = parseNumber(data.basic.propertyAge);
+    const age = parseNumberFromString(data.basic.propertyAge);
     const currentYear = new Date().getFullYear();
     const inferredYearBuilt = age != null ? Math.max(1900, currentYear - age) : null;
     const operationType = data.setup.operationType;
@@ -1038,11 +1031,11 @@ function buildValuationRequest(data: WizardData): PropertyValuationRequest | nul
         neighborhood: data.location.neighborhood?.trim() || null,
         addressLine1: data.location.addressLine1?.trim() || null,
         areaM2,
-        builtAreaM2: parseNumber(data.basic.usableArea),
-        bedrooms: parseNumber(data.basic.rooms),
-        bathrooms: parseNumber(data.basic.bathrooms),
-        parkingSpaces: parseNumber(data.basic.parkingSpaces),
-        storageUnits: parseNumber(data.basic.storageUnits),
+        builtAreaM2: parseNumberFromString(data.basic.usableArea),
+        bedrooms: parseNumberFromString(data.basic.rooms),
+        bathrooms: parseNumberFromString(data.basic.bathrooms),
+        parkingSpaces: parseNumberFromString(data.basic.parkingSpaces),
+        storageUnits: parseNumberFromString(data.basic.storageUnits),
         yearBuilt: inferredYearBuilt,
         condition: normalizePropertyCondition(data.basic.condition, {
             operationType: data.setup.operationType,
@@ -1058,13 +1051,13 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
         if (!data.setup.operationType) errors['setup.operationType'] = '';
         if (isCatalogPublishType(data.setup.operationType)) {
             if (!data.basic.title.trim()) errors['basic.title'] = '';
-            if (data.setup.operationType === 'product' && parseNumber(data.commercial.price) == null) {
+            if (data.setup.operationType === 'product' && parseNumberFromString(data.commercial.price) == null) {
                 errors['commercial.price'] = '';
             }
             if (
                 data.setup.operationType === 'service'
                 && data.setup.servicePricingMode === 'fixed'
-                && parseNumber(data.commercial.price) == null
+                && parseNumberFromString(data.commercial.price) == null
             ) {
                 errors['commercial.price'] = '';
             }
@@ -1078,7 +1071,7 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
                 if (!isRecentProjectAvailabilityDate(data.project.availabilityVerifiedAt)) {
                     errors['project.availabilityVerifiedAt'] = '';
                 }
-                const availableUnits = parseNumber(data.project.availableUnits);
+                const availableUnits = parseNumberFromString(data.project.availableUnits);
                 if (data.project.availableUnits.trim() && (availableUnits == null || availableUnits <= 0)) {
                     errors['project.availableUnits'] = '';
                 }
@@ -1086,7 +1079,7 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
         } else {
             const pt = data.setup.propertyType;
             const needsProgram = pt === 'Casa' || pt === 'Departamento' || pt === 'Local comercial';
-            if (parseNumber(data.basic.totalArea) == null) errors['basic.totalArea'] = '';
+            if (parseNumberFromString(data.basic.totalArea) == null) errors['basic.totalArea'] = '';
             if (
                 showsPropertyCondition({
                     operationType: data.setup.operationType,
@@ -1100,19 +1093,19 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
                 errors['basic.condition'] = '';
             }
             if (needsProgram) {
-                if (parseNumber(data.basic.rooms) == null) errors['basic.rooms'] = '';
-                if (parseNumber(data.basic.bathrooms) == null) errors['basic.bathrooms'] = '';
+                if (parseNumberFromString(data.basic.rooms) == null) errors['basic.rooms'] = '';
+                if (parseNumberFromString(data.basic.bathrooms) == null) errors['basic.bathrooms'] = '';
             }
             const isLandType = pt === 'Terreno' || pt === 'Parcela';
-            if (!isLandType && parseNumber(data.basic.parkingSpaces) == null) {
+            if (!isLandType && parseNumberFromString(data.basic.parkingSpaces) == null) {
                 errors['basic.parkingSpaces'] = '';
             }
-            if (!isLandType && parseNumber(data.basic.storageUnits) == null) {
+            if (!isLandType && parseNumberFromString(data.basic.storageUnits) == null) {
                 errors['basic.storageUnits'] = '';
             }
         }
         if (
-            parseNumber(data.commercial.price) == null
+            parseNumberFromString(data.commercial.price) == null
             && !(data.setup.operationType === 'project' && data.project.priceStatus === 'to_confirm')
         ) {
             errors['commercial.price'] = '';
@@ -1123,7 +1116,7 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
                 offerPrice: data.commercial.offerPrice,
                 discountPercent: data.commercial.discountPercent,
                 offerPriceMode: data.commercial.offerPriceMode,
-                parseMainPrice: (value) => parseNumber(value),
+                parseMainPrice: (value) => parseNumberFromString(value),
             });
             if (offerError) errors['commercial.offerPrice'] = offerError;
         }
@@ -1180,7 +1173,7 @@ function buildPriceLabel(data: WizardData, options?: { useListPrice?: boolean })
             offerPrice: data.commercial.offerPrice,
             discountPercent: data.commercial.discountPercent,
             offerPriceMode: data.commercial.offerPriceMode,
-            parseMainPrice: (value) => parseNumber(value),
+            parseMainPrice: (value) => parseNumberFromString(value),
         })
         : '';
     const displayPrice = offer || data.commercial.price.trim();
@@ -2846,7 +2839,7 @@ function StepCommercial(props: {
         discountPercent: data.commercial.discountPercent,
         offerPriceMode: data.commercial.offerPriceMode,
         amountSuffix,
-        parseMainPrice: (value: string) => parseNumber(value),
+        parseMainPrice: (value: string) => parseNumberFromString(value),
         error: errors['commercial.offerPrice'],
         invalid: Object.prototype.hasOwnProperty.call(errors, 'commercial.offerPrice'),
         onOfferPriceChange: (value: string) => setData((current) => ({
@@ -3641,7 +3634,7 @@ export default function PublishWizardPage() {
                     offerPrice: prepared.data.commercial.offerPrice,
                     discountPercent: prepared.data.commercial.discountPercent,
                     offerPriceMode: prepared.data.commercial.offerPriceMode,
-                    parseMainPrice: (value) => parseNumber(value),
+                    parseMainPrice: (value) => parseNumberFromString(value),
                 })
                 : '';
 
@@ -3940,7 +3933,7 @@ export default function PublishWizardPage() {
                 offerPrice: data.commercial.offerPrice,
                 discountPercent: data.commercial.discountPercent,
                 offerPriceMode: data.commercial.offerPriceMode,
-                parseMainPrice: (value) => parseNumber(value),
+                parseMainPrice: (value) => parseNumberFromString(value),
             })
             : '';
 
