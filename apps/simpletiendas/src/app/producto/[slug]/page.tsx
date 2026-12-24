@@ -367,7 +367,7 @@ export default function ProductDetailPage() {
                                 </p>
                             ) : (
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                                    <select
+                                    <select aria-label="Motivo del reporte"
                                         value={reportReason}
                                         onChange={(e) => setReportReason(e.target.value)}
                                         className="form-select h-9 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
@@ -399,7 +399,7 @@ export default function ProductDetailPage() {
                                 {images.length > 1 ? (
                                     <div className="flex gap-2 overflow-x-auto sm:w-16 sm:shrink-0 sm:flex-col">
                                         {images.map((imgUrl, idx) => (
-                                            <button
+                                            <button aria-label={`Ver foto ${idx + 1}`}
                                                 key={imgUrl + idx}
                                                 type="button"
                                                 onMouseEnter={() => setSelectedImageIdx(idx)}
@@ -754,7 +754,7 @@ export default function ProductDetailPage() {
                                             </span>
                                             {effectiveStock > 1 ? (
                                                 <div className="inline-flex items-center rounded-xl border border-(--border) bg-(--surface)">
-                                                    <button
+                                                    <button aria-label="Quitar una unidad"
                                                         type="button"
                                                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                                                         className="h-7 w-7 font-bold"
@@ -762,7 +762,7 @@ export default function ProductDetailPage() {
                                                         −
                                                     </button>
                                                     <span className="px-2.5 font-bold">{quantity}</span>
-                                                    <button
+                                                    <button aria-label="Agregar una unidad"
                                                         type="button"
                                                         onClick={() => setQuantity((q) => Math.min(effectiveStock, q + 1))}
                                                         className="h-7 w-7 font-bold"

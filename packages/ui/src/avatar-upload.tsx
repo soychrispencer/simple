@@ -340,10 +340,10 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             />
                         </div>
                         <div className="mt-4">
-                            <label className="mb-2 block text-sm text-(--fg-muted)">
+                            <label htmlFor="avatar-upload-zoom" className="mb-2 block text-sm text-(--fg-muted)">
                                 Zoom
                             </label>
-                            <input
+                            <input id="avatar-upload-zoom"
                                 type="range"
                                 min={1}
                                 max={3}

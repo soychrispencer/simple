@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconChevronRight, IconHome, IconShoppingBag, IconUsers } from '@tabler/icons-react';
-import { fetchMyPanelListings, type PanelListing } from '@/lib/panel-listings';
+import { fetchMyPanelListings, type PanelListing } from '@simple/utils';
 import { fmtTimeAgo, getListingCoverUrl } from '@simple/utils';
 import { PanelRoleWorkspace } from '@/components/panel/panel-role-workspace';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
@@ -33,7 +33,7 @@ export default function PanelHomePage() {
     const [workspaceIntentDismissed, setWorkspaceIntentDismissed] = useState(false);
 
     useEffect(() => {
-        void fetchMyPanelListings().then((result) => {
+        void fetchMyPanelListings('propiedades').then((result) => {
             setItems(result.items);
             setLoading(false);
         });

@@ -2,8 +2,7 @@
 
 import { eventDateYmd } from '@/lib/serenata-dates';
 import { IconCheck, IconClock, IconMapPin, IconX } from '@tabler/icons-react';
-import { PanelButton } from '@simple/ui/panel';
-import { PanelCard, PanelStatusBadge } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelStatusBadge, useToast } from '@simple/ui/panel';
 import type { Invitation, Profiles } from '@/lib/serenatas-api';
 import type { SerenataRole } from '@/lib/app-mode';
 import { serenatasApi } from '@/lib/serenatas-api';
@@ -43,8 +42,10 @@ export function InvitationsView({
     refresh: () => Promise<void>;
 }) {
     const fmt = useSerenataPanelFormat(false);
+    const { toast } = useToast();
     async function respond(id: string, status: 'accepted' | 'rejected') {
-        await serenatasApi.respondInvitation(id, status);
+        const response = await serenatasApi.respondInvitation(id, status);
+        if (!response.ok) toast(response.error ?? 'No pudimos registrar tu respuesta.', 'error');
         await refresh();
     }
 

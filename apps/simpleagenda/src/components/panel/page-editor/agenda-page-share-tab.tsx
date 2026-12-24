@@ -39,9 +39,9 @@ function CopyBox({ label, value, multiline }: { label: string; value: string; mu
                 </button>
             </div>
             {multiline ? (
-                <textarea readOnly value={value} rows={4} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
+                <textarea readOnly aria-label={label} value={value} rows={4} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
             ) : (
-                <input readOnly value={value} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
+                <input readOnly aria-label={label} value={value} className={`${fieldClassName} mt-0 font-mono text-xs`} onFocus={(event) => event.currentTarget.select()} />
             )}
         </div>
     );

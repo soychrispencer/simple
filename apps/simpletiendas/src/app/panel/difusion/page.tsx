@@ -104,8 +104,8 @@ export default function SellerDifusionPage() {
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">¿Qué quieres promocionar?</label>
-                        <select
+                        <label htmlFor="tiendas-difusion-que-quieres-promocionar" className="mb-1 block text-xs font-semibold">¿Qué quieres promocionar?</label>
+                        <select id="tiendas-difusion-que-quieres-promocionar"
                             value={selectedProductId}
                             onChange={(e) => setSelectedProductId(e.target.value)}
                             className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium"
@@ -119,7 +119,7 @@ export default function SellerDifusionPage() {
                         </select>
                     </div>
 
-                    <textarea
+                    <textarea aria-label="Texto para redes sociales"
                         rows={7}
                         readOnly
                         value={socialCaption}

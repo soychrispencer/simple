@@ -103,8 +103,8 @@ export default function OrganizerTeamPage() {
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Correo de cuenta Simple *</label>
-                            <input
+                            <label htmlFor="tickets-equipo-correo-de-cuenta-simple" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Correo de cuenta Simple *</label>
+                            <input id="tickets-equipo-correo-de-cuenta-simple"
                                 type="email"
                                 required
                                 value={email}
@@ -182,7 +182,7 @@ export default function OrganizerTeamPage() {
                                             {m.source === 'workspace_owner' ? (
                                                 <span className="text-xs text-(--fg-muted)">Titular del espacio</span>
                                             ) : (
-                                                <PanelButton variant="danger" size="sm" onClick={() => void handleRemove(m)}>
+                                                <PanelButton ariaLabel="Quitar del equipo" variant="danger" size="sm" onClick={() => void handleRemove(m)}>
                                                     <IconTrash size={14} />
                                                 </PanelButton>
                                             )}

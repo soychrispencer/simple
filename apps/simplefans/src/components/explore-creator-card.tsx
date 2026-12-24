@@ -107,7 +107,7 @@ export function ExploreCreatorCard({
 
                 <div className="px-4 pb-3 -mt-9 relative space-y-2">
                     <div className="flex items-end justify-between gap-2">
-                        <Link
+                        <Link aria-label={`Ver el perfil de ${cr.displayName}`}
                             href={`/creador/${cr.handle}`}
                             className="rounded-full border-4 border-(--surface) shrink-0 shadow"
                         >

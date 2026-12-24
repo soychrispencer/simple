@@ -1,14 +1,14 @@
 'use client';
 
 import { eventDateYmd } from '@/lib/serenata-dates';
-import { Children, isValidElement, useMemo, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useMemo, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import {
     ModernDateInput,
     ModernSelect,
     ModernTimeSelect,
     type ModernSelectOption,
 } from '@simple/ui';
-import { PanelEmptyState, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
+import { optionsFromSelectChildren, PanelEmptyState, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
 import { createEmptyListingLocation, patchListingLocation, type ListingLocation } from '@simple/types';
 import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
 import type { Serenata } from '@/lib/serenatas-api';
@@ -48,46 +48,6 @@ export const SERENATA_INSTRUMENTS = [
 
 export function FieldInput(props: InputHTMLAttributes<HTMLInputElement>) {
     return <input {...props} className={`form-input ${props.className ?? ''}`} />;
-}
-
-/** Texto visible de <option>…</option> sin comas de Array#toString (ej. "Pendientes (1)"). */
-function optionLabelFromChildren(children: ReactNode): string {
-    if (children == null || typeof children === 'boolean') return '';
-    if (typeof children === 'string' || typeof children === 'number') return String(children);
-    if (Array.isArray(children)) return children.map(optionLabelFromChildren).join('');
-    if (isValidElement(children)) {
-        const props = children.props as { children?: ReactNode };
-        return optionLabelFromChildren(props.children);
-    }
-    return '';
-}
-
-function optionsFromSelectChildren(children: ReactNode): ModernSelectOption[] {
-    const options: ModernSelectOption[] = [];
-    Children.forEach(children, (child) => {
-        if (!isValidElement(child)) return;
-        if (child.type === 'option') {
-            const optionProps = child.props as { value?: string; children?: ReactNode; disabled?: boolean };
-            options.push({
-                value: String(optionProps.value ?? ''),
-                label: optionLabelFromChildren(optionProps.children),
-                disabled: optionProps.disabled,
-            });
-            return;
-        }
-        if (child.type === 'optgroup') {
-            const groupProps = child.props as { label?: string; children?: ReactNode };
-            if (groupProps.label) {
-                options.push({
-                    value: `__heading__${groupProps.label}`,
-                    label: groupProps.label,
-                    disabled: true,
-                });
-            }
-            options.push(...optionsFromSelectChildren(groupProps.children));
-        }
-    });
-    return options;
 }
 
 const DEFAULT_TIME_OPTIONS: ModernSelectOption[] = Array.from({ length: 24 }, (_, hour) => [

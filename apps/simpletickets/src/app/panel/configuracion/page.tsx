@@ -262,8 +262,8 @@ export default function OrganizerSettingsPage() {
                 <form onSubmit={handleSaveProfile} className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-nombre-publico" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
+                            <input id="tickets-configuracion-nombre-publico"
                                 type="text"
                                 required
                                 value={displayName}
@@ -272,8 +272,8 @@ export default function OrganizerSettingsPage() {
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">URL pública (/organizador/...)</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-url-publica-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">URL pública (/organizador/...)</label>
+                            <input id="tickets-configuracion-url-publica-organizador"
                                 type="text"
                                 required
                                 value={slug}
@@ -284,8 +284,8 @@ export default function OrganizerSettingsPage() {
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción breve</label>
-                        <textarea
+                        <label htmlFor="tickets-configuracion-descripcion-breve" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción breve</label>
+                        <textarea id="tickets-configuracion-descripcion-breve"
                             rows={3}
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
@@ -295,8 +295,8 @@ export default function OrganizerSettingsPage() {
 
                     <div className="grid gap-4 sm:grid-cols-3">
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-email-de-soporte" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
+                            <input id="tickets-configuracion-email-de-soporte"
                                 type="email"
                                 value={supportEmail}
                                 onChange={(e) => setSupportEmail(e.target.value)}
@@ -304,8 +304,8 @@ export default function OrganizerSettingsPage() {
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Razón social (SERNAC)</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-razon-social-sernac" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Razón social (SERNAC)</label>
+                            <input id="tickets-configuracion-razon-social-sernac"
                                 type="text"
                                 value={legalName}
                                 onChange={(e) => setLegalName(e.target.value)}
@@ -313,8 +313,8 @@ export default function OrganizerSettingsPage() {
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">RUT organizador</label>
-                            <input
+                            <label htmlFor="tickets-configuracion-rut-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">RUT organizador</label>
+                            <input id="tickets-configuracion-rut-organizador"
                                 type="text"
                                 value={taxId}
                                 onChange={(e) => setTaxId(e.target.value)}
@@ -341,10 +341,10 @@ export default function OrganizerSettingsPage() {
                         </label>
                         {acceptsBankTransfer ? (
                             <div>
-                                <label className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
+                                <label htmlFor="tickets-configuracion-datos-bancarios-e-instrucciones-para-el" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
                                     Datos bancarios e instrucciones para el comprador
                                 </label>
-                                <textarea
+                                <textarea id="tickets-configuracion-datos-bancarios-e-instrucciones-para-el"
                                     rows={4}
                                     value={bankTransferInstructions}
                                     onChange={(e) => setBankTransferInstructions(e.target.value)}

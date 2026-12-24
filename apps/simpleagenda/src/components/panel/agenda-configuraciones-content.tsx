@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { API_BASE } from '@simple/config';
 import { IconCash, IconLoader2 } from '@tabler/icons-react';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import {
@@ -15,6 +14,7 @@ import {
     PanelSwitch,
 } from '@simple/ui/panel';
 import {
+    AGENDA_PRICING,
     businessPaymentMethodsFromRecord,
     emptyBusinessPaymentMethodsValue,
     generateBusinessBookingPolicies,
@@ -24,7 +24,7 @@ import {
     serializeBookingTermsWrite,
     type BusinessPaymentMethodsValue,
 } from '@simple/utils';
-import { fetchAgendaProfile, saveAgendaProfile, type AgendaProfile } from '@/lib/agenda-api';
+import { confirmWhatsappPack, fetchAgendaProfile, saveAgendaProfile, startWhatsappPackCheckout, type AgendaProfile } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     DepositSettingsFields,
@@ -79,6 +79,29 @@ function paymentFormDirty(profile: AgendaProfile, form: BusinessPaymentMethodsVa
     return deposit ? JSON.stringify(deposit) !== JSON.stringify(depositFormFromProfile(profile)) : false;
 }
 
+type PackNotice = { tone: 'success' | 'warning' | 'error'; text: string };
+
+/** Al volver de Mercado Pago: lee el resultado, confirma la recarga y limpia la dirección. */
+async function resolveWhatsappPackReturn(): Promise<{ notice: PackNotice; quota?: AgendaProfile['whatsappQuota'] | null } | null> {
+    const url = new URL(window.location.href);
+    const outcome = url.searchParams.get('wa_pack');
+    if (!outcome) return null;
+    const paymentId = url.searchParams.get('payment_id') ?? url.searchParams.get('collection_id') ?? '';
+    window.history.replaceState(null, '', url.pathname);
+
+    if (outcome === 'failure') return { notice: { tone: 'error', text: 'El pago no se completó y la recarga no se sumó.' } };
+    if (outcome === 'success' && paymentId && paymentId !== 'null') {
+        const result = await confirmWhatsappPack(paymentId);
+        if (result.ok) {
+            return {
+                notice: { tone: 'success', text: `Listo: sumamos ${result.creditsAdded ?? AGENDA_PRICING.whatsappPackSize} recordatorios por WhatsApp a tu cuenta.` },
+                quota: result.whatsappQuota,
+            };
+        }
+    }
+    return { notice: { tone: 'warning', text: 'Tu pago está en proceso. La recarga se suma sola apenas Mercado Pago lo apruebe.' } };
+}
+
 export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'all' | 'rules' | 'reminders' | 'payments' }) {
     const vocab = useAgendaVocab();
     const showRules = section === 'all' || section === 'rules';
@@ -98,6 +121,8 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
     const [saved, setSaved] = useState(false);
     const [generatingPolicies, setGeneratingPolicies] = useState(false);
     const [policiesError, setPoliciesError] = useState<string | null>(null);
+    const [packNotice, setPackNotice] = useState<PackNotice | null>(null);
+    const [packLoading, setPackLoading] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -111,7 +136,10 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                     setLoadError(true);
                     return;
                 }
-                setProfile(loaded);
+                const packReturn = showReminders ? await resolveWhatsappPackReturn() : null;
+                if (packReturn) setPackNotice(packReturn.notice);
+                if (!active) return;
+                setProfile(packReturn?.quota ? { ...loaded, whatsappQuota: packReturn.quota } : loaded);
                 setBookingForm(applyProfileToBookingForm(loaded));
                 setPaymentForm(businessPaymentMethodsFromRecord(loaded));
                 setDepositForm(depositFormFromProfile(loaded));
@@ -125,7 +153,19 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
         };
         void load();
         return () => { active = false; };
-    }, [loadAttempt]);
+    }, [loadAttempt, showReminders]);
+
+    const buyWhatsappPack = async () => {
+        setPackLoading(true);
+        setPackNotice(null);
+        const result = await startWhatsappPackCheckout();
+        if (result.ok && result.checkoutUrl) {
+            window.location.href = result.checkoutUrl;
+            return;
+        }
+        setPackNotice({ tone: 'error', text: result.error ?? 'No pudimos iniciar el pago de la recarga.' });
+        setPackLoading(false);
+    };
 
     const setBooking = <K extends keyof BookingForm>(key: K, value: BookingForm[K]) => {
         setSaved(false);
@@ -312,6 +352,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
 
             {showReminders ? (
                 <>
+                    {packNotice ? <PanelNotice tone={packNotice.tone}>{packNotice.text}</PanelNotice> : null}
                     {profile?.whatsappQuota ? (
                         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3">
                             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -368,19 +409,13 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         </span>
                                         <button
                                             type="button"
-                                            onClick={async () => {
-                                                const res = await fetch(`${API_BASE}/api/agenda/whatsapp-pack/checkout`, {
-                                                    method: 'POST',
-                                                    credentials: 'include',
-                                                });
-                                                const data = await res.json().catch(() => null) as { ok?: boolean; checkoutUrl?: string } | null;
-                                                if (data?.ok && data.checkoutUrl) {
-                                                    window.location.href = data.checkoutUrl;
-                                                }
-                                            }}
-                                            className="text-xs font-semibold hover:underline text-accent-ink"
+                                            onClick={() => void buyWhatsappPack()}
+                                            disabled={packLoading}
+                                            className="text-xs font-semibold hover:underline text-accent-ink disabled:opacity-60"
                                         >
-                                            Recargar +100 WhatsApps ($3.990 + IVA) →
+                                            {packLoading
+                                                ? 'Abriendo Mercado Pago…'
+                                                : `Recargar +${AGENDA_PRICING.whatsappPackSize} WhatsApps ($${AGENDA_PRICING.whatsappPackNetClp.toLocaleString('es-CL')} + IVA) →`}
                                         </button>
                                     </div>
                                 </div>

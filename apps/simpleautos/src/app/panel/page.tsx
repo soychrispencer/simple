@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { IconCar, IconChevronRight, IconShoppingBag } from '@tabler/icons-react';
-import { fetchMyPanelListings, type PanelListing } from '@/lib/panel-listings';
+import { fetchMyPanelListings, type PanelListing } from '@simple/utils';
 import { fmtTimeAgo, getListingCoverUrl } from '@simple/utils';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
 import {
@@ -40,7 +40,7 @@ export default function PanelHomePage() {
     const [wizardIntentAlreadyHandled, setWizardIntentAlreadyHandled] = useState(false);
 
     useEffect(() => {
-        void fetchMyPanelListings().then((result) => {
+        void fetchMyPanelListings('autos').then((result) => {
             setItems(result.items);
             setLoading(false);
         });

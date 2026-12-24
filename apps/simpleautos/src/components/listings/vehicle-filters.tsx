@@ -364,8 +364,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Contenido de filtros - visible en desktop, expandible en móvil */}
                 {alwaysShowSearch && !collapsible ? (
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-buscar" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                        <input id="listings-vehicle-filters-buscar"
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
@@ -390,8 +390,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                     ) : null}
                     {!alwaysShowSearch ? (
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
-                            <input
+                            <label htmlFor="listings-vehicle-filters-buscar-2" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                            <input id="listings-vehicle-filters-buscar-2"
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
@@ -479,8 +479,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Precio */}
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-precio-desde" className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
+                        <input id="listings-vehicle-filters-precio-desde"
                             type="number"
                             min="0"
                             step="1"
@@ -492,8 +492,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-precio-hasta" className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
+                        <input id="listings-vehicle-filters-precio-hasta"
                             type="number"
                             min="0"
                             step="1"
@@ -509,8 +509,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                 {/* Año */}
                 <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Año desde</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-ano-desde" className="block text-xs font-medium text-(--fg-secondary)">Año desde</label>
+                        <input id="listings-vehicle-filters-ano-desde"
                             type="number"
                             min="1900"
                             max="2100"
@@ -523,8 +523,8 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Año hasta</label>
-                        <input
+                        <label htmlFor="listings-vehicle-filters-ano-hasta" className="block text-xs font-medium text-(--fg-secondary)">Año hasta</label>
+                        <input id="listings-vehicle-filters-ano-hasta"
                             type="number"
                             min="1900"
                             max="2100"

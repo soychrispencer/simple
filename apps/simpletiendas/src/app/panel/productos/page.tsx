@@ -418,7 +418,7 @@ export default function SellerProductsPage() {
                                         </div>
                                     </td>
                                     <td className="px-4 py-3">
-                                        <input
+                                        <input aria-label={`Precio de ${item.title}`}
                                             type="number"
                                             defaultValue={item.priceClp}
                                             onBlur={(e) => {
@@ -432,7 +432,7 @@ export default function SellerProductsPage() {
                                         <span className="ml-2 text-[11px] text-(--fg-muted)">({formatClp(item.priceClp)})</span>
                                     </td>
                                     <td className="px-4 py-3">
-                                        <input
+                                        <input aria-label={`Stock de ${item.title}`}
                                             type="number"
                                             min={0}
                                             defaultValue={item.stock}

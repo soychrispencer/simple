@@ -68,7 +68,7 @@ export function MusicianProfileModal({
             <PanelCard size="lg">
                 <div className="flex items-start justify-between gap-4">
                     <h2 className="text-lg font-semibold text-fg">Ficha del músico</h2>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
+                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
                         <IconX size={18} />
                     </button>
                 </div>

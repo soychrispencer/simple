@@ -899,10 +899,10 @@ export function MarketplaceCampaignBuilder({
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             <div>
-                                <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                <label htmlFor="marketplace-campaign-builder-nombre-campana" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
                                     Nombre campaña
                                 </label>
-                                <input
+                                <input id="marketplace-campaign-builder-nombre-campana"
                                     className="form-input"
                                     value={campaignName}
                                     onChange={(event) => setCampaignName(event.target.value)}
@@ -990,10 +990,10 @@ export function MarketplaceCampaignBuilder({
 
                             {destinationType === 'custom_url' ? (
                                 <div className="mt-3">
-                                    <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                    <label htmlFor="marketplace-campaign-builder-url-destino" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
                                         URL destino
                                     </label>
-                                    <input
+                                    <input id="marketplace-campaign-builder-url-destino"
                                         className="form-input"
                                         placeholder="https://tumarca.cl/campana"
                                         value={customUrl}
@@ -1023,10 +1023,10 @@ export function MarketplaceCampaignBuilder({
 
                             {destinationType === 'profile' ? (
                                 <div className="mt-3">
-                                    <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                    <label htmlFor="marketplace-campaign-builder-slug-del-perfil" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
                                         Slug del perfil
                                     </label>
-                                    <input
+                                    <input id="marketplace-campaign-builder-slug-del-perfil"
                                         className="form-input"
                                         placeholder="concesionaria-demo"
                                         value={profileSlug}
@@ -1072,7 +1072,7 @@ export function MarketplaceCampaignBuilder({
                                 <p className="text-sm font-medium mb-2">
                                     Imagen desktop ({selected.desktop[0]}x{selected.desktop[1]})
                                 </p>
-                                <input
+                                <input aria-label="Subir imagen para computador"
                                     type="file"
                                     accept="image/*"
                                     onChange={(event) => void onUpload('desktop', event)}
@@ -1088,7 +1088,7 @@ export function MarketplaceCampaignBuilder({
                                 <p className="text-sm font-medium mb-2">
                                     Imagen móvil opcional ({selected.mobile[0]}x{selected.mobile[1]})
                                 </p>
-                                <input
+                                <input aria-label="Subir imagen para celular"
                                     type="file"
                                     accept="image/*"
                                     onChange={(event) => void onUpload('mobile', event)}
@@ -1206,7 +1206,7 @@ export function MarketplaceCampaignBuilder({
                             </label>
                             <div className="flex items-center gap-2">
                                 <IconCalendar size={14} />
-                                <input
+                                <input aria-label="Fecha de inicio"
                                     type="date"
                                     className="form-input max-w-[220px] disabled:cursor-not-allowed"
                                     value={startDate}

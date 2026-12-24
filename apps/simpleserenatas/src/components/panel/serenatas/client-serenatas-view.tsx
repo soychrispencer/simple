@@ -103,7 +103,7 @@ function ClientSerenataConfirmPrompt({ item, refresh }: { item: Serenata; refres
             {showRating ? (
                 <div className="mt-3">
                     <p className="text-xs font-medium text-fg-muted">Comentario (opcional)</p>
-                    <textarea
+                    <textarea aria-label="Comentario (opcional)"
                         rows={2}
                         value={comment}
                         onChange={(event) => setComment(event.target.value)}

@@ -3,7 +3,7 @@
 import { todayKey } from '@simple/utils';
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, type PanelConfirmOptions } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelStatusBadge, usePanelConfirm, useToast, type PanelConfirmOptions } from '@simple/ui/panel';
 import { IconArrowDown, IconArrowUp, IconEdit, IconLoader2, IconPlus, IconTrash, IconUser, IconUserPlus, IconX } from '@tabler/icons-react';
 import type {
     MusicianDirectoryItem,
@@ -369,7 +369,9 @@ export function GroupsView({
                                                         onDropMusician={(musicianId) => void addRegisteredMusicianToGroup(group, musicianId, slot.index)}
                                                         onOpenProfile={(musicianId) => setProfileMusicianId(musicianId)}
                                                         onRemoveMember={async (member) => {
-                                                            await serenatasApi.updateGroupMember(group.id, member.id, { status: 'cancelled' });
+                                                            setActionError(null);
+                                                            const response = await serenatasApi.updateGroupMember(group.id, member.id, { status: 'cancelled' });
+                                                            if (!response.ok) setActionError(response.error ?? 'No pudimos quitar al músico del grupo.');
                                                             if (activeMariachi?.id) await loadMusicianGroups(activeMariachi?.id);
                                                             await refresh();
                                                         }}
@@ -712,6 +714,7 @@ function PendingProviderMemberInviteRow({
     refresh: () => Promise<void>;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const label = invite.displayName ?? invite.email ?? invite.phone ?? 'Invitado';
     const channel = invite.email && invite.phone
         ? 'Correo y WhatsApp'
@@ -721,7 +724,8 @@ function PendingProviderMemberInviteRow({
 
     async function cancel() {
         setBusy(true);
-        await serenatasApi.cancelProviderGroupMemberInvite(mariachiId, invite.id);
+        const response = await serenatasApi.cancelProviderGroupMemberInvite(mariachiId, invite.id);
+        if (!response.ok) toast(response.error ?? 'No pudimos cancelar la invitación.', 'error');
         await refresh();
         setBusy(false);
     }
@@ -816,11 +820,13 @@ function ProviderMemberRow({
     onOpenProfile?: () => void;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const rosterBadge = providerMemberRosterBadge(member);
 
     async function removeFromMariachi() {
         setBusy(true);
-        await serenatasApi.updateProviderGroupMember(mariachi.id, member.id, { status: 'removed' });
+        const response = await serenatasApi.updateProviderGroupMember(mariachi.id, member.id, { status: 'removed' });
+        if (!response.ok) toast(response.error ?? 'No pudimos quitar al músico.', 'error');
         await refresh();
         setBusy(false);
     }
@@ -940,7 +946,7 @@ function InviteProviderMemberModal({
                         <h2 className="text-lg font-semibold text-fg">Invitar músico</h2>
                         <p className="mt-0.5 text-sm text-fg-muted">Indica correo, WhatsApp o ambos para contactarlo.</p>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
+                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
                         <IconX size={18} />
                     </button>
                 </div>
@@ -1225,7 +1231,7 @@ function EditGroupModal({
                         <h2 className="text-lg font-semibold text-fg">Editar grupo</h2>
                         <p className="mt-1 text-sm text-fg-muted">Nombre, cupos e instrumentos en el orden que se muestran.</p>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
+                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
                         <IconX size={18} />
                     </button>
                 </div>
@@ -1302,7 +1308,7 @@ function CreateMusicianGroupModal({
                         <h2 className="text-lg font-semibold text-fg">Nuevo grupo de músicos</h2>
                         <p className="mt-1 text-sm text-fg-muted">Para {mariachi.name}. Define los instrumentos en el orden que quieres ver los cupos.</p>
                     </div>
-                    <button type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
+                    <button aria-label="Cerrar" type="button" className="rounded-xl bg-bg-subtle p-2 text-fg-muted" onClick={onClose}>
                         <IconX size={18} />
                     </button>
                 </div>
@@ -1350,12 +1356,14 @@ function PendingInviteRow({
     refresh: () => Promise<void>;
 }) {
     const [busy, setBusy] = useState(false);
+    const { toast } = useToast();
     const label = invite.email ?? invite.phone ?? 'Invitado';
     const channel = invite.email ? 'Correo enviado' : 'WhatsApp';
 
     async function cancel() {
         setBusy(true);
-        await serenatasApi.cancelGroupInvite(groupId, invite.id);
+        const response = await serenatasApi.cancelGroupInvite(groupId, invite.id);
+        if (!response.ok) toast(response.error ?? 'No pudimos cancelar la invitación.', 'error');
         await refresh();
         setBusy(false);
     }

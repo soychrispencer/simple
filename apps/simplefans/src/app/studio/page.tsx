@@ -816,7 +816,7 @@ function StudioContent() {
                                         </Link>
                                     ) : null}
                                     {isAgencyPlan && ownedProfilesList.length > 0 ? (
-                                        <select
+                                        <select aria-label="Perfil que administras"
                                             value={selectedProfileId}
                                             onChange={(e) => void loadOverview(e.target.value)}
                                             className="h-10 rounded-(--radius-button) border px-3.5 text-xs font-semibold"
@@ -1045,7 +1045,7 @@ function StudioContent() {
                                         <div className="font-bold flex items-center gap-1 text-(--fans-ai)">
                                             <IconRobot size={15} /> Aviso visible de Perfil IA
                                         </div>
-                                        <input value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
+                                        <input aria-label="Aviso visible de Perfil IA" value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
                                         {creatorKind === 'ai_authorized_twin' ? (
                                             <input type="email" value={twinEmail} onChange={(e) => setTwinEmail(e.target.value)} placeholder="Correo de quien autoriza la imagen" className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} />
                                         ) : null}
@@ -1271,7 +1271,7 @@ function StudioContent() {
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
                                                                                     <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input
+                                                                                    <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
                                                                                         value={editTierPrice}
@@ -1282,7 +1282,7 @@ function StudioContent() {
                                                                                 </div>
                                                                             </div>
                                                                             <div className="grid grid-cols-2 gap-1.5">
-                                                                                <select
+                                                                                <select aria-label="Duración del plan"
                                                                                     value={editTierPeriodDays}
                                                                                     onChange={(e) => setEditTierPeriodDays(Number(e.target.value))}
                                                                                     className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
@@ -1292,7 +1292,7 @@ function StudioContent() {
                                                                                     <option value={90}>90 días</option>
                                                                                     <option value={180}>180 días</option>
                                                                                 </select>
-                                                                                <select
+                                                                                <select aria-label="Prueba gratis"
                                                                                     value={editTierTrialDays}
                                                                                     onChange={(e) => setEditTierTrialDays(Number(e.target.value))}
                                                                                     className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
@@ -1452,7 +1452,7 @@ function StudioContent() {
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
                                                                                     <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input
+                                                                                    <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
                                                                                         value={editCollectionPrice}
@@ -1584,7 +1584,7 @@ function StudioContent() {
                                                                     {editingTipId === m.id ? (
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center gap-1.5">
-                                                                                <input
+                                                                                <input aria-label="Nombre de la opción de propina"
                                                                                     value={editTipTitle}
                                                                                     onChange={(e) => setEditTipTitle(e.target.value)}
                                                                                     className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2 text-xs"
@@ -1592,7 +1592,7 @@ function StudioContent() {
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
                                                                                     <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input
+                                                                                    <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
                                                                                         value={editTipPrice}
@@ -2352,8 +2352,8 @@ function StudioContent() {
                             <form onSubmit={handleCreateTier} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Nombre</label>
-                                        <input
+                                        <label htmlFor="fans-studio-nombre" className="text-[11px] font-bold block text-(--fg-muted)">Nombre</label>
+                                        <input id="fans-studio-nombre"
                                             required
                                             autoFocus
                                             value={tierName}
@@ -2367,7 +2367,7 @@ function StudioContent() {
                                         <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input
+                                            <input aria-label="Precio en dólares"
                                                 required
                                                 type="number"
                                                 min={1}
@@ -2381,16 +2381,16 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Ciclo de cobro</label>
-                                        <select value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                        <label htmlFor="fans-studio-ciclo-de-cobro" className="text-[11px] font-bold block text-(--fg-muted)">Ciclo de cobro</label>
+                                        <select id="fans-studio-ciclo-de-cobro" value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={30}>Mensual (30 días)</option>
                                             <option value={90}>Trimestral (90 días)</option>
                                             <option value={180}>Semestral (180 días)</option>
                                         </select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Prueba gratis</label>
-                                        <select value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
+                                        <label htmlFor="fans-studio-prueba-gratis" className="text-[11px] font-bold block text-(--fg-muted)">Prueba gratis</label>
+                                        <select id="fans-studio-prueba-gratis" value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={0}>Sin prueba gratis</option>
                                             <option value={3}>3 días gratis</option>
                                             <option value={7}>7 días gratis</option>
@@ -2398,8 +2398,8 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
-                                    <input
+                                    <label htmlFor="fans-studio-descripcion-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
+                                    <input id="fans-studio-descripcion-opcional"
                                         value={tierDesc}
                                         onChange={(e) => setTierDesc(e.target.value)}
                                         placeholder="Qué incluye este plan"
@@ -2408,8 +2408,8 @@ function StudioContent() {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
-                                    <input
+                                    <label htmlFor="fans-studio-beneficios-separados-por-coma" className="text-[11px] font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
+                                    <input id="fans-studio-beneficios-separados-por-coma"
                                         value={tierPerksInput}
                                         onChange={(e) => setTierPerksInput(e.target.value)}
                                         placeholder="Ej: Chat directo, Fotos semanales, Descuento en packs"
@@ -2432,8 +2432,8 @@ function StudioContent() {
                             <form onSubmit={handleCreateTipMenu} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Título del aporte</label>
-                                        <input
+                                        <label htmlFor="fans-studio-titulo-del-aporte" className="text-[11px] font-bold block text-(--fg-muted)">Título del aporte</label>
+                                        <input id="fans-studio-titulo-del-aporte"
                                             required
                                             autoFocus
                                             value={tipTitle}
@@ -2447,7 +2447,7 @@ function StudioContent() {
                                         <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input
+                                            <input aria-label="Precio en dólares"
                                                 required
                                                 type="number"
                                                 min={1}
@@ -2460,8 +2460,8 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
-                                    <input
+                                    <label htmlFor="fans-studio-que-incluye-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
+                                    <input id="fans-studio-que-incluye-opcional"
                                         value={tipDesc}
                                         onChange={(e) => setTipDesc(e.target.value)}
                                         placeholder="Ej: Te envío un audio dedicándote tu rutina"
@@ -2484,8 +2484,8 @@ function StudioContent() {
                             <form onSubmit={handleCreateCollection} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Nombre del pack</label>
-                                        <input
+                                        <label htmlFor="fans-studio-nombre-del-pack" className="text-[11px] font-bold block text-(--fg-muted)">Nombre del pack</label>
+                                        <input id="fans-studio-nombre-del-pack"
                                             required
                                             autoFocus
                                             value={collectionTitle}
@@ -2499,7 +2499,7 @@ function StudioContent() {
                                         <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input
+                                            <input aria-label="Precio en dólares"
                                                 required
                                                 type="number"
                                                 min={1}
@@ -2512,8 +2512,8 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
-                                    <input
+                                    <label htmlFor="fans-studio-descripcion-opcional-2" className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
+                                    <input id="fans-studio-descripcion-opcional-2"
                                         value={collectionDesc}
                                         onChange={(e) => setCollectionDesc(e.target.value)}
                                         placeholder="Qué incluye este pack…"
@@ -2589,8 +2589,8 @@ function StudioContent() {
                             <form onSubmit={handleCreatePromo} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Código</label>
-                                        <input
+                                        <label htmlFor="fans-studio-codigo" className="text-[11px] font-bold block text-(--fg-muted)">Código</label>
+                                        <input id="fans-studio-codigo"
                                             autoFocus
                                             value={promoCode}
                                             onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
@@ -2600,9 +2600,9 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Descuento (%)</label>
+                                        <label htmlFor="fans-studio-descuento" className="text-[11px] font-bold block text-(--fg-muted)">Descuento (%)</label>
                                         <div className="relative">
-                                            <input
+                                            <input id="fans-studio-descuento"
                                                 type="number"
                                                 min={0}
                                                 max={80}
@@ -2616,8 +2616,8 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-bold block text-(--fg-muted)">Canal u origen</label>
-                                    <input
+                                    <label htmlFor="fans-studio-canal-u-origen" className="text-[11px] font-bold block text-(--fg-muted)">Canal u origen</label>
+                                    <input id="fans-studio-canal-u-origen"
                                         value={promoSource}
                                         onChange={(e) => setPromoSource(e.target.value)}
                                         placeholder="Ej: TikTok Bio, Instagram Ads"
@@ -2627,8 +2627,8 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Cupo máximo</label>
-                                        <input
+                                        <label htmlFor="fans-studio-cupo-maximo" className="text-[11px] font-bold block text-(--fg-muted)">Cupo máximo</label>
+                                        <input id="fans-studio-cupo-maximo"
                                             type="number"
                                             min={1}
                                             value={promoMaxRedemptions}
@@ -2639,8 +2639,8 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Vigencia</label>
-                                        <select
+                                        <label htmlFor="fans-studio-vigencia" className="text-[11px] font-bold block text-(--fg-muted)">Vigencia</label>
+                                        <select id="fans-studio-vigencia"
                                             value={promoExpiresHours}
                                             onChange={(e) => setPromoExpiresHours(e.target.value)}
                                             className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs"
@@ -2668,8 +2668,8 @@ function StudioContent() {
                             <form onSubmit={handleCreateVipPass} className="space-y-3">
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Código (opcional)</label>
-                                        <input
+                                        <label htmlFor="fans-studio-codigo-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Código (opcional)</label>
+                                        <input id="fans-studio-codigo-opcional"
                                             autoFocus
                                             value={vipPassCode}
                                             onChange={(e) => setVipPassCode(e.target.value.toUpperCase())}
@@ -2679,8 +2679,8 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Duración</label>
-                                        <select
+                                        <label htmlFor="fans-studio-duracion" className="text-[11px] font-bold block text-(--fg-muted)">Duración</label>
+                                        <select id="fans-studio-duracion"
                                             value={vipPassHours}
                                             onChange={(e) => setVipPassHours(Number(e.target.value))}
                                             className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs"
@@ -2694,8 +2694,8 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Etiqueta visible</label>
-                                        <input
+                                        <label htmlFor="fans-studio-etiqueta-visible" className="text-[11px] font-bold block text-(--fg-muted)">Etiqueta visible</label>
+                                        <input id="fans-studio-etiqueta-visible"
                                             value={vipPassLabel}
                                             onChange={(e) => setVipPassLabel(e.target.value)}
                                             placeholder="Ej: Invitación exclusiva"
@@ -2704,8 +2704,8 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Cupos</label>
-                                        <input
+                                        <label htmlFor="fans-studio-cupos" className="text-[11px] font-bold block text-(--fg-muted)">Cupos</label>
+                                        <input id="fans-studio-cupos"
                                             type="number"
                                             min={1}
                                             max={500}
@@ -2814,7 +2814,7 @@ function StudioContent() {
                                             </label>
                                         </div>
 
-                                        <select
+                                        <select aria-label="Archivo para entregar"
                                             value={draft.vaultItemId}
                                             onChange={(e) => setCrDeliveryMap((prev) => ({
                                                 ...prev,
@@ -2876,10 +2876,10 @@ function StudioContent() {
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">
+                                        <label htmlFor="fans-studio-2-nota-de-entrega-para-el-fan-opcional" className="text-[11px] font-bold block text-(--fg-muted)">
                                             2. Nota de entrega para el fan (opcional)
                                         </label>
-                                        <textarea
+                                        <textarea id="fans-studio-2-nota-de-entrega-para-el-fan-opcional"
                                             rows={3}
                                             value={draft.note}
                                             onChange={(e) => setCrDeliveryMap((prev) => ({
@@ -2925,10 +2925,10 @@ function StudioContent() {
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">
+                                        <label htmlFor="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f" className="text-[11px] font-bold block text-(--fg-muted)">
                                             Motivo del rechazo (opcional, lo verá el fan)
                                         </label>
-                                        <textarea
+                                        <textarea id="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f"
                                             rows={3}
                                             value={draft.note}
                                             onChange={(e) => setCrDeliveryMap((prev) => ({

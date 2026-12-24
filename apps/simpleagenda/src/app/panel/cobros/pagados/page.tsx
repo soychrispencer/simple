@@ -45,15 +45,7 @@ import {
     buildWhatsAppClickUrl,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
-
-const METHOD_LABELS: Record<string, string> = {
-    transfer: 'Transferencia',
-    cash: 'Efectivo',
-    card: 'Tarjeta',
-    mercadopago: 'Mercado Pago',
-    link: 'Link de pago',
-    other: 'Otro',
-};
+import { METHOD_LABELS } from '@/lib/payment-methods';
 
 const STATUS_LABELS: Record<string, string> = {
     pending: 'Pendiente',
@@ -348,8 +340,8 @@ export default function PagadosPage() {
             setShowCreate(false);
             setForm({ clientId: '', appointmentId: '', amount: '', method: 'transfer', notes: '', status: 'pending' });
             await load();
-        } catch {
-            setCreateError('Error de conexión. Intenta nuevamente.');
+        } catch (err) {
+            setCreateError(err instanceof Error ? err.message : 'No se pudo registrar el cobro.');
         } finally {
             setCreating(false);
         }
@@ -811,7 +803,7 @@ export default function PagadosPage() {
                             {clients.length > 0 && (
                                 <div className="flex flex-col gap-1.5">
                                     <label className="text-xs font-medium text-(--fg-muted)">{vocab.Client}</label>
-                                    <select
+                                    <select aria-label={vocab.Client}
                                         value={form.clientId}
                                         onChange={(e) => setForm((p) => ({ ...p, clientId: e.target.value, appointmentId: '' }))}
                                         className="field-input"
@@ -827,8 +819,8 @@ export default function PagadosPage() {
                             {/* Appointment (filtered by client) */}
                             {appointments.filter((a) => !form.clientId || a.clientId === form.clientId).length > 0 && (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium text-(--fg-muted)">Cita (opcional)</label>
-                                    <select
+                                    <label htmlFor="cobros-pagados-cita-opcional" className="text-xs font-medium text-(--fg-muted)">Cita (opcional)</label>
+                                    <select id="cobros-pagados-cita-opcional"
                                         value={form.appointmentId}
                                         onChange={(e) => {
                                             const appt = appointments.find((a) => a.id === e.target.value);
@@ -858,8 +850,8 @@ export default function PagadosPage() {
 
                             {/* Amount */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
-                                <input
+                                <label htmlFor="cobros-pagados-monto-clp" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
+                                <input id="cobros-pagados-monto-clp"
                                     type="number"
                                     min={0}
                                     placeholder="Ej: 50000"
@@ -914,8 +906,8 @@ export default function PagadosPage() {
 
                             {/* Notes */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
-                                <input
+                                <label htmlFor="cobros-pagados-nota-interna-opcional" className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
+                                <input id="cobros-pagados-nota-interna-opcional"
                                     type="text"
                                     placeholder="Ej.: sesión 3, abono"
                                     value={form.notes}
@@ -960,8 +952,8 @@ export default function PagadosPage() {
                 >
                     <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
-                                <input
+                                <label htmlFor="cobros-pagados-monto-clp-2" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
+                                <input id="cobros-pagados-monto-clp-2"
                                     type="number"
                                     min={0}
                                     value={editAmount}
@@ -990,8 +982,8 @@ export default function PagadosPage() {
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
-                                <input
+                                <label htmlFor="cobros-pagados-nota-interna-opcional-2" className="text-xs font-medium text-(--fg-muted)">Nota interna (opcional)</label>
+                                <input id="cobros-pagados-nota-interna-opcional-2"
                                     type="text"
                                     value={editNotes}
                                     onChange={(e) => setEditNotes(e.target.value)}

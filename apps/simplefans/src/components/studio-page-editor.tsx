@@ -613,7 +613,7 @@ export function StudioPageEditor({
                         className="h-9 rounded-(--radius-button) border px-3 text-xs"
                         style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                     />
-                    <select
+                    <select aria-label="Categoría"
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value)}
                         className="h-9 rounded-(--radius-button) border px-2.5 text-xs"
@@ -694,7 +694,7 @@ export function StudioPageEditor({
                                     aria-label={`Color ${c}`}
                                 />
                             ))}
-                            <input
+                            <input aria-label="Color de tu página"
                                 type="color"
                                 value={themeAccentDraft}
                                 onChange={(e) => setThemeAccentDraft(e.target.value)}
@@ -730,8 +730,8 @@ export function StudioPageEditor({
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-2.5 text-xs">
                     <div className="flex-1 min-w-[200px] space-y-1">
-                        <label className="text-[11px] font-semibold">Texto botón principal</label>
-                        <input
+                        <label htmlFor="fans-studio-page-editor-texto-boton-principal" className="text-[11px] font-semibold">Texto botón principal</label>
+                        <input id="fans-studio-page-editor-texto-boton-principal"
                             value={themeCtaLabelDraft}
                             onChange={(e) => setThemeCtaLabelDraft(e.target.value)}
                             placeholder="Suscribirme"

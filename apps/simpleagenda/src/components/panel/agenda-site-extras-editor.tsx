@@ -319,6 +319,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
+                    aria-label="Subir fotos"
                     className="sr-only"
                     onChange={(event) => void handleFiles(event.target.files)}
                 />

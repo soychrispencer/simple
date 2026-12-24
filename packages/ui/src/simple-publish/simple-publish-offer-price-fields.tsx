@@ -3,6 +3,7 @@
 import { ModernSelect } from '../forms';
 import type { OfferPriceMode } from './offer-price-utils';
 import {
+    defaultParseMainPrice,
     formatClPriceInput,
     getOfferPriceValidationError,
     parseDigits,
@@ -25,13 +26,6 @@ export type SimplePublishOfferPriceFieldsProps = {
     error?: string;
     invalid?: boolean;
 };
-
-function defaultParseMainPrice(value: string): number | null {
-    const digits = parseDigits(value);
-    if (!digits) return null;
-    const parsed = Number(digits);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
 
 export function SimplePublishOfferPriceFields(props: SimplePublishOfferPriceFieldsProps) {
     const {
@@ -95,14 +89,14 @@ export function SimplePublishOfferPriceFields(props: SimplePublishOfferPriceFiel
 
     return (
         <div>
-            <label className="panel-publish-price-label panel-publish-price-label--secondary">
+            <label htmlFor="simple-publish-simple-publish-offer-pric-precio-oferta-opcional" className="panel-publish-price-label panel-publish-price-label--secondary">
                 Precio oferta (opcional)
             </label>
             <div className="flex gap-2">
                 <div
                     className={`form-input flex flex-1 items-center gap-2 !px-0 overflow-hidden${showInvalid ? ' form-input-error' : ''}`}
                 >
-                    <input
+                    <input id="simple-publish-simple-publish-offer-pric-precio-oferta-opcional"
                         type="text"
                         inputMode="numeric"
                         placeholder={offerPriceMode === '%' ? '10' : (formatThousands ? '16.990.000' : '5000')}

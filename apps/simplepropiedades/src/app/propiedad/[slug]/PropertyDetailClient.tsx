@@ -1,13 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
     IconBed,
     IconBuilding,
     IconRuler,
     IconBath,
-    IconChevronDown,
 } from '@tabler/icons-react';
 import { PublicBreadcrumbs } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
@@ -25,9 +23,8 @@ import {
     PublicListingDetailSpecGrid,
     PublicListingDetailSpecItem,
 } from '@simple/ui/listings';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelCard } from '@simple/ui/panel';
 import { SellerProductsCrossSell } from '@/components/listings/seller-products-cross-sell';
+import { CollapsibleSection } from '@simple/ui/listings';
 
 function sectionBadgeTone(section: PublicListing['section']) {
     if (section === 'project') return 'info' as const;
@@ -72,37 +69,6 @@ function formatAvailabilityDate(value?: string | null) {
 interface PropertyDetailClientProps {
     item: PublicListing;
     valorUF?: number;
-}
-
-function CollapsibleSection({
-    title,
-    children,
-    defaultExpanded = false,
-}: {
-    title: string;
-    children: React.ReactNode;
-    defaultExpanded?: boolean;
-}) {
-    const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-
-    return (
-        <PanelCard size="lg">
-            <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex w-full items-center justify-between text-left"
-                aria-expanded={isExpanded}
-            >
-                <PanelBlockHeader title={title} className="mb-0" />
-                <IconChevronDown
-                    size={20}
-                    className="transition-transform duration-200 text-(--fg-secondary)"
-                    style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                />
-            </button>
-            {isExpanded && <div className="mt-4">{children}</div>}
-        </PanelCard>
-    );
 }
 
 export default function PropertyDetailClient({

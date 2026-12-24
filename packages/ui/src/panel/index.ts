@@ -568,6 +568,7 @@ export {
     OperatorSiteAppearanceEditor,
     type OperatorSiteAppearanceValue,
 } from './operator-site-appearance-editor.js';
+export { optionsFromSelectChildren } from '../shared/select-options';
 export { PanelSelect, type PanelSelectProps } from './panel-select';
 export { PANEL_INPUT_CLASS, PANEL_SELECT_CLASS } from './panel-form-classes';
 export { AgendaProfessionField, type AgendaProfessionFieldProps } from './agenda-profession-field';

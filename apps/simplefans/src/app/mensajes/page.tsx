@@ -610,7 +610,7 @@ function MessagesContent() {
                                 {creatorToolsOpen === 'broadcast' ? (
                                     <form onSubmit={handleSendBroadcast} className="rounded-2xl bg-(--bg-subtle) p-3 space-y-2.5">
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <select
+                                            <select aria-label="Destinatarios del mensaje masivo"
                                                 value={broadcastSegment}
                                                 onChange={(e) => setBroadcastSegment(e.target.value as typeof broadcastSegment)}
                                                 className="min-w-0 h-8 rounded-xl border px-2 text-[11px]"
@@ -623,7 +623,7 @@ function MessagesContent() {
                                                 <option value="expiring_subs">Suscripciones por vencer</option>
                                             </select>
                                             <div className="flex min-w-0 gap-1.5">
-                                                <select
+                                                <select aria-label="Archivo adjunto del mensaje masivo"
                                                     value={broadcastVaultId}
                                                     onChange={(e) => setBroadcastVaultId(e.target.value)}
                                                     className="flex-1 min-w-0 h-8 rounded-xl border px-2 text-[11px] truncate"
@@ -1011,7 +1011,7 @@ function MessagesContent() {
                                                 ) : null}
 
                                                 <div className="flex flex-wrap gap-2 items-center">
-                                                    <select
+                                                    <select aria-label="Reutilizar un archivo"
                                                         value={selectedVaultId}
                                                         onChange={(e) => setSelectedVaultId(e.target.value)}
                                                         className="h-8 rounded-xl border px-2 text-[11px] flex-1 min-w-[140px]"
@@ -1181,8 +1181,8 @@ function MessagesContent() {
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-bold block">Notas privadas del creador</label>
-                                    <textarea
+                                    <label htmlFor="fans-mensajes-notas-privadas-del-creador" className="text-[11px] font-bold block">Notas privadas del creador</label>
+                                    <textarea id="fans-mensajes-notas-privadas-del-creador"
                                         rows={5}
                                         value={fanNoteDraft}
                                         onChange={(e) => setFanNoteDraft(e.target.value)}

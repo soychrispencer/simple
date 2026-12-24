@@ -116,7 +116,11 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
             setScores([]);
         }
 
-        await serenatasApi.deleteRepertoireSong(mariachi.id, songId);
+        const response = await serenatasApi.deleteRepertoireSong(mariachi.id, songId);
+        if (!response.ok) {
+            setFormStatus({ loading: false, error: response.error ?? 'No pudimos eliminar la canción.', ok: null });
+            return;
+        }
         await loadSongs();
     }
 
@@ -146,10 +150,14 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
             setFormStatus({ loading: false, error: uploaded.error ?? 'Error al subir PDF.', ok: null });
             return;
         }
-        await serenatasApi.saveRepertoireSongScore(activeGroup.id, scoreSong.id, instrument, {
+        const saved = await serenatasApi.saveRepertoireSongScore(activeGroup.id, scoreSong.id, instrument, {
             storageUrl: uploaded.url,
             originalFilename: file.name,
         });
+        if (!saved.ok) {
+            setFormStatus({ loading: false, error: saved.error ?? 'No pudimos guardar la partitura.', ok: null });
+            return;
+        }
         const response = await serenatasApi.repertoireSongScores(activeGroup.id, scoreSong.id);
         setScores(response.ok ? response.items : []);
         setFormStatus({ loading: false, error: null, ok: `Partitura de ${instrument} guardada.` });

@@ -442,7 +442,7 @@ function CuentaContent() {
                         {activeProfile && isAgencyPlan && (overview?.profiles?.length ?? 0) > 1 ? (
                             <div className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                 <span className="font-semibold text-(--fg-muted)">Perfil consultado:</span>
-                                <select
+                                <select aria-label="Perfil consultado"
                                     value={selectedProfileId}
                                     onChange={(e) => void loadOverview(e.target.value)}
                                     className="h-8 rounded-(--radius-button) border px-2.5 text-xs font-semibold"
@@ -531,8 +531,8 @@ function CuentaContent() {
 
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                         <div className="rounded-2xl border p-3.5 space-y-1.5 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
-                                            <label className="text-xs font-bold block">Divisa</label>
-                                            <select
+                                            <label htmlFor="fans-cuenta-divisa" className="text-xs font-bold block">Divisa</label>
+                                            <select id="fans-cuenta-divisa"
                                                 value={currency}
                                                 onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)}
                                                 className="w-full h-9 rounded-(--radius-button) border px-2.5 text-xs font-semibold"

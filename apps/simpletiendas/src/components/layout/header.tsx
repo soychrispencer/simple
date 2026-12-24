@@ -410,8 +410,8 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
 
                                         <div className="space-y-2.5">
                                             <div>
-                                                <label className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Región</label>
-                                                <select
+                                                <label htmlFor="layout-header-region" className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Región</label>
+                                                <select id="layout-header-region"
                                                     value={draftRegionId}
                                                     onChange={(e) => setDraftRegionId(e.target.value)}
                                                     className="form-select h-9 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium text-(--fg)"
@@ -425,8 +425,8 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                             </div>
 
                                             <div>
-                                                <label className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Comuna</label>
-                                                <select
+                                                <label htmlFor="layout-header-comuna" className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Comuna</label>
+                                                <select id="layout-header-comuna"
                                                     value={draftCommuneId}
                                                     onChange={(e) => setDraftCommuneId(e.target.value)}
                                                     className="form-select h-9 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium text-(--fg)"

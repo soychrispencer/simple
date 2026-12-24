@@ -149,7 +149,12 @@ function BusinessOperatorProductsEditorContent({
     }
 
     async function handleToggle(product: OperatorProductRecord) {
-        await updateOperatorProduct(vertical, product.id, { isActive: !product.isActive });
+        setError('');
+        const result = await updateOperatorProduct(vertical, product.id, { isActive: !product.isActive });
+        if (!result.ok) {
+            setError(result.error ?? 'No se pudo actualizar el producto.');
+            return;
+        }
         await load();
     }
 
@@ -161,7 +166,12 @@ function BusinessOperatorProductsEditorContent({
             tone: 'danger',
         });
         if (!confirmed) return;
-        await deleteOperatorProduct(vertical, product.id);
+        setError('');
+        const result = await deleteOperatorProduct(vertical, product.id);
+        if (!result.ok) {
+            setError(result.error ?? 'No se pudo eliminar el producto.');
+            return;
+        }
         if (editingId === product.id) closeForm();
         await load();
     }
@@ -217,7 +227,7 @@ function BusinessOperatorProductsEditorContent({
                                 <PanelButton type="button" variant="secondary" size="sm" onClick={() => void handleToggle(product)}>
                                     {product.isActive ? 'Ocultar' : 'Publicar'}
                                 </PanelButton>
-                                <PanelButton type="button" variant="secondary" size="sm" onClick={() => void handleDelete(product)}>
+                                <PanelButton ariaLabel={`Eliminar ${product.name}`} type="button" variant="secondary" size="sm" onClick={() => void handleDelete(product)}>
                                     <IconTrash size={14} />
                                 </PanelButton>
                             </div>

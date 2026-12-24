@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react';
 import { ShareToSocialPanel as SharedShareToSocialPanel } from '@simple/ui/integrations';
-import { fetchPanelListingDetail, trackPortalIntegration } from '@/lib/panel-listings';
+import { fetchPanelListingDetail, trackPortalIntegration } from '@simple/utils';
 import { social } from '@/lib/social';
 
 type Props = Omit<ComponentProps<typeof SharedShareToSocialPanel>, 'social' | 'fetchListing' | 'trackPortal' | 'brandName'>;

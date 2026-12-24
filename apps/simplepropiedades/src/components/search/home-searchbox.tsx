@@ -509,8 +509,8 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                             </div>
 
                             <div>
-                                <label className="block text-xs mb-1.5 text-(--fg-muted)">Superficie mínima</label>
-                                <input
+                                <label htmlFor="search-home-searchbox-superficie-minima" className="block text-xs mb-1.5 text-(--fg-muted)">Superficie mínima</label>
+                                <input id="search-home-searchbox-superficie-minima"
                                     type="number"
                                     min={0}
                                     inputMode="numeric"

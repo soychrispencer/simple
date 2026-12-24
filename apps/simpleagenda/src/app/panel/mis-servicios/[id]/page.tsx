@@ -501,7 +501,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         {a.status === 'registered' && (
                                             <>
                                                 <span title="Marcar como asistió">
-                                                    <PanelButton
+                                                    <PanelButton ariaLabel="Marcar como asistió"
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => void handleChangeStatus(a, 'attended')}
@@ -511,7 +511,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                                     </PanelButton>
                                                 </span>
                                                 <span title="Marcar como no asistió">
-                                                    <PanelButton
+                                                    <PanelButton ariaLabel="Marcar como no asistió"
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => void handleChangeStatus(a, 'no_show')}
@@ -524,7 +524,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                         )}
                                         {(a.status === 'attended' || a.status === 'no_show') && (
                                             <span title="Volver a inscrito">
-                                                <PanelButton
+                                                <PanelButton ariaLabel="Volver a inscrito"
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => void handleChangeStatus(a, 'registered')}
@@ -535,7 +535,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             </span>
                                         )}
                                         <span title="Editar">
-                                            <PanelButton
+                                            <PanelButton ariaLabel="Editar asistente"
                                                 variant="ghost"
                                                 size="sm"
                                                 onClick={() => openEditAttendee(a)}
@@ -544,7 +544,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                                 <IconEdit size={14} />
                                             </PanelButton>
                                         </span>
-                                        <PanelButton
+                                        <PanelButton ariaLabel="Eliminar asistente"
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => handleDelete(a.id)}

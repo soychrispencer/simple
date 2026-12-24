@@ -146,7 +146,7 @@ export function ManualPaymentMethodsCard({
                 {acceptsTransfer ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input className={inputClass} style={inputStyle} placeholder="Banco" value={bank.bank} onChange={(e) => setBankField('bank', e.target.value)} />
-                        <select className={inputClass} style={inputStyle} value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
+                        <select aria-label="Tipo de cuenta" className={inputClass} style={inputStyle} value={bank.accountType} onChange={(e) => setBankField('accountType', e.target.value)}>
                             <option value="">Tipo de cuenta</option>
                             {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>

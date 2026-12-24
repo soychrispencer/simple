@@ -247,7 +247,7 @@ function ExplorarContent() {
             {/* Filtro real por Región de la vitrina */}
             <div className="border-t border-(--border) pt-4">
                 <p className="mb-2 text-xs font-extrabold tracking-wide text-(--fg) uppercase">Región de la vitrina</p>
-                <select
+                <select aria-label="Región de la vitrina"
                     value={regionFilter}
                     onChange={(e) => {
                         setRegionFilter(e.target.value);
@@ -443,7 +443,7 @@ function ExplorarContent() {
 
                         <div className="flex items-center gap-2">
                             <span className="hidden text-xs text-(--fg-muted) sm:inline">Ordenar por:</span>
-                            <select
+                            <select aria-label="Ordenar por"
                                 value={sort}
                                 onChange={(e) => setSort(e.target.value)}
                                 className="form-select h-9 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs font-semibold text-(--fg) outline-none focus:border-(--accent)"

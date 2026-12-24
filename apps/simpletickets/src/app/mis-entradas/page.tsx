@@ -209,10 +209,10 @@ export default function MyTicketsPage() {
 
                             <form onSubmit={handleRecover} className="space-y-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">
+                                    <label htmlFor="tickets-mis-entradas-correo-de-compra" className="mb-1 block text-xs font-medium text-(--fg-secondary)">
                                         Correo de compra
                                     </label>
-                                    <input
+                                    <input id="tickets-mis-entradas-correo-de-compra"
                                         type="email"
                                         required
                                         value={email}

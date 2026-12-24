@@ -1,6 +1,6 @@
 import { API_BASE } from '@simple/config';
 
-type SimplePlatformApp =
+export type SimplePlatformApp =
     | 'simpleagenda'
     | 'simpleautos'
     | 'simplepropiedades'
@@ -12,7 +12,7 @@ type SimplePlatformApp =
     | 'simpletiendas'
     | 'simpleplataforma';
 
-function resolveAppFromBrowser(): SimplePlatformApp | null {
+export function resolveAppFromBrowser(): SimplePlatformApp | null {
     if (typeof window === 'undefined') return null;
     const hostname = window.location.hostname.toLowerCase();
     const port = window.location.port;

@@ -431,7 +431,7 @@ function CheckoutInner() {
                                 />
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <select
+                                <select aria-label="Región"
                                     value={regionId}
                                     onChange={(e) => setRegionId(e.target.value)}
                                     className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -440,7 +440,7 @@ function CheckoutInner() {
                                         <option key={reg.id} value={reg.id}>{reg.name}</option>
                                     ))}
                                 </select>
-                                <select
+                                <select aria-label="Comuna"
                                     value={communeId}
                                     onChange={(e) => setCommuneId(e.target.value)}
                                     className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"

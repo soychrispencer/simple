@@ -1372,8 +1372,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         {isRecurring && (
                                             <div className="mt-3 grid grid-cols-2 gap-2">
                                                 <div>
-                                                    <label className="text-xs font-medium block mb-1.5 booking-muted">Frecuencia</label>
-                                                    <select
+                                                    <label htmlFor="agenda-bookingflow-frecuencia" className="text-xs font-medium block mb-1.5 booking-muted">Frecuencia</label>
+                                                    <select id="agenda-bookingflow-frecuencia"
                                                         value={recurrenceFrequency}
                                                         onChange={(e) => setRecurrenceFrequency(e.target.value as RecurrenceFrequency)}
                                                         className="booking-input"
@@ -1384,8 +1384,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                     </select>
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs font-medium block mb-1.5 booking-muted">Sesiones</label>
-                                                    <input
+                                                    <label htmlFor="agenda-bookingflow-sesiones" className="text-xs font-medium block mb-1.5 booking-muted">Sesiones</label>
+                                                    <input id="agenda-bookingflow-sesiones"
                                                         type="number"
                                                         min={2}
                                                         max={26}
@@ -1402,7 +1402,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     {/* Cupón / código de descuento */}
                                     {selectedService?.price && (
                                         <div className="rounded-xl border p-3 booking-subtle">
-                                            <label className="text-xs font-medium block mb-1.5 booking-muted">
+                                            <label htmlFor="agenda-bookingflow-tienes-un-cupon-de-descuento" className="text-xs font-medium block mb-1.5 booking-muted">
                                                 ¿Tienes un cupón de descuento?
                                             </label>
                                             {appliedPromo ? (
@@ -1425,7 +1425,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </div>
                                             ) : (
                                                 <div className="flex gap-2">
-                                                    <input
+                                                    <input id="agenda-bookingflow-tienes-un-cupon-de-descuento"
                                                         type="text"
                                                         value={promoCode}
                                                         onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(null); }}

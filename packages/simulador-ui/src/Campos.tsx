@@ -103,7 +103,7 @@ export function CampoSlider({
     return (
         <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <label className="text-sm font-medium leading-5 text-[var(--fg)]">{label}</label>
+                <span className="text-sm font-medium leading-5 text-[var(--fg)]">{label}</span>
                 <div className="marketplace-flow-range-label text-sm">
                     <span className="font-semibold tabular-nums text-[var(--fg)]">{valorTexto}</span>
                     {pie}
@@ -111,6 +111,8 @@ export function CampoSlider({
             </div>
             <input
                 type="range"
+                aria-label={label}
+                aria-valuetext={valorTexto}
                 min={min}
                 max={max}
                 step={step}

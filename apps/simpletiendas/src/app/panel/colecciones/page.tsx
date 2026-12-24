@@ -45,7 +45,9 @@ export default function SellerCollectionsPage() {
     };
 
     const handleDelete = async (id: string) => {
-        await tiendasFetch(`/api/tiendas/panel/collections/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        setError('');
+        const res = await tiendasFetch(`/api/tiendas/panel/collections/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) setError(res.error || 'No se pudo eliminar la colección.');
         void load();
     };
 

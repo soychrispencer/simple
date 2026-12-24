@@ -48,10 +48,10 @@ export function PanelSettingsShell({
 
             <div className="grid min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
                 <div className="lg:hidden">
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
+                    <label htmlFor="panel-settings-shell-seccion" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         Sección
                     </label>
-                    <select
+                    <select id="panel-settings-shell-seccion"
                         className="form-input w-full"
                         value={activeKey}
                         onChange={(event) => {

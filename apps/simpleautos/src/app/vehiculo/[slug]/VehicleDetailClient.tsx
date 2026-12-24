@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
     IconCalendar,
@@ -8,7 +7,6 @@ import {
     IconGauge,
     IconGasStation,
     IconManualGearbox,
-    IconChevronDown,
 } from '@tabler/icons-react';
 import { PublicBreadcrumbs } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
@@ -26,9 +24,8 @@ import {
     PublicListingDetailSpecGrid,
     PublicListingDetailSpecItem,
 } from '@simple/ui/listings';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelCard } from '@simple/ui/panel';
 import { isVehicleConditionValue } from '@simple/utils';
+import { CollapsibleSection } from '@simple/ui/listings';
 
 function sectionBadgeTone(section: PublicListing['section']) {
     if (section === 'auction') return 'info' as const;
@@ -59,37 +56,6 @@ function resolveTransmission(summary: string[]): string {
 
 interface VehicleDetailClientProps {
     item: PublicListing;
-}
-
-function CollapsibleSection({
-    title,
-    children,
-    defaultExpanded = false,
-}: {
-    title: string;
-    children: React.ReactNode;
-    defaultExpanded?: boolean;
-}) {
-    const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-
-    return (
-        <PanelCard size="lg">
-            <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex w-full items-center justify-between text-left"
-                aria-expanded={isExpanded}
-            >
-                <PanelBlockHeader title={title} className="mb-0" />
-                <IconChevronDown
-                    size={20}
-                    className="transition-transform duration-200 text-(--fg-secondary)"
-                    style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                />
-            </button>
-            {isExpanded && <div className="mt-4">{children}</div>}
-        </PanelCard>
-    );
 }
 
 export default function VehicleDetailClient({ item }: VehicleDetailClientProps) {

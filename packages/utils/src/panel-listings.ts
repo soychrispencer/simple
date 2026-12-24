@@ -1,7 +1,8 @@
-import type { ListingLocation } from '@simple/types';
 import type { PublicationLifecycleView } from '@simple/config';
-import type { ListingDistributionChannel } from '@simple/utils';
-import { apiRequest } from '@simple/utils';
+import type { ListingLocation } from '@simple/types';
+import { apiRequest } from './api-client.js';
+import { deleteListingDraft, fetchListingDraft, saveListingDraft } from './listing-draft-client.js';
+import type { ListingDistributionChannel } from './listing-distribution.js';
 
 export type ListingSection = 'sale' | 'rent' | 'auction' | 'project';
 export type ListingStatus = 'draft' | 'active' | 'paused' | 'sold' | 'archived';
@@ -20,39 +21,6 @@ export type ListingPortalSync = {
     lastError: string | null;
 };
 
-export type RawDataPhoto = {
-    id: string;
-    name: string;
-    dataUrl: string;
-    previewUrl: string;
-    url?: string;
-    isCover: boolean;
-    width: number;
-    height: number;
-    sizeBytes: number;
-    mimeType: string;
-};
-
-export type RawDataDiscoverVideo = {
-    id: string;
-    name: string;
-    dataUrl: string;
-    previewUrl: string;
-    url?: string;
-    width?: number;
-    height?: number;
-    sizeBytes?: number;
-    mimeType?: string;
-    durationSeconds?: number;
-};
-
-export type RawDataMedia = {
-    photos: RawDataPhoto[];
-    videoUrl: string;
-    discoverVideo: RawDataDiscoverVideo | null;
-    documents: unknown[];
-};
-
 export type PanelListing = {
     id: string;
     vertical: 'autos' | 'propiedades';
@@ -61,6 +29,7 @@ export type PanelListing = {
     description: string;
     price: string;
     status: ListingStatus;
+    canDelete?: boolean;
     views: number;
     clicks?: number;
     favs: number;
@@ -74,6 +43,13 @@ export type PanelListing = {
     integrations: ListingPortalSync[];
     distribution?: ListingDistributionChannel[];
     rawData?: unknown;
+};
+
+export type PanelListingAssignmentContext = {
+    enabled: boolean;
+    canManage: boolean;
+    members: Array<{ userId: string; role: string; name: string; email: string | null }>;
+    assignments: Array<{ listingId: string; assignedUserId: string }>;
 };
 
 export type CreatePanelListingInput = {
@@ -92,6 +68,15 @@ export type CreatePanelListingInput = {
 type ListResponse = {
     ok: boolean;
     items?: PanelListing[];
+    error?: string;
+};
+
+type AssignmentResponse = {
+    ok: boolean;
+    enabled?: boolean;
+    canManage?: boolean;
+    members?: PanelListingAssignmentContext['members'];
+    assignments?: PanelListingAssignmentContext['assignments'];
     error?: string;
 };
 
@@ -130,16 +115,93 @@ type UpdateStatusResponse = {
     error?: string;
 };
 
-export async function fetchMyPanelListings(): Promise<{ items: PanelListing[]; unauthorized?: boolean }> {
-    const { status, data } = await apiRequest<ListResponse>('/api/listings?vertical=autos&mine=true', { method: 'GET' });
+export async function fetchMyPanelListings(vertical: 'autos' | 'propiedades'): Promise<{ items: PanelListing[]; unauthorized?: boolean }> {
+    const { status, data } = await apiRequest<ListResponse>(`/api/listings?vertical=${vertical}&mine=true`, { method: 'GET' });
     if (status === 401) return { items: [], unauthorized: true };
     if (!data?.ok || !Array.isArray(data.items)) return { items: [] };
     return { items: data.items };
 }
 
+export async function fetchPanelListingAssignments(
+    vertical: 'autos' | 'propiedades',
+): Promise<PanelListingAssignmentContext | null> {
+    const { data } = await apiRequest<AssignmentResponse>(`/api/listings/assignments?vertical=${vertical}`, { method: 'GET' });
+    if (!data?.ok) return null;
+    return {
+        enabled: Boolean(data.enabled),
+        canManage: Boolean(data.canManage),
+        members: data.members ?? [],
+        assignments: data.assignments ?? [],
+    };
+}
+
+export async function updatePanelListingAssignee(
+    listingId: string,
+    vertical: 'autos' | 'propiedades',
+    assignedUserId: string | null,
+): Promise<{ ok: boolean; error?: string }> {
+    const { data } = await apiRequest<{ ok: boolean; error?: string }>(
+        `/api/listings/assignments/${encodeURIComponent(listingId)}`,
+        {
+            method: 'PUT',
+            body: JSON.stringify({ vertical, assignedUserIds: assignedUserId ? [assignedUserId] : [] }),
+        },
+    );
+    return data?.ok ? { ok: true } : { ok: false, error: data?.error ?? 'No pudimos actualizar la asignación.' };
+}
+
 export async function createPanelListing(input: CreatePanelListingInput): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
     const { status, data } = await apiRequest<CreateResponse>('/api/listings', {
         method: 'POST',
+        body: JSON.stringify(input),
+    });
+    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
+    return { ok: !!data.ok, item: data.item, error: data.error };
+}
+
+export async function updatePanelListingStatus(
+    listingId: string,
+    status: ListingStatus
+): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
+    const { status: responseStatus, data } = await apiRequest<UpdateStatusResponse>(`/api/listings/${encodeURIComponent(listingId)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+    });
+
+    if (responseStatus === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
+    return { ok: !!data.ok, item: data.item, error: data.error };
+}
+
+export async function deletePanelListing(
+    listingId: string
+): Promise<{ ok: boolean; error?: string; unauthorized?: boolean }> {
+    const { status, data } = await apiRequest<{ ok: boolean; error?: string }>(`/api/listings/${encodeURIComponent(listingId)}`, {
+        method: 'DELETE',
+    });
+    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
+    return { ok: !!data.ok, error: data.error };
+}
+
+export async function fetchPanelListingDetail(
+    listingId: string
+): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
+    const { status, data } = await apiRequest<DetailResponse>(`/api/listings/${encodeURIComponent(listingId)}`, {
+        method: 'GET',
+    });
+    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
+    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
+    return { ok: !!data.ok, item: data.item, error: data.error };
+}
+
+export async function updatePanelListing(
+    listingId: string,
+    input: Omit<CreatePanelListingInput, 'vertical'>
+): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
+    const { status, data } = await apiRequest<CreateResponse>(`/api/listings/${encodeURIComponent(listingId)}`, {
+        method: 'PUT',
         body: JSON.stringify(input),
     });
     if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
@@ -192,55 +254,6 @@ export async function trackPortalIntegration(
     return { ok: false, error: data.error ?? 'No se pudo actualizar el registro del portal.' };
 }
 
-export async function updatePanelListingStatus(
-    listingId: string,
-    status: ListingStatus
-): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
-    const { status: responseStatus, data } = await apiRequest<UpdateStatusResponse>(`/api/listings/${encodeURIComponent(listingId)}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-    });
-
-    if (responseStatus === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
-    return { ok: !!data.ok, item: data.item, error: data.error };
-}
-
-export async function fetchPanelListingDetail(
-    listingId: string
-): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
-    const { status, data } = await apiRequest<DetailResponse>(`/api/listings/${encodeURIComponent(listingId)}`, {
-        method: 'GET',
-    });
-    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
-    return { ok: !!data.ok, item: data.item, error: data.error };
-}
-
-export async function deletePanelListing(
-    listingId: string
-): Promise<{ ok: boolean; error?: string; unauthorized?: boolean }> {
-    const { status, data } = await apiRequest<{ ok: boolean; error?: string }>(`/api/listings/${encodeURIComponent(listingId)}`, {
-        method: 'DELETE',
-    });
-    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
-    return { ok: !!data.ok, error: data.error };
-}
-
-export async function updatePanelListing(
-    listingId: string,
-    input: Omit<CreatePanelListingInput, 'vertical'>
-): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
-    const { status, data } = await apiRequest<CreateResponse>(`/api/listings/${encodeURIComponent(listingId)}`, {
-        method: 'PUT',
-        body: JSON.stringify(input),
-    });
-    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
-    if (!data) return { ok: false, error: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.' };
-    return { ok: !!data.ok, item: data.item, error: data.error };
-}
-
 export async function renewPanelListing(
     listingId: string
 ): Promise<{ ok: boolean; item?: PanelListing; error?: string; unauthorized?: boolean }> {
@@ -253,23 +266,22 @@ export async function renewPanelListing(
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
-import { deleteListingDraft, fetchListingDraft, saveListingDraft } from '@simple/utils';
 
 export async function fetchPanelListingDraft(
-    vertical: 'autos' | 'propiedades',
+    vertical: 'autos' | 'propiedades'
 ): Promise<{ ok: boolean; draft?: unknown; unauthorized?: boolean; error?: string }> {
     return fetchListingDraft(vertical);
 }
 
 export async function savePanelListingDraft(
     vertical: 'autos' | 'propiedades',
-    draft: unknown,
+    draft: unknown
 ): Promise<{ ok: boolean; unauthorized?: boolean; error?: string }> {
     return saveListingDraft(vertical, draft);
 }
 
 export async function deletePanelListingDraft(
-    vertical: 'autos' | 'propiedades',
+    vertical: 'autos' | 'propiedades'
 ): Promise<{ ok: boolean; unauthorized?: boolean; error?: string }> {
     return deleteListingDraft(vertical);
 }
@@ -294,7 +306,6 @@ export async function duplicatePanelListing(
         priceLabel: original.price,
         location: original.location,
         locationData: original.locationData,
-        status: 'draft', // Start as draft
         rawData: original.rawData,
     };
 

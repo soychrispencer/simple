@@ -209,7 +209,7 @@ export function FeedPostCard({
 
     async function handleLikeComment(commentId: string) {
         if (!user) return openAuth('login');
-        setComments((prev) =>
+        const flip = () => setComments((prev) =>
             prev.map((cm) => {
                 if (cm.id !== commentId) return cm;
                 const nextLiked = !cm.likedByMe;
@@ -220,7 +220,9 @@ export function FeedPostCard({
                 };
             }),
         );
-        await fansFetch<{ liked: boolean }>(`/api/fans/comments/${commentId}/like`, { method: 'POST' });
+        flip();
+        const res = await fansFetch<{ liked: boolean }>(`/api/fans/comments/${commentId}/like`, { method: 'POST' });
+        if (!res.ok) flip();
     }
 
     async function handleReport(reason: (typeof POST_REPORT_REASONS)[number]['id']) {

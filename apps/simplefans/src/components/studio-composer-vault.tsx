@@ -507,7 +507,7 @@ export function PublishComposerForm({
                             )}
                         </div>
                         {profiles.length > 1 && onSelectProfileId ? (
-                            <select
+                            <select aria-label="Perfil que publica"
                                 value={profile.id}
                                 onChange={(e) => onSelectProfileId(e.target.value)}
                                 className="h-8 rounded-(--radius-button) border px-2 text-xs font-semibold"
@@ -986,7 +986,7 @@ export function PublishComposerForm({
                             <IconCalendar size={14} className="text-(--accent-ink)" /> Fecha programada
                         </span>
                         <div className="flex items-center gap-2">
-                            <input
+                            <input aria-label="Fecha programada"
                                 type="datetime-local"
                                 value={scheduledFor}
                                 onChange={(e) => setScheduledFor(e.target.value)}
@@ -1023,7 +1023,7 @@ export function PublishComposerForm({
                                 className="flex-1 min-w-0 h-8 rounded-(--radius-button) border px-2.5 text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             />
-                            <input
+                            <input aria-label="Porcentaje para quien colabora"
                                 type="number"
                                 min={1}
                                 max={80}
@@ -1032,7 +1032,7 @@ export function PublishComposerForm({
                                 className="w-14 shrink-0 h-8 rounded-(--radius-button) border px-2 text-xs text-center font-semibold"
                                 style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                             />
-                            <button
+                            <button aria-label="Agregar colaboración"
                                 type="button"
                                 onClick={addCollaborator}
                                 className="h-8 shrink-0 rounded-(--radius-button) px-2.5 text-xs font-semibold bg-(--accent-subtle) text-(--accent-ink)"
@@ -1043,7 +1043,7 @@ export function PublishComposerForm({
                         {collabs.map((c, idx) => (
                             <div key={`${c.handle}-${idx}`} className="flex items-center justify-between text-xs px-2 py-1 rounded-lg bg-(--surface)">
                                 <span>@{c.handle} · {c.revenueSharePct}%</span>
-                                <button type="button" onClick={() => setCollabs((p) => p.filter((_, i) => i !== idx))} className="text-rose-500">
+                                <button aria-label="Quitar colaboración" type="button" onClick={() => setCollabs((p) => p.filter((_, i) => i !== idx))} className="text-rose-500">
                                     <IconTrash size={13} />
                                 </button>
                             </div>
@@ -1520,7 +1520,7 @@ export function StudioPostsManager({
 
                                 {isEditing ? (
                                     <div className="pt-2 border-t space-y-2 border-(--border)">
-                                        <textarea
+                                        <textarea aria-label="Texto de la publicación"
                                             rows={2}
                                             value={editCaption}
                                             onChange={(e) => setEditCaption(e.target.value)}
@@ -1528,7 +1528,7 @@ export function StudioPostsManager({
                                             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                         />
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <select
+                                            <select aria-label="Quién puede verla"
                                                 value={editVisibility}
                                                 onChange={(e) => setEditVisibility(e.target.value as any)}
                                                 className="h-8 rounded-(--radius-button) border px-2 text-xs"

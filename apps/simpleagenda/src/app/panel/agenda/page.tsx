@@ -71,7 +71,7 @@ import { formatClp, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AppointmentMeetingLink } from '@/components/panel/appointment-meeting-link';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
-import { ModernDateInput, ModernTimeSelect, buildTimeSlotOptions } from '@simple/ui';
+import { ModernDateInput, ModernTimeSelect, } from '@simple/ui';
 import { usePanelUndo } from '@simple/ui/panel';
 import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone, localDateKey, dateKey } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
@@ -90,6 +90,8 @@ import {
     formatAppointmentWhenLabel,
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
+import { getTimeSlotOptions, mergeDateTimeParts, splitDateTimeParts } from '@/lib/date-time-fields';
+import { STATUS_COLORS, STATUS_LABELS } from '@/lib/appointment-status';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -204,50 +206,6 @@ function isoDateInput(date: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-
-function splitDateTimeParts(isoOrLocal: string) {
-    if (!isoOrLocal) return { date: '', time: '' };
-    if (isoOrLocal.includes('T')) {
-        const [d, t] = isoOrLocal.split('T');
-        return { date: d ?? '', time: (t ?? '').slice(0, 5) };
-    }
-    if (isoOrLocal.length === 10) return { date: isoOrLocal, time: '' };
-    return { date: '', time: '' };
-}
-
-function mergeDateTimeParts(date: string, time: string) {
-    const d = date || localDateKey();
-    const t = time || '10:00';
-    return `${d}T${t}`;
-}
-
-const BASE_TIME_SLOT_OPTIONS = buildTimeSlotOptions(7, 23, 15);
-
-function getTimeSlotOptions(currentTime: string) {
-    if (!currentTime) return BASE_TIME_SLOT_OPTIONS;
-    if (BASE_TIME_SLOT_OPTIONS.some((o) => o.value === currentTime)) {
-        return BASE_TIME_SLOT_OPTIONS;
-    }
-    return [...BASE_TIME_SLOT_OPTIONS, { value: currentTime, label: currentTime }].sort((a, b) =>
-        a.value.localeCompare(b.value),
-    );
-}
-
-const STATUS_LABELS: Record<string, string> = {
-    pending: 'Pendiente',
-    confirmed: 'Confirmada',
-    completed: 'Completada',
-    cancelled: 'Cancelada',
-    no_show: 'No asistió',
-};
-
-const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--agenda-status-pending)',
-    confirmed: 'var(--agenda-status-confirmed)',
-    completed: 'var(--agenda-status-completed)',
-    cancelled: 'var(--agenda-status-cancelled)',
-    no_show: 'var(--agenda-status-noshow)',
-};
 
 function getMonthStart(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -2522,8 +2480,8 @@ export default function AgendaPage() {
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-medium">Duración (min)</label>
-                                        <input
+                                        <label htmlFor="agenda-agenda-duracion-min" className="text-xs font-medium">Duración (min)</label>
+                                        <input id="agenda-agenda-duracion-min"
                                             type="number"
                                             min={15}
                                             step={5}
@@ -2536,8 +2494,8 @@ export default function AgendaPage() {
                             </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Correo electrónico</label>
-                                <input
+                                <label htmlFor="agenda-agenda-correo-electronico" className="text-xs font-medium">Correo electrónico</label>
+                                <input id="agenda-agenda-correo-electronico"
                                     type="email"
                                     placeholder="Para avisos gratis"
                                     value={editForm.clientEmail}
@@ -2547,8 +2505,8 @@ export default function AgendaPage() {
                                 />
                             </div>
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Teléfono / WhatsApp</label>
-                                <input
+                                <label htmlFor="agenda-agenda-telefono-whatsapp" className="text-xs font-medium">Teléfono / WhatsApp</label>
+                                <input id="agenda-agenda-telefono-whatsapp"
                                     type="tel"
                                     placeholder="Opcional"
                                     value={editForm.clientPhone}
@@ -2559,8 +2517,8 @@ export default function AgendaPage() {
                             </div>
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">Precio (CLP)</label>
-                            <input
+                            <label htmlFor="agenda-agenda-precio-clp" className="text-xs font-medium">Precio (CLP)</label>
+                            <input id="agenda-agenda-precio-clp"
                                 type="number"
                                 min={0}
                                 placeholder="Opcional"
@@ -2575,8 +2533,8 @@ export default function AgendaPage() {
                             const hasLink = Boolean(profile?.acceptsPaymentLink && profile?.paymentLinkUrl);
                             return (
                                 <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-medium">Método de pago</label>
-                                    <select
+                                    <label htmlFor="agenda-agenda-metodo-de-pago" className="text-xs font-medium">Método de pago</label>
+                                    <select id="agenda-agenda-metodo-de-pago"
                                         value={editForm.bookingPaymentMethod}
                                         onChange={(e) => setEditForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as '' | ManualPaymentMethod }))}
                                         className="field-input"
@@ -2599,8 +2557,8 @@ export default function AgendaPage() {
                             );
                         })()}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">Notas internas</label>
-                            <textarea
+                            <label htmlFor="agenda-agenda-notas-internas" className="text-xs font-medium">Notas internas</label>
+                            <textarea id="agenda-agenda-notas-internas"
                                 value={editForm.internalNotes}
                                 onChange={(e) => setEditForm((p) => ({ ...p, internalNotes: e.target.value }))}
                                 rows={3}
@@ -2885,8 +2843,8 @@ export default function AgendaPage() {
                         {/* Service */}
                         {bookableServices.length > 0 && (
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Servicio</label>
-                                <select value={form.serviceId} onChange={(e) => handleServiceChange(e.target.value)} className="field-input">
+                                <label htmlFor="agenda-agenda-servicio" className="text-xs font-medium">Servicio</label>
+                                <select id="agenda-agenda-servicio" value={form.serviceId} onChange={(e) => handleServiceChange(e.target.value)} className="field-input">
                                     <option value="">— Sin servicio —</option>
                                     {bookableServices.map((s) => (
                                         <option key={s.id} value={s.id}>{s.name} ({s.durationMinutes} min)</option>
@@ -2953,7 +2911,7 @@ export default function AgendaPage() {
                         {form.clientId && activeClientPacks.length > 0 && (
                             <div className="flex flex-col gap-1.5 rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                                 <label className="text-xs font-medium">Usar bono del {vocab.client}</label>
-                                <select
+                                <select aria-label={`Usar bono del ${vocab.client}`}
                                     value={form.clientPackId}
                                     onChange={(e) => setForm((p) => ({ ...p, clientPackId: e.target.value }))}
                                     className="field-input"
@@ -2981,8 +2939,8 @@ export default function AgendaPage() {
                             <div className="flex flex-col gap-1.5">
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-medium">Precio (CLP)</label>
-                                        <input
+                                        <label htmlFor="agenda-agenda-precio-clp-2" className="text-xs font-medium">Precio (CLP)</label>
+                                        <input id="agenda-agenda-precio-clp-2"
                                             type="number"
                                             min={0}
                                             placeholder="Ej: 35000"
@@ -2993,8 +2951,8 @@ export default function AgendaPage() {
                                     </div>
                                     {Number(form.price) > 0 && (
                                         <div className="flex flex-col gap-1.5">
-                                            <label className="text-xs font-medium">Método de pago</label>
-                                            <select
+                                            <label htmlFor="agenda-agenda-metodo-de-pago-2" className="text-xs font-medium">Método de pago</label>
+                                            <select id="agenda-agenda-metodo-de-pago-2"
                                                 value={form.bookingPaymentMethod}
                                                 onChange={(e) => setForm((p) => ({ ...p, bookingPaymentMethod: e.target.value as ManualPaymentMethod }))}
                                                 className="field-input"
@@ -3049,8 +3007,8 @@ export default function AgendaPage() {
                             {showMoreOptions && (
                         <div className="flex flex-col gap-4 border-t p-3 border-(--border)">
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">Duración (min)</label>
-                            <input
+                            <label htmlFor="agenda-agenda-duracion-min-2" className="text-xs font-medium">Duración (min)</label>
+                            <input id="agenda-agenda-duracion-min-2"
                                 type="number"
                                 min={15}
                                 step={5}
@@ -3103,9 +3061,9 @@ export default function AgendaPage() {
                         {/* Location (presential only) */}
                         {form.modality === 'presential' && (
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-medium">Ubicación</label>
+                                <label htmlFor="agenda-agenda-ubicacion" className="text-xs font-medium">Ubicación</label>
                                 {locations.filter((l) => l.isActive).length > 0 ? (
-                                    <select
+                                    <select id="agenda-agenda-ubicacion"
                                         value={form.location}
                                         onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
                                         className="field-input"
@@ -3131,9 +3089,9 @@ export default function AgendaPage() {
 
                         {/* Recurrence */}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">¿Se repite?</label>
+                            <label htmlFor="agenda-agenda-se-repite" className="text-xs font-medium">¿Se repite?</label>
                             <div className="flex items-center gap-2 flex-wrap">
-                                <select
+                                <select id="agenda-agenda-se-repite"
                                     value={form.recurrenceFrequency}
                                     onChange={(e) => setForm((p) => ({ ...p, recurrenceFrequency: e.target.value as typeof p.recurrenceFrequency, recurrenceCount: e.target.value === 'none' ? 1 : Math.max(2, p.recurrenceCount) }))}
                                     className="field-input"
@@ -3145,7 +3103,7 @@ export default function AgendaPage() {
                                 </select>
                                 {form.recurrenceFrequency !== 'none' && (
                                     <>
-                                        <input
+                                        <input aria-label="Cantidad de repeticiones"
                                             type="number"
                                             min={2}
                                             max={52}
@@ -3166,8 +3124,8 @@ export default function AgendaPage() {
 
                         {/* Notas internas */}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium">Notas internas</label>
-                            <textarea
+                            <label htmlFor="agenda-agenda-notas-internas-2" className="text-xs font-medium">Notas internas</label>
+                            <textarea id="agenda-agenda-notas-internas-2"
                                 value={form.internalNotes}
                                 onChange={(e) => setForm((p) => ({ ...p, internalNotes: e.target.value }))}
                                 rows={2}

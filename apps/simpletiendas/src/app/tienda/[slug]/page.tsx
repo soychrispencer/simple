@@ -272,7 +272,7 @@ export default function PublicStorePage() {
                             </button>
 
                             {tab !== 'reviews' && data.collections.length > 0 ? (
-                                <select
+                                <select aria-label="Colección"
                                     value={selectedCollectionId}
                                     onChange={(e) => setSelectedCollectionId(e.target.value)}
                                     className="form-select ml-1 h-8 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-semibold text-(--fg)"
@@ -287,7 +287,7 @@ export default function PublicStorePage() {
                             ) : null}
 
                             {tab !== 'reviews' && storeCategories.length > 1 ? (
-                                <select
+                                <select aria-label="Línea de productos"
                                     value={selectedCategory}
                                     onChange={(e) => setSelectedCategory(e.target.value)}
                                     className="form-select ml-1 h-8 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-semibold text-(--fg)"

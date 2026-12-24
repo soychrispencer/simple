@@ -111,7 +111,7 @@ export function SongCatalogTagPicker({
 
     return (
         <div ref={wrapRef} className="relative">
-            <label className="block text-xs font-medium text-fg-muted">Canciones</label>
+            <label htmlFor="serenatas-song-catalog-tag-picker-canciones" className="block text-xs font-medium text-fg-muted">Canciones</label>
             <div
                 className={[
                     'mt-1 flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface px-2 py-1.5',
@@ -141,7 +141,7 @@ export function SongCatalogTagPicker({
                     </span>
                 ))}
                 {selected.length < MAX_TAGS ? (
-                    <input
+                    <input id="serenatas-song-catalog-tag-picker-canciones"
                         ref={inputRef}
                         type="text"
                         disabled={disabled}

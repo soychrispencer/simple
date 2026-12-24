@@ -66,22 +66,7 @@ import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
 import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
-
-const STATUS_LABELS: Record<string, string> = {
-    pending: 'Pendiente',
-    confirmed: 'Confirmada',
-    completed: 'Completada',
-    cancelled: 'Cancelada',
-    no_show: 'No asistió',
-};
-
-const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--agenda-status-pending)',
-    confirmed: 'var(--agenda-status-confirmed)',
-    completed: 'var(--agenda-status-completed)',
-    cancelled: 'var(--agenda-status-cancelled)',
-    no_show: 'var(--agenda-status-noshow)',
-};
+import { STATUS_COLORS, STATUS_LABELS } from '@/lib/appointment-status';
 
 const TIMELINE_LABELS: Record<string, string> = {
     'relationship.created': 'Alta en agenda',
@@ -241,8 +226,8 @@ export default function ClienteFichaPage() {
             const res = await createClientTag({ name });
             if (res.ok && res.tag) {
                 setAllTags((prev) => [...prev, res.tag!]);
-                setAssignedTags((prev) => [...prev, { id: res.tag!.id, name: res.tag!.name, color: res.tag!.color }]);
                 await assignTagToClient(client.id, res.tag.id);
+                setAssignedTags((prev) => [...prev, { id: res.tag!.id, name: res.tag!.name, color: res.tag!.color }]);
                 setTagInput('');
             }
         } catch {
@@ -739,8 +724,8 @@ export default function ClienteFichaPage() {
                                     ) : (
                                         <>
                                             <div className="flex flex-col gap-1.5">
-                                                <label className="text-xs font-medium text-(--fg-muted)">Pack</label>
-                                                <select
+                                                <label htmlFor="agenda-clientes-pack" className="text-xs font-medium text-(--fg-muted)">Pack</label>
+                                                <select id="agenda-clientes-pack"
                                                     value={packSelection}
                                                     onChange={(e) => setPackSelection(e.target.value)}
                                                     className="w-full h-9 px-3 rounded-xl text-sm"
@@ -806,7 +791,7 @@ export default function ClienteFichaPage() {
                         <IconPaperclip size={14} /> Documentos y archivos
                     </h2>
                     <div className="flex items-center gap-2">
-                        <select
+                        <select aria-label="Tipo de archivo"
                             value={uploadKind}
                             onChange={(e) => setUploadKind(e.target.value as AttachmentKind)}
                             disabled={uploading}

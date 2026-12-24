@@ -184,8 +184,8 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
                 <div className={`space-y-4 ${isExpanded ? 'block' : 'hidden sm:block'}`}>
                     <div className="space-y-1.5">
-                        <label className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
-                        <input
+                        <label htmlFor="listings-property-filters-buscar" className="block text-xs font-medium text-(--fg-secondary)">Buscar</label>
+                        <input id="listings-property-filters-buscar"
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
@@ -239,8 +239,8 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-desde" className="block text-xs font-medium text-(--fg-secondary)">Precio desde</label>
+                            <input id="listings-property-filters-precio-desde"
                                 type="number"
                                 min="0"
                                 step="1"
@@ -252,8 +252,8 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
-                            <input
+                            <label htmlFor="listings-property-filters-precio-hasta" className="block text-xs font-medium text-(--fg-secondary)">Precio hasta</label>
+                            <input id="listings-property-filters-precio-hasta"
                                 type="number"
                                 min="0"
                                 step="1"

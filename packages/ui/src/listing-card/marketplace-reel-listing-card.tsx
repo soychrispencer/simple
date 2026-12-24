@@ -26,6 +26,7 @@ import {
 import { ListingReportDialog } from '../listings/listing-report-dialog';
 import { LISTING_CARD_COMMERCIAL_ASPECT, LISTING_SOCIAL_VERTICAL_ASPECT } from './shared/card-layout';
 import { abbreviateListingSpecLabel, reelSpecPlaceholder, shortenListingLocation } from './shared/build-reel-specs';
+import { isEmbedOnlyVideoUrl } from '@simple/utils';
 
 export type MarketplaceReelSpec = {
     icon?: ReactNode;
@@ -85,20 +86,6 @@ export type MarketplaceReelListingCardProps = {
 
 function formatCardPrice(price: string): string {
     return formatListingPrice(price);
-}
-
-/** YouTube/Vimeo no se reproducen con <video src>; usar solo fotos en la tarjeta. */
-function isEmbedOnlyVideoUrl(url: string): boolean {
-    try {
-        const host = new URL(url.trim()).hostname.replace(/^www\./, '').toLowerCase();
-        return host === 'youtube.com'
-            || host === 'youtu.be'
-            || host === 'm.youtube.com'
-            || host === 'vimeo.com'
-            || host.endsWith('.vimeo.com');
-    } catch {
-        return false;
-    }
 }
 
 function isNativePlayableVideoUrl(url: string | undefined): url is string {

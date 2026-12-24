@@ -275,7 +275,7 @@ export default function SellerOrdersPage() {
 
                                         {order.deliveryMethod === 'shipping' && ['paid', 'preparing'].includes(order.status) ? (
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <select
+                                                <select aria-label="Empresa de despacho"
                                                     value={draft.courier}
                                                     onChange={(e) =>
                                                         setTrackingDrafts((prev) => ({

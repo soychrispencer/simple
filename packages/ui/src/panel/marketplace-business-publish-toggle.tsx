@@ -23,18 +23,7 @@ import {
 import {
     type PanelBusinessPublishRequirement,
 } from './panel-business-publish-requirements.js';
-
-function normalizeSlug(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9._-]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^[-._]+|[-._]+$/g, '')
-        .slice(0, 80);
-}
+import { normalizeProfileSlug } from '@simple/utils';
 
 type MarketplacePublishProfile = {
     displayName?: string | null;
@@ -68,7 +57,7 @@ function canPublishMarketplaceProfile(
     businessLegal: AccountBusinessLegal | null,
 ): boolean {
     if (!featureEnabled || !profile) return false;
-    const slug = normalizeSlug(profile.slug || profile.displayName || '');
+    const slug = normalizeProfileSlug(profile.slug || profile.displayName || '');
     if (!profile.displayName?.trim() || slug.length < 3) return false;
     if (!profileHasRequiredSubtype(vertical, profile)) return false;
     if (!hasOperatorBrandMedia({
@@ -89,7 +78,7 @@ function getMarketplacePublishRequirements(
     profile: MarketplacePublishProfile | null,
     businessLegal: AccountBusinessLegal | null,
 ): PanelBusinessPublishRequirement[] {
-    const slug = normalizeSlug(profile?.slug || profile?.displayName || '');
+    const slug = normalizeProfileSlug(profile?.slug || profile?.displayName || '');
     const isCompany = profile?.accountKind === 'company';
     const tier = (profile?.accountKind ?? 'individual') as OperatorTier;
     const subtypes = getOperatorSubtypes(vertical, tier);
@@ -228,7 +217,7 @@ export function MarketplaceBusinessPublishToggle({ vertical }: { vertical: Publi
         const response = await updateAccountPublicProfile(vertical, {
             ...payload,
             isPublished: next,
-            slug: normalizeSlug(payload.slug || payload.displayName),
+            slug: normalizeProfileSlug(payload.slug || payload.displayName),
         });
 
         setPublishing(false);

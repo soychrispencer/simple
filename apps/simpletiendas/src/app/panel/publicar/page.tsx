@@ -297,7 +297,7 @@ function PublicarProductoForm() {
                     {images.map((url, idx) => (
                         <div key={url + idx} className="relative h-22 w-22 overflow-hidden rounded-xl border border-(--border)">
                             <img src={url} alt="" className="h-full w-full object-cover" />
-                            <button
+                            <button aria-label="Quitar foto"
                                 type="button"
                                 onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
                                 className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white"
@@ -356,8 +356,8 @@ function PublicarProductoForm() {
                 </div>
 
                 <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Rubro / Categoría</label>
-                    <select
+                    <label htmlFor="tiendas-publicar-rubro-categoria" className="mb-1.5 block text-xs font-semibold">Rubro / Categoría</label>
+                    <select id="tiendas-publicar-rubro-categoria"
                         value={categoryId}
                         onChange={(e) => setCategoryId(e.target.value)}
                         className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -369,8 +369,8 @@ function PublicarProductoForm() {
                 </div>
 
                 <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Condición</label>
-                    <select
+                    <label htmlFor="tiendas-publicar-condicion" className="mb-1.5 block text-xs font-semibold">Condición</label>
+                    <select id="tiendas-publicar-condicion"
                         value={condition}
                         onChange={(e) => setCondition(e.target.value as TiendaProductCondition)}
                         className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -382,8 +382,8 @@ function PublicarProductoForm() {
                 </div>
 
                 <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Precio directo de venta (CLP) *</label>
-                    <input
+                    <label htmlFor="tiendas-publicar-precio-directo-de-venta-clp" className="mb-1.5 block text-xs font-semibold">Precio directo de venta (CLP) *</label>
+                    <input id="tiendas-publicar-precio-directo-de-venta-clp"
                         type="number"
                         min={100}
                         required
@@ -396,8 +396,8 @@ function PublicarProductoForm() {
                 </div>
 
                 <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Stock disponible *</label>
-                    <input
+                    <label htmlFor="tiendas-publicar-stock-disponible" className="mb-1.5 block text-xs font-semibold">Stock disponible *</label>
+                    <input id="tiendas-publicar-stock-disponible"
                         type="number"
                         min={0}
                         required
@@ -423,8 +423,8 @@ function PublicarProductoForm() {
                     <div className="mt-4 space-y-4">
                         <div className="grid gap-4 sm:grid-cols-3">
                             <div>
-                                <label className="mb-1 block text-xs font-medium">Precio referencia tachado (opcional)</label>
-                                <input
+                                <label htmlFor="tiendas-publicar-precio-referencia-tachado-opcional" className="mb-1 block text-xs font-medium">Precio referencia tachado (opcional)</label>
+                                <input id="tiendas-publicar-precio-referencia-tachado-opcional"
                                     type="number"
                                     min={0}
                                     value={compareAtPriceClp}
@@ -434,8 +434,8 @@ function PublicarProductoForm() {
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium">Código interno / SKU</label>
-                                <input
+                                <label htmlFor="tiendas-publicar-codigo-interno-sku" className="mb-1 block text-xs font-medium">Código interno / SKU</label>
+                                <input id="tiendas-publicar-codigo-interno-sku"
                                     type="text"
                                     value={sku}
                                     onChange={(e) => setSku(e.target.value)}
@@ -444,8 +444,8 @@ function PublicarProductoForm() {
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium">Visibilidad</label>
-                                <select
+                                <label htmlFor="tiendas-publicar-visibilidad" className="mb-1 block text-xs font-medium">Visibilidad</label>
+                                <select id="tiendas-publicar-visibilidad"
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value as TiendaProductStatus)}
                                     className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3 text-sm"
@@ -457,8 +457,8 @@ function PublicarProductoForm() {
                             </div>
                             {collections.length > 0 ? (
                                 <div className="sm:col-span-3">
-                                    <label className="mb-1 block text-xs font-medium">Colección de tu vitrina (opcional)</label>
-                                    <select
+                                    <label htmlFor="tiendas-publicar-coleccion-de-tu-vitrina-opcional" className="mb-1 block text-xs font-medium">Colección de tu vitrina (opcional)</label>
+                                    <select id="tiendas-publicar-coleccion-de-tu-vitrina-opcional"
                                         value={collectionId}
                                         onChange={(e) => setCollectionId(e.target.value)}
                                         className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3 text-sm"
@@ -475,8 +475,8 @@ function PublicarProductoForm() {
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-xs font-medium">Descripción del producto</label>
-                            <textarea
+                            <label htmlFor="tiendas-publicar-descripcion-del-producto" className="mb-1 block text-xs font-medium">Descripción del producto</label>
+                            <textarea id="tiendas-publicar-descripcion-del-producto"
                                 rows={4}
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
@@ -517,7 +517,7 @@ function PublicarProductoForm() {
                                         placeholder="Valor (ej: 12 meses oficial)"
                                         className="col-span-6 h-9 rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"
                                     />
-                                    <button
+                                    <button aria-label="Quitar característica"
                                         type="button"
                                         onClick={() => setAttributes((prev) => prev.filter((_, i) => i !== idx))}
                                         className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-red-600"
@@ -596,7 +596,7 @@ function PublicarProductoForm() {
                                             placeholder="Precio opc."
                                             className="col-span-3 h-9 rounded-lg border border-(--border) bg-(--bg) px-2 text-xs"
                                         />
-                                        <button
+                                        <button aria-label="Quitar variante"
                                             type="button"
                                             onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
                                             className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-red-600"
@@ -616,7 +616,7 @@ function PublicarProductoForm() {
                                             placeholder="Etiqueta opcional (se autogenera si usas Color/Talla)"
                                             className="col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-[11px]"
                                         />
-                                        <select
+                                        <select aria-label="Foto de la variante"
                                             value={v.imageUrl}
                                             onChange={(e) =>
                                                 setVariants((prev) =>

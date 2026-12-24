@@ -45,7 +45,9 @@ export default function SellerCouponsPage() {
     };
 
     const handleDelete = async (id: string) => {
-        await tiendasFetch(`/api/tiendas/panel/coupons/${id}`, { method: 'DELETE' });
+        setError('');
+        const res = await tiendasFetch(`/api/tiendas/panel/coupons/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) setError(res.error || 'No se pudo eliminar el cupón.');
         void load();
     };
 
@@ -67,7 +69,7 @@ export default function SellerCouponsPage() {
                         placeholder="BIENVENIDA10"
                         className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-bold uppercase"
                     />
-                    <select
+                    <select aria-label="Tipo de descuento"
                         value={discountType}
                         onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')}
                         className="form-select h-10 rounded-xl border border-(--border) bg-(--bg) px-3 text-xs"
@@ -112,7 +114,7 @@ export default function SellerCouponsPage() {
                                 </span>
                                 <span className="ml-2 text-(--fg-muted)">· {c.usedCount} usos</span>
                             </div>
-                            <button type="button" onClick={() => void handleDelete(c.id)} className="text-(--fg-muted) hover:text-red-600">
+                            <button aria-label="Eliminar cupón" type="button" onClick={() => void handleDelete(c.id)} className="text-(--fg-muted) hover:text-red-600">
                                 <IconTrash size={16} />
                             </button>
                         </div>

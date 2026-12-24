@@ -184,8 +184,8 @@ export default function ConfigurarMiTiendaPage() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">Nombre de tu tienda</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-nombre-de-tu-tienda" className="mb-1 block text-xs font-semibold">Nombre de tu tienda</label>
+                        <input id="tiendas-mi-tienda-nombre-de-tu-tienda"
                             type="text"
                             value={displayName}
                             onChange={(e) => setDisplayName(e.target.value)}
@@ -193,8 +193,8 @@ export default function ConfigurarMiTiendaPage() {
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">Enlace público (/tienda/...)</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-enlace-publico-tienda" className="mb-1 block text-xs font-semibold">Enlace público (/tienda/...)</label>
+                        <input id="tiendas-mi-tienda-enlace-publico-tienda"
                             type="text"
                             value={slug}
                             onChange={(e) => setSlug(e.target.value)}
@@ -202,8 +202,8 @@ export default function ConfigurarMiTiendaPage() {
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">Región</label>
-                        <select
+                        <label htmlFor="tiendas-mi-tienda-region" className="mb-1 block text-xs font-semibold">Región</label>
+                        <select id="tiendas-mi-tienda-region"
                             value={regionId}
                             onChange={(e) => setRegionId(e.target.value)}
                             className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -214,8 +214,8 @@ export default function ConfigurarMiTiendaPage() {
                         </select>
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-semibold">Comuna</label>
-                        <select
+                        <label htmlFor="tiendas-mi-tienda-comuna" className="mb-1 block text-xs font-semibold">Comuna</label>
+                        <select id="tiendas-mi-tienda-comuna"
                             value={communeId}
                             onChange={(e) => setCommuneId(e.target.value)}
                             className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
@@ -227,8 +227,8 @@ export default function ConfigurarMiTiendaPage() {
                         </select>
                     </div>
                     <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-semibold">Presentación breve</label>
-                        <textarea
+                        <label htmlFor="tiendas-mi-tienda-presentacion-breve" className="mb-1 block text-xs font-semibold">Presentación breve</label>
+                        <textarea id="tiendas-mi-tienda-presentacion-breve"
                             rows={2}
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
@@ -382,8 +382,8 @@ export default function ConfigurarMiTiendaPage() {
                     </label>
 
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Tarifa despacho misma región (CLP)</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-tarifa-despacho-misma-region-clp" className="mb-1 block text-xs font-medium">Tarifa despacho misma región (CLP)</label>
+                        <input id="tiendas-mi-tienda-tarifa-despacho-misma-region-clp"
                             type="number"
                             min={0}
                             value={shipping.localRateClp}
@@ -392,8 +392,8 @@ export default function ConfigurarMiTiendaPage() {
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Tarifa despacho otras regiones (CLP)</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-tarifa-despacho-otras-regiones-clp" className="mb-1 block text-xs font-medium">Tarifa despacho otras regiones (CLP)</label>
+                        <input id="tiendas-mi-tienda-tarifa-despacho-otras-regiones-clp"
                             type="number"
                             min={0}
                             value={shipping.nationalRateClp}
@@ -402,8 +402,8 @@ export default function ConfigurarMiTiendaPage() {
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Envío gratis desde (CLP · vacío si no aplica)</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-envio-gratis-desde-clp-vacio-si-no-aplic" className="mb-1 block text-xs font-medium">Envío gratis desde (CLP · vacío si no aplica)</label>
+                        <input id="tiendas-mi-tienda-envio-gratis-desde-clp-vacio-si-no-aplic"
                             type="number"
                             min={0}
                             value={shipping.freeShippingOverClp ?? ''}
@@ -417,8 +417,8 @@ export default function ConfigurarMiTiendaPage() {
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Plazo estimado de entrega</label>
-                        <input
+                        <label htmlFor="tiendas-mi-tienda-plazo-estimado-de-entrega" className="mb-1 block text-xs font-medium">Plazo estimado de entrega</label>
+                        <input id="tiendas-mi-tienda-plazo-estimado-de-entrega"
                             type="text"
                             value={shipping.estimatedDaysLabel ?? ''}
                             onChange={(e) => setShipping({ ...shipping, estimatedDaysLabel: e.target.value })}

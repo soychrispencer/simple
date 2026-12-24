@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { IconAlertCircle, IconLoader2, IconPrinter } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
+import { METHOD_LABELS } from '@/lib/payment-methods';
 
 type ReceiptPayment = {
     amount: string;
@@ -45,15 +46,6 @@ const PAYMENT_LABELS: Record<string, string> = {
     not_required: 'Sin pago registrado',
     refunded: 'Reembolsada',
     waived: 'Sin cobro',
-};
-
-const METHOD_LABELS: Record<string, string> = {
-    transfer: 'Transferencia',
-    cash: 'Efectivo',
-    card: 'Tarjeta',
-    mercadopago: 'Mercado Pago',
-    link: 'Link de pago',
-    other: 'Otro',
 };
 
 function money(value: number | string | null | undefined, currency: string): string {

@@ -39,7 +39,7 @@ import {
     savePanelListingDraft,
     updatePanelListing,
     type PanelListing,
-} from '@/lib/panel-listings';
+} from '@simple/utils';
 import {
     applyAddressBookEntryToLocation,
     createEmptyListingLocation,
@@ -3655,7 +3655,7 @@ export default function PublishWizardPage() {
                 || finalData.setup.operationType === 'project'
                     ? finalData.setup.operationType
                     : 'sale'
-            ) as import('@/lib/panel-listings').ListingSection;
+            ) as import('@simple/utils').ListingSection;
             const payload = {
                 listingType,
                 title: finalData.basic.title.trim() || 'Sin título',
@@ -3959,7 +3959,7 @@ export default function PublishWizardPage() {
             || data.setup.operationType === 'project'
                 ? data.setup.operationType
                 : 'sale'
-        ) as import('@/lib/panel-listings').ListingSection;
+        ) as import('@simple/utils').ListingSection;
         const payload = {
             listingType,
             title: data.basic.title.trim(),

@@ -920,7 +920,7 @@ function LiveCoStreamContent() {
                                     <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${goalPct}%` }} />
                                 </div>
                                 <div className="flex items-center gap-2 pt-1">
-                                    <input
+                                    <input aria-label="Monto de la propina"
                                         type="number"
                                         value={tipAmount}
                                         onChange={(e) => setTipAmount(e.target.value)}
@@ -955,7 +955,7 @@ function LiveCoStreamContent() {
                                     placeholder="Comentar en vivo…"
                                     className="min-w-0 flex-1 h-9 rounded-full border border-(--border) bg-(--bg) px-3.5 text-xs outline-none"
                                 />
-                                <button type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-(--accent) text-(--accent-contrast)">
+                                <button aria-label="Enviar mensaje" type="submit" className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer bg-(--accent) text-(--accent-contrast)">
                                     <IconSend size={15} />
                                 </button>
                             </form>

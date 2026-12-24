@@ -24,7 +24,7 @@ import {
     savePanelListingDraft,
     deletePanelListingDraft,
     type CreatePanelListingInput,
-} from '@/lib/panel-listings';
+} from '@simple/utils';
 import { mergeAutosPublishDraft, prepareAutosDraftMedia, serializeAutosPublishDraft, type AutosPublishStep } from '@/lib/autos-publish-draft';
 import { useAuth } from '@simple/auth';
 import { mapPanelListingToPublishForm } from '@/lib/map-listing-to-publish-form';
@@ -1899,8 +1899,8 @@ function Step1PhotosAndIdentity({
                         ) : null}
                         {form.listingType === 'product' || form.servicePricingMode === 'fixed' ? (
                             <div>
-                                <label className="mb-1.5 block text-sm font-medium text-(--fg)">Precio promo (opcional)</label>
-                                <input
+                                <label htmlFor="autos-publicar-precio-promo-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Precio promo (opcional)</label>
+                                <input id="autos-publicar-precio-promo-opcional"
                                     type="text"
                                     inputMode="numeric"
                                     value={form.catalogPromoPrice}
@@ -1913,8 +1913,8 @@ function Step1PhotosAndIdentity({
                         {form.listingType === 'service' ? (
                             <>
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">Duración (min, opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-duracion-min-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Duración (min, opcional)</label>
+                                    <input id="autos-publicar-duracion-min-opcional"
                                         type="text"
                                         inputMode="numeric"
                                         value={form.serviceDurationMinutes}
@@ -1946,8 +1946,8 @@ function Step1PhotosAndIdentity({
                         ) : (
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">Stock (opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-stock-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">Stock (opcional)</label>
+                                    <input id="autos-publicar-stock-opcional"
                                         type="text"
                                         inputMode="numeric"
                                         value={form.productStock}
@@ -1957,8 +1957,8 @@ function Step1PhotosAndIdentity({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-(--fg)">SKU (opcional)</label>
-                                    <input
+                                    <label htmlFor="autos-publicar-sku-opcional" className="mb-1.5 block text-sm font-medium text-(--fg)">SKU (opcional)</label>
+                                    <input id="autos-publicar-sku-opcional"
                                         type="text"
                                         value={form.productSku}
                                         onChange={(e) => updateForm('productSku', e.target.value.slice(0, 40))}
@@ -1980,8 +1980,8 @@ function Step1PhotosAndIdentity({
                             />
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Descripción</label>
-                            <textarea
+                            <label htmlFor="autos-publicar-descripcion" className="mb-1.5 block text-sm font-medium text-(--fg)">Descripción</label>
+                            <textarea id="autos-publicar-descripcion"
                                 rows={3}
                                 value={form.description}
                                 onChange={(e) => updateForm('description', e.target.value.slice(0, 1000))}
@@ -2224,8 +2224,8 @@ function StepAutosDetails({
                 >
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Versión / trim</label>
-                            <input
+                            <label htmlFor="autos-publicar-version-trim" className="mb-1.5 block text-sm font-medium text-(--fg)">Versión / trim</label>
+                            <input id="autos-publicar-version-trim"
                                 className="form-input"
                                 value={form.version}
                                 onChange={(event) => updateForm('version', event.target.value)}
@@ -2233,8 +2233,8 @@ function StepAutosDetails({
                             />
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-(--fg)">Cilindrada</label>
-                            <input
+                            <label htmlFor="autos-publicar-cilindrada" className="mb-1.5 block text-sm font-medium text-(--fg)">Cilindrada</label>
+                            <input id="autos-publicar-cilindrada"
                                 className="form-input"
                                 value={form.engineSize}
                                 onChange={(event) => updateForm('engineSize', event.target.value)}

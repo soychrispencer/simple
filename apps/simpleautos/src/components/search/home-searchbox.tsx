@@ -668,7 +668,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
             } catch (error) {
                 console.error('Error loading publications for map:', error);
                 setMapPublications([]);
-            } finally {
             }
         };
 

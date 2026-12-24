@@ -257,7 +257,7 @@ export default function OrganizerSalesPage() {
                                         <p className="font-mono text-xs text-(--fg-muted)">{selectedOrder.publicId}</p>
                                         <h3 className="text-lg font-semibold text-(--fg)">{selectedOrder.event.title}</h3>
                                     </div>
-                                    <button
+                                    <button aria-label="Cerrar"
                                         type="button"
                                         onClick={() => setSelectedOrder(null)}
                                         className="rounded-lg p-1.5 text-(--fg-muted) hover:bg-(--bg-subtle)"

@@ -100,8 +100,8 @@ export function ProviderGroupPromotionsEditor({
         },
         toggle: async (promo) => {
             if (!group?.id) return { ok: false };
-            await serenatasApi.updateProviderGroupServicePromotion(group.id, promo.id, { isActive: !promo.isActive });
-            return { ok: true };
+            const result = await serenatasApi.updateProviderGroupServicePromotion(group.id, promo.id, { isActive: !promo.isActive });
+            return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'No se pudo actualizar la promoción.' };
         },
         remove: async (promo) => {
             if (!group?.id) return { ok: false, error: 'No se pudo eliminar la promoción.' };

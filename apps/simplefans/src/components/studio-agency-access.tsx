@@ -181,11 +181,11 @@ export function StudioAgencyAccess({
                     }}
                     className="space-y-1.5"
                 >
-                    <label className="text-[11px] font-bold block text-(--fg-muted)">
+                    <label htmlFor="fans-studio-agency-access-correo-de-la-cuenta-de-la-agencia-en-sim" className="text-[11px] font-bold block text-(--fg-muted)">
                         Correo de la cuenta de la agencia en Simple
                     </label>
                     <div className="flex gap-2">
-                        <input
+                        <input id="fans-studio-agency-access-correo-de-la-cuenta-de-la-agencia-en-sim"
                             type="email"
                             value={emailDraft}
                             onChange={(e) => setEmailDraft(e.target.value)}

@@ -119,14 +119,14 @@ export function InstagramPublishPersonalizeModal({
                     >
                         {images.length > 1 ? (
                             <>
-                                <button
+                                <button aria-label="Foto anterior"
                                     type="button"
                                     onClick={() => setCarouselIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
                                     className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"
                                 >
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 18-6-6 6-6" /></svg>
                                 </button>
-                                <button
+                                <button aria-label="Foto siguiente"
                                     type="button"
                                     onClick={() => setCarouselIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
                                     className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-opacity hover:bg-black/70"

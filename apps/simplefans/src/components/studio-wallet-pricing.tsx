@@ -409,7 +409,7 @@ export function StudioWalletPricing({
                     {(!profile.usdcConnected || editingUsdc) ? (
                     <div className="space-y-2.5">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <select
+                            <select aria-label="Red de pago"
                                 value={usdcNetwork}
                                 onChange={(e) => setUsdcNetwork(e.target.value as FansUsdcNetworkId)}
                                 className="h-9 rounded-(--radius-button) border px-3 text-xs font-medium"
@@ -542,7 +542,7 @@ export function StudioWalletPricing({
                             Ahorro vs plataformas de 20%: US$ {estimatedSavings.toLocaleString('en-US')} / mes
                         </span>
                     </div>
-                    <input
+                    <input aria-label="Ingreso mensual estimado en dólares"
                         type="range"
                         min={500}
                         max={20000}

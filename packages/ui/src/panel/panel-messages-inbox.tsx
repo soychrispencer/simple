@@ -103,12 +103,6 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     const [contextDraft, setContextDraft] = useState('');
     const [contextSending, setContextSending] = useState(false);
 
-    const reloadThreads = async () => {
-        const items = await fetchMessageThreads(vertical, folder);
-        setThreads(items);
-        setLoading(false);
-    };
-
     const searchField = (
         <PanelSearchField
             className="w-full sm:w-64"
@@ -147,18 +141,24 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     }, [contextType, contextId, initialThreadId, vertical]);
 
     useEffect(() => {
+        let active = true;
         const interval = window.setInterval(() => {
             if (document.visibilityState !== 'visible') return;
-            void reloadThreads();
+            void fetchMessageThreads(vertical, folder).then((items) => {
+                if (active) setThreads(items);
+            });
             if (selectedId) {
                 void fetchMessageThreadDetail(vertical, selectedId).then((detail) => {
-                    if (!detail) return;
+                    if (!active || !detail) return;
                     setSelectedThread(detail.item);
                     setEntries(detail.entries);
                 });
             }
         }, 30_000);
-        return () => window.clearInterval(interval);
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+        };
     }, [folder, selectedId, vertical]);
 
     const filtered = useMemo(() => {

@@ -1227,7 +1227,7 @@ function CreatorProfileContent() {
                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                 />
                                 <div className="flex items-center gap-2">
-                                    <input
+                                    <input aria-label="Monto ofrecido en dólares"
                                         type="number"
                                         min={1}
                                         value={customOffer}
@@ -1261,7 +1261,7 @@ function CreatorProfileContent() {
                         <p className="text-xs text-(--fg-muted)">
                             Si detectas IA oculta, suplantación de identidad o engaño comercial, nuestro equipo puede revisar y suspender cuentas.
                         </p>
-                        <select
+                        <select aria-label="Motivo del reporte"
                             value={reportReason}
                             onChange={(e) => setReportReason(e.target.value)}
                             className="w-full h-10 rounded-xl border px-3 text-xs outline-none"

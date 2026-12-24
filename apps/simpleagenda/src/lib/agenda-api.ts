@@ -28,6 +28,19 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     return data;
 }
 
+/** Paga una recarga de recordatorios por WhatsApp. */
+export function startWhatsappPackCheckout() {
+    return agendaMutation<{ ok: boolean; checkoutUrl?: string }>('/api/agenda/whatsapp-pack/checkout', { method: 'POST' });
+}
+
+/** Acredita la recarga al volver de Mercado Pago (el aviso del pago también lo hace por su lado). */
+export function confirmWhatsappPack(paymentId: string) {
+    return agendaMutation<{ ok: boolean; creditsAdded?: number; whatsappQuota?: AgendaProfile['whatsappQuota'] | null }>('/api/agenda/whatsapp-pack/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ paymentId }),
+    });
+}
+
 /** Mutaciones agenda: no lanza en errores HTTP; devuelve `{ ok: false, error }`. */
 async function agendaMutation<T extends { ok: boolean }>(
     path: string,

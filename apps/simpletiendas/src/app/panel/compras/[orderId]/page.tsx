@@ -430,7 +430,7 @@ export default function BuyerOrderDetailPage() {
                             <p className="font-semibold text-emerald-600">Caso registrado en SimpleAdmin para revisión antifraude.</p>
                         ) : (
                             <>
-                                <select
+                                <select aria-label="Motivo del reclamo"
                                     value={reportReason}
                                     onChange={(e) => setReportReason(e.target.value)}
                                     className="form-select h-9 w-full rounded-lg border border-(--border) bg-(--surface) px-2.5 text-xs"

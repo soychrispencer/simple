@@ -217,7 +217,7 @@ export default function OrganizerDevelopersPage() {
                                         </p>
                                     </div>
                                     {k.isActive ? (
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleRevokeKey(k)}>
+                                        <PanelButton ariaLabel="Revocar llave" variant="danger" size="sm" onClick={() => void handleRevokeKey(k)}>
                                             <IconTrash size={14} />
                                         </PanelButton>
                                     ) : null}
@@ -286,7 +286,7 @@ export default function OrganizerDevelopersPage() {
                                             <IconSend size={13} />
                                             Ping
                                         </PanelButton>
-                                        <PanelButton variant="danger" size="sm" onClick={() => void handleDeleteWebhook(ep)}>
+                                        <PanelButton ariaLabel="Eliminar aviso automático" variant="danger" size="sm" onClick={() => void handleDeleteWebhook(ep)}>
                                             <IconTrash size={13} />
                                         </PanelButton>
                                     </div>

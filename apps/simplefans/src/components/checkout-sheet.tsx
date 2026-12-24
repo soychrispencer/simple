@@ -786,10 +786,10 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         <div>
-                            <label className="text-xs font-medium text-(--fg-muted)">
+                            <label htmlFor="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi" className="text-xs font-medium text-(--fg-muted)">
                                 Código de transacción enviado (TX Hash / Firma)
                             </label>
-                            <input
+                            <input id="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi"
                                 value={txHash}
                                 onChange={(e) => setTxHash(e.target.value)}
                                 placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana…' : '0x... (66 caracteres)'}
@@ -1044,7 +1044,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 </button>
                                             ))}
                                         </div>
-                                        <input
+                                        <input aria-label="Monto de la propina"
                                             type="number"
                                             min={1}
                                             value={tipAmount}
@@ -1068,11 +1068,11 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
 
                         {(target.kind === 'subscription' || target.kind === 'ppv_post' || target.kind === 'collection') && creator && (
                             <div className="mt-4">
-                                <label className="text-xs font-medium text-(--fg-muted)">¿Tienes un código de descuento?</label>
+                                <label htmlFor="fans-checkout-sheet-tienes-un-codigo-de-descuento" className="text-xs font-medium text-(--fg-muted)">¿Tienes un código de descuento?</label>
                                 <div className="mt-1.5 flex gap-2">
                                     <div className="relative flex-1">
                                         <IconTag className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-(--fg-muted)" />
-                                        <input
+                                        <input id="fans-checkout-sheet-tienes-un-codigo-de-descuento"
                                             value={promoInput}
                                             onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                                             placeholder="Ej. VIP15"

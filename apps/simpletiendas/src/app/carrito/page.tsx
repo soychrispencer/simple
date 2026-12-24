@@ -87,7 +87,7 @@ export default function CarritoPage() {
                                             </div>
 
                                             <div className="inline-flex items-center rounded-xl border border-(--border)">
-                                                <button
+                                                <button aria-label="Quitar una unidad"
                                                     type="button"
                                                     onClick={() => updateQuantity(item.key, item.quantity - 1)}
                                                     className="h-8 w-8 text-sm font-bold"
@@ -95,7 +95,7 @@ export default function CarritoPage() {
                                                     -
                                                 </button>
                                                 <span className="px-2.5 text-xs font-semibold">{item.quantity}</span>
-                                                <button
+                                                <button aria-label="Agregar una unidad"
                                                     type="button"
                                                     onClick={() => updateQuantity(item.key, item.quantity + 1)}
                                                     className="h-8 w-8 text-sm font-bold"

@@ -530,7 +530,7 @@ export function UserDetailSheet({
                                     ))}
                                 </div>
                             </div>
-                            <input
+                            <input aria-label="Vencimiento del plan"
                                 className="form-input"
                                 type="date"
                                 disabled={!capabilities.manageSubscriptions || savingSubs}
@@ -547,7 +547,7 @@ export function UserDetailSheet({
                         <div className="space-y-1">
                             <span className="text-xs font-medium text-[var(--fg-muted)]">Créditos extra de WhatsApp (cortesía / soporte)</span>
                             <div className="flex items-center gap-2">
-                                <input
+                                <input aria-label="Créditos extra de WhatsApp (cortesía / soporte)"
                                     type="number"
                                     min={0}
                                     disabled={!capabilities.manageSubscriptions || savingSubs}
@@ -742,7 +742,7 @@ export function UserDetailSheet({
                                             <dt className="text-xs text-[var(--fg-muted)]">Enlace</dt>
                                             <dd className="mt-0.5 flex items-center gap-2 text-sm font-medium text-[var(--fg)]">
                                                 <span className="truncate">/{user.agendaProfile.slug}</span>
-                                                <button
+                                                <button aria-label="Copiar dirección de la página"
                                                     type="button"
                                                     onClick={() => void copyText(user.agendaProfile!.slug, 'slug')}
                                                     className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--bg-subtle)]"

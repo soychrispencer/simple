@@ -29,7 +29,7 @@ import {
     type ListingStatus,
     type PanelListing,
     type PortalKey,
-} from '@/lib/panel-listings';
+} from '@simple/utils';
 import { useAuth } from '@simple/auth';
 import { PanelNotice, PanelPillNav, PanelSegmentedToggle, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle, usePanelConfirm } from '@simple/ui/panel';
 import type { CatalogPublicationKind } from '@simple/ui/panel';
@@ -134,7 +134,7 @@ export default function PublicacionesPage() {
 
     const loadListings = async () => {
         setLoading(true);
-        const result = await fetchMyPanelListings();
+        const result = await fetchMyPanelListings('autos');
         if (result.unauthorized) {
             setListings([]);
             setLoading(false);
@@ -382,7 +382,7 @@ export default function PublicacionesPage() {
             label: 'Duplicar',
             icon: <IconCopy size={14} />,
             onSelect: async () => {
-                const { duplicatePanelListing } = await import('@/lib/panel-listings');
+                const { duplicatePanelListing } = await import('@simple/utils');
                 const result = await duplicatePanelListing(listing.id);
                 if (result.ok && result.item) {
                     setNotice(`Publicación duplicada: "${result.item.title}". Recargando…`);

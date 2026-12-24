@@ -57,6 +57,7 @@ import {
     businessProfileSaveSuccessMessage,
     type BusinessProfileSaveSection,
 } from './business-copy.js';
+import { normalizeProfileSlug } from '@simple/utils';
 
 export type PublicProfileVertical = 'autos' | 'propiedades';
 
@@ -108,7 +109,7 @@ function buildPublicProfileSavePayload(
         headline: null,
         specialties: [],
         isPublished,
-        slug: normalizeSlug(payload.slug || payload.displayName),
+        slug: normalizeProfileSlug(payload.slug || payload.displayName),
         addressLine: payload.primaryAddressId ? null : payload.addressLine,
     };
 }
@@ -145,18 +146,6 @@ function normalizeLoadedProfile(profile: BaseEditablePublicProfile): EditablePub
         weeklyBreakEnd: profile.weeklyBreakEnd ?? null,
         scheduleBlockedSlots: profile.scheduleBlockedSlots ?? [],
     };
-}
-
-function normalizeSlug(value: string): string {
-    return value
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9._-]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^[-._]+|[-._]+$/g, '')
-        .slice(0, 80);
 }
 
 function uploadPublicProfileImage(purpose: 'logo' | 'cover', file: File): Promise<{ url: string }> {
@@ -324,7 +313,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
     const publicPreviewPath = useMemo(() => {
         if (!form) return null;
         if (form.publicUrl) return form.publicUrl;
-        if (form.isPublished && form.slug) return `/perfil/${normalizeSlug(form.slug)}`;
+        if (form.isPublished && form.slug) return `/perfil/${normalizeProfileSlug(form.slug)}`;
         return null;
     }, [form?.publicUrl, form?.isPublished, form?.slug]);
 

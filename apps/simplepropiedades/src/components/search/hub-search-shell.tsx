@@ -52,7 +52,7 @@ function HubCatalogSearchForm({ mode }: { mode: 'servicios' | 'productos' }) {
                     placeholder={meta.placeholder}
                 />
             </div>
-            <select className="form-input h-11" value={region} onChange={(event) => setRegion(event.target.value)}>
+            <select aria-label="Región" className="form-input h-11" value={region} onChange={(event) => setRegion(event.target.value)}>
                 <option value="">Todas las regiones</option>
                 {LOCATION_REGIONS.map((item) => (
                     <option key={item.id} value={item.name}>{item.name}</option>
