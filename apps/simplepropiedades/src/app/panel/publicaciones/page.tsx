@@ -16,6 +16,7 @@ import {
     IconEyeOff,
     IconCheck,
     IconPencil,
+    IconVideo,
 } from '@tabler/icons-react';
 import PanelSectionHeader from '@/components/panel/panel-section-header';
 import { ListingShareSheet } from '@/components/panel/listing-share-sheet';
@@ -32,6 +33,7 @@ import {
     renewPanelListing,
     updatePanelListingStatus,
     deletePanelListing,
+    generatePanelListingVideo,
 } from '@simple/utils';
 import { useAuth } from '@simple/auth';
 import { PanelNotice, PanelPillNav, PanelSegmentedToggle, MarketplaceMyCatalogPublications, getPanelButtonClassName, getPanelButtonStyle, usePanelConfirm } from '@simple/ui/panel';
@@ -89,6 +91,11 @@ function publicationBadgeMeta(listing: PanelListing): { label: string; tone: 'ne
         return { label: 'Vencido por revisión', tone: 'warning' };
     }
     return { label: STATUS_LABELS[listing.status] ?? 'Borrador', tone: listingStatusTone(listing.status) };
+}
+
+function listingHasVideo(listing: PanelListing): boolean {
+    const media = (listing.rawData as { media?: { videoUrl?: unknown; discoverVideo?: unknown } } | null | undefined)?.media;
+    return Boolean(media?.videoUrl || media?.discoverVideo);
 }
 
 function getListingTags(listing: PanelListing): string[] {
@@ -266,6 +273,29 @@ export default function PublicacionesPage() {
             return;
         }
         setNotice(`Estado actualizado a ${STATUS_LABELS[status]}.`);
+        void loadListings();
+    };
+
+    const onCreateVideo = async (listing: PanelListing) => {
+        const hasVideo = listingHasVideo(listing);
+        if (hasVideo) {
+            const confirmed = await confirm({
+                title: 'Reemplazar video',
+                message: `«${listing.title}» ya tiene un video. Si continúas, lo cambiamos por uno nuevo hecho con sus fotos.`,
+                confirmLabel: 'Reemplazar',
+            });
+            if (!confirmed) return;
+        }
+        setStatusBusyKey(`${listing.id}:video`);
+        setNotice('Estamos creando el video con tus fotos. Puede tardar hasta un minuto.');
+        const result = await generatePanelListingVideo(listing.id, hasVideo);
+        setStatusBusyKey(null);
+        if (!result.ok) {
+            setNotice(result.error || 'No se pudo crear el video.');
+            if (result.unauthorized) requireAuth(() => { void onCreateVideo(listing); });
+            return;
+        }
+        setNotice('Video listo. Ya se muestra en tu aviso.');
         void loadListings();
     };
 
@@ -459,6 +489,12 @@ export default function PublicacionesPage() {
         }
         if (listing.status === 'active') {
             secondaryActions.push({
+                key: 'video',
+                label: 'Crear video con mis fotos',
+                icon: <IconVideo size={14} />,
+                onSelect: () => void onCreateVideo(listing),
+            });
+            secondaryActions.push({
                 key: 'paused',
                 label: 'Pausar',
                 icon: <IconPlayerPause size={14} />,
@@ -535,7 +571,7 @@ export default function PublicacionesPage() {
             <PanelSectionHeader
                 title="Publicaciones"
                 description={kindTab === 'listings'
-                    ? `${listings.length} avisos`
+                    ? `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
                         ? 'Edita servicios, packs y promociones de tu catálogo'
                         : 'Edita stock, precios y visibilidad de tus productos'}

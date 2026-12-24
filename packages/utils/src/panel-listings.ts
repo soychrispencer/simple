@@ -174,6 +174,21 @@ export async function updatePanelListingStatus(
     return { ok: !!data.ok, item: data.item, error: data.error };
 }
 
+/** Crea un video vertical con las fotos del aviso. Tarda hasta un par de minutos. */
+export async function generatePanelListingVideo(
+    listingId: string,
+    replaceExisting: boolean
+): Promise<{ ok: boolean; error?: string; unauthorized?: boolean }> {
+    const { status, data } = await apiRequest<{ ok: boolean; error?: string }>(`/api/listings/${encodeURIComponent(listingId)}/generate-reel`, {
+        method: 'POST',
+        body: JSON.stringify({ replaceExisting }),
+        timeoutMs: 180_000,
+    });
+    if (status === 401) return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.', unauthorized: true };
+    if (!data) return { ok: false, error: 'El video está tardando más de lo normal. Recarga la página en unos minutos.' };
+    return { ok: !!data.ok, error: data.error };
+}
+
 export async function deletePanelListing(
     listingId: string
 ): Promise<{ ok: boolean; error?: string; unauthorized?: boolean }> {

@@ -37,7 +37,7 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -848,12 +848,10 @@ export default function PagadosPage() {
                             {/* Amount */}
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="cobros-pagados-monto-clp" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
-                                <input id="cobros-pagados-monto-clp"
-                                    type="number"
-                                    min={0}
-                                    placeholder="Ej: 50000"
+                                <ClpInput id="cobros-pagados-monto-clp"
+                                    placeholder="Ej: 50.000"
                                     value={form.amount}
-                                    onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
+                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
                                     className="field-input"
                                 />
                             </div>
@@ -951,11 +949,9 @@ export default function PagadosPage() {
                     <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="cobros-pagados-monto-clp-2" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
-                                <input id="cobros-pagados-monto-clp-2"
-                                    type="number"
-                                    min={0}
+                                <ClpInput id="cobros-pagados-monto-clp-2"
                                     value={editAmount}
-                                    onChange={(e) => setEditAmount(e.target.value)}
+                                    onValueChange={setEditAmount}
                                     className="field-input"
                                 />
                             </div>

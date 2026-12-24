@@ -6,10 +6,10 @@ import Link from 'next/link';
 import { use } from 'react';
 import {
     IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
-import { PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
 import { PanelButton, PanelField, PanelNotice, PanelEmptyState, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
-import { isAgendaGroupService } from '@simple/utils';
+import { formatClpInput, isAgendaGroupService } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { AgendaMisServiciosShell, AgendaMisServiciosLoading } from '@/components/panel/agenda-mis-servicios-shell';
 import { CalendarMascot } from '@/components/agenda/calendar-mascot';
@@ -633,13 +633,10 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             </div>
 
                             <PanelField label="Monto pagado" hint="Opcional. Deja vacío si aún no paga.">
-                                <input
-                                    type="number"
-                                    min={0}
-                                    step={100}
+                                <ClpInput
                                     value={form.pricePaid}
-                                    onChange={(e) => setForm((f) => ({ ...f, pricePaid: e.target.value }))}
-                                    placeholder={service.price ?? '0'}
+                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
+                                    placeholder={formatClpInput(service.price) || '0'}
                                     className="form-input form-input--sm"
                                 />
                             </PanelField>

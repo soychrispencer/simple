@@ -2165,6 +2165,30 @@ button:disabled,
     transition: width 0.15s ease, background-color 0.15s ease;
 }
 
+.marketplace-reel-card__dot,
+.marketplace-reel-card__menu-btn {
+    position: relative;
+}
+
+/* La zona para tocar es mayor que el dibujo. */
+@media (pointer: coarse) {
+    .marketplace-reel-card__dot::after {
+        content: '';
+        position: absolute;
+        inset: -0.75rem -0.14rem;
+    }
+
+    .marketplace-reel-card__menu-btn::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 44px;
+        transform: translate(-50%, -50%);
+    }
+}
+
 .marketplace-reel-card__dot--active {
     width: 0.85rem;
     background: #fff;

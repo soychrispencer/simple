@@ -656,6 +656,17 @@ export const fansVipPasses = pgTable('fans_vip_passes', {
   creatorIdx: index('fans_vip_passes_creator_idx').on(table.creatorProfileId, table.isActive, table.createdAt),
 }));
 
+/** Un canje por persona y pase: al vencer no se puede volver a usar el mismo código. */
+export const fansVipPassRedemptions = pgTable('fans_vip_pass_redemptions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  passId: uuid('pass_id').references(() => fansVipPasses.id, { onDelete: 'cascade' }).notNull(),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  passUserUniqueIdx: uniqueIndex('fans_vip_pass_redemptions_pass_user_idx').on(table.passId, table.userId),
+  userFkIdx: index('fans_vip_pass_redemptions_user_fk_idx').on(table.userId),
+}));
+
 export const fansCreatorQuickReplies = pgTable('fans_creator_quick_replies', {
   id: uuid('id').primaryKey().defaultRandom(),
   creatorProfileId: uuid('creator_profile_id').references(() => fansCreatorProfiles.id, { onDelete: 'cascade' }).notNull(),

@@ -241,7 +241,7 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .booking-muted { color: var(--fg-muted); }
 .booking-secondary { color: var(--fg-secondary); }
 .booking-badge-online { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
-.booking-badge-presential { background: var(--bg-subtle); color: var(--fg-muted); border: 1px solid var(--border); }
+.booking-badge-presential { background: var(--bg-subtle); color: var(--fg-secondary); border: 1px solid var(--border); }
 .booking-btn-primary { background: var(--signal); color: var(--signal-contrast); box-shadow: 0 4px 16px color-mix(in srgb, var(--signal) 24%, transparent); transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .booking-btn-primary:hover { background: var(--signal-hover); transform: translateY(-1px); box-shadow: 0 6px 20px color-mix(in srgb, var(--signal) 34%, transparent); }
 .booking-modal { background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-lg); border-top: 2px solid var(--accent); }

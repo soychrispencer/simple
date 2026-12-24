@@ -1265,6 +1265,7 @@ async function generateListingReelForUser(input: {
     const result = await generateListingReelVideo({
         title: input.listing.title,
         price: input.listing.price,
+        vertical: input.listing.vertical,
         imageUrls: extractListingMediaUrls(input.listing),
         upload: async (file, fileName) => {
             const storage = getStorageProvider();
@@ -3118,8 +3119,6 @@ app.route('/api/public', createPublicRouter({
     estimatePropertyValuation,
     refreshVehicleValuationFeeds,
     estimateVehicleValuation,
-    db,
-    tables: { mortgageRates },
 }));
 
 app.route('/api/public/news', createPublicNewsRouter());

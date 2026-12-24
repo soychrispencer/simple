@@ -72,7 +72,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AppointmentMeetingLink } from '@/components/panel/appointment-meeting-link';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ModernDateInput, ModernTimeSelect, } from '@simple/ui';
-import { usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, usePanelUndo } from '@simple/ui/panel';
 import { agendaNoShowSettlement, resolveBookingModality, parseDateTimeInTimezone, localDateKey, dateKey } from '@simple/utils';
 import { WhatsAppClickButton } from '@/components/whatsapp-click-button';
 import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
@@ -2512,12 +2512,10 @@ export default function AgendaPage() {
                         </div>
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="agenda-agenda-precio-clp" className="text-xs font-medium">Precio (CLP)</label>
-                            <input id="agenda-agenda-precio-clp"
-                                type="number"
-                                min={0}
+                            <ClpInput id="agenda-agenda-precio-clp"
                                 placeholder="Opcional"
                                 value={editForm.price}
-                                onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
+                                onValueChange={(price) => setEditForm((p) => ({ ...p, price }))}
                                 className="field-input"
                             />
                         </div>
@@ -2933,12 +2931,10 @@ export default function AgendaPage() {
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1.5">
                                         <label htmlFor="agenda-agenda-precio-clp-2" className="text-xs font-medium">Precio (CLP)</label>
-                                        <input id="agenda-agenda-precio-clp-2"
-                                            type="number"
-                                            min={0}
-                                            placeholder="Ej: 35000"
+                                        <ClpInput id="agenda-agenda-precio-clp-2"
+                                            placeholder="Ej: 35.000"
                                             value={form.price}
-                                            onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
+                                            onValueChange={(price) => setForm((p) => ({ ...p, price }))}
                                             className="field-input"
                                         />
                                     </div>

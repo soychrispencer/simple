@@ -2,6 +2,7 @@
 
 import type { DepositNoShowPolicy } from '@/lib/agenda-api';
 import Link from 'next/link';
+import { ClpInput } from '@simple/ui/panel';
 import { depositAmountFor } from '@/lib/deposit';
 import { formatClp } from '@/lib/format';
 
@@ -121,17 +122,21 @@ export function DepositSettingsFields({
                             </span>
                             <div className="flex items-center gap-1.5">
                                 {value.depositType === 'fixed' ? <span className="text-sm text-(--fg-muted)">$</span> : null}
-                                <input
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={value.depositType === 'percent' ? 5 : 1}
-                                    max={value.depositType === 'percent' ? 90 : undefined}
-                                    step={1}
-                                    value={value.depositValue}
-                                    onChange={(event) => set('depositValue', event.target.value)}
-                                    className="field-input w-28"
-                                    aria-label={value.depositType === 'percent' ? 'Porcentaje del abono' : 'Monto del abono'}
-                                />
+                                {value.depositType === 'percent' ? (
+                                    <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={5}
+                                        max={90}
+                                        step={1}
+                                        value={value.depositValue}
+                                        onChange={(event) => set('depositValue', event.target.value)}
+                                        className="field-input w-28"
+                                        aria-label="Porcentaje del abono"
+                                    />
+                                ) : (
+                                    <ClpInput value={value.depositValue} onValueChange={(amount) => set('depositValue', amount)} className="field-input w-28" aria-label="Monto del abono" />
+                                )}
                                 {value.depositType === 'percent' ? <span className="text-sm text-(--fg-muted)">%</span> : null}
                             </div>
                         </label>

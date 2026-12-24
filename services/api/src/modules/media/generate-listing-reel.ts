@@ -15,6 +15,7 @@ const REEL_WIDTH = 1080;
 const REEL_HEIGHT = 1920;
 const SECONDS_PER_SLIDE = 2.5;
 const FPS = 30;
+const TITLE_LINE_HEIGHT = 72;
 
 export function isReelGeneratorAvailable(): boolean {
     return isFfmpegAvailable();
@@ -29,8 +30,31 @@ function escapeXml(value: string): string {
         .replace(/'/g, '&apos;');
 }
 
-export async function createListingReelTitleCard(title: string, price: string): Promise<Buffer> {
-    const safeTitle = escapeXml(title.trim().slice(0, 80) || 'Tu vehículo');
+/** Reparte el título en hasta tres líneas para que no se salga de la portada. */
+export function wrapReelTitle(title: string, maxChars = 28, maxLines = 3): string[] {
+    const lines: string[] = [];
+    for (const word of title.trim().split(/\s+/).filter(Boolean)) {
+        const chunk = word.length > maxChars ? `${word.slice(0, maxChars - 1)}…` : word;
+        const last = lines[lines.length - 1];
+        if (last !== undefined && last.length + chunk.length + 1 <= maxChars) {
+            lines[lines.length - 1] = `${last} ${chunk}`;
+        } else if (lines.length < maxLines) {
+            lines.push(chunk);
+        } else {
+            lines[maxLines - 1] = `${last!.slice(0, maxChars - 1)}…`;
+            break;
+        }
+    }
+    return lines;
+}
+
+export async function createListingReelTitleCard(title: string, price: string, vertical: string): Promise<Buffer> {
+    const isProperty = vertical === 'propiedades';
+    const titleLines = wrapReelTitle(title || (isProperty ? 'Tu propiedad' : 'Tu vehículo'));
+    const titleTop = REEL_HEIGHT * 0.46 - (titleLines.length - 1) * TITLE_LINE_HEIGHT;
+    const titleSvg = titleLines
+        .map((line, index) => `<text x="50%" y="${titleTop + index * TITLE_LINE_HEIGHT}" text-anchor="middle" fill="#ffffff" font-size="58" font-family="Arial, Helvetica, sans-serif" font-weight="700">${escapeXml(line)}</text>`)
+        .join('\n  ');
     const safePrice = escapeXml(price.trim().slice(0, 40) || '');
     const svg = `
 <svg width="${REEL_WIDTH}" height="${REEL_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
@@ -41,9 +65,9 @@ export async function createListingReelTitleCard(title: string, price: string): 
     </linearGradient>
   </defs>
   <rect width="100%" height="100%" fill="url(#bg)"/>
-  <text x="50%" y="46%" text-anchor="middle" fill="#ffffff" font-size="58" font-family="Arial, Helvetica, sans-serif" font-weight="700">${safeTitle}</text>
+  ${titleSvg}
   ${safePrice ? `<text x="50%" y="54%" text-anchor="middle" fill="#fbbf24" font-size="52" font-family="Arial, Helvetica, sans-serif" font-weight="700">${safePrice}</text>` : ''}
-  <text x="50%" y="62%" text-anchor="middle" fill="#94a3b8" font-size="34" font-family="Arial, Helvetica, sans-serif">Disponible en SimpleAutos</text>
+  <text x="50%" y="62%" text-anchor="middle" fill="#94a3b8" font-size="34" font-family="Arial, Helvetica, sans-serif">Disponible en ${isProperty ? 'SimplePropiedades' : 'SimpleAutos'}</text>
 </svg>`;
 
     return sharp(Buffer.from(svg)).png().toBuffer();
@@ -80,7 +104,11 @@ export async function renderSlideshowMp4(slidePaths: string[], outputPath: strin
         '-movflags',
         '+faststart',
         outputPath,
-    ], { maxBuffer: 64 * 1024 * 1024 });
+    ], { maxBuffer: 64 * 1024 * 1024 }).catch((error: unknown) => {
+        // El detalle trae rutas del servidor: queda en el registro, no en la pantalla.
+        console.error('[reel] FFmpeg falló', error);
+        throw new Error('No pudimos crear el video. Inténtalo de nuevo en unos minutos.');
+    });
 }
 
 export function attachGeneratedVideoToListing<T extends { rawData?: unknown; videoUrl?: string | null; updatedAt?: number }>(
@@ -118,6 +146,7 @@ export function attachGeneratedVideoToListing<T extends { rawData?: unknown; vid
 export async function generateListingReelVideo(input: {
     title: string;
     price: string;
+    vertical: string;
     imageUrls: string[];
     upload: (file: Buffer, fileName: string) => Promise<{ publicUrl: string }>;
 }): Promise<{ publicUrl: string; sizeBytes: number; durationSeconds: number; slideCount: number }> {
@@ -140,7 +169,7 @@ export async function generateListingReelVideo(input: {
     try {
         const slidePaths: string[] = [];
         const titlePath = join(workDir, '00-title.png');
-        await writeFile(titlePath, await createListingReelTitleCard(input.title, input.price));
+        await writeFile(titlePath, await createListingReelTitleCard(input.title, input.price, input.vertical));
         slidePaths.push(titlePath);
 
         let index = 1;

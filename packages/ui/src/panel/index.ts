@@ -708,3 +708,4 @@ export {
 
 export { AccountTeamManager, type AccountTeamManagerProps } from './account-team-manager.js';
 export { PanelQrShareCard, type PanelQrShareCardProps } from './panel-qr-share-card.js';
+export { ClpInput, type ClpInputProps } from './clp-input.js';

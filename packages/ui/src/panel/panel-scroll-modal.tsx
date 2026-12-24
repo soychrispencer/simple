@@ -134,7 +134,7 @@ function PanelScrollFrame({
     if (!open) return null;
 
     return (
-        <div className={joinClasses('fixed inset-0 flex items-end justify-center sm:items-center sm:p-4', zIndexClass)}>
+        <div className={joinClasses('fixed inset-0 m-0 flex items-end justify-center sm:items-center sm:p-4', zIndexClass)}>
             <button
                 type="button"
                 aria-label="Cerrar"

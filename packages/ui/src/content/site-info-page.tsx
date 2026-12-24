@@ -82,7 +82,7 @@ export function SiteInfoPage({ page }: { page: SiteInfoPageData }) {
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        className="text-sm text-(--fg-secondary) transition-colors hover:text-(--fg)"
+                                        className="block py-1.5 text-sm text-(--fg-secondary) transition-colors hover:text-(--fg)"
                                     >
                                         {item.label}
                                     </Link>
@@ -136,7 +136,7 @@ export function SiteInfoPage({ page }: { page: SiteInfoPageData }) {
                                     <a
                                         key={section.id}
                                         href={`#${section.id}`}
-                                        className="text-sm text-(--fg-secondary) transition-colors hover:text-(--fg)"
+                                        className="block py-1.5 text-sm text-(--fg-secondary) transition-colors hover:text-(--fg)"
                                     >
                                         {section.title}
                                     </a>

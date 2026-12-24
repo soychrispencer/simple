@@ -41,6 +41,7 @@ import {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
 } from '../../db/schema/fans.js';
 import { emitFansRealtime } from './realtime.js';
 import {
@@ -2169,4 +2170,5 @@ export {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
 };

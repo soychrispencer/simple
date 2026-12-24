@@ -112,6 +112,7 @@ import {
     fansUserSettings,
     fansVaultItems,
     fansVipPasses,
+    fansVipPassRedemptions,
     formatKycDocumentRefs,
     getChatterSalesAttribution,
     getCreatorAnalyticsSummary,
@@ -4048,13 +4049,25 @@ export function createFansRouter(deps: FansRouterDeps) {
             .limit(1);
 
         // Primero se toma el cupo: si dos personas canjean el último, solo entra una.
-        const [claimed] = await db.update(fansVipPasses).set({
-            redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
-        }).where(and(
-            eq(fansVipPasses.id, pass.id),
-            lt(fansVipPasses.redemptionsCount, fansVipPasses.maxRedemptions),
-        )).returning({ id: fansVipPasses.id });
-        if (!claimed) return c.json({ ok: false, error: 'Se agotaron los cupos de este pase exclusivo.' }, 410);
+        // El registro por persona impide volver a canjear el mismo pase cuando vence.
+        const claim = await db.transaction(async (tx) => {
+            const [redemption] = await tx.insert(fansVipPassRedemptions)
+                .values({ passId: pass.id, userId: user.id })
+                .onConflictDoNothing()
+                .returning({ id: fansVipPassRedemptions.id });
+            if (!redemption) return 'used' as const;
+            const [claimed] = await tx.update(fansVipPasses).set({
+                redemptionsCount: sql`${fansVipPasses.redemptionsCount} + 1`,
+            }).where(and(
+                eq(fansVipPasses.id, pass.id),
+                lt(fansVipPasses.redemptionsCount, fansVipPasses.maxRedemptions),
+            )).returning({ id: fansVipPasses.id });
+            if (claimed) return 'ok' as const;
+            await tx.delete(fansVipPassRedemptions).where(eq(fansVipPassRedemptions.id, redemption.id));
+            return 'full' as const;
+        });
+        if (claim === 'used') return c.json({ ok: false, error: 'Ya usaste este pase. Suscríbete para seguir viendo el contenido.' }, 409);
+        if (claim === 'full') return c.json({ ok: false, error: 'Se agotaron los cupos de este pase exclusivo.' }, 410);
 
         if (existingSub) {
             await db.update(fansSubscriptions).set({

@@ -88,7 +88,7 @@ export function SerenataRequestModal() {
         <PanelSheet
             ariaLabel="Solicitar serenata"
             onClose={closeRequest}
-            maxWidthClass="sm:max-w-lg lg:max-w-5xl"
+            maxWidthClass={showGuest || showBlocked ? 'sm:max-w-lg' : 'sm:max-w-lg lg:max-w-5xl'}
             constrainHeight
         >
             {busy ? (

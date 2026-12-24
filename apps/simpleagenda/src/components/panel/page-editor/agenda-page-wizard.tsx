@@ -11,7 +11,7 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import { AvatarUpload, type AvatarUploadHandle } from '@simple/ui';
-import { PanelNotice } from '@simple/ui/panel';
+import { ClpInput, PanelNotice } from '@simple/ui/panel';
 import {
     RAW_IMAGE_MAX_SIZE_KB,
     type OperatorSiteLandingBrief,
@@ -381,7 +381,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
                                 </label>
                                 <label className="block text-xs font-medium text-fg-secondary">
                                     Precio ($)
-                                    <input className={fieldClassName} type="number" min={0} step={1000} inputMode="numeric" value={service.price} onChange={(event) => setService({ ...service, price: Math.max(0, Number(event.target.value) || 0) })} />
+                                    <ClpInput className={fieldClassName} value={service.price || ''} onValueChange={(price) => setService({ ...service, price: Number(price) || 0 })} />
                                 </label>
                             </div>
                             <p className="text-xs text-fg-muted">El precio es una sugerencia: pon el tuyo. Después puedes sumar más servicios en Mis servicios.</p>

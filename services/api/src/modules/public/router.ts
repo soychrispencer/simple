@@ -4,7 +4,6 @@ import { reuseRecent } from '../../lib/reuse-recent.js';
 import { fetchExternal } from '../../lib/fetch-external.js';
 import { rateLimit } from '../../lib/rate-limit.js';
 import { Hono } from 'hono';
-import { eq, desc } from 'drizzle-orm';
 import { listPublicListingsFromSource } from './listing-search.js';
 
 export interface PublicRouterDeps {
@@ -66,11 +65,6 @@ export interface PublicRouterDeps {
     estimatePropertyValuation: (req: any) => any;
     refreshVehicleValuationFeeds: () => Promise<any>;
     estimateVehicleValuation: (req: any) => any;
-    // Mortgage rates
-    db: any;
-    tables: {
-        mortgageRates: any;
-    };
 }
 
 /** Último recurso si mindicador.cl no responde y aún no hubo una consulta buena. */
@@ -119,8 +113,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         estimatePropertyValuation,
         refreshVehicleValuationFeeds,
         estimateVehicleValuation,
-        db,
-        tables,
     } = deps;
 
     const app = new Hono();
@@ -334,128 +326,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
             return c.json({ ok: true, estimate: null, message: 'Todavía no hay suficientes vehículos parecidos publicados en tu región para estimar un precio.' });
         }
         return c.json({ ok: true, estimate });
-    });
-
-    // Mortgage rates endpoint - returns current rates for simulator
-    app.get('/mortgage-rates', async (c) => {
-        try {
-            const rates = await db
-                .select()
-                .from(tables.mortgageRates)
-                .where(eq(tables.mortgageRates.isActive, true))
-                .orderBy(desc(tables.mortgageRates.updatedAt))
-                .limit(1);
-
-            if (rates.length > 0) {
-                const rate = rates[0];
-                
-                // Parse metadata from notes
-                let metadata: Record<string, any> = {};
-                try {
-                    metadata = JSON.parse(rate.notes || '{}');
-                } catch {
-                    // Ignore parse errors
-                }
-                
-                return c.json({
-                    ok: true,
-                    rates: {
-                        standardRate: parseFloat(rate.standardRate),
-                        subsidyRate: parseFloat(rate.subsidyRate),
-                        bestMarketRate: parseFloat(rate.bestMarketRate),
-                    },
-                    sourceName: rate.sourceName,
-                    sourceUrl: rate.sourceUrl,
-                    updatedAt: rate.updatedAt,
-                    isCMFData: metadata.cmf_available || false,
-                    sourcesCount: metadata.sources_consulted || 1,
-                    bankCount: metadata.bank_rates || 0,
-                    confidence: metadata.statistics?.count > 3 ? 'high' : metadata.statistics?.count > 0 ? 'medium' : 'low',
-                    methodology: 'Promedio ponderado de tasas bancarias + validación CMF',
-                    notes: rate.notes
-                });
-            }
-
-            // Fallback to default rates when no data in DB
-            return c.json({
-                ok: true,
-                rates: {
-                    standardRate: 5.5,
-                    subsidyRate: 4.19,
-                    bestMarketRate: 3.39,
-                },
-                sourceName: 'Valores por defecto',
-                sourceUrl: '',
-                updatedAt: new Date().toISOString(),
-                confidence: 'low',
-                methodology: 'Valores estimados pendientes de actualización',
-                notes: 'No hay datos actualizados en la base de datos'
-            });
-        } catch (error) {
-            logger.error('Error fetching mortgage rates:', error);
-            // Return 200 with ok:false so frontend can use fallback gracefully
-            // 500 would cause fetch to reject and break the UI
-            return c.json({
-                ok: false,
-                error: 'Error al obtener tasas de base de datos',
-                rates: {
-                    standardRate: 5.5,
-                    subsidyRate: 4.19,
-                    bestMarketRate: 3.39,
-                },
-                sourceName: 'Fallback (error DB)',
-                updatedAt: new Date().toISOString(),
-                confidence: 'low',
-            }, 200);
-        }
-    });
-
-    // Get mortgage rates sources and methodology
-    app.get('/mortgage-rates/sources', (c) => {
-        return c.json({
-            ok: true,
-            methodology: {
-                name: 'Agregación Multi-Fuente con Validación CMF',
-                description: 'Sistema que consulta múltiples fuentes bancarias y valida contra datos oficiales de la CMF',
-                calculation: 'Promedio ponderado de tasas obtenidas, con mayor peso a fuentes oficiales',
-                update_frequency: 'Diaria o manual mediante API',
-                confidence_levels: {
-                    high: 'Datos de CMF disponibles + 4+ bancos consultados (< 24h)',
-                    medium: 'Datos de 2-3 bancos o datos con 24-72h de antigüedad',
-                    low: 'Datos por defecto o > 72h de antigüedad'
-                }
-            },
-            official_sources: [
-                {
-                    name: 'CMF - Comisión para el Mercado Financiero',
-                    url: 'https://www.cmfchile.cl',
-                    type: 'regulador',
-                    weight: 1.0,
-                    description: 'Autoridad reguladora del sistema financiero chileno'
-                },
-                {
-                    name: 'Banco Central de Chile',
-                    url: 'https://www.bcentral.cl',
-                    type: 'oficial',
-                    weight: 0.95,
-                    description: 'Estadísticas oficiales de créditos hipotecarios'
-                }
-            ],
-            bank_sources: [
-                { name: 'BancoEstado', weight: 0.85 },
-                { name: 'Banco de Chile', weight: 0.85 },
-                { name: 'Santander Chile', weight: 0.85 },
-                { name: 'Itaú Chile', weight: 0.85 },
-                { name: 'BCI', weight: 0.85 },
-                { name: 'Scotiabank', weight: 0.85 },
-                { name: 'Falabella', weight: 0.80 }
-            ],
-            subsidy_source: {
-                name: 'MINVU - Ministerio de Vivienda',
-                url: 'https://www.minvu.gob.cl/nuevo-subsidio-al-credito-hipotecario/',
-                description: 'Tasa de subsidio oficial DS1 2026: 4.19%'
-            }
-        });
     });
 
     // Get current UF value from Mindicador API

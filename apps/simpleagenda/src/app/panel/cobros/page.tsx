@@ -12,7 +12,7 @@ import {
     IconLock,
     IconMail,
 } from '@tabler/icons-react';
-import { PanelSectionTabs } from '@simple/ui/panel';
+import { ClpInput, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -445,12 +445,9 @@ export default function PorCobrarPage() {
                         ) : null}
                         <label className="flex flex-col gap-1.5">
                             <span className="text-xs font-medium text-(--fg-muted)">Monto recibido</span>
-                            <input
-                                type="number"
-                                inputMode="numeric"
-                                min={1}
+                            <ClpInput
                                 value={payAmount}
-                                onChange={(event) => setPayAmount(event.target.value)}
+                                onValueChange={setPayAmount}
                                 className="field-input"
                             />
                         </label>

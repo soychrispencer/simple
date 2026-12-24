@@ -207,6 +207,7 @@ export const POST_JOURNAL_TAGS = [
     '0273_fk_indexes_fans',
     '0274_fk_indexes_simpletickets',
     '0275_fk_indexes_simpletiendas',
+    '0276_simplefans_pass_redemptions',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

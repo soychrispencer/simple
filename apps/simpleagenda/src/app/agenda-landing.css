@@ -1009,7 +1009,7 @@ body.simpleagenda-root .marketplace-header .header-nav-link:focus-visible {
 
 .agenda-live-demo__identity p {
     color: var(--demo-tone);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 740;
     text-transform: uppercase;
     letter-spacing: 0.13em;
