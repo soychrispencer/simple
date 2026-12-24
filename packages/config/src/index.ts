@@ -136,8 +136,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'automotive',
         siteUrl: 'https://simpleautos.app',
         keywords: ['SimpleAutos', 'autos', 'vehículos', 'Chile', 'compra', 'venta', 'arriendo', 'subastas'],
-        accentLight: '#E84A1F',
-        accentDark: '#E84A1F',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simplepropiedades: {
         id: 'simplepropiedades',
@@ -148,8 +148,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'real_estate',
         siteUrl: 'https://simplepropiedades.app',
         keywords: ['SimplePropiedades', 'propiedades', 'inmobiliaria', 'Chile', 'compra', 'venta', 'arriendo', 'proyectos'],
-        accentLight: '#4F46E5',
-        accentDark: '#4F46E5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleadmin: {
         id: 'simpleadmin',

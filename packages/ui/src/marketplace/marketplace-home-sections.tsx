@@ -1,48 +1,35 @@
-import { IconClock, IconShieldCheck, IconTrendingUp, IconUsers } from '@tabler/icons-react';
-import { PanelButtonLink, PanelCard } from '../panel/index.js';
-
-const REASONS = [
-    { key: 'verified', title: 'Verificado', icon: IconShieldCheck },
-    { key: 'fast', title: 'Rápido', icon: IconClock },
-    { key: 'boost', title: 'Boost', icon: IconTrendingUp },
-    { key: 'community', title: 'Comunidad', icon: IconUsers },
-] as const;
+import Link from 'next/link';
+import { SimpleAction } from '../layout/simple-action';
 
 export type MarketplaceHomeClosingProps = {
-    reasonsSubtitle: string;
-    reasons: Record<(typeof REASONS)[number]['key'], string>;
-    ctaText: string;
+    title: string;
+    text: string;
+    actionLabel: string;
     assistedLabel: string;
+    /** Pasos o garantías, en una frase corta cada una. */
+    reasons: Array<{ title: string; text: string }>;
 };
 
-/** «¿Por qué Simple?» y llamado final a publicar. */
-export function MarketplaceHomeClosing({ reasonsSubtitle, reasons, ctaText, assistedLabel }: MarketplaceHomeClosingProps) {
+/** Cierre de la portada: por qué publicar aquí y el botón para hacerlo. */
+export function MarketplaceHomeClosing({ title, text, actionLabel, assistedLabel, reasons }: MarketplaceHomeClosingProps) {
     return (
-        <>
-            <section className="container-app section-marketing">
-                <h2 className="type-public-title text-center mb-4 text-(--fg)">¿Por qué Simple?</h2>
-                <p className="text-center text-base mb-12 text-(--fg-muted)">{reasonsSubtitle}</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {REASONS.map(({ key, title, icon: Icon }) => (
-                        <PanelCard key={key} size="md" className="h-full">
-                            <div className="mb-3 text-(--fg-muted)"><Icon size={20} /></div>
-                            <h3 className="text-base font-semibold mb-1.5 text-(--fg)">{title}</h3>
-                            <p className="text-sm leading-relaxed text-(--fg-secondary)">{reasons[key]}</p>
-                        </PanelCard>
+        <section className="container-app pb-12 lg:pb-20">
+            <div className="simple-card simple-card--ink grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:p-12">
+                <div className="flex flex-col items-start gap-4">
+                    <h2 className="type-page-title">{title}</h2>
+                    <p className="max-w-md">{text}</p>
+                    <SimpleAction href="/panel/publicar" LinkComponent={Link} className="mt-2 w-full sm:max-w-sm">{actionLabel}</SimpleAction>
+                    <Link href="/servicios/venta-asistida" className="simple-link">{assistedLabel}</Link>
+                </div>
+                <dl className="grid content-center gap-5">
+                    {reasons.map((reason) => (
+                        <div key={reason.title}>
+                            <dt className="text-xl font-semibold tracking-tight">{reason.title}</dt>
+                            <dd className="mt-1 opacity-75">{reason.text}</dd>
+                        </div>
                     ))}
-                </div>
-            </section>
-
-            <section className="border-t border-(--border)">
-                <div className="container-app section-marketing text-center">
-                    <h2 className="type-public-title mb-4 text-(--fg)">¿Listo para empezar?</h2>
-                    <p className="text-base mb-8 text-(--fg-muted)">{ctaText}</p>
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                        <PanelButtonLink variant="primary" href="/panel/publicar" className="h-12 px-8 text-sm">Publicar gratis</PanelButtonLink>
-                        <PanelButtonLink variant="secondary" href="/servicios/venta-asistida" className="h-12 px-8 text-sm">{assistedLabel}</PanelButtonLink>
-                    </div>
-                </div>
-            </section>
-        </>
+                </dl>
+            </div>
+        </section>
     );
 }

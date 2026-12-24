@@ -11,8 +11,6 @@ export default function VentasPage() {
         <PublicPropertyListingPage
             section="sale"
             title="Propiedades en venta"
-            breadcrumbLabel="Ventas"
-            description="Casas, departamentos, terrenos y oficinas en venta en todo Chile."
         />
     );
 }

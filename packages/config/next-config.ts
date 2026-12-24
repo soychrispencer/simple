@@ -36,6 +36,8 @@ export function buildSimpleNextConfig({ protectedFromFrames = ['/:path*'], exper
             ...experimental,
         },
         images: {
+            // En desarrollo las fotos salen de este mismo computador.
+            dangerouslyAllowLocalIP: process.env.NODE_ENV === 'development',
             remotePatterns: [
                 { protocol: 'https', hostname: '**' },
                 { protocol: 'http', hostname: 'localhost' },

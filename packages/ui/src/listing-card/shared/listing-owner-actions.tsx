@@ -58,7 +58,7 @@ export default function ListingOwnerActions({
                                     e.stopPropagation();
                                     setOpen((v) => !v);
                                 }}
-                                className="marketplace-reel-card__icon-btn"
+                                className="simple-round simple-round--muted"
                                 aria-label="Más acciones"
                                 aria-expanded={open}
                             >

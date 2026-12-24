@@ -85,6 +85,7 @@ export function Header() {
     return (
         <MarketplaceHeader
             brandAppId="simpleautos"
+            appSwitcher
             desktopNavigationAt="lg"
             publicLinks={publicLinks}
             getPanelNavItems={getRoleAwarePanelNavItems}

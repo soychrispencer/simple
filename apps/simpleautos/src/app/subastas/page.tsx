@@ -11,7 +11,6 @@ export default function SubastasPage() {
         <PublicVehicleListingPage
             section="auction"
             title="Subastas de vehículos"
-            breadcrumbLabel="Subastas"
         />
     );
 }

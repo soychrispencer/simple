@@ -252,8 +252,7 @@ function buildPropertyPreviewCardProps(data: WizardData): SimplePublishPreviewCa
     );
     const price = data.setup.operationType === 'project' && data.project.priceStatus === 'to_confirm'
         ? buildPriceLabel(data)
-        : data.commercial.price.trim() ? buildPriceLabel(data) : '$Consultar';
-    const priceOriginal = hasOffer ? buildPriceLabel(data, { useListPrice: true }) : undefined;
+        : data.commercial.price.trim() ? buildPriceLabel(data) : 'Consultar';
     const offerValue = hasOffer
         ? resolveOfferPriceValue({
             mainPrice: data.commercial.price,
@@ -307,7 +306,6 @@ function buildPropertyPreviewCardProps(data: WizardData): SimplePublishPreviewCa
     return {
         badge,
         price,
-        priceOriginal,
         discountPercent: discountPercent && discountPercent > 0 && discountPercent < 100 ? discountPercent : undefined,
         title,
         location,
@@ -318,8 +316,6 @@ function buildPropertyPreviewCardProps(data: WizardData): SimplePublishPreviewCa
         videoUrl: video?.previewUrl || video?.dataUrl || null,
         specs,
         extraChips,
-        ctaLabel: data.setup.operationType === 'rent' ? 'Ver disponibilidad' : data.setup.operationType === 'project' ? 'Ver proyecto' : 'Ver detalle',
-        sellerName: 'Tu negocio',
     };
 }
 

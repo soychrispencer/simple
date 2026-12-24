@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* SimplePropiedades — Spencer base + accent vertical #4F46E5 */
+/* SimplePropiedades — blanco y negro con celeste #5ABBFF (identidad común en theme-simple.css). */
 
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
@@ -8,26 +8,12 @@
 @source "../../../../packages/simulador-ui/src";
 @import "../../../../packages/ui/src/theme-base.css";
 @import "../../../../packages/ui/src/theme-sober.css";
+@import "../../../../packages/ui/src/theme-simple.css";
 @import "leaflet/dist/leaflet.css";
 
 :root {
-    --accent: #4F46E5;
-    --accent-contrast: #ffffff;
-}
-
-.dark,
-[data-theme="dark"] {
-    --accent: #4F46E5;
-    --accent-contrast: #ffffff;
-}
-
-/* CRM — utilidades token (mismo contrato que Autos) */
-
-/* Textura hero por vertical */
-.vertical-hero-texture::before {
-    background-image: radial-gradient(color-mix(in oklab, var(--accent) 8%, var(--bg)) 1px, transparent 1px);
-    background-size: 22px 22px;
-    mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+    /* El color de la app: ícono, acción principal o un bloque por pantalla. Encima va texto negro. */
+    --app-color: #5ABBFF;
 }
 
 /* Panel publicidad / publicar — utilidades token (mismo contrato que Autos) */

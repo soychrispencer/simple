@@ -1,78 +1,68 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
 import { IconArrowRight } from '@tabler/icons-react';
-import { PanelButtonLink } from '@simple/ui/panel';
-import { MarketplaceHomeClosing, MarketplaceHomeHero, type MarketplaceHomeSlide } from '@simple/ui/marketplace';
+import { MarketplaceHomeClosing, MarketplaceHomeHero, type MarketplaceHomeMode } from '@simple/ui/marketplace';
 import { HomeListingSliders } from '@/components/home/home-listing-sliders';
 import { PropertyHubSection } from '@/components/home/property-hub-section';
-import HubSearchShell from '@/components/search/hub-search-shell';
-import { getCardAdPlaceholders } from '@/lib/ad-placeholders';
+import HomeSearchBox, { type PropertiesTab } from '@/components/search/home-searchbox';
 import { AD_UPDATE_EVENT, fetchPublicAdCampaigns } from '@/lib/advertising';
+import type { PublicListingSection } from '@/lib/public-listings';
 
-const SLIDES: MarketplaceHomeSlide[] = [
-    {
-        headline: 'Compra y arrienda propiedades en Chile.',
-        sub: 'El marketplace inmobiliario: casas, departamentos y proyectos verificados.',
-        cta: 'Ver propiedades',
-        href: '/ventas',
-        imageUrl: '/hero/home.jpg',
-        heroPosition: 'center right',
-    },
-    {
-        headline: 'Arriendos claros y seguros.',
-        sub: 'Encuentra departamentos y casas con condiciones transparentes y soporte.',
-        cta: 'Ver arriendos',
-        href: '/arriendos',
-        imageUrl: '/hero/rent.jpg',
-        heroPosition: 'center center',
-    },
-    {
-        headline: 'Proyectos inmobiliarios en preventa.',
-        sub: 'Invierte desde plano con precios de lanzamiento y tipologías claras.',
-        cta: 'Ver proyectos',
-        href: '/proyectos',
-        imageUrl: '/hero/projects.jpg',
-        heroPosition: 'center right',
-    },
+const MODES: MarketplaceHomeMode<PropertiesTab>[] = [
+    { key: 'comprar', label: 'Comprar', placeholder: 'Comuna o tipo de propiedad', href: '/ventas' },
+    { key: 'arrendar', label: 'Arrendar', placeholder: 'Comuna o tipo de propiedad', href: '/arriendos' },
+    { key: 'proyectos', label: 'Proyectos', placeholder: 'Comuna o proyecto', href: '/proyectos' },
+];
+
+const SECTION_BY_MODE: Record<PropertiesTab, PublicListingSection> = { comprar: 'sale', arrendar: 'rent', proyectos: 'project' };
+
+const LINKS = [
+    { href: '/servicios', label: 'Servicios' },
+    { href: '/productos', label: 'Productos' },
 ];
 
 const ADVERTISING = { AD_UPDATE_EVENT, fetchPublicAdCampaigns };
 
 export default function HomePage() {
+    const [mode, setMode] = useState<PropertiesTab>('comprar');
+
     return (
-        <div>
+        <>
             <MarketplaceHomeHero
-                appName="SimplePropiedades"
-                slides={SLIDES}
+                title="Tu próximo hogar está aquí"
+                photo={{ src: '/hero/home.jpg', alt: 'Casa con jardín iluminada al anochecer' }}
+                modes={MODES}
+                mode={mode}
+                onModeChange={setMode}
+                links={LINKS}
+                filters={<HomeSearchBox listingTab={mode} showAdvanced />}
                 advertising={ADVERTISING}
-                adPlaceholders={getCardAdPlaceholders()}
-                search={<HubSearchShell />}
-            />
-            <HomeListingSliders />
+            >
+                <HomeListingSliders section={SECTION_BY_MODE[mode]} />
+            </MarketplaceHomeHero>
             <PropertyHubSection />
-            <section className="container-app py-10 sm:py-12">
-                <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] bg-(--surface) border-(--border)">
-                    <div className="max-w-2xl">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">Alianzas inmobiliarias</p>
-                        <h2 className="type-public-title text-(--fg)">Un canal digital, con el nivel de apoyo que tu equipo necesita.</h2>
-                        <p className="mt-2 text-sm leading-relaxed text-(--fg-secondary)">Publicación de inventario autorizado o comercialización asistida para venta y arriendo.</p>
-                    </div>
-                    <PanelButtonLink variant="secondary" href="/alianzas-inmobiliarias" className="h-11 px-5 text-sm">
-                        Conocer alianzas <IconArrowRight size={15} />
-                    </PanelButtonLink>
-                </div>
+            <section className="container-app pb-10 lg:pb-16">
+                <Link href="/alianzas-inmobiliarias" className="simple-card flex items-center justify-between gap-6 p-6 lg:p-10">
+                    <span className="grid max-w-2xl gap-1">
+                        <span className="type-section-title">¿Tienes una corredora?</span>
+                        <span className="text-(--fg-muted)">Publica tu inventario o comercialízalo con nuestro apoyo, en venta y arriendo.</span>
+                    </span>
+                    <span className="simple-round simple-round--muted" aria-hidden><IconArrowRight size={20} /></span>
+                </Link>
             </section>
             <MarketplaceHomeClosing
-                reasonsSubtitle="La plataforma que simplifica todo."
-                reasons={{
-                    verified: 'Propiedades revisadas y corredores certificados.',
-                    fast: 'Publica en minutos. Encuentra compradores en días.',
-                    boost: 'Destaca tus propiedades y multiplica visitas.',
-                    community: 'Miles de compradores y arrendatarios activos.',
-                }}
-                ctaText="Publica una propiedad o solicita apoyo para comercializarla."
+                title="Publica tu propiedad hoy"
+                text="Hazlo gratis por tu cuenta o pide apoyo para venderla o arrendarla."
+                actionLabel="Publicar gratis"
                 assistedLabel="Gestión para propietarios"
+                reasons={[
+                    { title: 'Revisado', text: 'Todas las publicaciones pasan por moderación.' },
+                    { title: 'Rápido', text: 'Publicas en minutos, desde el celular.' },
+                    { title: 'Visible', text: 'Destaca tu propiedad cuando quieras más visitas.' },
+                ]}
             />
-        </div>
+        </>
     );
 }

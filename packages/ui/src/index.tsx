@@ -120,7 +120,6 @@ export {
     type PanelVideoAsset,
     type PanelVideoUploaderProps,
 } from './panel/panel-uploaders';
-export { default as PublicListingCard } from './listing-card/public-listing-card';
 export { default as OwnerListingCard } from './listing-card/owner-listing-card';
 export { default as FeaturedCardSwiper } from './listing-card/featured-card-swiper';
 export { default as MarketplaceReelListingCard } from './listing-card/marketplace-reel-listing-card';
@@ -141,7 +140,6 @@ export type {
     OwnerListingAction,
     OwnerListingCardProps,
     OwnerListingStatus,
-    PublicListingCardProps,
 } from './listing-card/types';
 export type {
     MarketplaceReelChip,

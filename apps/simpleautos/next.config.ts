@@ -1,6 +1,7 @@
 import { buildSimpleNextConfig } from '../../packages/config/next-config';
 
 export default buildSimpleNextConfig({
+    devIndicators: false,
     experimental: { proxyClientMaxBodySize: '254mb' },
     async redirects() {
         return [

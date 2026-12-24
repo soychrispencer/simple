@@ -80,7 +80,7 @@ export function PanelFrameSidebar({
                 })}
             </nav>
 
-            <div className="grid gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
                 {accountHref
                     ? <Link href={accountHref} className="simple-side__account">{account}</Link>
                     : <div className="simple-side__account">{account}</div>}

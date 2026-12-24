@@ -243,7 +243,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         const priceDigits = parseDigits(form.price);
         const price = form.listingType === 'service' && form.servicePricingMode === 'quote'
             ? 'A cotizar'
-            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar');
+            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar');
         return {
             title: form.title.trim() || (form.listingType === 'service' ? 'Nuevo servicio' : 'Nuevo producto'),
             location: form.listingType === 'service' ? 'Servicio' : 'Producto',
@@ -251,7 +251,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
             price,
             coverUrl: form.photos.find((p) => p.isCover)?.preview || form.photos[0]?.preview,
             specs: [],
-            ctaLabel: 'Ver detalle',
         };
     }
     const brandName = form.brandId === '__custom__' ? form.customBrand : catalog?.brands.find((b) => b.id === form.brandId)?.name || '';
@@ -270,10 +269,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         offerPriceMode: form.offerPriceMode,
     }));
     const priceDigits = offerPriceDigits || mainPriceDigits;
-    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar';
-    const priceOriginal = offerPriceDigits && mainPriceDigits && offerPriceDigits !== mainPriceDigits
-        ? `$${formatClPriceInput(mainPriceDigits)}`
-        : undefined;
+    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar';
     const discountPercent = offerPriceDigits && mainPriceDigits && Number(offerPriceDigits) < Number(mainPriceDigits)
         ? Math.round((1 - Number(offerPriceDigits) / Number(mainPriceDigits)) * 100)
         : undefined;
@@ -301,7 +297,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
     return {
         badge,
         price,
-        priceOriginal,
         discountPercent: discountPercent && discountPercent > 0 && discountPercent < 100 ? discountPercent : undefined,
         title,
         location,
@@ -310,8 +305,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         videoUrl: form.reelVideo?.preview ?? null,
         specs,
         extraChips,
-        ctaLabel: form.listingType === 'rent' ? 'Ver disponibilidad' : form.listingType === 'auction' ? 'Ver subasta' : 'Ver detalle',
-        sellerName: 'Tu negocio',
     };
 }
 

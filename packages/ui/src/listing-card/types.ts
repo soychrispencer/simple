@@ -39,26 +39,6 @@ export type ListingPrice = {
     caption?: string;
 };
 
-export type PublicListingCardProps = {
-    id: string;
-    href: string;
-    title: string;
-    price: ListingPrice;
-    variant: ListingVariant;
-    mode: ListingMode;
-    accent?: ListingAccent;
-    images: ListingImage[];
-    location: string;
-    metaTags: string[];
-    seller: ListingSellerRef;
-    badges?: ListingBadge[];
-    ctaLabel?: string;
-    isSaved?: boolean;
-    onSave?: (id: string) => Promise<{ saved: boolean }> | void;
-    onShare?: (id: string) => void;
-    onClick?: (id: string) => void;
-};
-
 export type OwnerListingStatus =
     | 'draft'
     | 'active'
@@ -91,10 +71,6 @@ export type OwnerListingCardProps = {
     statusLabel?: string;
     statusHint?: string;
     engagement: ListingEngagement & { conversionsLabel?: string };
-    /** Nombre del negocio para el avatar (mismo layout que marketplace). */
-    sellerName?: string;
-    /** Logo del negocio; si falta, se muestra el ícono por defecto. */
-    sellerAvatarUrl?: string;
     primaryAction?: {
         label: string;
         onSelect: () => void;

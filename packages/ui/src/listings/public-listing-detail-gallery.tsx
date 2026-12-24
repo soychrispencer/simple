@@ -1,38 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    IconBookmark,
-    IconBookmarkFilled,
     IconChevronLeft,
     IconChevronRight,
-    IconLayoutGrid,
-    IconPhoto,
+    IconHeart,
+    IconHeartFilled,
+    IconPlayerPlay,
     IconShare3,
     IconVideo,
     IconX,
 } from '@tabler/icons-react';
 import { buildListingDetailMediaSlides, LISTING_IMAGE_WIDTHS, type ListingDetailMediaSlide } from '@simple/utils';
+import { BrandIcon } from '../brand/brand-logo';
+import type { ListingAccent } from '../listing-card/types';
 import { ListingImage } from './listing-image';
 
 export type PublicListingDetailGalleryProps = {
-    listingId: string;
+    accent: ListingAccent;
     title: string;
     images?: string[];
     videoUrl?: string | null;
     shareText?: string;
-    className?: string;
+    saved: boolean;
+    onToggleSaved: () => void;
 };
 
-const GRID_VISIBLE = 5;
-
+/** Fotos y video de la ficha: se deslizan con el dedo y al tocar se abren en grande. */
 export default function PublicListingDetailGallery({
-    listingId,
+    accent,
     title,
     images = [],
     videoUrl,
     shareText,
-    className,
+    saved,
+    onToggleSaved,
 }: PublicListingDetailGalleryProps) {
     const slides = useMemo(
         () => buildListingDetailMediaSlides({ images, videoUrl }),
@@ -40,14 +42,9 @@ export default function PublicListingDetailGallery({
     );
     const poster = images[0];
     const hasMultiple = slides.length > 1;
-    const gridSlides = slides.slice(0, GRID_VISIBLE);
-    const extraCount = Math.max(0, slides.length - GRID_VISIBLE);
-
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-    const [isSaved, setIsSaved] = useState(() => {
-        if (typeof window === 'undefined') return false;
-        return localStorage.getItem(`saved-listing-${listingId}`) === 'true';
-    });
+    const [current, setCurrent] = useState(0);
+    const trackRef = useRef<HTMLDivElement>(null);
     const [showCopied, setShowCopied] = useState(false);
 
     const openLightbox = useCallback((index: number) => {
@@ -63,15 +60,10 @@ export default function PublicListingDetailGallery({
         setLightboxIndex(((index % slides.length) + slides.length) % slides.length);
     }, [slides.length]);
 
-    const handleSave = useCallback(() => {
-        setIsSaved((prev) => {
-            const next = !prev;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem(`saved-listing-${listingId}`, String(next));
-            }
-            return next;
-        });
-    }, [listingId]);
+    const goTo = (index: number) => {
+        const track = trackRef.current;
+        track?.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' });
+    };
 
     const handleShare = useCallback(async () => {
         const url = typeof window === 'undefined' ? '' : window.location.href;
@@ -113,97 +105,59 @@ export default function PublicListingDetailGallery({
         };
     }, [closeLightbox, goLightbox, lightboxIndex]);
 
-    const mosaicClass = [
-        'public-listing-detail-gallery__mosaic',
-        `public-listing-detail-gallery__mosaic--count-${Math.min(Math.max(slides.length, 1), GRID_VISIBLE)}`,
-    ].join(' ');
-
     return (
-        <div
-            className={[
-                'public-listing-detail-gallery',
-                hasMultiple ? 'public-listing-detail-gallery--multi' : '',
-                className,
-            ].filter(Boolean).join(' ')}
-        >
-            <div className="public-listing-detail-gallery__frame">
+        <>
+            <div className="simple-photo">
                 {slides.length === 0 ? (
-                    <div className="public-listing-detail-gallery__empty">
-                        <IconPhoto size={48} />
-                        <span>Sin imagen disponible</span>
+                    <div className="simple-photo__empty">
+                        <BrandIcon appId={accent === 'propiedades' ? 'simplepropiedades' : 'simpleautos'} size="xl" variant="ghost" />
+                        <span>Aún sin fotos</span>
                     </div>
                 ) : (
-                    <div className={mosaicClass}>
-                        {gridSlides.map((slide, index) => {
-                            const isHero = index === 0;
-                            const isLastVisible = index === gridSlides.length - 1 && extraCount > 0;
-                            return (
-                                <button
-                                    key={`${slide.type}-${slide.url}-${index}`}
-                                    type="button"
-                                    className={[
-                                        'public-listing-detail-gallery__tile',
-                                        isHero ? 'public-listing-detail-gallery__tile--hero' : '',
-                                        `public-listing-detail-gallery__tile--${index + 1}`,
-                                    ].filter(Boolean).join(' ')}
-                                    onClick={() => openLightbox(index)}
-                                    aria-label={
-                                        slide.type === 'image'
-                                            ? `Ver imagen ${index + 1} en grande`
-                                            : 'Ver video en grande'
-                                    }
-                                >
-                                    <TileMedia slide={slide} title={title} poster={poster} priority={isHero} />
-                                    {slide.type !== 'image' ? (
-                                        <span className="public-listing-detail-gallery__tile-video">
-                                            <IconVideo size={isHero ? 28 : 20} />
-                                        </span>
-                                    ) : null}
-                                    {isLastVisible ? (
-                                        <span className="public-listing-detail-gallery__tile-more">
-                                            +{extraCount}
-                                        </span>
-                                    ) : null}
-                                </button>
-                            );
-                        })}
+                    <div
+                        ref={trackRef}
+                        className="simple-photo__track"
+                        onScroll={(event) => {
+                            const { scrollLeft, clientWidth } = event.currentTarget;
+                            if (clientWidth > 0) setCurrent(Math.round(scrollLeft / clientWidth));
+                        }}
+                    >
+                        {slides.map((slide, index) => (
+                            <button
+                                key={`${slide.type}-${slide.url}-${index}`}
+                                type="button"
+                                className="simple-photo__slide"
+                                onClick={() => openLightbox(index)}
+                                aria-label={slide.type === 'image' ? `Ver foto ${index + 1} en grande` : 'Ver video'}
+                            >
+                                <TileMedia slide={slide} title={title} poster={poster} priority={index === 0} />
+                                {slide.type !== 'image' ? <span className="simple-round simple-photo__play"><IconPlayerPlay size={22} aria-hidden /></span> : null}
+                            </button>
+                        ))}
                     </div>
                 )}
 
-                <div className="public-listing-detail-gallery__actions">
-                    <button
-                        type="button"
-                        onClick={handleSave}
-                        className="public-listing-detail-gallery__icon-btn"
-                        aria-label={isSaved ? 'Quitar de guardados' : 'Guardar'}
-                    >
-                        {isSaved ? <IconBookmarkFilled size={20} /> : <IconBookmark size={20} />}
+                <div className="simple-photo__actions">
+                    <button type="button" onClick={onToggleSaved} className="simple-round" aria-pressed={saved} aria-label={saved ? 'Quitar de guardados' : 'Guardar'}>
+                        {saved ? <IconHeartFilled size={20} /> : <IconHeart size={20} />}
                     </button>
-                    <div className="relative">
-                        <button
-                            type="button"
-                            onClick={() => void handleShare()}
-                            className="public-listing-detail-gallery__icon-btn"
-                            aria-label="Compartir"
-                        >
-                            <IconShare3 size={20} />
-                        </button>
-                        {showCopied ? (
-                            <span className="public-listing-detail-gallery__toast">Copiado</span>
-                        ) : null}
-                    </div>
+                    <button type="button" onClick={() => void handleShare()} className="simple-round" aria-label="Compartir">
+                        <IconShare3 size={20} />
+                    </button>
                 </div>
 
                 {hasMultiple ? (
-                    <button
-                        type="button"
-                        className="public-listing-detail-gallery__show-all"
-                        onClick={() => openLightbox(0)}
-                    >
-                        <IconLayoutGrid size={16} />
-                        Ver todas
-                    </button>
+                    <>
+                        <button type="button" className="simple-round simple-photo__nav" data-side="prev" aria-label="Foto anterior" disabled={current === 0} onClick={() => goTo(current - 1)}>
+                            <IconChevronLeft size={20} />
+                        </button>
+                        <button type="button" className="simple-round simple-photo__nav" data-side="next" aria-label="Foto siguiente" disabled={current === slides.length - 1} onClick={() => goTo(current + 1)}>
+                            <IconChevronRight size={20} />
+                        </button>
+                        <span className="simple-listing__count">{current + 1} de {slides.length}</span>
+                    </>
                 ) : null}
+                {showCopied ? <span className="simple-listing__toast" role="status">Enlace copiado</span> : null}
             </div>
 
             {lightboxIndex !== null && slides[lightboxIndex] ? (
@@ -218,7 +172,7 @@ export default function PublicListingDetailGallery({
                     onNext={() => goLightbox(lightboxIndex + 1)}
                 />
             ) : null}
-        </div>
+        </>
     );
 }
 
@@ -438,27 +392,5 @@ function LightboxMedia({
             className="public-listing-detail-lightbox__media public-listing-detail-lightbox__media--photo"
             priority
         />
-    );
-}
-
-export function PublicListingDetailSpecGrid({ children }: { children: ReactNode }) {
-    return <div className="public-listing-detail-spec-grid">{children}</div>;
-}
-
-export function PublicListingDetailSpecItem({
-    icon,
-    label,
-    value,
-}: {
-    icon: ReactNode;
-    label: string;
-    value: string;
-}) {
-    return (
-        <div className="public-listing-detail-spec-item">
-            <span className="public-listing-detail-spec-item__icon">{icon}</span>
-            <span className="public-listing-detail-spec-item__label">{label}</span>
-            <p className="public-listing-detail-spec-item__value">{value}</p>
-        </div>
     );
 }

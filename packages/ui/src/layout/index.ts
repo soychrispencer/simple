@@ -5,8 +5,6 @@ export { ScrollTopButton } from './scroll-top-button';
 export { MarketplaceFooter, type MarketplaceFooterProps } from './marketplace-footer';
 export {
     MarketplaceMobileNav,
-    type MarketplaceMobileNavItem,
-    type MarketplaceMobileNavLinkProps,
     type MarketplaceMobileNavProps,
 } from './marketplace-mobile-nav';
 export {
