@@ -240,7 +240,6 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .booking-fg { color: var(--fg); }
 .booking-muted { color: var(--fg-muted); }
 .booking-secondary { color: var(--fg-secondary); }
-.booking-accent-banner { border-color: var(--accent-ink); background: var(--accent-soft); color: var(--accent-ink); }
 .booking-badge-online { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
 .booking-badge-presential { background: var(--bg-subtle); color: var(--fg-muted); border: 1px solid var(--border); }
 .booking-btn-primary { background: var(--signal); color: var(--signal-contrast); box-shadow: 0 4px 16px color-mix(in srgb, var(--signal) 24%, transparent); transition: transform 0.2s ease, box-shadow 0.2s ease; }
@@ -250,7 +249,6 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .booking-btn-outline:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
 .booking-btn-secondary { border-color: var(--border); color: var(--fg-secondary); transition: background 0.15s ease; }
 .booking-btn-secondary:hover { background: var(--bg-subtle); }
-.booking-info-banner { background: var(--accent-soft); color: var(--accent-ink); }
 .booking-error { color: var(--color-error); }
 .booking-error-banner { background: var(--color-error-subtle); color: var(--color-error); }
 .booking-encuadre-box { border-color: var(--border); background: var(--bg-subtle); color: var(--fg); white-space: pre-wrap; }
@@ -366,8 +364,6 @@ body.simpleagenda-root :is(h1, h2, h3) {
 .agenda-home-warning-icon { background: var(--color-warning-subtle); color: var(--color-warning-text); }
 .agenda-home-warning-chevron { color: var(--color-warning-text); }
 .agenda-home-chart-overflow { overflow: visible; }
-
-.booking-modal-scroll { max-height: 90vh; overflow-y: auto; }
 .booking-required { color: var(--accent-ink); }
 .booking-day { background: transparent; color: var(--fg); cursor: pointer; font-weight: 400; opacity: 1; transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease; border-radius: 0.75rem; }
 .booking-day:hover:not(.booking-day--disabled):not(.booking-day--selected) { background: var(--bg-subtle); }

@@ -265,7 +265,7 @@ export function AgendaReferralsContent() {
                                         <PanelButton
                                             variant="secondary"
                                             size="sm"
-                                            aria-label="Eliminar referido"
+                                            ariaLabel="Eliminar referido"
                                             onClick={() => handleDelete(r)}
                                         >
                                             <IconTrash size={14} />

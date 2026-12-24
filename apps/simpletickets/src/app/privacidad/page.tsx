@@ -1,5 +1,11 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletickets', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleTickets para emitir tus entradas y cómo los protege.',
+});
 
 export default function PrivacyPage() {
     return (

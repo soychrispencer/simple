@@ -631,6 +631,8 @@ export function FeedPostCard({
                             onClick={handleLike}
                             className="inline-flex items-center gap-1 text-sm font-semibold transition active:scale-95"
                             style={{ color: liked ? '#F43F5E' : 'var(--fg)' }}
+                            aria-label={`Me gusta (${likesCount})`}
+                            aria-pressed={liked}
                         >
                             <span key={liked ? 'on' : 'off'} className={`inline-flex ${liked ? 'fans-heart-pop' : ''}`}>{liked ? <IconHeartFilled size={21} /> : <IconHeart size={21} />}</span>
                             <span>{likesCount}</span>
@@ -639,6 +641,8 @@ export function FeedPostCard({
                             type="button"
                             onClick={() => setCommentsOpen((v) => !v)}
                             className="inline-flex items-center gap-1 text-sm font-semibold"
+                            aria-label="Ver comentarios"
+                            aria-expanded={commentsOpen}
                         >
                             <IconMessageCircle size={20} />
                             <span>{post.commentsCount + Math.max(0, comments.length - post.recentComments.length)}</span>

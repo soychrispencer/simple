@@ -1,5 +1,11 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletiendas', {
+    title: 'Política de privacidad',
+    description: 'Qué datos usa SimpleTiendas y cómo los protege.',
+});
 
 export default function PrivacidadPage() {
     return (

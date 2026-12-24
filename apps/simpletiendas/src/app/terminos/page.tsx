@@ -1,5 +1,11 @@
+import { buildSimplePageMetadata } from '@simple/config';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+
+export const metadata = buildSimplePageMetadata('simpletiendas', {
+    title: 'Términos y condiciones',
+    description: 'Condiciones de uso de SimpleTiendas para compradores y vendedores.',
+});
 
 export default function TerminosPage() {
     return (
