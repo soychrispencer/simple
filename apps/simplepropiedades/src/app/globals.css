@@ -280,8 +280,6 @@
 .mortgage-badge-accent { background: var(--accent); color: var(--accent-contrast); }
 .prop-quality-ok { color: var(--color-success); }
 .prop-quality-muted { color: var(--fg-muted); }
-.prop-chart-track { background: rgba(15, 23, 42, 0.08); }
-.prop-chart-bar { background: var(--fg); }
 .prop-terms-box {
     border-color: var(--border);
     background: var(--bg);

@@ -10,6 +10,7 @@ type InternalListingForValuation = {
     id: string;
     vertical: string;
     section: string;
+    status: string;
     title: string;
     price: string;
     location?: string;
@@ -23,7 +24,8 @@ import {
     makeGeoPoint,
     normalizeListingLocation,
 } from '../listings/location.js';
-import { getValuationFeedState } from './property-feeds.js';
+import { MIN_COMPARABLES } from './partner-feeds.js';
+import { getValuationFeedRecords } from './property-feeds.js';
 import { daysSince, haversineDistanceKm } from './geo.js';
 import { detectPriceCurrency, parseMoneyAmount } from './money.js';
 import { propertyValuationRequestSchema } from './schemas.js';
@@ -68,51 +70,14 @@ function resolveEffectiveAreaM2(input: z.infer<typeof propertyValuationRequestSc
     return input.areaM2;
 }
 
-function saleBaselineUfPerM2(propertyType: string): number {
-    switch (propertyType) {
-        case 'departamento':
-            return 73;
-        case 'casa':
-            return 58;
-        case 'oficina':
-            return 66;
-        case 'local':
-            return 70;
-        case 'bodega':
-            return 34;
-        case 'terreno':
-            return 18;
-        default:
-            return 52;
-    }
-}
-
-function rentBaselineClpPerM2(propertyType: string): number {
-    switch (propertyType) {
-        case 'departamento':
-            return 12500;
-        case 'casa':
-            return 9800;
-        case 'oficina':
-            return 14500;
-        case 'local':
-            return 17500;
-        case 'bodega':
-            return 6500;
-        case 'terreno':
-            return 2200;
-        default:
-            return 9000;
-    }
-}
-
 function extractPropertyComparable(
     record: InternalListingForValuation,
     operationType: 'sale' | 'rent',
     targetGeoPoint?: GeoPoint,
 ): ValuationComparable | null {
     if (record.vertical !== 'propiedades') return null;
-    if (record.section !== operationType) return null;
+    // Solo avisos publicados: un borrador no es un precio de mercado.
+    if (record.section !== operationType || record.status !== 'active') return null;
 
     const payload = asObject(record.rawData);
     const basic = asObject(payload.basic);
@@ -165,12 +130,12 @@ function weightedMedian(values: Array<{ value: number; weight: number }>): numbe
     return sorted[sorted.length - 1].value;
 }
 
+/** Devuelve `null` si no hay suficientes avisos reales para comparar. */
 export function estimatePropertyValuation(input: z.infer<typeof propertyValuationRequestSchema>) {
     const propertyType = normalizePropertyType(input.propertyType);
     const operationType = input.operationType;
     const targetCurrency = operationType === 'sale' ? 'UF' : 'CLP';
     const effectiveAreaM2 = resolveEffectiveAreaM2(input, propertyType);
-    const feedState = getValuationFeedState();
     const targetLocation = geocodeListingLocation({
         sourceMode: 'custom',
         sourceAddressId: null,
@@ -200,12 +165,11 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
     const communeInternalComparables = allInternalComparables
         .filter((item) => item.communeId === input.communeId);
 
-    const communeFeedComparables = feedState.records
+    const allFeedComparables = getValuationFeedRecords()
         .filter((record) => record.operationType === operationType)
         .filter((record) => record.currency === targetCurrency)
         .filter((record) => record.propertyType === propertyType)
         .filter((record) => record.regionId === input.regionId)
-        .filter((record) => record.communeId === input.communeId)
         .map((record) => {
             const feedLocation = geocodeListingLocation({
                 sourceMode: 'custom',
@@ -246,57 +210,17 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
             } satisfies ValuationComparable;
         });
 
-    let comparables = [...communeInternalComparables, ...communeFeedComparables];
+    let comparables = [
+        ...communeInternalComparables,
+        ...allFeedComparables.filter((item) => item.communeId === input.communeId),
+    ];
     let usedRegionalFallback = false;
 
-    if (comparables.length < 3) {
+    if (comparables.length < MIN_COMPARABLES) {
         const regionalInternalComparables = allInternalComparables
             .filter((item) => item.communeId !== input.communeId);
-        const regionalFeedComparables = feedState.records
-            .filter((record) => record.operationType === operationType)
-            .filter((record) => record.currency === targetCurrency)
-            .filter((record) => record.propertyType === propertyType)
-            .filter((record) => record.regionId === input.regionId)
-            .filter((record) => record.communeId !== input.communeId)
-            .map((record) => {
-                const feedLocation = geocodeListingLocation({
-                    sourceMode: 'custom',
-                    sourceAddressId: null,
-                    countryCode: 'CL',
-                    regionId: record.regionId,
-                    regionName: null,
-                    communeId: record.communeId,
-                    communeName: null,
-                    neighborhood: record.neighborhood,
-                    addressLine1: record.addressLabel,
-                    addressLine2: null,
-                    postalCode: null,
-                    geoPoint: makeGeoPoint(null, null, 'none'),
-                    visibilityMode: 'exact',
-                    publicMapEnabled: true,
-                    publicGeoPoint: makeGeoPoint(null, null, 'none'),
-                    publicLabel: record.addressLabel || '',
-                });
-
-                return {
-                    source: record.source,
-                    externalId: record.id,
-                    title: record.title,
-                    price: record.price,
-                    currency: record.currency,
-                    operationType: record.operationType,
-                    propertyType: record.propertyType,
-                    regionId: record.regionId,
-                    communeId: record.communeId,
-                    addressLabel: record.addressLabel,
-                    distanceKm: haversineDistanceKm(targetLocation.geoPoint, feedLocation.geoPoint),
-                    bedrooms: record.bedrooms,
-                    bathrooms: record.bathrooms,
-                    areaM2: record.areaM2,
-                    publishedAt: record.publishedAt,
-                    url: record.url,
-                } satisfies ValuationComparable;
-            });
+        const regionalFeedComparables = allFeedComparables
+            .filter((item) => item.communeId !== input.communeId);
 
         if (regionalInternalComparables.length > 0 || regionalFeedComparables.length > 0) {
             usedRegionalFallback = true;
@@ -326,11 +250,8 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
         })
         .filter((value): value is { value: number; weight: number } => value != null && Number.isFinite(value.value));
 
-    const baselinePricePerM2 = operationType === 'sale'
-        ? saleBaselineUfPerM2(propertyType)
-        : rentBaselineClpPerM2(propertyType);
-
-    const medianComparablePricePerM2 = weightedMedian(weightedPricePerM2) ?? baselinePricePerM2;
+    const medianComparablePricePerM2 = weightedMedian(weightedPricePerM2);
+    if (weightedPricePerM2.length < MIN_COMPARABLES || medianComparablePricePerM2 == null) return null;
 
     let adjustmentFactor = 1;
     if ((input.parkingSpaces ?? 0) > 0) adjustmentFactor += 0.03;
@@ -342,12 +263,12 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
 
     const estimatedPricePerM2 = medianComparablePricePerM2 * adjustmentFactor;
     const estimatedPrice = estimatedPricePerM2 * effectiveAreaM2;
-    const variance = weightedPricePerM2.length >= 3 ? 0.09 : weightedPricePerM2.length >= 1 ? 0.14 : 0.2;
+    const variance = usedRegionalFallback ? 0.14 : 0.09;
     const sourceCounts = new Map<string, number>();
     for (const comparable of comparables) {
         sourceCounts.set(comparable.source, (sourceCounts.get(comparable.source) ?? 0) + 1);
     }
-    const totalComparables = comparables.length || 1;
+    const totalComparables = comparables.length;
     const sourceBreakdown: ValuationSourceBreakdown[] = Array.from(sourceCounts.entries()).map(([source, count]) => ({
         source,
         comparables: count,
@@ -366,7 +287,7 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
     const recencyScore = Math.max(
         30,
         100 - Math.round(
-            (comparables.reduce((sum, item) => sum + (daysSince(item.publishedAt) ?? 90), 0) / (comparables.length || 1)) * 0.7
+            (comparables.reduce((sum, item) => sum + (daysSince(item.publishedAt) ?? 90), 0) / (comparables.length)) * 0.7
         )
     );
     const confidenceBreakdown: ValuationConfidenceBreakdown = {
@@ -382,33 +303,22 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
             Math.round((confidenceBreakdown.dataCoverage + confidenceBreakdown.locationAccuracy + confidenceBreakdown.similarity + confidenceBreakdown.recency) / 4)
         )
     );
-    const historyKey = `${operationType}|${propertyType}|${input.regionId}|${input.communeId}`;
-    const historicalSeries = feedState.historyBySegment[historyKey] ?? [];
-    const marketTrendPct30d = historicalSeries.length >= 2
-        ? Math.round((((historicalSeries[historicalSeries.length - 1].medianPricePerM2 ?? 0) - (historicalSeries[historicalSeries.length - 2].medianPricePerM2 ?? 0))
-            / ((historicalSeries[historicalSeries.length - 2].medianPricePerM2 ?? 1) || 1)) * 10000) / 100
-        : null;
-    const estimatedLiquidityDays = operationType === 'sale'
-        ? Math.max(28, 110 - comparables.length * 5 - Math.round((confidenceScore - 40) * 0.6))
-        : Math.max(12, 48 - comparables.length * 3 - Math.round((confidenceScore - 40) * 0.35));
-
     const notes = [
-        comparables.length > 0
-            ? usedRegionalFallback
-                ? `Se consideraron ${comparables.length} comparables; parte proviene de otras comunas de la misma región por escasez local.`
-                : `Se consideraron ${comparables.length} comparables combinando publicaciones internas y feeds externos de la misma comuna.`
-            : 'No hubo comparables suficientes; se aplicó una base tipológica ajustada.',
+        usedRegionalFallback
+            ? `Se consideraron ${comparables.length} avisos; parte viene de otras comunas de la misma región porque hay pocos en la tuya.`
+            : `Se consideraron ${comparables.length} avisos publicados en la misma comuna.`,
         operationType === 'sale'
             ? 'La estimación de venta se expresa en UF para mantener consistencia con publicaciones residenciales.'
             : 'La estimación de arriendo se expresa en CLP mensuales.',
         isResidentialPropertyType(propertyType) && input.builtAreaM2 != null
             ? 'Para residencial se ponderó superficie útil y total al calcular el valor por m².'
             : null,
-        'La confianza mejora con geocodificación exacta, más fuentes integradas y comparables cerrados por sector.',
+        'La confianza mejora con la dirección exacta y con más avisos parecidos en la zona.',
+        'Son precios publicados, no de cierre. No reemplaza una tasación profesional.',
     ].filter((note): note is string => Boolean(note));
 
     return {
-        engineVersion: 'v3',
+        engineVersion: 'v4',
         currency: targetCurrency,
         minPrice: Math.round(estimatedPrice * (1 - variance)),
         estimatedPrice: Math.round(estimatedPrice),
@@ -419,9 +329,6 @@ export function estimatePropertyValuation(input: z.infer<typeof propertyValuatio
         comparablesUsed: comparables.length,
         comparables,
         sourceBreakdown,
-        historicalSeries,
-        estimatedLiquidityDays,
-        marketTrendPct30d,
         notes,
     };
 }

@@ -9,46 +9,6 @@ export function detectVehiclePriceCurrency(value: unknown, fallback?: unknown): 
     return 'CLP';
 }
 
-export function saleBaselineVehiclePrice(vehicleType: string): number {
-    switch (vehicleType) {
-        case 'motorcycle':
-            return 6_200_000;
-        case 'truck':
-            return 78_000_000;
-        case 'bus':
-            return 69_000_000;
-        case 'machinery':
-            return 118_000_000;
-        case 'nautical':
-            return 24_000_000;
-        case 'aerial':
-            return 92_000_000;
-        case 'car':
-        default:
-            return 14_500_000;
-    }
-}
-
-export function rentBaselineVehiclePrice(vehicleType: string): number {
-    switch (vehicleType) {
-        case 'motorcycle':
-            return 28_000;
-        case 'truck':
-            return 180_000;
-        case 'bus':
-            return 250_000;
-        case 'machinery':
-            return 320_000;
-        case 'nautical':
-            return 160_000;
-        case 'aerial':
-            return 680_000;
-        case 'car':
-        default:
-            return 38_000;
-    }
-}
-
 export function conditionAdjustmentFactor(raw: unknown): number {
     const value = asString(raw).toLowerCase();
     if (!value) return 1;

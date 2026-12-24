@@ -60,10 +60,8 @@ export interface PublicRouterDeps {
     geocodeLocationRemotely: (location: any) => Promise<any>;
     propertyValuationRequestSchema: any;
     vehicleValuationRequestSchema: any;
-    getValuationFeedState: () => any;
     refreshValuationFeeds: () => Promise<any>;
     estimatePropertyValuation: (req: any) => any;
-    getVehicleValuationFeedState: () => any;
     refreshVehicleValuationFeeds: () => Promise<any>;
     estimateVehicleValuation: (req: any) => any;
     // Mortgage rates
@@ -115,10 +113,8 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         geocodeLocationRemotely,
         propertyValuationRequestSchema,
         vehicleValuationRequestSchema,
-        getValuationFeedState,
         refreshValuationFeeds,
         estimatePropertyValuation,
-        getVehicleValuationFeedState,
         refreshVehicleValuationFeeds,
         estimateVehicleValuation,
         db,
@@ -301,16 +297,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         });
     });
 
-    app.get('/valuations/properties/sources', (c) => {
-        const state = getValuationFeedState();
-        return c.json({ ok: true, sources: state.sources });
-    });
-
-    app.post('/valuations/properties/sources/refresh', async (c) => {
-        const state = await refreshValuationFeeds();
-        return c.json({ ok: true, sources: state.sources, totalRecords: state.records.length });
-    });
-
     app.post('/valuations/properties/estimate', async (c) => {
         try {
             await refreshValuationFeeds();
@@ -323,12 +309,10 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         if (!parsed.success) return c.json({ ok: false, error: 'Payload inválido' }, 400);
 
         const estimate = estimatePropertyValuation(parsed.data);
+        if (!estimate) {
+            return c.json({ ok: true, estimate: null, message: 'Todavía no hay suficientes propiedades parecidas publicadas en tu zona para estimar un precio.' });
+        }
         return c.json({ ok: true, estimate });
-    });
-
-    app.get('/valuations/vehicles/sources', (c) => {
-        const state = getVehicleValuationFeedState();
-        return c.json({ ok: true, sources: state.sources });
     });
 
     app.post('/valuations/vehicles/estimate', async (c) => {
@@ -343,6 +327,9 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         if (!parsed.success) return c.json({ ok: false, error: 'Payload inválido' }, 400);
 
         const estimate = estimateVehicleValuation(parsed.data);
+        if (!estimate) {
+            return c.json({ ok: true, estimate: null, message: 'Todavía no hay suficientes vehículos parecidos publicados en tu región para estimar un precio.' });
+        }
         return c.json({ ok: true, estimate });
     });
 

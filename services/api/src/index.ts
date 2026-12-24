@@ -258,8 +258,6 @@ import { getBoostTargetById, listBoostTargetsForOwner, listBoostTargetsForAccoun
 import { MARKETPLACE_BOOST_PRICING } from '@simple/utils';
 import { resolveFreeBoostQuota } from './modules/boost/quota.js';
 import {
-    configurePropertyValuationFeeds,
-    getValuationFeedState,
     refreshValuationFeeds,
 } from './modules/valuation/property-feeds.js';
 import {
@@ -273,8 +271,6 @@ import {
     vehicleValuationRequestSchema,
 } from './modules/vehicle-valuation/estimate.js';
 import {
-    configureVehicleValuationFeeds,
-    getVehicleValuationFeedState,
     refreshVehicleValuationFeeds,
 } from './modules/vehicle-valuation/index.js';
 import {
@@ -618,12 +614,6 @@ async function getFollowsByUser(userId: string): Promise<FollowRecord[]> {
 
 
 // Property/vehicle valuation feeds — modules/valuation/property-feeds.ts, modules/vehicle-valuation/
-configurePropertyValuationFeeds({
-    countInternalPropiedadesListings: () => Array.from(listingsById.values()).filter((item) => item.vertical === 'propiedades').length,
-});
-configureVehicleValuationFeeds({
-    countInternalAutosListings: () => Array.from(listingsById.values()).filter((item) => item.vertical === 'autos').length,
-});
 configurePropertyValuationEstimate({
     getInternalListings: () => Array.from(listingsById.values()),
 });
@@ -3136,10 +3126,8 @@ app.route('/api/public', createPublicRouter({
     geocodeLocationRemotely,
     propertyValuationRequestSchema,
     vehicleValuationRequestSchema,
-    getValuationFeedState,
     refreshValuationFeeds,
     estimatePropertyValuation,
-    getVehicleValuationFeedState,
     refreshVehicleValuationFeeds,
     estimateVehicleValuation,
     db,

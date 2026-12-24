@@ -1,9 +1,4 @@
-export {
-    configurePropertyValuationFeeds,
-    getValuationFeedState,
-    refreshValuationFeeds,
-    getValuationFeedRecords,
-} from './property-feeds.js';
+export { refreshValuationFeeds, getValuationFeedRecords } from './property-feeds.js';
 export {
     configurePropertyValuationEstimate,
     estimatePropertyValuation,

@@ -131,14 +131,6 @@ export const valuationComparableSchema = z.object({
 });
 export type ValuationComparable = z.infer<typeof valuationComparableSchema>;
 
-export const valuationHistoricalPointSchema = z.object({
-    ts: z.number().int().nonnegative(),
-    medianPrice: z.number().nonnegative(),
-    medianPricePerM2: z.number().nonnegative().nullable().default(null),
-    sampleSize: z.number().int().min(0).default(0),
-});
-export type ValuationHistoricalPoint = z.infer<typeof valuationHistoricalPointSchema>;
-
 export const valuationSourceBreakdownSchema = z.object({
     source: z.string().trim().min(1),
     comparables: z.number().int().min(0),
@@ -146,26 +138,6 @@ export const valuationSourceBreakdownSchema = z.object({
     freshnessDays: z.number().nonnegative().nullable().default(null),
 });
 export type ValuationSourceBreakdown = z.infer<typeof valuationSourceBreakdownSchema>;
-
-export const propertyValuationSourceLicenseSchema = z.enum(['internal', 'partner_feed', 'commercial_feed', 'public_open_data']);
-export type PropertyValuationSourceLicense = z.infer<typeof propertyValuationSourceLicenseSchema>;
-
-export const propertyValuationSourceTransportSchema = z.enum(['snapshot', 'remote_json']);
-export type PropertyValuationSourceTransport = z.infer<typeof propertyValuationSourceTransportSchema>;
-
-export const propertyValuationSourceStatusSchema = z.object({
-    id: z.string().trim().min(1),
-    label: z.string().trim().min(1),
-    license: propertyValuationSourceLicenseSchema,
-    transport: propertyValuationSourceTransportSchema,
-    status: z.enum(['ready', 'degraded', 'disabled']),
-    sourceUrl: z.string().trim().nullable().default(null),
-    itemCount: z.number().int().min(0).default(0),
-    lastSyncAt: z.number().int().nonnegative().nullable().default(null),
-    lastError: z.string().trim().nullable().default(null),
-    supportsHistory: z.boolean().default(false),
-});
-export type PropertyValuationSourceStatus = z.infer<typeof propertyValuationSourceStatusSchema>;
 
 export const valuationConfidenceBreakdownSchema = z.object({
     dataCoverage: z.number().int().min(0).max(100).default(0),
@@ -210,9 +182,6 @@ export const propertyValuationEstimateSchema = z.object({
     comparablesUsed: z.number().int().min(0),
     comparables: z.array(valuationComparableSchema).default([]),
     sourceBreakdown: z.array(valuationSourceBreakdownSchema).default([]),
-    historicalSeries: z.array(valuationHistoricalPointSchema).default([]),
-    estimatedLiquidityDays: z.number().int().positive().nullable().default(null),
-    marketTrendPct30d: z.number().nullable().default(null),
     notes: z.array(z.string()).default([]),
 });
 export type PropertyValuationEstimate = z.infer<typeof propertyValuationEstimateSchema>;
@@ -277,15 +246,9 @@ export const vehicleValuationEstimateSchema = z.object({
     comparablesUsed: z.number().int().min(0),
     comparables: z.array(vehicleValuationComparableSchema).default([]),
     sourceBreakdown: z.array(valuationSourceBreakdownSchema).default([]),
-    historicalSeries: z.array(valuationHistoricalPointSchema).default([]),
-    estimatedLiquidityDays: z.number().int().positive().nullable().default(null),
-    marketTrendPct30d: z.number().nullable().default(null),
     notes: z.array(z.string()).default([]),
 });
 export type VehicleValuationEstimate = z.infer<typeof vehicleValuationEstimateSchema>;
-
-export const vehicleValuationSourceStatusSchema = propertyValuationSourceStatusSchema;
-export type VehicleValuationSourceStatus = z.infer<typeof vehicleValuationSourceStatusSchema>;
 
 export const geocodeLocationRequestSchema = z.object({
     location: listingLocationSchema,

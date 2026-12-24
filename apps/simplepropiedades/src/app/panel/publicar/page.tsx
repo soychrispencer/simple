@@ -48,18 +48,16 @@ import {
     type ListingLocation,
     type PropertyValuationEstimate,
     type PropertyValuationRequest,
-    type PropertyValuationSourceStatus,
 } from '@simple/types';
 import {
     estimatePropertyValue,
     fetchPublishAddressBook,
     pickDefaultPublishAddress,
-    fetchPropertyValuationSources,
+    keepRealEstimate,
     geocodeListingLocation,
     getCommunesForRegion,
     LOCATION_COMMUNES,
     LOCATION_REGIONS,
-    refreshPropertyValuationSources,
     resolveLocationNames,
     createAddressBookEntry,
 } from '@simple/utils';
@@ -785,16 +783,6 @@ function formatAmount(value: number, currency: Currency): string {
     return `$${formatted}`;
 }
 
-function formatSignedPercent(value: number | null): string {
-    if (value == null || !Number.isFinite(value)) return 'Sin dato';
-    const rounded = value.toFixed(1);
-    return `${value > 0 ? '+' : ''}${rounded}%`;
-}
-
-function formatSeriesLabel(timestamp: number): string {
-    return new Intl.DateTimeFormat('es-CL', { month: 'short', year: 'numeric' }).format(timestamp);
-}
-
 function slugify(value: string): string {
     return value
         .normalize('NFD')
@@ -884,7 +872,7 @@ function mergeDraft(raw: unknown): { data: WizardData; valuationEstimate: Proper
     });
     return {
         data: next,
-        valuationEstimate: parsed.valuationEstimate ?? null,
+        valuationEstimate: keepRealEstimate(parsed.valuationEstimate),
     };
 }
 
@@ -2734,11 +2722,12 @@ function PropertyValuationModal(props: {
     data: WizardData;
     estimate: PropertyValuationEstimate | null;
     estimating: boolean;
+    notice: string | null;
     valuationRequest: PropertyValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
     onApplyPrice: (price: number, currency: Currency) => void;
 }) {
-    const { open, onClose, data, estimate, estimating, valuationRequest, onRunValuation, onApplyPrice } = props;
+    const { open, onClose, data, estimate, estimating, notice, valuationRequest, onRunValuation, onApplyPrice } = props;
     const isProject = data.setup.operationType === 'project';
 
     return (
@@ -2760,7 +2749,7 @@ function PropertyValuationModal(props: {
                     <p className="mt-2 text-sm text-(--fg-secondary)">
                         {isProject
                             ? 'Disponible para venta y arriendo. En proyectos publicas sin tasación automática.'
-                            : 'Referencia de mercado con rango, confianza y tendencia para ayudarte a fijar el precio.'}
+                            : 'Referencia de mercado con rango y confianza, según avisos publicados, para ayudarte a fijar el precio.'}
                     </p>
                 </div>
             )}
@@ -2790,13 +2779,15 @@ function PropertyValuationModal(props: {
                             onClick={() => void onRunValuation()}
                             disabled={estimating || !valuationRequest || isProject}
                         >
-                            {estimating ? 'Calculando estimación...' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
+                            {estimating ? 'Calculando estimación…' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
                         </PanelButton>
 
                         {isProject ? (
                             <PanelNotice tone="neutral">El tasador aplica solo a venta y arriendo de propiedades usadas.</PanelNotice>
                         ) : !valuationRequest ? (
                             <PanelNotice tone="neutral">Completa tipo, superficie total y ubicación en este paso para habilitar el tasador.</PanelNotice>
+                        ) : notice ? (
+                            <PanelNotice tone="warning">{notice}</PanelNotice>
                         ) : !estimate ? (
                             <PanelNotice tone="neutral">Obtén una referencia antes de definir el precio de publicación.</PanelNotice>
                         ) : null}
@@ -2804,33 +2795,15 @@ function PropertyValuationModal(props: {
                         {estimate ? (
                             <div className="space-y-3">
                                 <PanelSummaryCard
-                                    eyebrow="Precio estimado de mercado"
+                                    eyebrow="Precio estimado según avisos"
                                     title={formatAmount(estimate.estimatedPrice, estimate.currency as Currency)}
                                     rows={[
                                         { label: 'Rango bajo', value: formatAmount(estimate.minPrice, estimate.currency as Currency) },
                                         { label: 'Rango alto', value: formatAmount(estimate.maxPrice, estimate.currency as Currency) },
                                         { label: 'Confianza', value: `${estimate.confidenceScore}%` },
                                         { label: 'Precio por m²', value: estimate.estimatedPricePerM2 != null ? formatAmount(Math.round(estimate.estimatedPricePerM2), estimate.currency as Currency) : 'Sin dato' },
-                                        { label: 'Liquidez', value: estimate.estimatedLiquidityDays != null ? `${estimate.estimatedLiquidityDays} días` : 'Sin dato' },
-                                        { label: 'Tendencia 30d', value: formatSignedPercent(estimate.marketTrendPct30d) },
                                     ]}
                                 />
-                                {estimate.historicalSeries.length > 0 ? (
-                                    <div className="rounded-xl border p-4 border-(--border)">
-                                        <p className="text-sm font-semibold">Tendencia del segmento</p>
-                                        <div className="space-y-2 mt-3">
-                                            {estimate.historicalSeries.map((point) => (
-                                                <div key={point.ts} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                                                    <span className="text-(--fg-secondary)">{formatSeriesLabel(point.ts)}</span>
-                                                    <div className="h-2 rounded-full prop-chart-track">
-                                                        <div className="h-full rounded-full prop-chart-bar" style={{ width: `${Math.max(12, Math.min(100, estimate.maxPrice > 0 ? (point.medianPrice / estimate.maxPrice) * 100 : 12))}%` }} />
-                                                    </div>
-                                                    <span className="font-medium">{formatAmount(point.medianPrice, estimate.currency as Currency)}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : null}
                                 {estimate.notes.length > 0 ? (
                                     <div className="rounded-xl border p-4 border-(--border)">
                                         <p className="text-sm font-semibold">Notas del tasador</p>
@@ -2857,16 +2830,14 @@ function StepCommercial(props: {
     errors: Record<string, string>;
     estimate: PropertyValuationEstimate | null;
     estimating: boolean;
-    valuationSources: PropertyValuationSourceStatus[];
-    refreshingSources: boolean;
+    valuationNotice: string | null;
     valuationRequest: PropertyValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
-    onRefreshValuationSources: () => void | Promise<void>;
     lifecyclePolicy: PublicationLifecyclePolicy;
     compact?: boolean;
     hidePrice?: boolean;
 }) {
-    const { data, setData, errors, estimate, estimating, valuationRequest, onRunValuation, compact = false, hidePrice = false } = props;
+    const { data, setData, errors, estimate, estimating, valuationNotice, valuationRequest, onRunValuation, compact = false, hidePrice = false } = props;
     const [valuationOpen, setValuationOpen] = useState(false);
     const isProject = data.setup.operationType === 'project';
     const currencySlot = (
@@ -3000,6 +2971,7 @@ function StepCommercial(props: {
                     data={data}
                     estimate={estimate}
                     estimating={estimating}
+                    notice={valuationNotice}
                     valuationRequest={valuationRequest}
                     onRunValuation={onRunValuation}
                     onApplyPrice={(price, currency) => setData((current) => ({
@@ -3109,11 +3081,9 @@ function StepBasics(props: {
     lifecyclePolicy: PublicationLifecyclePolicy;
     estimate: PropertyValuationEstimate | null;
     estimating: boolean;
-    valuationSources: PropertyValuationSourceStatus[];
-    refreshingSources: boolean;
+    valuationNotice: string | null;
     valuationRequest: PropertyValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
-    onRefreshValuationSources: () => void | Promise<void>;
     googleMapsApiKey?: string;
 }) {
     const {
@@ -3227,11 +3197,9 @@ function StepAttributes(props: {
     communes: Array<{ id: string; name: string }>;
     estimate: PropertyValuationEstimate | null;
     estimating: boolean;
-    valuationSources: PropertyValuationSourceStatus[];
-    refreshingSources: boolean;
+    valuationNotice: string | null;
     valuationRequest: PropertyValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
-    onRefreshValuationSources: () => void | Promise<void>;
     lifecyclePolicy: PublicationLifecyclePolicy;
     onGeocodeLocation: () => void | Promise<void>;
     geocoding: boolean;
@@ -3447,8 +3415,7 @@ export default function PublishWizardPage() {
     const [geocoding, setGeocoding] = useState(false);
     const [estimating, setEstimating] = useState(false);
     const [estimate, setEstimate] = useState<PropertyValuationEstimate | null>(null);
-    const [valuationSources, setValuationSources] = useState<PropertyValuationSourceStatus[]>([]);
-    const [refreshingSources, setRefreshingSources] = useState(false);
+    const [valuationNotice, setValuationNotice] = useState<string | null>(null);
     const dataRef = useRef<WizardData>(data);
     const estimateRef = useRef<PropertyValuationEstimate | null>(estimate);
     const stepIndex = STEPS.findIndex((item) => item.id === step);
@@ -3516,18 +3483,6 @@ export default function PublishWizardPage() {
             };
         });
     }, [addressBook, addressBookLoading, isEditing, draftLoaded]);
-
-    useEffect(() => {
-        let mounted = true;
-        (async () => {
-            const result = await fetchPropertyValuationSources();
-            if (!mounted) return;
-            if (result.ok) setValuationSources(result.sources);
-        })();
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     useEffect(() => {
         if (isEditing) return;
@@ -3796,6 +3751,9 @@ export default function PublishWizardPage() {
             : (result.error || 'No pudimos confirmar automáticamente el punto exacto. Revisa la dirección en Google Maps.'));
     };
 
+    // El aviso corresponde a los datos con que se calculó: si cambian, se borra.
+    useEffect(() => setValuationNotice(null), [valuationRequest]);
+
     const runValuation = async () => {
         if (!valuationRequest) {
             setMessage('Completa tipología, superficie y ubicación para usar el tasador.');
@@ -3803,28 +3761,15 @@ export default function PublishWizardPage() {
         }
         setEstimating(true);
         setMessage(null);
+        setValuationNotice(null);
         const result = await estimatePropertyValue(valuationRequest);
         setEstimating(false);
+        setEstimate(result.estimate ?? null);
         if (!result.ok || !result.estimate) {
-            setMessage(result.error || 'No se pudo calcular la estimación.');
+            setValuationNotice(result.message || result.error || 'No se pudo calcular la estimación.');
             return;
         }
-        setEstimate(result.estimate);
         setMessage('Estimación calculada correctamente.');
-    };
-
-    const refreshValuationConnectors = async () => {
-        setRefreshingSources(true);
-        const result = await refreshPropertyValuationSources();
-        setRefreshingSources(false);
-        if (!result.ok) {
-            setMessage(result.error || 'No se pudieron actualizar las fuentes.');
-            return;
-        }
-        setValuationSources(result.sources);
-        setMessage(result.totalRecords != null
-            ? `Fuentes actualizadas. ${result.totalRecords} registros consolidados.`
-            : 'Fuentes actualizadas correctamente.');
     };
 
     const publishNow = async () => {
@@ -4225,11 +4170,9 @@ export default function PublishWizardPage() {
                         geocoding={geocoding}
                         estimate={estimate}
                         estimating={estimating}
-                        valuationSources={valuationSources}
-                        refreshingSources={refreshingSources}
+                        valuationNotice={valuationNotice}
                         valuationRequest={valuationRequest}
                         onRunValuation={runValuation}
-                        onRefreshValuationSources={refreshValuationConnectors}
                         lifecyclePolicy={lifecyclePolicy}
                         googleMapsApiKey={googleMapsApiKey}
                     />
@@ -4246,11 +4189,9 @@ export default function PublishWizardPage() {
                         geocoding={geocoding}
                         estimate={estimate}
                         estimating={estimating}
-                        valuationSources={valuationSources}
-                        refreshingSources={refreshingSources}
+                        valuationNotice={valuationNotice}
                         valuationRequest={valuationRequest}
                         onRunValuation={runValuation}
-                        onRefreshValuationSources={refreshValuationConnectors}
                         lifecyclePolicy={lifecyclePolicy}
                         googleMapsApiKey={googleMapsApiKey}
                     />

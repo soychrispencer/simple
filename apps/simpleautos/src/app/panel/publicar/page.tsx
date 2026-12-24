@@ -515,16 +515,6 @@ function formatClpAmount(value: number): string {
     return `$${Math.round(value).toLocaleString('es-CL')}`;
 }
 
-function formatSignedPercent(value: number | null): string {
-    if (value == null || !Number.isFinite(value)) return 'Sin dato';
-    const rounded = Math.round(value * 10) / 10;
-    return `${rounded > 0 ? '+' : ''}${rounded}%`;
-}
-
-function formatSeriesLabel(timestamp: number): string {
-    return new Date(timestamp).toLocaleDateString('es-CL', { month: 'short', year: 'numeric' });
-}
-
 function parseMileageKm(mileage: string): number | null {
     const digits = mileage.replace(/\D/g, '');
     if (!digits) return null;
@@ -612,6 +602,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
     const [addressBookLoading, setAddressBookLoading] = useState(true);
     const [geocoding, setGeocoding] = useState(false);
     const [estimate, setEstimate] = useState<VehicleValuationEstimate | null>(null);
+    const [valuationNotice, setValuationNotice] = useState<string | null>(null);
     const [estimating, setEstimating] = useState(false);
     const locationCommunes = useMemo(
         () => getCommunesForRegion(form.location.regionId || ''),
@@ -775,6 +766,9 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
         }
     }, [form.location, updateForm]);
 
+    // El aviso corresponde a los datos con que se calculó: si cambian, se borra.
+    useEffect(() => setValuationNotice(null), [valuationRequest]);
+
     const runValuation = useCallback(async () => {
         if (!valuationRequest) {
             setStorageError('Completa marca, modelo, año y ubicación para usar el tasador.');
@@ -782,13 +776,14 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
         }
         setEstimating(true);
         setStorageError(null);
+        setValuationNotice(null);
         const result = await estimateVehicleValue(valuationRequest);
         setEstimating(false);
+        setEstimate(result.estimate ?? null);
         if (!result.ok || !result.estimate) {
-            setStorageError(result.error || 'No se pudo calcular la estimación.');
+            setValuationNotice(result.message || result.error || 'No se pudo calcular la estimación.');
             return;
         }
-        setEstimate(result.estimate);
         setDraftSavedNote('Estimación calculada correctamente.');
     }, [valuationRequest]);
     
@@ -1435,6 +1430,7 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
                                             updateForm={updateForm}
                                             estimate={estimate}
                                             estimating={estimating}
+                                            notice={valuationNotice}
                                             valuationRequest={valuationRequest}
                                             onRunValuation={runValuation}
                                             fieldErrors={fieldErrors}
@@ -2439,11 +2435,12 @@ function VehicleValuationModal(props: {
     listingType: ListingType;
     estimate: VehicleValuationEstimate | null;
     estimating: boolean;
+    notice: string | null;
     valuationRequest: VehicleValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
     onApplyPrice: (price: number) => void;
 }) {
-    const { open, onClose, listingType, estimate, estimating, valuationRequest, onRunValuation, onApplyPrice } = props;
+    const { open, onClose, listingType, estimate, estimating, notice, valuationRequest, onRunValuation, onApplyPrice } = props;
     const isAuction = listingType === 'auction';
 
     return (
@@ -2463,7 +2460,7 @@ function VehicleValuationModal(props: {
                         <h3 id="vehicle-valuation-modal-title" className="text-base font-semibold text-(--fg)">Tasador online</h3>
                     </div>
                     <p className="mt-2 text-sm text-(--fg-secondary)">
-                        Referencia de mercado con rango, confianza y tendencia para ayudarte a fijar el precio.
+                        Referencia de mercado con rango y confianza, según avisos publicados, para ayudarte a fijar el precio.
                     </p>
                 </div>
             )}
@@ -2493,13 +2490,15 @@ function VehicleValuationModal(props: {
                             onClick={() => void onRunValuation()}
                             disabled={estimating || !valuationRequest || isAuction}
                         >
-                            {estimating ? 'Calculando estimación...' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
+                            {estimating ? 'Calculando estimación…' : estimate ? 'Recalcular estimación' : 'Calcular estimación'}
                         </PanelButton>
 
                         {isAuction ? (
                             <PanelNotice tone="neutral">El tasador aplica solo a venta y arriendo.</PanelNotice>
                         ) : !valuationRequest ? (
                             <PanelNotice tone="neutral">Completa marca, modelo, año y ubicación en este paso para habilitar el tasador.</PanelNotice>
+                        ) : notice ? (
+                            <PanelNotice tone="warning">{notice}</PanelNotice>
                         ) : !estimate ? (
                             <PanelNotice tone="neutral">Obtén una referencia antes de definir el precio de publicación.</PanelNotice>
                         ) : null}
@@ -2507,32 +2506,14 @@ function VehicleValuationModal(props: {
                         {estimate ? (
                             <div className="space-y-3">
                                 <PanelSummaryCard
-                                    eyebrow="Precio estimado de mercado"
+                                    eyebrow="Precio estimado según avisos"
                                     title={formatClpAmount(estimate.estimatedPrice)}
                                     rows={[
                                         { label: 'Rango bajo', value: formatClpAmount(estimate.minPrice) },
                                         { label: 'Rango alto', value: formatClpAmount(estimate.maxPrice) },
                                         { label: 'Confianza', value: `${estimate.confidenceScore}%` },
-                                        { label: 'Liquidez', value: estimate.estimatedLiquidityDays != null ? `${estimate.estimatedLiquidityDays} días` : 'Sin dato' },
-                                        { label: 'Tendencia 30d', value: formatSignedPercent(estimate.marketTrendPct30d) },
                                     ]}
                                 />
-                                {estimate.historicalSeries.length > 0 ? (
-                                    <div className="rounded-xl border p-4 border-(--border)">
-                                        <p className="text-sm font-semibold">Tendencia del segmento</p>
-                                        <div className="space-y-2 mt-3">
-                                            {estimate.historicalSeries.map((point) => (
-                                                <div key={point.ts} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                                                    <span className="text-(--fg-secondary)">{formatSeriesLabel(point.ts)}</span>
-                                                    <div className="h-2 rounded-full prop-chart-track">
-                                                        <div className="h-full rounded-full prop-chart-bar" style={{ width: `${Math.max(12, Math.min(100, estimate.maxPrice > 0 ? (point.medianPrice / estimate.maxPrice) * 100 : 12))}%` }} />
-                                                    </div>
-                                                    <span className="font-medium">{formatClpAmount(point.medianPrice)}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : null}
                                 {estimate.notes.length > 0 ? (
                                     <div className="rounded-xl border p-4 border-(--border)">
                                         <p className="text-sm font-semibold">Notas del tasador</p>
@@ -2558,6 +2539,7 @@ function StepAutosPrice({
     updateForm,
     estimate,
     estimating,
+    notice,
     valuationRequest,
     onRunValuation,
     fieldErrors = {},
@@ -2566,6 +2548,7 @@ function StepAutosPrice({
     updateForm: <K extends keyof FormData>(key: K, value: FormData[K]) => void;
     estimate: VehicleValuationEstimate | null;
     estimating: boolean;
+    notice: string | null;
     valuationRequest: VehicleValuationRequest | null;
     onRunValuation: () => void | Promise<void>;
     fieldErrors?: Record<string, string>;
@@ -2616,7 +2599,7 @@ function StepAutosPrice({
                             </p>
                         ) : (
                             <p className="text-xs text-(--fg-muted)">
-                                Compara tu precio con el valor de mercado antes de publicar.
+                                Compara tu precio con avisos parecidos antes de publicar.
                             </p>
                         )}
                     </div>
@@ -2628,6 +2611,7 @@ function StepAutosPrice({
                 listingType={form.listingType}
                 estimate={estimate}
                 estimating={estimating}
+                notice={notice}
                 valuationRequest={valuationRequest}
                 onRunValuation={onRunValuation}
                 onApplyPrice={(price) => updateForm('price', formatClPriceInput(String(price)))}
