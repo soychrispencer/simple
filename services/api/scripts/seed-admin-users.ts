@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Idempotent seed script: creates/updates the 5 platform admin accounts.
+ * Idempotent seed script: creates/updates the platform admin account.
  *
  * Run:  ADMIN_SEED_PASSWORD=... pnpm --filter=@simple/api run db:seed
  *
@@ -39,24 +39,6 @@ const ADMIN_ACCOUNTS: AdminDef[] = [
         name: 'Admin Plataforma',
         role: 'superadmin',
         primaryVertical: null,
-    },
-    {
-        email: 'admin@simpleautos.app',
-        name: 'Admin SimpleAutos',
-        role: 'admin',
-        primaryVertical: 'autos',
-    },
-    {
-        email: 'admin@simplepropiedades.app',
-        name: 'Admin SimplePropiedades',
-        role: 'admin',
-        primaryVertical: 'propiedades',
-    },
-    {
-        email: 'admin@simpleagenda.app',
-        name: 'Admin SimpleAgenda',
-        role: 'admin',
-        primaryVertical: 'agenda',
     },
 ];
 
