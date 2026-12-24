@@ -1,4 +1,6 @@
 ﻿import { asString, asObject } from '../shared/helpers.js';
+import { reuseRecent } from '../../lib/reuse-recent.js';
+import { fetchExternal } from '../../lib/fetch-external.js';
 import type {
     ValuationFeedRecord,
     ValuationHistoricalPoint,
@@ -259,7 +261,7 @@ async function loadPartnerFeed(sourceId: string, envUrlKey: string | undefined, 
         return { records: fallbackRecords, sourceUrl: null };
     }
 
-    const response = await fetch(sourceUrl);
+    const response = await fetchExternal(sourceUrl);
     if (!response.ok) {
         throw new Error(`Feed ${sourceId} respondiÃ³ ${response.status}`);
     }
@@ -355,7 +357,10 @@ function primeValuationFeedState() {
     ];
 }
 
-export async function refreshValuationFeeds() {
+/** Cada estimación la pide: se reutiliza por diez minutos. */
+export const refreshValuationFeeds = reuseRecent(loadValuationFeeds, 10 * 60_000);
+
+async function loadValuationFeeds() {
     const nextHistoryBySegment: Record<string, ValuationHistoricalPoint[]> = { ...valuationHistoryBySegment };
     const nextRecords: ValuationFeedRecord[] = [];
     const nextSources: ValuationFeedSourceStatus[] = [

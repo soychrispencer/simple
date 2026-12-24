@@ -7,7 +7,6 @@ import {
     IconPlus,
     IconLoader2,
     IconCheck,
-    IconX,
     IconCash,
     IconBuildingBank,
     IconEdit,

@@ -4,7 +4,6 @@ import type { DepositNoShowPolicy } from '@/lib/agenda-api';
 import Link from 'next/link';
 import { depositAmountFor } from '@/lib/deposit';
 import { fmtCLP } from '@/lib/format';
-import { PanelHelpTip } from '@simple/ui/panel';
 
 export type DepositForm = {
     advancePaymentMode: 'full' | 'deposit';

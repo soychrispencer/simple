@@ -11,7 +11,6 @@ import type {
     TiendaPaymentMethod,
     TiendaPlanCatalogItem,
     TiendaProductCardView,
-    TiendaProductDetailView,
     TiendaReviewView,
     TiendaStoreSummaryView,
 } from '@simple/types';

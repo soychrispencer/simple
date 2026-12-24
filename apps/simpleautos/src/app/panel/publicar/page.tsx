@@ -7,25 +7,29 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { IconArrowRight, IconCheck, IconCar, IconMotorbike, IconTruck, IconBus, IconTractor, IconAnchor, IconPlane, IconTag, IconKey, IconHammer, IconTool, IconBox, IconSparkles, IconPlus, IconRocket, IconCalculator } from '@tabler/icons-react';
 import {
-    DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent, } from '@dnd-kit/core';
-import {
-    arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable, } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import {
-    IconArrowLeft, IconArrowRight, IconCheck, IconCamera, IconPhoto, IconX, IconUpload, IconMapPin, IconCurrencyDollar, IconCar, IconMotorbike, IconTruck, IconBus, IconTractor, IconAnchor, IconPlane, IconTag, IconKey, IconHammer, IconTool, IconBox, IconSparkles, IconShare3, IconBrandWhatsapp, IconLoader2, IconPlus, IconTrash, IconGripVertical, IconStar, IconGauge, IconEngine, IconSteeringWheel, IconRocket, IconCalendar, IconGasStation, IconManualGearbox, IconBrandInstagram, IconExternalLink, IconLock, IconVideo, IconCalculator,
-} from '@tabler/icons-react';
-import Link from 'next/link';
-import {
-    type PublishWizardCatalog, type VehicleCatalogType, getBrandsForVehicleType, getModelsForBrand, loadPublishWizardCatalog, } from '@/lib/publish-wizard-catalog';
+    type PublishWizardCatalog,
+    type VehicleCatalogType,
+    getBrandsForVehicleType,
+    getModelsForBrand,
+    loadPublishWizardCatalog,
+} from '@/lib/publish-wizard-catalog';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
 import {
-    createPanelListing, updatePanelListing, fetchPanelListingDetail, fetchPanelListingDraft, savePanelListingDraft, deletePanelListingDraft, type CreatePanelListingInput, } from '@/lib/panel-listings';
+    createPanelListing,
+    updatePanelListing,
+    fetchPanelListingDetail,
+    fetchPanelListingDraft,
+    savePanelListingDraft,
+    deletePanelListingDraft,
+    type CreatePanelListingInput,
+} from '@/lib/panel-listings';
 import { mergeAutosPublishDraft, prepareAutosDraftMedia, serializeAutosPublishDraft, type AutosPublishStep } from '@/lib/autos-publish-draft';
 import { useAuth } from '@simple/auth';
 import { mapPanelListingToPublishForm } from '@/lib/map-listing-to-publish-form';
-import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelIconButton, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
-import { PanelCard, PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
+import { PanelButton, optimizeListingPhotoFile, PanelChoiceCard, PanelSummaryCard, PanelScrollModal } from '@simple/ui/panel';
+import { PanelNotice, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults } from '@simple/ui/panel';
 import { MarketplaceOperatorPublishHint, MarketplaceAutosFleetRentFields, MarketplaceAutosConsignmentFields, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishPriceBlock, SimplePublishRequiredMark, formatClPriceInput, parseDigits, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { generateAutosListingDescription, generateAutosListingTitle, isSupportedExternalVideoUrl, validatePublishVideoFile, fetchSubscriptionCatalog, type DraftMediaUploadProgress, estimateVehicleValue, buildVehicleFeatureCodes, getVehicleEquipmentLabels, vehicleAppearanceOptionsForType, vehicleTechEquipmentOptionsForType, DEFAULT_VEHICLE_CONDITION, vehicleConditionsForPublisher, type VehicleConditionValue, buildVehicleCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, type PublishType } from '@simple/utils';
@@ -1498,77 +1502,6 @@ const googleMapsApiKey = useGoogleMapsBrowserKey();
 // =============================================================================
 
 // Sortable photo item component
-function SortablePhotoItem({
-    photo,
-    index,
-    onRemove,
-    isCover,
-}: {
-    photo: { id: string; preview: string };
-    index: number;
-    onRemove: (id: string) => void;
-    isCover: boolean;
-}) {
-    const {
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-        attributes,
-        listeners,
-    } = useSortable({ id: photo.id });
-
-    return (
-        <div
-            ref={setNodeRef}
-            style={{
-                transform: CSS.Transform.toString(transform),
-                transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
-                touchAction: 'none',
-            }}
-            className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all group cursor-move
-                ${isCover ? 'border-[var(--accent)] shadow-md' : 'border-[var(--border)]'}
-                ${isDragging ? 'opacity-30 shadow-none z-50' : ''}`}
-            {...attributes}
-            {...listeners}
-        >
-            <img
-                src={photo.preview}
-                alt={`Foto ${index + 1}`}
-                className="w-full h-full object-cover pointer-events-none"
-            />
-            {/* Badge Portada */}
-            {index === 0 && (
-                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-contrast)]">
-                    <IconStar size={8} fill="currentColor" />
-                    Portada
-                </div>
-            )}
-            {/* Número de orden con drag hint */}
-            <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1">
-                <div className="w-5 h-5 rounded-full bg-black/50 text-white text-[10px] flex items-center justify-center font-medium">
-                    {index + 1}
-                </div>
-                <span className="text-[9px] text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
-                    ⠿
-                </span>
-            </div>
-            {/* Botón eliminar */}
-            <button
-                onClick={(e) => { e.stopPropagation(); onRemove(photo.id); }}
-                onPointerDown={(e) => e.stopPropagation()}
-                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white 
-                    flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-                <IconX size={12} />
-            </button>
-            {/* Drag overlay hint */}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                <IconGripVertical size={20} className="text-white" />
-            </div>
-        </div>
-    );
-}
 
 // =============================================================================
 // CAMPOS DEL VEHÍCULO (paso 2)
@@ -1691,10 +1624,8 @@ function Step1PhotosAndIdentity({
     fieldErrors?: Record<string, string>;
     onPhotoProcessProgressChange?: (progress: SimplePublishPhotoProcessProgress | null) => void;
 }) {
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const videoGalleryInputRef = useRef<HTMLInputElement>(null);
     const videoCameraInputRef = useRef<HTMLInputElement>(null);
-    const [dragOver, setDragOver] = useState(false);
     const [processingPhotos, setProcessingPhotos] = useState(false);
     const [maxPhotos, setMaxPhotos] = useState(20);
     const [photoProcessError, setPhotoProcessError] = useState<string | null>(null);
@@ -1718,11 +1649,6 @@ function Step1PhotosAndIdentity({
     };
 
     // DnD sensors
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
 
     const handleFiles = async (files: FileList | null) => {
         if (!files || processingPhotos) return;
@@ -1834,20 +1760,6 @@ function Step1PhotosAndIdentity({
         };
     }, []);
 
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-        if (over && active.id !== over.id) {
-            const oldIndex = form.photos.findIndex(p => p.id === active.id);
-            const newIndex = form.photos.findIndex(p => p.id === over.id);
-            const newPhotos = arrayMove(form.photos, oldIndex, newIndex);
-            // Ensure first photo is marked as cover
-            if (newPhotos.length > 0) {
-                newPhotos[0].isCover = true;
-                newPhotos.slice(1).forEach(p => p.isCover = false);
-            }
-            updateForm('photos', newPhotos);
-        }
-    };
     
     const brands = catalog ? getBrandsForVehicleType(catalog, form.vehicleType) : [];
     const models = catalog && form.brandId && form.brandId !== '__custom__'
@@ -2949,8 +2861,8 @@ function SelectableChip(props: { label: string; active: boolean; onToggle: () =>
 }
 
 function ToggleChip({ 
-    label, 
-    checked, 
+    label,
+    checked,
     onChange 
 }: { 
     label: string; 
@@ -2970,9 +2882,6 @@ function ToggleChip({
 // UTILIDADES
 // =============================================================================
 
-function formatPrice(value: string): string {
-    return formatClPriceInput(value);
-}
 
 function formatNumber(value: string): string {
     return value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');

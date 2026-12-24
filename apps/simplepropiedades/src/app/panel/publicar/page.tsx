@@ -4,14 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-    DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent,
-} from '@dnd-kit/core';
-import {
-    arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import {
-    IconArrowLeft,
     IconArrowRight,
     IconBath,
     IconBed,
@@ -19,28 +11,17 @@ import {
     IconBuildingSkyscraper,
     IconBuildingStore,
     IconCalculator,
-    IconCamera,
     IconCheck,
-    IconCircleCheck,
-    IconCopy,
-    IconExternalLink,
     IconHome2,
     IconKey,
     IconMapPin,
-    IconPhoto,
     IconPlus,
-    IconShare3,
     IconSparkles,
-    IconStar,
-    IconTrash,
-    IconVideo,
-    IconX,
-    IconGripVertical,
     IconTool,
     IconBox,
     IconTag,
 } from '@tabler/icons-react';
-import { MarketplacePublishProfileCta, MarketplaceOperatorPublishHint, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
+import { MarketplaceOperatorPublishHint, MarketplacePropiedadesRentAdminHint, MarketplaceListingCopyFields } from '@simple/ui/publish';
 import { SimplePublishLayout, SimplePublishCtaCard, SimplePublishSuccessScreen, SimplePublishPageFrame, SimplePublishScreenHeader, SimplePublishPreviewCard, SimplePublishMediaScreen, SimplePublishVideoBlock, SimplePublishMediaUploadNotice, SimplePublishPhotoProcessNotice, SimplePublishSection, SimplePublishOptionalSection, SimplePublishField, SimplePublishPriceBlock, resolveOfferPriceValue, getOfferPriceValidationError, scrollToFirstPublishError, formatClPriceInput, parseDigits, type SimplePublishPhotoProcessProgress, type SimplePublishPreviewCardProps } from '@simple/ui/simple-publish';
 import { ShareToSocialPanel } from '@/components/panel/share-to-social-panel';
 import { generatePropertyListingDescription, generatePropertyListingTitle, isSupportedExternalVideoUrl, listingHasPublishVideo, validatePublishVideoFile, createListingDraftEnvelope, draftPersistableUrl, persistDraftMediaUrl, type DraftMediaUploadProgress, PROPERTY_CONDITION_OPTIONS, showsPropertyCondition, normalizePropertyCondition, buildPropertyCardSummaryTags, getVerticalConfig, getPublishTypeDefinitions, PUBLISH_SELECTOR_TITLE, isCatalogPublishType, createOperatorService, createOperatorProduct, operatorServiceToPublication, operatorProductToPublication, getOperatorServiceCategories, getOperatorProductCategories, validateBusinessServiceModality, fetchSubscriptionCatalog, type PublishType } from '@simple/utils';
@@ -51,7 +32,13 @@ import { useAuth } from '@simple/auth';
 import { uploadMediaFile } from '@simple/utils';
 import { getPublicationLifecyclePolicy, type PublicationLifecyclePolicy } from '@simple/config';
 import {
-    createPanelListing, deletePanelListingDraft, fetchPanelListingDetail, fetchPanelListingDraft, savePanelListingDraft, updatePanelListing, type PanelListing,
+    createPanelListing,
+    deletePanelListingDraft,
+    fetchPanelListingDetail,
+    fetchPanelListingDraft,
+    savePanelListingDraft,
+    updatePanelListing,
+    type PanelListing,
 } from '@/lib/panel-listings';
 import {
     applyAddressBookEntryToLocation,
@@ -64,9 +51,19 @@ import {
     type PropertyValuationSourceStatus,
 } from '@simple/types';
 import {
-    estimatePropertyValue, fetchPublishAddressBook, pickDefaultPublishAddress, fetchPropertyValuationSources, geocodeListingLocation, getCommunesForRegion, LOCATION_COMMUNES, LOCATION_REGIONS, refreshPropertyValuationSources, resolveLocationNames, createAddressBookEntry,
+    estimatePropertyValue,
+    fetchPublishAddressBook,
+    pickDefaultPublishAddress,
+    fetchPropertyValuationSources,
+    geocodeListingLocation,
+    getCommunesForRegion,
+    LOCATION_COMMUNES,
+    LOCATION_REGIONS,
+    refreshPropertyValuationSources,
+    resolveLocationNames,
+    createAddressBookEntry,
 } from '@simple/utils';
-import { PanelActions, PanelBlockHeader, PanelButton, PanelCard, PanelChoiceCard, PanelIconButton, PanelNotice, PanelSummaryCard, PanelScrollModal, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults, optimizeListingPhotoFile, type PanelDocumentAsset, type PanelMediaAsset, type PanelVideoAsset } from '@simple/ui/panel';
+import { PanelButton, PanelChoiceCard, PanelNotice, PanelSummaryCard, PanelScrollModal, MarketplacePublishMessageNotice, MarketplacePublishPlanLimitNotice, useMarketplacePublishPlanLimit, isMarketplacePublishBlockedByPlan, usePanelConfirm, useMarketplaceOperatorPublishDefaults, optimizeListingPhotoFile, type PanelDocumentAsset, type PanelMediaAsset, type PanelVideoAsset } from '@simple/ui/panel';
 import { ListingLocationEditor, pickListingLocationFieldErrors } from '@simple/ui/location';
 import { useGoogleMapsBrowserKey } from '@simple/ui/address-book';
 import { PROPERTY_PUBLISH_STEPS } from '@/components/panel/publish/publish-steps';
@@ -1186,34 +1183,6 @@ function validateStep(step: StepId, data: WizardData): Record<string, string> {
     return errors;
 }
 
-function qualityScore(data: WizardData, estimate: PropertyValuationEstimate | null): number {
-    let score = 0;
-    const featureCount = data.specs.amenityCodes.length + data.specs.serviceCodes.length + data.specs.environmentCodes.length + data.specs.securityCodes.length;
-    if (data.media.photos.length >= 10) score += 20;
-    if (featureCount >= 8) score += 20;
-    if (data.location.regionId && data.location.communeId && data.location.addressLine1) score += 20;
-    if (data.setup.operationType === 'project') {
-        if (
-            data.project.projectName.trim()
-            && data.project.developerName.trim()
-            && data.project.availabilityStatus === 'confirmed'
-            && isRecentProjectAvailabilityDate(data.project.availabilityVerifiedAt)
-            && parseNumber(data.project.usableAreaFrom) != null
-            && data.project.models.some((model) => model.label.trim() && parseNumber(model.priceFrom) != null)
-        ) {
-            score += 20;
-        }
-    } else if (parseNumber(data.basic.totalArea) != null && parseNumber(data.basic.usableArea) != null && parseNumber(data.basic.rooms) != null && parseNumber(data.basic.bathrooms) != null) {
-        score += 20;
-    }
-    if (parseNumber(data.commercial.price) != null) score += 10;
-    if (data.setup.operationType === 'project') {
-        score += 10;
-    } else if (estimate) {
-        score += 10;
-    }
-    return Math.min(score, 100);
-}
 
 function commercialCurrencyPrefix(currency: Currency): string {
     if (currency === 'UF') return 'UF ';
@@ -1248,40 +1217,6 @@ function buildPriceLabel(data: WizardData, options?: { useListPrice?: boolean })
     return `${prefix}${displayPrice || '0'}`;
 }
 
-function countPropertyAttributes(data: WizardData): number {
-    if (data.setup.operationType === 'project') {
-        const fields = [
-            data.project.builderName,
-            data.project.totalUnits,
-            data.project.deliveryDate,
-            data.project.usableAreaTo,
-            data.project.totalAreaFrom,
-            data.project.totalAreaTo,
-            data.project.parkingFrom,
-            data.project.storageFrom,
-            data.project.pilotApartment,
-            data.project.financingSupport,
-            data.project.subsidyEligible,
-        ];
-        return fields.filter((value) => value.trim().length > 0).length;
-    }
-
-    const fields = [
-        data.basic.terraceArea,
-        data.basic.maxOccupants,
-        data.basic.unitNumber,
-        data.basic.floorNumber,
-        data.basic.unitsPerFloor,
-        data.basic.totalFloors,
-        data.basic.towerNumber,
-        data.basic.propertyAge,
-        data.basic.orientation,
-        data.basic.departmentType,
-        data.basic.securityType,
-        data.basic.specialConditions,
-    ];
-    return fields.filter((value) => value.trim().length > 0).length;
-}
 
 function createPropertyBasicForPayload(data: WizardData) {
     const condition = normalizePropertyCondition(data.basic.condition, {
@@ -1335,28 +1270,6 @@ function createPropertyBasicForPayload(data: WizardData) {
     };
 }
 
-function buildProgramLabel(data: WizardData): string {
-    if (data.setup.operationType === 'project') {
-        const models = data.project.models.filter((model) => model.label.trim());
-        if (models.length > 0) return `${models.length} tipologías`;
-        return data.project.availableUnits.trim() ? `${data.project.availableUnits.trim()} unidades` : 'Proyecto inmobiliario';
-    }
-
-    const isResidential = data.setup.propertyType === 'Casa' || data.setup.propertyType === 'Departamento';
-    const isLocalComercial = data.setup.propertyType === 'Local comercial';
-    const surfaceLabel = (isResidential || isLocalComercial) && data.basic.usableArea.trim()
-        ? `${data.basic.usableArea.trim()} m² útiles`
-        : data.basic.totalArea.trim()
-            ? `${data.basic.totalArea.trim()} m²`
-            : null;
-
-    const parts = [
-        data.basic.rooms.trim() ? `${data.basic.rooms.trim()}D` : null,
-        data.basic.bathrooms.trim() ? `${data.basic.bathrooms.trim()}B` : null,
-        surfaceLabel,
-    ].filter(Boolean);
-    return parts.length > 0 ? parts.join(' · ') : data.setup.propertyType || 'Propiedad';
-}
 
 function buildPreviewLocation(data: WizardData): string {
     return data.location.communeName
@@ -1509,16 +1422,6 @@ function SelectableChip(props: { label: string; active: boolean; onToggle: () =>
     );
 }
 
-function QualityItem(props: { label: string; ok: boolean }) {
-    return (
-        <div className="rounded-lg border px-3 py-2 flex items-center justify-between gap-2 text-sm prop-section-border">
-            <span className="text-(--fg-secondary)">{props.label}</span>
-            <span className={props.ok ? 'prop-quality-ok' : 'prop-quality-muted'}>
-                <IconCircleCheck size={14} />
-            </span>
-        </div>
-    );
-}
 
 function StepSetup(props: {
     data: WizardData;
@@ -2619,29 +2522,6 @@ function StepSpecs(props: { data: WizardData; setData: WizardSetter; minimal?: b
     );
 }
 
-function SortablePhotoTile({ photo, index, onRemove }: { photo: PanelMediaAsset; index: number; onRemove: (id: string) => void }) {
-    const { setNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id: photo.id });
-    return (
-        <div
-            ref={setNodeRef}
-            style={{ transform: CSS.Transform.toString(transform), transition: transition ?? 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)', touchAction: 'none' }}
-            className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all group cursor-move ${photo.isCover ? 'border-[var(--accent)] shadow-md' : 'border-[var(--border)]'} ${isDragging ? 'opacity-30 shadow-none z-50' : ''}`}
-            {...attributes}
-            {...listeners}
-        >
-            <img src={photo.previewUrl || photo.dataUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover pointer-events-none" />
-            {index === 0 && (
-                <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent) text-(--accent-contrast)">
-                    <IconStar size={8} fill="currentColor" /> Portada
-                </div>
-            )}
-            <div className="absolute bottom-1.5 left-1.5 w-5 h-5 rounded-full bg-black/50 text-white text-[10px] flex items-center justify-center font-medium">{index + 1}</div>
-            <button onClick={(e) => { e.stopPropagation(); onRemove(photo.id); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <IconX size={12} />
-            </button>
-        </div>
-    );
-}
 
 function StepMedia(props: {
     data: WizardData;
@@ -2986,7 +2866,7 @@ function StepCommercial(props: {
     compact?: boolean;
     hidePrice?: boolean;
 }) {
-    const { data, setData, errors, estimate, estimating, valuationRequest, onRunValuation, lifecyclePolicy, compact = false, hidePrice = false } = props;
+    const { data, setData, errors, estimate, estimating, valuationRequest, onRunValuation, compact = false, hidePrice = false } = props;
     const [valuationOpen, setValuationOpen] = useState(false);
     const isProject = data.setup.operationType === 'project';
     const currencySlot = (
@@ -3514,99 +3394,6 @@ function StepPublish(props: {
     );
 }
 
-function StepSuccess(props: { published: PublishedListing; onReset: () => void }) {
-    const { published, onReset } = props;
-    const [copied, setCopied] = useState(false);
-    const publicUrl = typeof window !== 'undefined'
-        ? `${window.location.origin}${published.href}`
-        : published.href;
-
-    const copyLink = async () => {
-        try {
-            await navigator.clipboard.writeText(publicUrl);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1800);
-        } catch {
-            setCopied(false);
-        }
-    };
-
-    const shareListing = async () => {
-        if (navigator.share) {
-            try {
-                await navigator.share({
-                    title: published.title,
-                    text: `Mira esta propiedad publicada en SimplePropiedades: ${published.title}`,
-                    url: publicUrl,
-                });
-                return;
-            } catch {
-                // El usuario puede cancelar el share nativo.
-            }
-        }
-        await copyLink();
-    };
-
-    return (
-        <div className="container-app panel-page max-w-5xl py-4 lg:py-8">
-            <PanelCard size="lg" className="prop-success-card">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:items-center">
-                    <div className="space-y-5">
-                        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold prop-media-pill">
-                            <IconCircleCheck size={15} />
-                            Publicación lista
-                        </span>
-                        <div>
-                            <h1 className="text-3xl font-semibold tracking-tight text-(--fg)">
-                                Tu propiedad ya está publicada
-                            </h1>
-                            <p className="mt-2 max-w-xl text-sm text-(--fg-secondary)">
-                                Ahora compártela con interesados o en tus redes. Mientras más rápido la muevas, más rápido llegan consultas.
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border p-3 prop-success-link">
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-(--fg-muted)">Link público</p>
-                            <p className="mt-1 truncate text-sm font-medium text-(--fg)">{publicUrl}</p>
-                        </div>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                            <PanelButton type="button" variant="primary" onClick={() => window.open(published.href, '_blank', 'noopener,noreferrer')}>
-                                <IconExternalLink size={15} />
-                                Ver publicación
-                            </PanelButton>
-                            <PanelButton type="button" variant="secondary" onClick={() => void shareListing()}>
-                                <IconShare3 size={15} />
-                                Compartir
-                            </PanelButton>
-                            <PanelButton type="button" variant="secondary" onClick={() => void copyLink()}>
-                                <IconCopy size={15} />
-                                {copied ? 'Copiado' : 'Copiar link'}
-                            </PanelButton>
-                        </div>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <PanelButton type="button" variant="secondary" onClick={onReset}>
-                                Publicar otra
-                            </PanelButton>
-                            <PanelButton type="button" variant="secondary" onClick={() => window.location.href = '/panel/publicaciones'}>
-                                Ir a publicaciones
-                            </PanelButton>
-                        </div>
-                    </div>
-                    <div className="rounded-[28px] border p-4 prop-media-hero">
-                        <p className="text-sm font-semibold text-(--fg)">Siguiente paso</p>
-                        <div className="mt-4 space-y-3">
-                            {['Responder consultas desde el panel', 'Compartir el link por WhatsApp', 'Activar boost si quieres más visibilidad'].map((item) => (
-                                <div key={item} className="flex items-center gap-3 rounded-2xl border p-3 prop-media-mini-card">
-                                    <IconCheck size={16} />
-                                    <span className="text-sm font-medium">{item}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </PanelCard>
-        </div>
-    );
-}
 
 export default function PublishWizardPage() {
     const { confirm } = usePanelConfirm();
@@ -3665,7 +3452,6 @@ export default function PublishWizardPage() {
     const dataRef = useRef<WizardData>(data);
     const estimateRef = useRef<PropertyValuationEstimate | null>(estimate);
     const stepIndex = STEPS.findIndex((item) => item.id === step);
-    const score = qualityScore(data, estimate);
     const lifecyclePolicy = useMemo(() => getPublicationLifecyclePolicy('simplepropiedades', data.setup.operationType), [data.setup.operationType]);
     const communes = useMemo(() => getCommunesForRegion(data.location.regionId || ''), [data.location.regionId]);
     const valuationRequest = useMemo(() => buildValuationRequest(data), [data]);

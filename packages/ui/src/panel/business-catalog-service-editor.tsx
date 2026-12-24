@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconLoader2, IconPlus } from '@tabler/icons-react';
 import { BusinessCatalogEditorToolbar } from './business-catalog-editor-toolbar.js';
 import { BusinessCatalogInlineFormCard } from './business-catalog-inline-form-card.js';

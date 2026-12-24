@@ -30,7 +30,6 @@ export function AccountSubscriptionBillingModal({
     onSaved,
 }: AccountSubscriptionBillingModalProps) {
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
     const [isPending, startTransition] = useTransition();
     const [saveError, setSaveError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
@@ -88,13 +87,11 @@ export function AccountSubscriptionBillingModal({
             return;
         }
         startTransition(async () => {
-            setSaving(true);
             const result = await updateAccountBusinessBilling({
                 businessLegalName: form.businessLegalName,
                 businessTaxId: form.businessTaxId,
                 billingAddressId,
             });
-            setSaving(false);
             if (!result.ok) {
                 setSaveError(result.error ?? 'No pudimos guardar los datos de facturación.');
                 return;

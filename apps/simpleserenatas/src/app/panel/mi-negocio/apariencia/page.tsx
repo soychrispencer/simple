@@ -43,6 +43,7 @@ export default function AparienciaPage() {
     const [saved, setSaved] = useState(false);
     const [saveError, setSaveError] = useState('');
     const [imageFeedback, setImageFeedback] = useState('');
+    const [imageError, setImageError] = useState('');
 
     const [logoUrl, setLogoUrl] = useState('');
     const [coverUrl, setCoverUrl] = useState('');
@@ -87,6 +88,7 @@ export default function AparienciaPage() {
         kind: 'logo' | 'cover',
     ) => {
         if (!group) return;
+        setImageError('');
         const response = await serenatasApi.updateProviderGroup(group.id, {
             name: group.name,
             logoUrl: nextLogoUrl,
@@ -94,6 +96,7 @@ export default function AparienciaPage() {
         });
         if (!response.ok) {
             setImageFeedback('');
+            setImageError(response.error ?? 'No pudimos guardar la imagen.');
             return;
         }
         await refresh();
@@ -133,6 +136,7 @@ export default function AparienciaPage() {
                             onSave={group ? saveBrandImages : undefined}
                             onError={(message) => {
                                 setImageFeedback('');
+                                setImageError(message);
                             }}
                         />
                     </PanelCard>
@@ -148,6 +152,7 @@ export default function AparienciaPage() {
                         hideSaveButton
                     />
 
+                    {imageError ? <PanelNotice tone="error">{imageError}</PanelNotice> : null}
                     {imageFeedback ? (
                         <PanelNotice tone="success">
                             <span className="flex items-center gap-2"><IconCheck size={15} /> {imageFeedback}</span>

@@ -18,7 +18,6 @@ import {
     fieldError,
     fieldInvalid,
     joinClasses,
-    addressSummary,
     buildLocationQuery,
     buildSavedAddressSelectOptions,
     listPublishAddressBookEntries,
@@ -369,10 +368,6 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
         )?.externalUrl || null
         : null;
     const kindOptions = ADDRESS_KIND_OPTIONS;
-    const savedAddressSelectValue = location.sourceMode === 'saved_address' && location.sourceAddressId
-        ? location.sourceAddressId
-        : '__new__';
-    const savedAddressOptions = buildSavedAddressSelectOptions(addressBook, publishVertical);
     const regionField = (
         <Field label="Región" required error={fieldError(errors, 'regionId')}>
             <StyledSelect value={location.regionId || ''} onChange={(nextValue) => onChange(patchListingLocation(location, {

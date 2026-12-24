@@ -30,7 +30,7 @@ import {
     IconWorld,
     IconX,
 } from '@tabler/icons-react';
-import { fansFetch, type FansCurrencyCode } from '@/lib/fans-api';
+import { fansFetch } from '@/lib/fans-api';
 import { SocialPlatformIcon } from '@/components/social-platform-icon';
 
 const MULTI_PART_TLDS = new Set([

@@ -11,7 +11,6 @@ import {
     type AdminUserRole,
     type AdminUserSnapshot,
     type AdminUserStatus,
-    type AdminVertical,
 } from '@/lib/api';
 import { EMAIL_TEMPLATES } from './email-templates';
 import {

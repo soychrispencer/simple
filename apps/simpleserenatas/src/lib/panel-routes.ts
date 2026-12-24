@@ -4,7 +4,7 @@ import type { MarketplaceRequestDraftRef } from '@/lib/marketplace-request-draft
 import { marketplaceRequestDraftQuery, publicSerenataRequestQuery } from '@/lib/marketplace-request-draft';
 import { marketplaceCatalogHref, parseMarketplaceSearchParams } from '@/lib/marketplace-search';
 import { publicMariachiPath } from '@/lib/public-mariachi-routes';
-import { type MiNegocioTab, isMiNegocioTab, miNegocioTabFromSearch, normalizeMiNegocioTab } from '@/lib/mi-negocio-tab';
+import { type MiNegocioTab, miNegocioTabFromSearch, normalizeMiNegocioTab } from '@/lib/mi-negocio-tab';
 
 /** Slug URL → sección interna del panel. */
 export const PANEL_SLUG_TO_SECTION: Record<string, Section> = {

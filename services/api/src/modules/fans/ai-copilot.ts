@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import type { FansCreatorKind } from './pricing.js';
 
 export async function generateFansCopilotSuggestion(input: {
@@ -24,7 +25,7 @@ export async function generateFansCopilotSuggestion(input: {
                 'Devuelve una sola propuesta breve, persuasiva, elegante y directa (máximo 350 caracteres), sin comillas ni explicaciones.',
             ].filter(Boolean).join('\n');
 
-            const res = await fetch(
+            const res = await fetchExternal(
                 `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
                 {
                     method: 'POST',

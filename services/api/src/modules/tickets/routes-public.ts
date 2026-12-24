@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -39,7 +40,7 @@ export function createPublicTicketsRouter(deps: Pick<TicketsRouterDeps, 'authUse
                 from: c.req.query('from'),
                 to: c.req.query('to'),
                 onlyFree: c.req.query('free') === 'true',
-                limit: c.req.query('limit') ? Number(c.req.query('limit')) : undefined,
+                limit: parseLimit(c.req.query('limit'), 36, 100),
             });
             return c.json({ ok: true, events });
         } catch (error) {

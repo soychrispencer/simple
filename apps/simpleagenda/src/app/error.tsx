@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ErrorView, ErrorHomeLink, ErrorRetryButton, ErrorSecondaryLink } from '@simple/ui/feedback';
+import { ErrorView, ErrorHomeLink, ErrorRetryButton } from '@simple/ui/feedback';
 
 export default function Error({
     error,

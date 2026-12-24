@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { joinClasses } from '../shared/join-classes';
 import { LISTING_SOCIAL_VERTICAL_ASPECT } from '../listing-card/shared/card-layout';
 import { PanelButton } from './panel-button.js';
@@ -292,17 +292,6 @@ function formatPanelVideoResolution(width: number, height: number) {
     return `${width} x ${height} px`;
 }
 
-function InlinePanelIcon(props: { children: ReactNode }) {
-    return (
-        <span
-            className="inline-flex h-4 w-4 items-center justify-center"
-            aria-hidden="true"
-            style={{ color: 'currentColor' }}
-        >
-            {props.children}
-        </span>
-    );
-}
 
 export function PanelMediaUploader(props: PanelMediaUploaderProps) {
     const {

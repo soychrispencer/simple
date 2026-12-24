@@ -6,12 +6,10 @@ import {
     IconBrandInstagram,
     IconBrandTiktok,
     IconBrandYoutube,
-    IconCheck,
     IconClock,
     IconExternalLink,
     IconMapPin,
     IconRefresh,
-    IconX,
 } from '@tabler/icons-react';
 import type { ListingDistributionChannel } from '@simple/utils';
 import { FacebookMarketplaceAssistCard, type FacebookMarketplaceAssistCardProps } from './facebook-marketplace-assist-card.js';

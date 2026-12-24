@@ -502,7 +502,7 @@ export async function dispatchTicketWebhookEvent(input: {
  * API pública REST v1 para productoras (autenticada por Bearer API Key `stk_live_...`).
  */
 export function createTicketsPublicApiV1Router() {
-    const app = new Hono();
+    const app = new Hono<{ Variables: { apiAccountId: string } }>();
 
     app.use('*', async (c, next) => {
         const auth = c.req.header('authorization') ?? '';
@@ -519,12 +519,12 @@ export function createTicketsPublicApiV1Router() {
             return c.json({ ok: false, error: 'API Key inválida o revocada.' }, 401);
         }
         void db.update(ticketApiKeys).set({ lastUsedAt: new Date() }).where(eq(ticketApiKeys.id, keyRow.id));
-        c.set('apiAccountId' as any, keyRow.accountId);
+        c.set('apiAccountId', keyRow.accountId);
         await next();
     });
 
     app.get('/events', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const events = await db.select()
             .from(ticketEvents)
             .where(eq(ticketEvents.accountId, accountId))
@@ -562,7 +562,7 @@ export function createTicketsPublicApiV1Router() {
     });
 
     app.get('/events/:eventId/orders', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const eventId = c.req.param('eventId');
         const orders = await db.select()
             .from(ticketOrders)
@@ -587,7 +587,7 @@ export function createTicketsPublicApiV1Router() {
     });
 
     app.get('/events/:eventId/attendees', async (c) => {
-        const accountId = c.get('apiAccountId' as any) as string;
+        const accountId = c.get('apiAccountId');
         const eventId = c.req.param('eventId');
         const rows = await db.select({
             code: tickets.publicCode,

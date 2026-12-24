@@ -1,5 +1,7 @@
+import { parseLimit } from '../../lib/query-params.js';
+import { reuseRecent } from '../../lib/reuse-recent.js';
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { Hono } from 'hono';
-import type { Context } from 'hono';
 import { eq, desc } from 'drizzle-orm';
 import { listPublicListingsFromSource } from './listing-search.js';
 
@@ -71,6 +73,22 @@ export interface PublicRouterDeps {
     };
 }
 
+/** Último recurso si mindicador.cl no responde y aún no hubo una consulta buena. */
+const UF_FALLBACK = 39643;
+
+type UfValue = { valor: number; fecha: string };
+let lastKnownUf: UfValue | null = null;
+
+// La UF cambia una vez al día: no hace falta preguntarla en cada visita.
+const getLatestUf = reuseRecent(async (): Promise<UfValue> => {
+    const response = await fetchExternal('https://mindicador.cl/api/uf', {}, 8_000);
+    if (!response.ok) throw new Error('mindicador.cl no respondió la UF');
+    const data = await response.json() as { serie?: UfValue[] };
+    const latest = data.serie?.[0];
+    if (!latest) throw new Error('mindicador.cl no entregó ningún valor de la UF');
+    return latest;
+}, 60 * 60_000);
+
 export function createPublicRouter(deps: PublicRouterDeps) {
     const {
         parseVertical,
@@ -80,7 +98,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         parseBoostSection,
         listingsById,
         isPublicListingVisible,
-        matchesListingSlug,
         listingToPublicResponse,
         usersById,
         getPublishedPublicProfileBySlug,
@@ -113,8 +130,7 @@ export function createPublicRouter(deps: PublicRouterDeps) {
     app.get('/listings', async (c) => {
         const vertical = parseVertical(c.req.query('vertical'));
         const sectionRaw = c.req.query('section');
-        const limitRaw = Number(c.req.query('limit') ?? '60');
-        const limit = Number.isFinite(limitRaw) ? Math.min(120, Math.max(1, limitRaw)) : 60;
+        const limit = parseLimit(c.req.query('limit'), 60, 120);
         const normalizedSection = sectionRaw ? parseBoostSection(sectionRaw, vertical) : null;
 
         const searchQuery = {
@@ -315,11 +331,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         return c.json({ ok: true, sources: state.sources });
     });
 
-    app.post('/valuations/vehicles/sources/refresh', async (c) => {
-        const state = await refreshVehicleValuationFeeds();
-        return c.json({ ok: true, sources: state.sources, totalRecords: state.records.length });
-    });
-
     app.post('/valuations/vehicles/estimate', async (c) => {
         try {
             await refreshVehicleValuationFeeds();
@@ -409,43 +420,6 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         }
     });
 
-    // Refresh mortgage rates - triggers update from multiple sources
-    app.post('/mortgage-rates/refresh', async (c) => {
-        try {
-            // Import the update function dynamically to avoid circular dependencies
-            const { updateMortgageRates } = await import('../../lib/updateMortgageRates.js');
-            await updateMortgageRates();
-            
-            // Get updated rates
-            const [latest] = await db
-                .select()
-                .from(tables.mortgageRates)
-                .where(eq(tables.mortgageRates.isActive, true))
-                .orderBy(desc(tables.mortgageRates.updatedAt))
-                .limit(1);
-
-            return c.json({
-                ok: true,
-                message: 'Tasas actualizadas exitosamente',
-                data: latest ? {
-                    standardRate: parseFloat(latest.standardRate),
-                    subsidyRate: parseFloat(latest.subsidyRate),
-                    bestMarketRate: parseFloat(latest.bestMarketRate),
-                    highestRate: parseFloat(latest.highestRate || '6.5'), // Tasa más cara
-                    updatedAt: latest.updatedAt,
-                    sourceName: latest.sourceName
-                } : null
-            });
-        } catch (error) {
-            console.error('Error refreshing mortgage rates:', error);
-            return c.json({
-                ok: false,
-                error: 'Error al actualizar tasas',
-                details: error instanceof Error ? error.message : 'Unknown error'
-            }, 500);
-        }
-    });
-
     // Get mortgage rates sources and methodology
     app.get('/mortgage-rates/sources', (c) => {
         return c.json({
@@ -497,32 +471,22 @@ export function createPublicRouter(deps: PublicRouterDeps) {
     // Get current UF value from Mindicador API
     app.get('/uf-value', async (c) => {
         try {
-            const response = await fetch('https://mindicador.cl/api/uf');
-            if (!response.ok) {
-                throw new Error('Failed to fetch UF from Mindicador');
-            }
-            
-            const data = await response.json();
-            const latestUF = data.serie?.[0];
-            
-            if (!latestUF) {
-                throw new Error('No UF data available');
-            }
-            
+            const latestUF = await getLatestUf();
+            lastKnownUf = latestUF;
             return c.json({
                 ok: true,
                 ufValue: latestUF.valor,
                 date: latestUF.fecha,
                 source: 'mindicador.cl',
-                fallback: 39643 // Hardcoded fallback value
+                fallback: UF_FALLBACK,
             });
         } catch (error) {
             console.error('Error fetching UF:', error);
             // Return fallback value if API fails
             return c.json({
                 ok: true,
-                ufValue: 39643,
-                date: new Date().toISOString(),
+                ufValue: lastKnownUf?.valor ?? UF_FALLBACK,
+                date: lastKnownUf?.fecha ?? new Date().toISOString(),
                 source: 'fallback',
                 fallback: true,
                 error: 'Using fallback value'

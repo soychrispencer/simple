@@ -3,20 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-    IconBadgeTm,
-    IconBrandFacebook,
-    IconBrandInstagram,
-    IconBrandLinkedin,
-    IconBrandTiktok,
-    IconBrandX,
-    IconBrandYoutube,
-    IconMail,
     IconNotebook,
-    IconPhone,
     IconUser,
-    IconWorld,
 } from '@tabler/icons-react';
-import { getSimpleAppBrand, type SimpleAppId } from '@simple/config';
 import {
     fetchAccountPublicProfile as fetchAccountPublicProfileForVertical,
     formatStructuredLocationLabel,
@@ -48,7 +37,6 @@ import {
     normalizeOperatorSiteColorMode,
 } from '@simple/utils';
 import type { AddressBookEntry } from '@simple/types';
-import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelField } from './panel-display.js';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
@@ -196,16 +184,12 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
 }
 
 export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }: PublicProfileEditorProps) {
-    const appId: SimpleAppId = vertical === 'autos' ? 'simpleautos' : 'simplepropiedades';
-    const brand = getSimpleAppBrand(appId);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [featureEnabled, setFeatureEnabled] = useState(false);
     const [currentPlanName, setCurrentPlanName] = useState('Gratis');
-    const [currentPlanId, setCurrentPlanId] = useState<'free' | 'basic' | 'pro' | 'enterprise'>('free');
     const [form, setForm] = useState<EditablePublicProfile | null>(null);
     const [businessAddresses, setBusinessAddresses] = useState<AddressBookEntry[]>([]);
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [profileSaved, setProfileSaved] = useState(false);
     const [brandSaving, setBrandSaving] = useState(false);
@@ -238,9 +222,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
             const response = await fetchAccountPublicProfile(vertical);
             if (!active) return;
             if (response?.ok) {
-                setFeatureEnabled(response.featureEnabled);
                 setCurrentPlanName(response.currentPlanName);
-                setCurrentPlanId(response.currentPlanId);
                 const loaded = normalizeLoadedProfile(response.profile);
                 setForm(loaded);
                 setScheduleSavedSnapshot(buildScheduleSnapshot(loaded));
@@ -330,14 +312,12 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
         );
         setBrandSaving(false);
         if (!response.ok) {
-            setNotice(response.error ?? 'No pudimos guardar la imagen.');
+            setNotice({ tone: 'error', text: response.error ?? 'No pudimos guardar la imagen.' });
             return;
         }
-        setFeatureEnabled(response.featureEnabled);
-        setCurrentPlanId(response.currentPlanId);
         setCurrentPlanName(response.currentPlanName);
         setForm(response.profile);
-        setNotice(businessBrandImageSavedMessage(kind));
+        setNotice({ tone: 'success', text: businessBrandImageSavedMessage(kind) });
         window.dispatchEvent(new CustomEvent('simple:marketplace-profile-changed', { detail: { vertical } }));
     }, [vertical]);
 
@@ -460,8 +440,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
             setSaveError(response.error ?? 'No pudimos guardar tu perfil público.');
             return;
         }
-        setFeatureEnabled(response.featureEnabled);
-        setCurrentPlanId(response.currentPlanId);
         setCurrentPlanName(response.currentPlanName);
         const saved = normalizeLoadedProfile(response.profile);
         setForm(saved);
@@ -528,8 +506,9 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                         : new File([croppedBlob], 'cover.webp', { type: 'image/webp' });
                     return uploadPublicProfileImage('cover', uploadFile);
                 }}
-                onError={(message) => setNotice(message)}
+                onError={(message) => setNotice({ tone: 'error', text: message })}
             />
+            {notice ? <PanelNotice tone={notice.tone} className="mt-4">{notice.text}</PanelNotice> : null}
         </PanelCard>
     );
 
@@ -789,7 +768,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
         setForm(saved);
         setScheduleSavedSnapshot(buildScheduleSnapshot(saved));
         setScheduleStatus('Guardado');
-        setNotice(businessProfileSaveSuccessMessage('horarios'));
         window.dispatchEvent(new CustomEvent('simple:marketplace-profile-changed', { detail: { vertical } }));
     };
 
@@ -886,19 +864,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                     </PanelCard>
     );
 
-    const appearanceLinkCard = (
-        <Link
-            href="/panel/mi-negocio/apariencia"
-            className="group flex items-center justify-between rounded-xl border p-4 transition-colors hover:bg-[var(--bg-subtle)]"
-            style={{ borderColor: 'var(--border)' }}
-        >
-            <div className="min-w-0">
-                <p className="text-sm font-semibold text-(--fg)">Apariencia</p>
-                <p className="mt-0.5 text-xs text-(--fg-muted)">Personaliza el diseño y colores de tu página pública.</p>
-            </div>
-            <svg className="ml-3 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 text-(--fg-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </Link>
-    );
 
     const saveSection: BusinessProfileSaveSection | undefined = section === 'horarios'
         ? section

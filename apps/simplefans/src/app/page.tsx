@@ -29,7 +29,6 @@ import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
     formatApproximateCurrency,
-    formatFansMoney,
     resolveStoryGradientCss,
     trackFansPostView,
     useFansDisplayCurrency,

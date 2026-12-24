@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FeaturedBoostSliderSection } from '@simple/ui/featured';
 import { resolveAppMediaUrl } from '@simple/utils';
-import { BOOST_SECTION_META, fetchFeaturedBoosted, type CatalogBoostSection, type FeaturedBoostItem } from '@/lib/boost';
+import { fetchFeaturedBoosted, type CatalogBoostSection, type FeaturedBoostItem } from '@/lib/boost';
 import { PanelCard } from '@simple/ui/panel';
 
 const CATALOG_SECTION_META: Record<CatalogBoostSection, { label: string; href: string }> = {

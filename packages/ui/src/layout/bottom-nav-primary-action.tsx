@@ -8,7 +8,6 @@ import {
     BOTTOM_NAV_ITEM_CLASS,
     BOTTOM_NAV_ITEM_COMPACT_CLASS,
     BOTTOM_NAV_LABEL_CLASS,
-    BOTTOM_NAV_LABEL_COMPACT_CLASS,
 } from './bottom-nav-styles';
 
 type TablerIconProps = {

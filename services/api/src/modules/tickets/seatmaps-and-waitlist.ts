@@ -2,7 +2,6 @@ import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
     ticketEvents,
-    ticketOrders,
     ticketOrganizers,
     ticketSeatMaps,
     ticketSeats,

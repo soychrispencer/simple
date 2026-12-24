@@ -76,11 +76,6 @@ function SectionCard({ title, children, right }: { title: string; children: Reac
     );
 }
 
-function npsColor(score: number) {
-    if (score >= 9) return 'var(--accent-ink)';
-    if (score >= 7) return 'var(--color-warning)';
-    return 'var(--color-error)';
-}
 
 export default function AnalyticsPage() {
     const vocab = useAgendaVocab();

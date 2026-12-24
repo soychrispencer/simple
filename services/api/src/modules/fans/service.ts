@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import type { DrizzleDb } from '../../db/index.js';
 import { users } from '../../db/schema.js';
 import {
@@ -46,7 +46,6 @@ import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
     FANS_PREPAID_PACKS,
-    FANS_SAAS_PLANS,
     FANS_STUDIO_EXTRA_PROFILE_ADDON,
     formatFansMoney,
     getFansSaasPlan,

@@ -3,13 +3,10 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-    IconAdjustmentsHorizontal,
     IconCamera,
-    IconChevronDown,
     IconClock,
     IconFlame,
     IconMap,
-    IconMapPin,
     IconMicrophone,
     IconSearch,
     IconX,
@@ -24,7 +21,7 @@ const SearchMap = dynamic(() => import('../map/search-map'), {
     ssr: false,
 });
 
-import { fetchPublicListings, type PublicListing } from '../../lib/public-listings';
+import { fetchPublicListings } from '../../lib/public-listings';
 
 type AutosTab = 'comprar' | 'arrendar' | 'subastas';
 
@@ -65,19 +62,10 @@ type FilterChip = {
     type: 'brand' | 'model' | 'vehicleType' | 'fuel' | 'region' | 'commune' | 'price' | 'year';
 };
 
-type PreviewResult = {
-    id: string;
-    title: string;
-    price: string;
-    location: string;
-    image: string;
-    year: string;
-};
 
 const SEARCH_HISTORY_KEY = 'simpleautos:search-history';
 const MAX_HISTORY_ITEMS = 5;
 
-const STORAGE_KEY = 'simpleautos:home-searchbox-v2';
 
 const DEFAULT_FILTERS: AutosFilters = {
     tab: 'comprar',
@@ -158,15 +146,7 @@ const FUEL_OPTIONS = [
     { value: 'electrico', label: 'Eléctrico' },
 ];
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = Array.from({ length: 30 }, (_, i) => ({
-    value: (CURRENT_YEAR - i).toString(),
-    label: (CURRENT_YEAR - i).toString(),
-}));
 
-function isAutosTab(value: string): value is AutosTab {
-    return value === 'comprar' || value === 'arrendar' || value === 'subastas';
-}
 
 function normalizeText(value: string): string {
     return value
@@ -249,34 +229,6 @@ function buildSearchParams(filters: AutosFilters): URLSearchParams {
     if (filters.fuel) params.set('fuel', filters.fuel);
     if (filters.vehicleType) params.set('vehicle_type', filters.vehicleType);
     return params;
-}
-
-function readFiltersFromStorage(): AutosFilters {
-    if (typeof window === 'undefined') return DEFAULT_FILTERS;
-
-    try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return DEFAULT_FILTERS;
-        const parsed = JSON.parse(raw) as Partial<AutosFilters>;
-        const safeTab: AutosTab = typeof parsed.tab === 'string' && isAutosTab(parsed.tab) ? parsed.tab : DEFAULT_FILTERS.tab;
-        return {
-            ...DEFAULT_FILTERS,
-            ...parsed,
-            tab: safeTab,
-        };
-    } catch {
-        return DEFAULT_FILTERS;
-    }
-}
-
-function writeFiltersToStorage(filters: AutosFilters): void {
-    if (typeof window === 'undefined') return;
-
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-    } catch {
-        // Ignorar errores de storage en modo privado/cuota.
-    }
 }
 
 function readFiltersFromURL(searchParams: URLSearchParams): Partial<AutosFilters> {
@@ -496,20 +448,14 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [filters, setFilters] = useState<AutosFilters>(DEFAULT_FILTERS);
-    const [hydrated, setHydrated] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [activeSuggestion, setActiveSuggestion] = useState(-1);
     const [catalog, setCatalog] = useState<{ brands: CatalogBrand[]; models: CatalogModel[] } | null>(null);
-    const [catalogLoading, setCatalogLoading] = useState(true);
     const [searchHistory, setSearchHistory] = useState<string[]>([]);
-    const [previewResults, setPreviewResults] = useState<PreviewResult[]>([]);
-    const [showPreview, setShowPreview] = useState(false);
     const [showMap, setShowMap] = useState(false);
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isListening, setIsListening] = useState(false);
-    const [isInitialMount, setIsInitialMount] = useState(true);
     const [mapPublications, setMapPublications] = useState<any[]>([]);
-    const [loadingPublications, setLoadingPublications] = useState(false);
     const inputWrapRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -522,7 +468,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         // Si no hay parámetros de URL, usar filtros por defecto
         const mergedFilters = Object.keys(urlFilters).length > 0 ? { ...DEFAULT_FILTERS, ...urlFilters } : DEFAULT_FILTERS;
         setFilters(mergedFilters);
-        setHydrated(true);
         
         // Cargar historial de búsqueda
         setSearchHistory(getSearchHistory());
@@ -531,51 +476,14 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
             .then(setCatalog)
             .catch(() => {
                 // Error silencioso - el catálogo se mantendrá null
-            })
-            .finally(() => setCatalogLoading(false));
-        
-        // Marcar que ya no es el montaje inicial después de cargar
-        setTimeout(() => setIsInitialMount(false), 1000);
+            });
     }, [searchParams.toString()]);
 
     useEffect(() => {
         setFilters((current) => (current.tab === listingTab ? current : { ...current, tab: listingTab }));
     }, [listingTab]);
 
-    useEffect(() => {
-        if (!hydrated) return;
-        // Debounce para evitar escrituras excesivas a localStorage
-        // DESACTIVADO POR AHORA para evitar efectos secundarios
-        // const timer = setTimeout(() => {
-        //     writeFiltersToStorage(filters);
-        // }, 300);
-        // return () => clearTimeout(timer);
-    }, [filters, hydrated]);
-
     const tabMeta = TAB_META[filters.tab];
-
-    // Filtros en tiempo real - DESACTIVADO POR AHORA para evitar redirección automática
-    // TODO: Reactivar cuando se resuelva el problema de redirección
-    // useEffect(() => {
-    //     if (!hydrated || isInitialMount) return;
-    //     
-    //     // Solo actualizar si hay filtros activos que no sean query
-    //     const hasActiveFilters = filters.brand || filters.model || filters.vehicleType || filters.fuel || 
-    //                              filters.region || filters.commune || filters.priceFrom || filters.priceTo || 
-    //                              filters.yearFrom || filters.yearTo;
-    //     
-    //     if (!hasActiveFilters) return;
-    //     
-    //     const timer = setTimeout(() => {
-    //         const params = buildSearchParams(filters);
-    //         const queryString = params.toString();
-    //         router.replace(queryString ? `${tabMeta.href}?${queryString}` : tabMeta.href, { scroll: false });
-    //     }, 500); // 500ms debounce para filtros en tiempo real
-    //     
-    //     return () => clearTimeout(timer);
-    // }, [filters.brand, filters.model, filters.vehicleType, filters.fuel, 
-    //     filters.region, filters.commune, filters.priceFrom, filters.priceTo, 
-    //     filters.yearFrom, filters.yearTo, hydrated, isInitialMount, tabMeta.href, router]);
 
     useEffect(() => {
         const onPointerDown = (event: PointerEvent) => {
@@ -588,9 +496,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         return () => window.removeEventListener('pointerdown', onPointerDown);
     }, []);
 
-    const selectedVehicleType = filters.vehicleType || 'car';
-    const brandOptions = catalog?.brands.filter(b => b.vehicleTypes.includes(selectedVehicleType)).map(b => ({ value: b.id, label: b.name })) || [];
-    const modelOptions = catalog?.models.filter(m => m.brandId === filters.brand && m.vehicleTypes.includes(selectedVehicleType)).map(m => ({ value: m.id, label: m.name })) || [];
     const regionOptions = LOCATION_REGIONS.map(r => ({ value: r.id, label: r.name }));
     const communeOptions = getCommunesForRegion(filters.region).map(c => ({ value: c.id, label: c.name }));
 
@@ -733,7 +638,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
         }
 
         const loadMapPublications = async () => {
-            setLoadingPublications(true);
             try {
                 const section = filters.tab === 'comprar' ? 'sale' : filters.tab === 'arrendar' ? 'rent' : 'auction';
                 const listings = await fetchPublicListings(section as any, {
@@ -765,7 +669,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                 console.error('Error loading publications for map:', error);
                 setMapPublications([]);
             } finally {
-                setLoadingPublications(false);
             }
         };
 
@@ -1128,34 +1031,6 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                         </>
                                     )}
 
-                                    {/* Preview de resultados */}
-                                    {showPreview && previewResults.length > 0 && (
-                                        <>
-                                            <div className="autos-search-section-head border-b px-3 py-1.5 text-xs">
-                                                Resultados destacados
-                                            </div>
-                                            {previewResults.map((result) => (
-                                                <button
-                                                    key={result.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setFilters((current) => ({ ...current, query: result.title }));
-                                                        handleSubmit();
-                                                    }}
-                                                    className="flex w-full items-center gap-3 border-b border-[var(--border)] px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-[var(--bg-subtle)]"
-                                                >
-                                                    <div className="w-12 h-12 rounded-lg bg-[var(--bg-muted)] flex-shrink-0 flex items-center justify-center">
-                                                        <IconSearch size={16} className="text-[var(--fg-muted)]" />
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="truncate text-sm font-medium text-[var(--fg)]">{result.title}</p>
-                                                        <p className="text-xs text-[var(--fg-muted)]">{result.location} · {result.year}</p>
-                                                    </div>
-                                                    <p className="text-sm font-medium text-[var(--fg)]">{result.price}</p>
-                                                </button>
-                                            ))}
-                                        </>
-                                    )}
                                 </div>
                             ) : null}
                         </div>

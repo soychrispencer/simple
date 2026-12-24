@@ -15,11 +15,6 @@ const STAR_LABELS: Record<number, string> = {
     5: 'Excelente atención',
 };
 
-function scoreColor(score: number) {
-    if (score >= 9) return 'var(--accent)';
-    if (score >= 7) return 'var(--color-warning-solid)';
-    return 'var(--color-error-solid)';
-}
 
 export default function NpsPublicPage() {
     const params = useParams<{ token: string }>();

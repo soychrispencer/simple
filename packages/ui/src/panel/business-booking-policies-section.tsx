@@ -1,7 +1,7 @@
 'use client';
 
 import { IconLoader2, IconSparkles } from '@tabler/icons-react';
-import { PanelBlockHeader, PanelSwitch } from './panel-primitives.js';
+import { PanelBlockHeader } from './panel-primitives.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelField } from './panel-display.js';

@@ -41,10 +41,6 @@ const INSTAGRAM_BRAND_LOGO_PATHS: Record<'simpleautos' | 'simplepropiedades', st
     simplepropiedades: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simplepropiedades', 'public', 'logo.png'),
 };
 
-const INSTAGRAM_BRAND_LOGO_LIGHT_PATHS: Record<'simpleautos' | 'simplepropiedades', string> = {
-    simpleautos: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simpleautos', 'public', 'logo-light.png'),
-    simplepropiedades: path.resolve(API_ROOT_DIR, '..', '..', 'apps', 'simplepropiedades', 'public', 'logo-light.png'),
-};
 
 export function defaultInstagramCaptionTemplate(vertical: string): string {
     if (vertical === 'autos') {
@@ -204,13 +200,6 @@ async function getInstagramBrandLogoBuffer(appId: 'simpleautos' | 'simplepropied
     }
 }
 
-async function getInstagramBrandLogoLightBuffer(appId: 'simpleautos' | 'simplepropiedades'): Promise<Buffer | null> {
-    try {
-        return await fs.readFile(INSTAGRAM_BRAND_LOGO_LIGHT_PATHS[appId]);
-    } catch {
-        return null;
-    }
-}
 
 /** Prepara una imagen JPEG en Cloudflare R2 para Instagram. */
 export async function prepareInstagramImageUrl(

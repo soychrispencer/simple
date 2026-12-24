@@ -1,4 +1,3 @@
-import { API_BASE } from '@simple/config';
 import { publicFetch } from '@simple/utils';
 
 export type PublicListingSection = 'sale' | 'rent' | 'project';

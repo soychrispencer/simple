@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import {
     IconBrandFacebook,
     IconBrandInstagram,

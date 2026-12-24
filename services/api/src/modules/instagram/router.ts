@@ -67,13 +67,6 @@ export interface InstagramRouterDeps {
     buildInstagramListingData: (listing: any) => any;
     generateSmartTemplates: (data: any) => any;
     // Analytics dependencies
-    getInstagramInsights: (instagramUserId: string, accessToken: string, listingId?: string, dateRange?: { from: Date; to: Date } | undefined) => Promise<any>;
-    createABTestCampaign: (listing: any, baseContent: any, variations: any[]) => Promise<any>;
-    analyzeABTestResults: (campaignId: string) => Promise<any>;
-    scheduleInstagramPost: (listingData: any, content: any, options: any) => Promise<any>;
-    getSchedulingInsights: (history: any[], posts: any[]) => any;
-    optimizeInstagramContent: (instagramUserId: string, accessToken: string, publicationId: string, currentContent: any, listing: any) => Promise<any>;
-    InstagramSchedulerService: { getUpcomingPosts: (posts: any[], hoursAhead: number) => any[] };
 }
 
 export function createInstagramRouter(deps: InstagramRouterDeps) {
@@ -97,30 +90,24 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
         instagramAccountToResponse,
         getInstagramPublicationsForUser,
         instagramPublicationToResponse,
-        sanitizeBrowserReturnUrl,
         randomBytes,
         setInstagramState,
         makeInstagramStatePayload,
         buildInstagramAuthorizationUrl,
         consumeInstagramState,
         parseInstagramStatePayload,
-        defaultOrigin,
         safeEqualStrings,
         getUserById,
         canAuthenticateUser,
         exchangeInstagramCode,
         exchangeToLongLivedToken,
-        getInstagramBusinessAccounts,
         upsertInstagramAccountRecord,
         instagramSettingsSchema,
         instagramPublishPreferencesSchema,
-        updateInstagramAccountSettings,
         updateInstagramAccountSettingsForManager,
         disconnectInstagramAccount,
         instagramPublishSchema,
         publishListingToInstagram,
-        extractListingMediaUrls,
-        getInstagramBasePublicOrigin,
         instagramEnhancedPublishSchema,
         buildInstagramListingData,
         generateSmartTemplates,
@@ -188,7 +175,6 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
             return c.json({ ok: false, error: 'Instagram no está configurado en este entorno.' }, 503);
         }
 
-        const returnTo = getIntegrationFallbackReturn(vertical);
         const nonce = randomBytes(24).toString('hex');
         const statePayload = makeInstagramStatePayload({
             nonce,
@@ -569,250 +555,6 @@ export function createInstagramRouter(deps: InstagramRouterDeps) {
     });
 
     // ── Analytics Routes ───────────────────────────────────────────────────────
-
-    app.get('/insights', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const { listingId, from, to } = c.req.query();
-            const vertical = parseVertical(c.req.query('vertical'));
-            const accountId = await getCurrentAccountId(user.id);
-
-            const instagramAccount = getInstagramAccount(user.id, vertical, accountId);
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-
-            if (!userCanUseInstagram(user, vertical, accountId)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las estadísticas de Instagram.' }, 403);
-            }
-            if (listingId) {
-                const listing = await getListingById(listingId);
-                if (!listing || listing.vertical !== vertical || !await canManageListing(user, listing)) {
-                    return c.json({ ok: false, error: 'No tienes acceso a esta publicación.' }, 404);
-                }
-            }
-
-            const insights = await deps.getInstagramInsights(
-                instagramAccount.instagramUserId,
-                instagramAccount.accessToken,
-                listingId as string,
-                from && to ? { from: new Date(from as string), to: new Date(to as string) } : undefined
-            );
-
-            if (insights.source === 'unavailable') {
-                return c.json({
-                    ok: false,
-                    error: insights.message ?? 'Instagram no disponible',
-                    source: insights.source,
-                }, 503);
-            }
-
-            c.header('X-Instagram-Data-Source', insights.source);
-            return c.json({ ok: true, ...insights });
-        } catch (error) {
-            console.error('[instagram] Error obteniendo insights:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.post('/ab-test/create', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const { vertical: rawVertical, listingId, baseContent, variations } = await c.req.json();
-            const vertical = parseVertical(asString(rawVertical));
-
-            if (!listingId || !baseContent) {
-                return c.json({ ok: false, error: 'listingId y baseContent son requeridos' }, 400);
-            }
-
-            const listing = await getListingById(asString(listingId));
-            if (!listing || listing.vertical !== vertical) {
-                return c.json({ ok: false, error: 'Publicación no encontrada' }, 404);
-            }
-            if (!await canManageListing(user, listing)) {
-                return c.json({ ok: false, error: 'No tienes permisos sobre esta publicación.' }, 403);
-            }
-            if (!userCanUseInstagram(user, vertical, listing.accountId ?? null)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las herramientas de Instagram.' }, 403);
-            }
-
-            const instagramAccount = getInstagramAccount(user.id, vertical, listing.accountId ?? null);
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-
-            const listingData = deps.buildInstagramListingData(listing);
-            const campaign = await deps.createABTestCampaign(listingData, baseContent, variations);
-
-            return c.json({ ok: true, campaign });
-        } catch (error) {
-            console.error('[instagram] Error creando A/B test:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.post('/ab-test/:campaignId/analyze', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const campaignId = c.req.param('campaignId');
-            const results = await deps.analyzeABTestResults(campaignId);
-            return c.json({ ok: true, ...results });
-        } catch (error) {
-            console.error('[instagram] Error analizando A/B test:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.post('/schedule', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const { vertical: rawVertical, listingId, content, options = {} } = await c.req.json();
-            const vertical = parseVertical(asString(rawVertical));
-
-            if (!listingId || !content) {
-                return c.json({ ok: false, error: 'listingId y content son requeridos' }, 400);
-            }
-
-            const listing = await getListingById(asString(listingId));
-            if (!listing || listing.vertical !== vertical) {
-                return c.json({ ok: false, error: 'Publicación no encontrada' }, 404);
-            }
-            if (!await canManageListing(user, listing)) {
-                return c.json({ ok: false, error: 'No tienes permisos sobre esta publicación.' }, 403);
-            }
-            if (!userCanUseInstagram(user, vertical, listing.accountId ?? null)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las herramientas de Instagram.' }, 403);
-            }
-
-            const instagramAccount = getInstagramAccount(user.id, vertical, listing.accountId ?? null);
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-
-            const listingData = deps.buildInstagramListingData(listing);
-            const scheduledPost = await deps.scheduleInstagramPost(listingData, content, options);
-
-            return c.json({ ok: true, scheduledPost });
-        } catch (error) {
-            console.error('[instagram] Error programando publicación:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.get('/scheduling-insights', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const vertical = parseVertical(c.req.query('vertical'));
-            const accountId = await getCurrentAccountId(user.id);
-            const instagramAccount = getInstagramAccount(user.id, vertical, accountId);
-
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-            if (!userCanUseInstagram(user, vertical, accountId)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las herramientas de Instagram.' }, 403);
-            }
-
-            const insights = deps.getSchedulingInsights([], []);
-            return c.json({ ok: true, ...insights });
-        } catch (error) {
-            console.error('[instagram] Error obteniendo scheduling insights:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.get('/scheduled', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const hoursAhead = deps.asNumber(c.req.query('hoursAhead'), 24);
-            const vertical = parseVertical(c.req.query('vertical'));
-            const accountId = await getCurrentAccountId(user.id);
-
-            const instagramAccount = getInstagramAccount(user.id, vertical, accountId);
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-            if (!userCanUseInstagram(user, vertical, accountId)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las herramientas de Instagram.' }, 403);
-            }
-
-            const posts = deps.InstagramSchedulerService.getUpcomingPosts([], hoursAhead);
-            return c.json({ ok: true, posts });
-        } catch (error) {
-            console.error('[instagram] Error obteniendo posts programados:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
-
-    app.post('/optimize', async (c) => {
-        try {
-            const user = await authUser(c);
-            if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-            const { vertical: rawVertical, publicationId, currentContent, listingId } = await c.req.json();
-            const vertical = parseVertical(asString(rawVertical));
-
-            if (!publicationId || !currentContent || !listingId) {
-                return c.json({ ok: false, error: 'publicationId, currentContent y listingId son requeridos' }, 400);
-            }
-
-            const listing = await getListingById(asString(listingId));
-            if (!listing || listing.vertical !== vertical) {
-                return c.json({ ok: false, error: 'Publicación no encontrada' }, 404);
-            }
-            if (!await canManageListing(user, listing)) {
-                return c.json({ ok: false, error: 'No tienes permisos sobre esta publicación.' }, 403);
-            }
-            if (!userCanUseInstagram(user, vertical, listing.accountId ?? null)) {
-                return c.json({ ok: false, error: 'Tu plan no incluye las herramientas de Instagram.' }, 403);
-            }
-
-            const instagramAccount = getInstagramAccount(user.id, vertical, listing.accountId ?? null);
-            if (!instagramAccount) {
-                return c.json({ ok: false, error: 'Cuenta de Instagram no configurada' }, 400);
-            }
-
-            const listingData = deps.buildInstagramListingData(listing);
-            const optimization = await deps.optimizeInstagramContent(
-                instagramAccount.instagramUserId,
-                instagramAccount.accessToken,
-                publicationId,
-                currentContent,
-                listingData
-            );
-
-            return c.json({ ok: true, optimization });
-        } catch (error) {
-            console.error('[instagram] Error optimizando contenido:', error);
-            return c.json({
-                ok: false,
-                error: error instanceof Error ? error.message : 'Error desconocido'
-            }, 500);
-        }
-    });
 
     return app;
 }

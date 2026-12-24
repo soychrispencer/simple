@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type {
     TiendaCouponView,
     TiendaDeliveryMethod,
@@ -150,7 +151,9 @@ export function slugifyTiendaText(input: string, fallback = 'tienda'): string {
 
 export function generateTiendaOrderNumber(now = new Date()): string {
     const year = now.getUTCFullYear();
-    const randomPart = Math.floor(100000 + Math.random() * 900000);
+    // Sin letras ni números que se confundan. Con seis dígitos, dos pedidos terminaban chocando.
+    const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const randomPart = Array.from(randomBytes(8), (byte) => alphabet[byte % alphabet.length]).join('');
     return `ST-${year}-${randomPart}`;
 }
 

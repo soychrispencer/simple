@@ -24,7 +24,6 @@ import {
 } from '@tabler/icons-react';
 import {
     PanelButton,
-    PanelCard,
     PanelField,
     PanelNotice,
     PanelPageHeader,
@@ -971,7 +970,6 @@ function PublicidadPage() {
     const withMeta = channels.includes('meta');
     const withGoogle = channels.includes('google');
     const whereLabel = withMeta && withGoogle ? 'Instagram, Facebook y Google' : withGoogle ? 'Google' : 'Instagram y Facebook';
-    const chosen = channels.length > 0;
     const both = withMeta && withGoogle;
     const chooseChannels = (next: AdChannel[]) => {
         setPaymentNotice(false);
@@ -990,7 +988,6 @@ function PublicidadPage() {
     const showGooglePreview = withGoogle && (!withMeta || previewChannel === 'google');
     const dailyMin = minDailyFor(channels);
     const cancelCreating = () => { setCreating(false); setPaymentNotice(false); };
-    const card = { borderColor: 'var(--border)', background: 'var(--surface)' };
 
     const preview = (
         <div className="order-first mx-auto flex min-w-0 max-w-md flex-[1_1_300px] flex-col gap-3">

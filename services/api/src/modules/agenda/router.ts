@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { isGoogleConnectionExpired } from './runtime-support.js';
 import { MAX_SESSION_DATES, bookedForSession, normalizeSessionDates, sessionStarts } from './group-sessions.js';
 import { Hono } from 'hono';
@@ -592,7 +593,6 @@ const PACK_KINDS = new Set(['pack', 'membership']);
 const REFERRAL_STATUSES = ['pending', 'converted', 'rewarded', 'cancelled'] as const;
 const GROUP_ATTENDEE_STATUS = new Set(['registered', 'attended', 'no_show', 'cancelled']);
 const AGENDA_SERVICE_KINDS = new Set(['appointment', 'group_event']);
-const GROUP_SESSION_STATUS = new Set(['scheduled', 'completed', 'cancelled']);
 const ATTACHMENT_KINDS = ['document', 'image', 'prescription', 'other'] as const;
 const AGENDA_ACQUISITION_SOURCES = ['instagram', 'google', 'referral', 'my_page', 'other'] as const;
 const AGENDA_HEALTH_INSURANCES = ['fonasa', 'isapre', 'particular'] as const;
@@ -695,11 +695,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         authUser, requireVerifiedSession, asString, randomUUID, randomBytes, SESSION_SECRET,
         db, sql, tables, dbHelpers: { eq, and, or, asc, desc, gte, lte, lt, inArray, isNull },
         getAgendaProfile: getAgendaProfileForAccount, getPrimaryAccountIdForUser,
-        ensureAgendaProfile, isFreePlan, checkClientLimit, checkAppointmentLimit, generateSlots,
+        ensureAgendaProfile, isFreePlan, checkClientLimit, checkAppointmentLimit,
         isValidSlug, logAudit, logNotification, syncToGoogleCalendar, syncPropertyVisitToGoogleCalendar, sendPushToUser,
         sendBookingConfirmationEmail, sendAppointmentReminderEmail,
         ensureNpsForAppointment, createCheckoutPreference,
-        google, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, webpush, rateLimit,
+        google, VAPID_PUBLIC_KEY, rateLimit,
     } = deps;
 
     const {
@@ -1939,7 +1939,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await ensureAgendaProfile(user);
-        const freePlan = isFreePlan(profile);
         const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
         const contentResult = landingContentSchema.nullable().optional().safeParse(body.content);
         const briefResult = landingBriefSchema.optional().safeParse(body.brief);
@@ -6806,8 +6805,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, events: [] });
-        const limitRaw = Number(c.req.query('limit') ?? 50);
-        const limit = Math.min(Math.max(isFinite(limitRaw) ? limitRaw : 50, 1), 200);
+        const limit = parseLimit(c.req.query('limit'), 50, 200);
         const events = await db.select().from(agendaNotificationEvents).where(eq(agendaNotificationEvents.professionalId, profile.id)).orderBy(desc(agendaNotificationEvents.createdAt)).limit(limit);
         return c.json({ ok: true, events });
     });
@@ -7342,18 +7340,18 @@ export function createAgendaBookingSchedule(deps: Pick<AgendaRouterDeps, 'db' | 
 // ── Public Agenda Router ──────────────────────────────────────────────────────
 export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
     const {
-        db, sql, tables, dbHelpers: { eq, and, or, asc, desc, gte, lte, lt, inArray, isNull },
-        asString, randomUUID, randomBytes,
+        db, sql, tables, dbHelpers: { eq, and, asc, desc, gte, inArray, isNull },
+        randomUUID, randomBytes,
         isFreePlan, checkClientLimit, checkAppointmentLimit,
-        logAudit, logNotification, syncToGoogleCalendar, sendPushToUser,
+        logAudit, syncToGoogleCalendar, sendPushToUser,
         sendBookingConfirmationEmail,
-        ensureNpsForAppointment, createCheckoutPreference, rateLimit,
+        createCheckoutPreference, rateLimit,
     } = deps;
 
     const {
         agendaProfessionalProfiles, agendaServices, agendaAvailabilityRules, agendaBlockedSlots,
         agendaLocations, agendaClients, agendaAppointments, agendaPayments, agendaPromotions, agendaPacks, agendaNpsResponses, users,
-        agendaGroupAttendees, pushSubscriptions, timelineEvents,
+        agendaGroupAttendees, timelineEvents,
     } = tables;
 
     async function isOwnerSuspended(userId: string): Promise<boolean> {
@@ -7534,7 +7532,7 @@ export function createPublicAgendaRouter(deps: AgendaRouterDeps) {
         const q = c.req.query('q')?.trim();
         const modalityRaw = c.req.query('modality')?.trim() || c.req.query('modalidad')?.trim();
         const modality = modalityRaw === 'online' || modalityRaw === 'presential' ? modalityRaw : 'all';
-        const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 24), 1), 60);
+        const limit = parseLimit(c.req.query('limit'), 24, 60);
         const offset = Math.max(Number(c.req.query('offset') ?? 0), 0);
 
         const rows = await db

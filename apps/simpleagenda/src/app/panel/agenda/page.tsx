@@ -2640,7 +2640,6 @@ export default function AgendaPage() {
             {showCreate && (() => {
                 const { date: createDate, time: createTime } = splitDateTimeParts(form.startsAt);
                 const createTimeOptions = getTimeSlotOptions(createTime);
-                const createPack = activeClientPacks.find((pack) => pack.id === form.clientPackId);
                 const selectedExistingClient = form.clientId ? clients.find((c) => c.id === form.clientId) : null;
                 const targetTz = profile?.timezone ?? 'America/Santiago';
                 const parsedCreateStart = parseDateTimeInTimezone(form.startsAt, targetTz);

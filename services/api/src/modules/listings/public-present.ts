@@ -149,12 +149,6 @@ export function createListingPublicPresent(deps: ListingPublicPresentDeps) {
         return uploaded || null;
     }
 
-    function appendUniqueSummary(summary: string[], value: string) {
-        const normalized = value.trim();
-        if (!normalized) return;
-        if (summary.includes(normalized)) return;
-        summary.push(normalized);
-    }
 
     function extractAutosCondition(record: ListingPublicRecord): string | null {
         const payload = asObject(record.rawData);

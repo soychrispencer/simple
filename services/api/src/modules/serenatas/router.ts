@@ -1,6 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { canManageAccountRole } from '../accounts/permissions.js';
-import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getSerenatasGoogleCalendarOAuthClient } from '../../lib/google-auth.js';
 import { db } from '../../db/index.js';
@@ -58,7 +57,6 @@ import {
     validateOwnerAvailability,
     validateGroupForSerenata,
     computeMarketplaceResponseDueAt,
-    resolveSlaHours,
 } from './availability.js';
 import { assignSerenataMusicianGroup } from './assign-group.js';
 import {
@@ -68,7 +66,6 @@ import {
 import { insertInAppNotifications } from '../../lib/platform-in-app-notifications.js';
 import { getUserNotificationPrefs, shouldCreateInAppNotification } from '../../lib/user-notification-prefs.js';
 import {
-    deliverSerenataAgendaNotification,
     deliverSerenataInvitation,
     deliverSerenataPaymentPendingNotification,
     deliverSerenataRequestNotification,
@@ -145,21 +142,6 @@ const dateString = z.string().min(1).transform((value, ctx) => {
     return date;
 });
 
-const musicianProfileSchema = z.object({
-    instrument: emptyStringToNull,
-    instruments: z.array(z.string().min(1)).default([]),
-    bio: emptyStringToNull,
-    comuna: emptyStringToNull,
-    region: emptyStringToNull,
-    lat: optionalNumber,
-    lng: optionalNumber,
-    isAvailable: z.boolean().default(true),
-    availableNow: z.boolean().default(false),
-    experienceYears: z.number().int().min(0).max(80).default(0),
-    workZones: z.array(z.string().min(1)).default([]),
-    hasInstrument: z.boolean().default(false),
-    hasMariachiAttire: z.boolean().default(false),
-});
 
 /** PUT parcial: solo valida campos enviados (sin defaults que pisen el perfil existente). */
 const musicianProfileUpdateSchema = z.object({

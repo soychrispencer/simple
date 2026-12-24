@@ -7,7 +7,7 @@ import {
     IconCheck,
     IconChevronDown,
 } from '@tabler/icons-react';
-import { AGENDA_PLAN_CATALOG, AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
+import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
 import { AgendaHomepageExperience } from '@/components/landing/agenda-homepage-experience';
 import { PlanComparisonTable } from '@/components/landing/plan-comparison-table';
 import { MobileStickyCTA } from '@/components/landing/mobile-sticky-cta';

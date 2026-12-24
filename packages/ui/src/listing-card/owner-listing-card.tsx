@@ -40,7 +40,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         engagement,
         sellerName = 'Tu negocio',
         sellerAvatarUrl,
-        primaryAction,
         secondaryActions,
         mode,
         onClick,
@@ -97,10 +96,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         if (onBoost) onBoost(id);
     };
 
-    const handleShare = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (onShare) onShare(id);
-    };
 
     // Vertical boost button — estilo reel (mismo CTA que el público)
     const boostReelButton = (

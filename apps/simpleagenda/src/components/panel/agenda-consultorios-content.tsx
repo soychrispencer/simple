@@ -20,7 +20,6 @@ import { agendaBusinessLocationToProfilePayload } from '@/components/panel/agend
 import { AddressBookManager, useGoogleMapsBrowserKey, type AddressBookManagerSubmitInput } from '@simple/ui/address-book';
 import { PanelNotice, usePanelUndo } from '@simple/ui/panel';
 import {
-    AGENDA_LOCATIONS_CHANGED_EVENT,
     AGENDA_PRICING,
     dispatchAgendaLocationsChanged,
     getCommunesForRegion,

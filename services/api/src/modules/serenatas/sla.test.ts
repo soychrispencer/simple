@@ -4,7 +4,7 @@ import {
     generateMarketplaceTimeSlots,
     validateMarketplaceEventLead,
 } from './availability.js';
-import { expirePendingSerenatas, maybeSendPendingSlaReminders } from './lifecycle.js';
+import { expirePendingSerenatas } from './lifecycle.js';
 import { createMarketplaceSerenata } from './marketplace.js';
 
 const mockFindFirst = vi.fn();

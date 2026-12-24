@@ -97,7 +97,6 @@ export function getAutosPortalCoverage(
     const payload = asObject(record.rawData);
     const setup = asObject(payload.setup);
     const basic = asObject(payload.basic);
-    const location = asObject(payload.location);
     const media = asObject(payload.media);
     const commercial = asObject(payload.commercial);
     const { regionId, communeId } = locationIdsFromRecord(record);
@@ -175,7 +174,6 @@ export function getPropertiesPortalCoverage(
     const payload = asObject(record.rawData);
     const basic = asObject(payload.basic);
     const media = asObject(payload.media);
-    const location = asObject(payload.location);
     const { regionId, communeId } = locationIdsFromRecord(record);
 
     const rooms = asString(basic.rooms);

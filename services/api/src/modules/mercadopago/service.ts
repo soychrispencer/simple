@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import crypto from 'node:crypto';
 
 const MERCADO_PAGO_API_BASE = 'https://api.mercadopago.com';
@@ -86,7 +87,7 @@ async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOp
         'Content-Type': 'application/json',
         ...(options.idempotencyKey ? { 'X-Idempotency-Key': options.idempotencyKey } : {}),
     };
-    const response = await fetch(`${MERCADO_PAGO_API_BASE}${path}`, {
+    const response = await fetchExternal(`${MERCADO_PAGO_API_BASE}${path}`, {
         method: options.method,
         headers,
         body: options.body == null ? undefined : JSON.stringify(options.body),
@@ -153,7 +154,7 @@ export async function createCheckoutPreference(input: {
         ? { Accept: 'application/json', Authorization: `Bearer ${input.accessToken}`, 'Content-Type': 'application/json', ...(idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {}) }
         : getHeaders(idempotencyKey);
 
-    const response = await fetch(`${MERCADO_PAGO_API_BASE}/checkout/preferences`, {
+    const response = await fetchExternal(`${MERCADO_PAGO_API_BASE}/checkout/preferences`, {
         method: 'POST',
         signal: input.signal,
         headers,

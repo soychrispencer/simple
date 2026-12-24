@@ -29,7 +29,6 @@ import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
     formatApproximateCurrency,
-    formatBytes,
     useFansDisplayCurrency,
     type FansCreatorKind,
     type FansCurrencyCode,
@@ -342,17 +341,7 @@ function StudioContent() {
                     : role === 'editor'
                         ? 'Editor'
                         : 'Finanzas';
-    const statusEs = (s: string) =>
-        s === 'verified' ? 'Verificado' : s === 'pending' ? 'Pendiente' : s === 'suspended' ? 'Suspendido' : s === 'approved' ? 'Aprobado' : s === 'rejected' ? 'Rechazado' : s === 'in_progress' ? 'En curso' : s === 'delivered' ? 'Entregado' : s;
 
-    const PLAN_LABEL_ES: Record<string, string> = {
-        starter: 'Inicial',
-        free: 'Inicial',
-        impulse: 'Inicial',
-        creator: 'Creador',
-        pro: 'Creador',
-        studio: 'Estudio / Agencia',
-    };
 
     async function handleCreateProfile(e: React.FormEvent) {
         e.preventDefault();

@@ -26,7 +26,7 @@ export type AdminFansRouterDeps = {
 
 export function createAdminFansRouter(deps: AdminFansRouterDeps) {
     const { db, authUser, isAdminRole } = deps;
-    const router = new Hono();
+    const router = new Hono<{ Variables: { adminUser: AppUser } }>();
     const mediaAdapter = new LocalFansMediaAdapter();
 
     router.use('*', async (c, next) => {
@@ -34,7 +34,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
         if (!user || !isAdminRole(user.role)) {
             return c.json({ ok: false, error: 'Requiere permisos de administrador Simple.' }, 403);
         }
-        c.set('adminUser' as any, user);
+        c.set('adminUser', user);
         await next();
     });
 
@@ -156,7 +156,7 @@ export function createAdminFansRouter(deps: AdminFansRouterDeps) {
             totalSimpleCommissionUnits: ledgerStats[0]?.simpleFeeSum ?? 0,
         };
 
-        const adminUser = c.get('adminUser' as any) as AppUser;
+        const adminUser = c.get('adminUser');
         const verificationsWithMedia = verifications.map((v) => {
             const refs = parseKycDocumentRefs(v.documentHash);
             const signUrl = (vaultItemId: string | null) => {

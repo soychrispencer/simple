@@ -64,7 +64,6 @@ function ViewAllAction({ label, onClick }: { label: string; onClick: () => void 
 
 function ClientHome(props: Parameters<typeof HomeView>[0]) {
     const { accountUser } = useSerenata();
-    const fmt = useSerenataPanelFormat(false);
     const personalTimezone = normalizeTimezone(accountUser?.timezone);
     const pending = props.serenatas.filter(
         (item) =>

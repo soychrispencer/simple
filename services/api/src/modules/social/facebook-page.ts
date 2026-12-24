@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { logger } from '@simple/logger';
 import { getInstagramApiVersion } from '../instagram/service.js';
 import { asString } from '../shared/index.js';
@@ -10,7 +11,7 @@ type GraphPostResponse = {
 };
 
 async function requestGraph<T>(url: string, init: RequestInit): Promise<T> {
-    const response = await fetch(url, init);
+    const response = await fetchExternal(url, init);
     const payload = await response.json().catch(() => null);
 
     if (!response.ok) {

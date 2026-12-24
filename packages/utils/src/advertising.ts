@@ -1,5 +1,4 @@
 import { API_BASE } from '@simple/config';
-import { apiRequest as apiRequestBase } from './api-client.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

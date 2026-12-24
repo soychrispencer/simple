@@ -9,7 +9,7 @@ import { enqueueKycAutoChecks } from './kyc-auto-checks-runner.js';
 import { agendaProfessionalProfiles, agendaServices } from '../../db/schema/agenda.js';
 import { fansAgencies, fansAgencyTeam, fansCheckoutOrders } from '../../db/schema/fans.js';
 import type { AppUser } from '../../lib/domain-types.js';
-import { verifyMercadoPagoWebhookSignature, getPaymentById, isMercadoPagoConfigured } from '../mercadopago/service.js';
+import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import {
     USDC_NETWORKS,
     buildCreatorPaymentOptions,
@@ -45,7 +45,6 @@ import {
     FANS_CURRENCY_META,
     FANS_FEATURED_BOOSTS,
     FANS_PREPAID_PACKS,
-    FANS_SAAS_PLANS,
     FANS_STUDIO_EXTRA_PROFILE_ADDON,
     calculateFansSavingsComparison,
     formatFansMoney,
@@ -56,7 +55,6 @@ import {
     type FansContentLane,
     type FansCreatorKind,
     type FansCurrencyCode,
-    type FansSaasPlanId,
 } from './pricing.js';
 import {
     appendLiveChatMessage,
@@ -103,7 +101,6 @@ import {
     fansPostMedia,
     fansPosts,
     fansPromoLinks,
-    fansSaasPlanConfigs,
     fansStoryVotes,
     fansStudioAuditLogs,
     fansSubscriptions,
@@ -119,7 +116,6 @@ import {
     getCreatorCrmFans,
     getCreatorProfileAccess,
     getCreatorWalletSummary,
-    getDefaultSaasQuota,
     getFanLibrary,
     getFansUserSettings,
     getStudioConsolidatedSummary,

@@ -1,7 +1,6 @@
 import type { ListingLocation } from '@simple/types';
 import type { PublicationLifecycleView } from '@simple/config';
 import type { ListingDistributionChannel } from '@simple/utils';
-import { API_BASE } from '@simple/config';
 import { apiRequest } from '@simple/utils';
 
 export type ListingSection = 'sale' | 'rent' | 'auction' | 'project';
@@ -113,22 +112,6 @@ type UpdateStatusResponse = {
     item?: PanelListing;
     error?: string;
 };
-
-type DraftRecord = {
-    id: string;
-    userId: string;
-    vertical: 'autos' | 'propiedades';
-    draft: unknown;
-    createdAt: number;
-    updatedAt: number;
-};
-
-type DraftResponse = {
-    ok: boolean;
-    item?: DraftRecord | null;
-    error?: string;
-};
-
 
 export async function fetchMyPanelListings(): Promise<{ items: PanelListing[]; unauthorized?: boolean }> {
     const { status, data } = await apiRequest<ListResponse>('/api/listings?vertical=propiedades&mine=true', { method: 'GET' });

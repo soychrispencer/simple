@@ -187,7 +187,7 @@ function buildProfileSearchConditions(
     deps: Pick<OperatorServicesDeps, 'dbHelpers' | 'tables'>,
     input: { vertical: Vertical; q?: string; region?: string; commune?: string },
 ) {
-    const { eq, and, ilike, or } = deps.dbHelpers;
+    const { eq, ilike, or } = deps.dbHelpers;
     const { tables } = deps;
     const conditions = [
         eq(tables.publicProfiles.isPublished, true),
@@ -267,7 +267,7 @@ export async function searchPublicOperatorServices(
     deps: Pick<OperatorServicesDeps, 'db' | 'dbHelpers' | 'tables'>,
     input: { vertical: Vertical; q?: string; category?: string; region?: string; commune?: string; limit?: number },
 ) {
-    const { db, dbHelpers: { eq, and, asc, desc, ilike, or, sql }, tables } = deps;
+    const { db, dbHelpers: { eq, and, asc, desc, ilike, or }, tables } = deps;
     const limit = Math.min(Math.max(input.limit ?? 48, 1), 100);
     const conditions = [
         eq(tables.marketplaceOperatorServices.vertical, input.vertical),

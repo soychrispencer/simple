@@ -22,7 +22,6 @@ import type { MessageServiceDeps } from './service.js';
 import { createOrAppendListingConversation } from './listing-conversation.js';
 import { authorizeContextConversation } from './context-conversation-auth.js';
 import { appendOrCreateContextMessage } from './platform-context-threads.js';
-import { getMessageThreadByContext } from './service.js';
 import { notifyMessageThreadActivity } from './thread-notifications.js';
 import { resolveMessageThreadListingDisplay } from './message-thread-context.js';
 import {

@@ -1,4 +1,4 @@
-import { and, eq, ne, or, sql, inArray } from 'drizzle-orm';
+import { and, eq, ne, or, inArray } from 'drizzle-orm';
 import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 export type PermanentlyDeleteUserDeps = {
     db: any;
@@ -62,31 +62,12 @@ export function createPermanentlyDeleteUser(deps: PermanentlyDeleteUserDeps) {
         userPlatformAccess,
         accounts,
         accountUsers,
-        agendaClients,
-        agendaPacks,
-        agendaClientTagAssignments,
-        agendaClientAttachments,
-        agendaClientPacks,
-        agendaGroupAttendees,
-        agendaNpsResponses,
-        agendaSessionNotes,
-        agendaPayments,
-        agendaAppointments,
-        agendaReferrals,
-        agendaPromotions,
-        agendaBlockedSlots,
-        agendaAvailabilityRules,
-        agendaLocations,
-        agendaServices,
-        agendaAuditEvents,
-        agendaNotificationEvents,
         agendaAccountVisits,
         accountRelationshipTasks,
         accountRelationshipAssignments,
         accountListingAssignments,
         pushSubscriptions,
         users,
-        agendaClientTags,
         addressBook,
         paymentOrders,
         subscriptions,

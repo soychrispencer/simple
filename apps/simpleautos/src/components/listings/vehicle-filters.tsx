@@ -6,7 +6,6 @@ import { IconChevronDown, IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { ModernSelect } from '@simple/ui/forms';
 import { LOCATION_REGIONS, getCommunesForRegion } from '@simple/utils';
 import { loadPublishWizardCatalog, type CatalogBrand, type CatalogModel } from '@/lib/publish-wizard-catalog';
-import { PanelButton } from '@simple/ui/panel';
 
 export type VehicleType = 'car' | 'motorcycle' | 'truck' | 'bus' | 'machinery' | 'nautical' | 'aerial';
 

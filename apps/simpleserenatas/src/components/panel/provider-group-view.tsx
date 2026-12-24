@@ -36,10 +36,8 @@ import { ensureProviderGroupDraft, PROVIDER_GROUP_DRAFT_NAME } from '@/lib/ensur
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';
 import { WorkZonesPicker } from '@/components/panel/work-zones-picker';
 import { FieldInput, FieldTextarea, type FormStatus } from './shared';
-import { publicMariachiProfileUrl } from '@/lib/public-mariachi-routes';
 import { IconNotebook, IconUser } from '@tabler/icons-react';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? '';
 
 function addressBookUpdatePayload(entry: AddressBookEntry, isPublicVisible: boolean) {
     return addressBookEntryToWritePayload(entry, { isPublicVisible });
@@ -119,18 +117,6 @@ export function ProviderGroupView({ refresh }: { refresh: () => Promise<void> })
     const comunaBaseHint = location.localityName?.trim()
         ? `Tu comuna base es ${location.localityName.trim()}`
         : null;
-
-    const previewSubtitle = useMemo(() => {
-        const parts = [location.localityName, location.regionName]
-            .map((part) => part?.trim())
-            .filter(Boolean);
-        return parts.length > 0 ? parts.join(', ') : null;
-    }, [location.localityName, location.regionName]);
-
-    const publicPreviewHref = useMemo(
-        () => (mariachi?.slug ? publicMariachiProfileUrl(mariachi.slug, APP_URL || undefined) : null),
-        [mariachi?.slug],
-    );
 
     useEffect(() => {
         if (!mariachi) return;

@@ -6,7 +6,6 @@ import { db, pgClient } from '../../db/index.js';
 import {
     agendaAppointments,
     agendaAccountVisits,
-    agendaClients,
     agendaNotificationEvents,
     agendaProfessionalProfiles,
     agendaServices,

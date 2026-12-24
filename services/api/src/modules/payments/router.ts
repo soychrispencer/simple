@@ -1,3 +1,4 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { canManageAccountRole } from '../accounts/permissions.js';
 import {
@@ -8,7 +9,7 @@ import {
     resolveMercadoPagoPreferenceCheckoutUrl,
 } from '../mercadopago/checkout-helpers.js';
 import { cancelPreapproval, getPaymentById, getPreapprovalById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
-import { serenataPlanMonthlyChargeClp, defaultSerenataTrialEndsAt } from '../serenatas/plan-config.js';
+import { defaultSerenataTrialEndsAt } from '../serenatas/plan-config.js';
 import {
     filterCatalogPlans,
     isMarketplacePlanAvailableForAccount,
@@ -741,8 +742,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
 
         const vertical = c.req.query('vertical')?.trim() || undefined;
         const kind = c.req.query('kind')?.trim() || undefined;
-        const limitRaw = Number(c.req.query('limit') ?? '50');
-        const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 100) : 50;
+        const limit = parseLimit(c.req.query('limit'), 50, 100);
         let orders: any[];
         const accountBilledVertical = vertical === 'autos' || vertical === 'propiedades' || vertical === 'agenda';
         if (accountBilledVertical) {

@@ -1,8 +1,9 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { AGENDA_PRICING, calculateAgendaTeamsMonthlyNetClp } from '@simple/utils';
 import type { SubscriptionPlanId, AppUser, VerticalType } from '../../lib/domain-types.js';
-import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, publicProfiles, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
+import { accountUsers, accounts, agendaNotificationEvents, agendaProfessionalProfiles, listings, serenataClients, serenataMusicians, serenataOwners } from '../../db/schema.js';
 import * as dbSchema from '../../db/schema.js';
 import { deleteAgendaProfessionalData } from './delete-agenda-professional.js';
 import { listingsById } from '../cache/domain-maps.js';
@@ -1548,9 +1549,6 @@ export function createAdminRouter(deps: AdminRouterDeps) {
         return c.json({ ok: true, sent: sent.length, skipped: skipped.length });
     });
 
-
-
-
     app.get('/audit-logs', async (c) => {
         const adminUser = await deps.authUser(c);
         if (!adminUser) return c.json({ ok: false, error: 'No autenticado' }, 401);
@@ -1558,8 +1556,7 @@ export function createAdminRouter(deps: AdminRouterDeps) {
 
         const entityType = c.req.query('entityType');
         const entityId = c.req.query('entityId');
-        const limitRaw = Number(c.req.query('limit') ?? 30);
-        const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(100, limitRaw)) : 30;
+        const limit = parseLimit(c.req.query('limit'), 30, 100);
         const conditions: any[] = [];
         if (entityType) conditions.push(deps.sql`entity_type = ${entityType}`);
         if (entityId) conditions.push(deps.sql`entity_id = ${entityId}`);

@@ -6,8 +6,6 @@ import { joinClasses } from '../shared/join-classes';
 import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
 import {
     BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_ITEM_CLASS,
-    BOTTOM_NAV_ITEM_COMPACT_CLASS,
     BOTTOM_NAV_LABEL_CLASS,
     BOTTOM_NAV_LABEL_COMPACT_CLASS,
     BOTTOM_NAV_PRIMARY_LIFT_CLASS,

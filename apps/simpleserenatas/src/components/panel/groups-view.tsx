@@ -18,7 +18,7 @@ import { serenatasApi } from '@/lib/serenatas-api';
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';
 import { validateChileMobilePhone, formatChileMobileHint } from '@/lib/chile-phone';
 import { PanelSheet } from './panel-sheet';
-import { EmptyBlock, FieldInput, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
+import { FieldInput, FormFeedback, InstrumentSelect, type FormStatus } from './shared';
 import {
     buildGroupInstrumentSlots,
     groupRequiredInstruments,

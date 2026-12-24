@@ -1,3 +1,4 @@
+import { fetchExternal } from '../../lib/fetch-external.js';
 import { z } from 'zod';
 import { asString } from '../shared/helpers.js';
 
@@ -254,7 +255,7 @@ export async function geocodeLocationRemotely(location: ListingLocation): Promis
     try {
         if (googleKey) {
             for (const query of queries) {
-                const response = await fetch(
+                const response = await fetchExternal(
                     `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&region=cl&language=es&key=${encodeURIComponent(googleKey)}`,
                 );
                 if (!response.ok) continue;
@@ -283,7 +284,7 @@ export async function geocodeLocationRemotely(location: ListingLocation): Promis
         }
 
         for (const query of queries) {
-            const response = await fetch(
+            const response = await fetchExternal(
                 `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cl&addressdetails=1&q=${encodeURIComponent(query)}`,
                 {
                     headers: {

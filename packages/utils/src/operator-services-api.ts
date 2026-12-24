@@ -5,7 +5,6 @@ import type {
     OperatorServicePromotionRecord,
     OperatorServiceRecord,
     PublicOperatorCatalog,
-    PublicOperatorProviderSummary,
     PublicOperatorServiceItem,
 } from './operator-service-config.js';
 import { isOperatorPromotionActiveNow } from './operator-service-config.js';

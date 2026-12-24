@@ -292,7 +292,6 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
     const ctaLabel = template ? clampPreviewText(template.ctaLabel, 24) : '';
     const priceLockup = template ? splitPreviewPrice(template.priceLabel) : { prefix: '', amount: '' };
     const effectiveLayoutVariant = template?.layoutVariant ?? layoutVariant ?? 'portrait';
-    const brandAccent = getSimpleAppBrand(template?.branding.appId ?? 'simpleautos').accentLight;
 
     return (
         <div

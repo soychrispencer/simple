@@ -67,7 +67,6 @@ export function createMediaRouter(deps: MediaRouterDeps) {
         canManageListing,
         canAccessProxyMedia,
         getStorageProvider,
-        getMediaProxyS3Client,
         getS3ClientForUrl,
         isStorageUrl,
         env,
@@ -192,19 +191,19 @@ export function createMediaRouter(deps: MediaRouterDeps) {
             
             if (fileType === 'video' && fileSizeMB > MAX_VIDEO_SOURCE_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Video demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo de origen: ${MAX_VIDEO_SOURCE_SIZE_MB}MB. Se comprimirá automáticamente al subir.` 
                 }, 400);
             }
             if (fileType === 'image' && fileSizeMB > MAX_RAW_IMAGE_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Imagen demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo permitido: ${MAX_RAW_IMAGE_SIZE_MB}MB antes de optimizar.` 
                 }, 400);
             }
             if (fileType === 'document' && fileSizeMB > MAX_DOCUMENT_SIZE_MB) {
                 return c.json({ 
-                    ok: false, 
+                    ok: false,
                     error: `Documento demasiado grande (${fileSizeMB.toFixed(1)}MB). Máximo permitido: ${MAX_DOCUMENT_SIZE_MB}MB.` 
                 }, 400);
             }

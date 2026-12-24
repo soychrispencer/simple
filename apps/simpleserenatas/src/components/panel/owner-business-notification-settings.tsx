@@ -81,7 +81,6 @@ export function OwnerOperationalAlertsSettings({
     disabled = false,
 }: OwnerOperationalAlertsSettingsProps = {}) {
     const controlled = value !== undefined && onChange !== undefined;
-    const [user, setUser] = useState<SerenatasUser | null>(null);
     const [internalPrefs, setInternalPrefs] = useState<CategoryNotificationPrefs>(() =>
         categoryNotificationPrefsFromUser(null),
     );
@@ -94,7 +93,6 @@ export function OwnerOperationalAlertsSettings({
         if (controlled) return;
         void serenatasApi.profiles().then((response) => {
             const loaded = response.ok ? response.user ?? null : null;
-            setUser(loaded);
             const snapshot = notificationPrefsSnapshotFromUser(loaded);
             setInternalPrefs(snapshot.categoryPrefs);
             savedRef.current = snapshot;

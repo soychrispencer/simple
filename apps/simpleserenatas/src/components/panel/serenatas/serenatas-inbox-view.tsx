@@ -3,10 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ListingLocationEditor } from '@simple/ui/location';
 import { PanelButton, PanelCard, PanelField, PanelStatusBadge, ContextMessagesLink, getPanelButtonClassName, getPanelButtonStyle } from '@simple/ui/panel';
-import { applyAddressBookEntryToLocation, type AddressBookEntry, type ListingLocation } from '@simple/types';
-import { createAddressBookEntry, fetchAddressBook, getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
 import {
     IconCheck,
     IconClock,
@@ -18,8 +15,6 @@ import {
     IconMusic,
     IconPencil,
     IconPhone,
-    IconStar,
-    IconStarFilled,
     IconUsers,
     IconX,
 } from '@tabler/icons-react';
@@ -36,19 +31,13 @@ import {
 } from '@/lib/solicitud-wait-time';
 import { SerenataClosureActions } from '../serenata-closure-actions';
 import { SerenataSetlistPanel } from '../serenata-setlist-panel';
-import { ClientSerenataCancelPrompt } from '../client-serenata-cancel-prompt';
-import { startSerenataCheckout } from '@/lib/payments';
-import { panelMiNegocioHref, panelSectionHref } from '@/lib/panel-routes';
+import { panelMiNegocioHref } from '@/lib/panel-routes';
 import { formatSerenataCollectionMethod } from '@/lib/owner-collection-method';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
-import { useGoogleMapsBrowserKey } from '@/lib/use-google-maps-browser-key';
-import { PanelSheet } from '../panel-sheet';
 import {
     EmptyBlock,
     FieldSelect,
     FormFeedback,
-    SerenataRow,
-    cleanSerenataAddress,
     computeSerenataAppDeduction,
     formatSerenataListSummary,
     formatServiceSongsIncludedLabel,
@@ -56,11 +45,8 @@ import {
     googleMapsUrl,
     ownerCanViewClientPhone,
     money,
-    serenataLocation,
     serenataStatusLabel,
     serenataStatusTone,
-    today,
-    toInputDate,
     type FormStatus,
 } from '../shared';
 import { SerenataForm } from './serenata-form';
@@ -70,24 +56,6 @@ type PanelActionProps = {
     clearAction?: () => void;
 };
 
-const SERENATA_OCCASIONS = [
-    'Cumpleaños',
-    'Aniversario',
-    'Reconciliación',
-    'Bienvenida',
-    'Despedida',
-    'Graduación',
-    'Matrimonio',
-    'Pedida de matrimonio',
-    'Quince años',
-    'Día de la Madre',
-    'Día del Padre',
-    'Día del Amor',
-    'Baby shower',
-    'Homenaje',
-    'Funeral',
-    'Otro',
-];
 
 type SerenataFilter = 'all' | 'inbox' | 'needs_response' | Serenata['status'] | 'closed';
 type SerenataOriginFilter = 'all' | Serenata['source'];
@@ -100,10 +68,8 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
     const [originFilter, setOriginFilter] = useState<SerenataOriginFilter>('all');
     const [selectedId, setSelectedId] = useState<string | null>(serenatas[0]?.id ?? null);
     const [mode, setMode] = useState<SerenataMode>('detail');
-    const [packagesLocal, setPackagesLocal] = useState<SerenataPackage[]>(packagesProp ?? []);
     const [ownerPlan, setOwnerPlan] = useState<SerenataMePlan | null>(null);
     const [urgencyTick, setUrgencyTick] = useState(0);
-    const packages = packagesProp ?? packagesLocal;
     const inboxCount = serenatas.filter(isOwnerSolicitudesInbox).length;
     const allSolicitudesCount = serenatas.filter(appearsInOwnerSolicitudes).length;
     const alertCount = serenatas.filter(isPendingSerenataAction).length;
@@ -225,17 +191,6 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
         setOriginFilter('all');
         setMode('detail');
     }, [isSolicitudesMode, selectedSerenataId, serenatas]);
-
-    useEffect(() => {
-        if (packagesProp) return;
-        let active = true;
-        void serenatasApi.packages().then((response) => {
-            if (active && response.ok) setPackagesLocal(response.items);
-        });
-        return () => {
-            active = false;
-        };
-    }, [packagesProp]);
 
     return (
         <>

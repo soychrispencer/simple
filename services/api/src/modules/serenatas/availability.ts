@@ -9,7 +9,7 @@ import {
     serenataProviderGroups,
     serenatas,
 } from '../../db/schema.js';
-import { eventDateYmd, SERENATA_TIMEZONE, todayYmdInChile, todayYmdInTimezone } from './lifecycle.js';
+import { eventDateYmd, SERENATA_TIMEZONE, todayYmdInTimezone } from './lifecycle.js';
 import { expandWeeklyRulesToDaySegments, BUSINESS_SCHEDULE_ALWAYS_OPEN_RULES, BUSINESS_SCHEDULE_TYPICAL_WEEK_SAVE, normalizeBookingWindowDays, normalizeCancellationHours, validateBookingWindowDate } from '@simple/utils';
 
 export const DEFAULT_SLA_HOURS = 24;

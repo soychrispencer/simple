@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
     accounts,
@@ -79,7 +79,6 @@ import {
     isTiendaMpConnected,
     maskTaxId,
     parseExternalCatalogProducts,
-    parseSimpleCsvRows,
     resolveTiendasAppOrigin,
     resolveTiendasBillingWebhookUrl,
     slugifyTiendaText,
@@ -1235,13 +1234,21 @@ export async function createTiendaOrder(input: {
         }
 
         if (quote.appliedCoupon) {
-            await tx
+            // El máximo se comprueba al descontarlo: dos compras a la vez no pueden pasarse.
+            const [reserved] = await tx
                 .update(tiendaCoupons)
                 .set({
                     usedCount: sql`${tiendaCoupons.usedCount} + 1`,
                     updatedAt: new Date(),
                 })
-                .where(eq(tiendaCoupons.id, quote.appliedCoupon.id));
+                .where(and(
+                    eq(tiendaCoupons.id, quote.appliedCoupon.id),
+                    sql`(${tiendaCoupons.maxUses} IS NULL OR ${tiendaCoupons.usedCount} < ${tiendaCoupons.maxUses})`,
+                ))
+                .returning({ id: tiendaCoupons.id });
+            if (!reserved) {
+                throw new TiendaDomainError('Este cupón ya alcanzó su máximo de usos.', 'COUPON_EXHAUSTED', 409);
+            }
         }
 
         const [orderRow] = await tx

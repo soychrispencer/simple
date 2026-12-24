@@ -99,16 +99,13 @@ export function createAccountRouter(deps: AccountRouterDeps) {
         getPublicProfileRecord,
         canManageActiveAccountProfile,
         ensureMarketplaceDraftProfileForUser,
-        getEffectivePlanId,
         PUBLIC_PROFILE_DAYS,
         normalizePublicProfileSocialLinks,
         normalizeExternalUrlInput,
         toNullIfEmpty,
         upsertPublicProfileCache,
         mapPublicProfileRow,
-        getPrimaryAccountIdForUser,
         refreshAddressBookCacheForUser,
-        randomUUID,
         buildMarketplaceOperatorAnalytics: buildOperatorAnalytics,
         operatorServices,
         operatorProducts,
@@ -349,7 +346,6 @@ export function createAccountRouter(deps: AccountRouterDeps) {
 
         const nextSocialLinks = normalizePublicProfileSocialLinks(parsed.data.socialLinks);
         const now = new Date();
-        const paidPlanId = getEffectivePlanId?.(user, vertical, activeAccountId) ?? 'free';
         const individualSubtypes = getOperatorSubtypes(vertical, accountKind);
         const resolvedOperatorSubtype = normalizeOperatorSubtype(
             vertical,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconArrowLeft, IconCheck, IconClock, IconCreditCard, IconLoader2 } from '@tabler/icons-react';
+import { IconArrowLeft, IconCheck, IconClock, IconCreditCard } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelField, PanelNotice } from '@simple/ui/panel';
 import { ListingLocationEditor } from '@simple/ui/location';

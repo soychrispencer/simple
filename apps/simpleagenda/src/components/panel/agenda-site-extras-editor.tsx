@@ -6,7 +6,7 @@
  * la galería vive en Página web › Fotos y se guarda por su cuenta.
  */
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
     IconArrowDown,
     IconArrowUp,
@@ -18,15 +18,14 @@ import {
     IconShieldCheck,
     IconTrash,
 } from '@tabler/icons-react';
-import { PanelBlockHeader, PanelCard, PanelField, PanelSectionSaveFooter } from '@simple/ui/panel';
+import { PanelBlockHeader, PanelCard, PanelField } from '@simple/ui/panel';
 import {
     AGENDA_SITE_EXTRAS_LIMITS,
     CHILE_ISAPRES,
-    normalizeAgendaSiteExtras,
     resolveAppMediaUrl,
     type AgendaSiteExtras,
 } from '@simple/utils';
-import { saveAgendaProfile, uploadAvatar } from '@/lib/agenda-api';
+import { uploadAvatar } from '@/lib/agenda-api';
 
 type EditorProps = {
     value: AgendaSiteExtras;

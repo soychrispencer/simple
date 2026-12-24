@@ -23,7 +23,6 @@ export default function VentaAsistidaPage() {
         notes: '',
         acceptedTerms: true,
     });
-    const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const benefits = plan === 'basico' ? BASIC_BENEFITS : PREMIUM_BENEFITS;
@@ -159,7 +158,7 @@ export default function VentaAsistidaPage() {
                         </label>
                         {error ? <PanelNotice>{error}</PanelNotice> : null}
                         {message ? <PanelNotice>{message}</PanelNotice> : null}
-                        <PanelButton type="submit" variant="primary" className="w-full" disabled={submitting || !form.acceptedTerms}>
+                        <PanelButton type="submit" variant="primary" className="w-full" disabled={!form.acceptedTerms}>
                             Enviar solicitud
                             <IconArrowRight size={14} />
                         </PanelButton>

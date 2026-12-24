@@ -9,4 +9,3 @@ export {
     estimatePropertyValuation,
     propertyValuationRequestSchema,
 } from './property-estimate.js';
-export * from './router.js';

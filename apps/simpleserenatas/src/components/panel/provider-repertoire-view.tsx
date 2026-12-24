@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconMusic, IconTrash, IconSearch, IconX, IconMusicOff, IconPlus } from '@tabler/icons-react';
+import { IconTrash, IconSearch, IconX, IconMusicOff, IconPlus } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
 import { PanelCard, PanelNotice } from '@simple/ui/panel';
 import { useProviderGroupScope } from '@/hooks/use-provider-group-scope';

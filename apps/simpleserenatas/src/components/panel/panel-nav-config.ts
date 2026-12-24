@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react';
 import {
     IconLayoutDashboard,
-    IconPlus,
     IconUsersGroup,
     IconMusic,
     IconBell,

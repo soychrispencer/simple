@@ -1,5 +1,4 @@
 import { eq, and, or, desc, asc } from 'drizzle-orm';
-import type { z } from 'zod';
 import type { MessageThreadListingDisplay } from './message-thread-context.js';
 import type { MessageEntryRecord, MessageSenderRole, MessageThreadRecord } from './row-mappers.js';
 import { agendaAppointments, timelineEvents } from '../../db/schema.js';

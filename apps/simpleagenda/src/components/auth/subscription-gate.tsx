@@ -4,8 +4,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { IconSparkles } from '@tabler/icons-react';
 import { PanelButton } from '@simple/ui/panel';
-import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
-import { agendaTrialDaysRemaining, fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
+import { isPlatformLaunchActive } from '@simple/utils';
+import { fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
 import Link from 'next/link';
 
 const AGENDA_PRO_ROUTES = [

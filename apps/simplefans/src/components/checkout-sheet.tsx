@@ -32,7 +32,6 @@ import {
     convertFansAmount,
     fansFetch,
     formatFansMoney,
-    isManualPaymentProviderId,
     quoteFansPrepaid,
     resolveLocalCurrencyForCountry,
 } from '@/lib/fans-api';

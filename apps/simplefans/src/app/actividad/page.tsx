@@ -6,7 +6,6 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import {
     IconActivity,
     IconBookmarkFilled,
-    IconCheck,
     IconExternalLink,
     IconLockOpen,
     IconMessage,

@@ -16,7 +16,6 @@ import {
     GiViolin,
 } from 'react-icons/gi';
 
-type IconProps = { size?: number; className?: string };
 
 /** Game Icons (CC BY 3.0) vía react-icons — iconos de instrumentos reconocibles. */
 function normalizeInstrument(value: string): string {

@@ -1,7 +1,7 @@
+import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { canManageAccountRole } from '../accounts/permissions.js';
 import { isMercadoPagoOperatorOAuthConfigured } from '../mercadopago/operator-oauth.js';
 import { optimizeImageForStorage } from '../media/image-optimize.js';
 import { getStorageProvider } from '../../storage-providers/index.js';
@@ -21,7 +21,6 @@ import {
     getOrganizerEventDetail,
     listOrganizerEvents,
     listOrganizerVenues,
-    TicketDomainError,
     updateTicketEvent,
 } from './events.js';
 import {
@@ -390,7 +389,7 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
                 period: (c.req.query('period') as any) || 'all',
                 eventId: c.req.query('eventId') || null,
                 cursor: c.req.query('cursor') || null,
-                limit: c.req.query('limit') ? Number(c.req.query('limit')) : undefined,
+                limit: parseLimit(c.req.query('limit'), 30, 100),
             });
             return c.json(res);
         } catch (error) {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ListingLocationEditor } from '@simple/ui/location';
 import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard, PanelField, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
+import { PanelCard, PanelField, PanelNotice, PanelStatusBadge } from '@simple/ui/panel';
 import type { ListingLocation } from '@simple/types';
 import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
 import { IconCheck, IconLoader2, IconPlus } from '@tabler/icons-react';

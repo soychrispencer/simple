@@ -1,6 +1,6 @@
-import { normalizeCountryCode, normalizeStructuredLocation } from '@simple/utils';
+import { fetchExternal } from '../../lib/fetch-external.js';
+import { normalizeCountryCode } from '@simple/utils';
 import {
-    publicResidenceFromUser,
     syncUserTimezoneFromResidence,
 } from '../../lib/sync-user-timezone.js';
 import { Hono } from 'hono';
@@ -434,7 +434,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
         // Use GOOGLE_REDIRECT_URI env var if set, otherwise fallback to building from origin
         const configuredRedirectUri = process.env.GOOGLE_REDIRECT_URI;
         const redirectUri = configuredRedirectUri || deps.buildGoogleRedirectUri(origin);
-        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+        const tokenResponse = await fetchExternal('https://oauth2.googleapis.com/token', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({ client_id: googleClientId, client_secret: googleClientSecret, code, grant_type: 'authorization_code', redirect_uri: redirectUri }),
@@ -445,7 +445,7 @@ export function createAuthRouter(deps: AuthRouterDeps) {
             return { ok: false, error: 'Error obteniendo tokens de Google', status: 400 };
         }
 
-        const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        const userResponse = await fetchExternal('https://www.googleapis.com/oauth2/v2/userinfo', {
             headers: { 'Authorization': `Bearer ${tokens.access_token}` },
         });
         const googleUser = await userResponse.json();

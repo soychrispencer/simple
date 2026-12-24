@@ -17,11 +17,9 @@ import {
     fansFetch,
     formatApproximateCurrency,
     formatBytes,
-    formatFansMoney,
     type FansAnalyticsSummary,
     type FansCurrencyCode,
     type FansPlatformBillingConfig,
-    type FansSaasPlanId,
     type FansUsdcNetworkConfig,
     type FansUsdcNetworkId,
 } from '@/lib/fans-api';
@@ -208,17 +206,6 @@ export function StudioWalletPricing({
         });
     }
 
-    function handleSelectPack(pack: any) {
-        onOpenCheckout({
-            kind: 'capacity_pack',
-            profileId: profile.id,
-            packId: pack.id,
-            packName: pack.name,
-            amountUsd: pack.priceUsd,
-            paymentOptions: platformBilling?.platformPaymentOptions ?? [],
-            returnPath: '/cuenta?tab=plan',
-        });
-    }
 
     return (
         <div className="space-y-6">
