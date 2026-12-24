@@ -101,6 +101,7 @@ import {
     createGroupInviteToken,
     normalizeChileWhatsAppNumber,
 } from '../../lib/serenata-group-invite.js';
+import { dateString } from './marketplace.js';
 
 type AuthUser = {
     id: string;
@@ -132,16 +133,6 @@ export function legacySerenataPackagesEnabled(): boolean {
 const emptyStringToNull = z.preprocess((value) => value === '' ? null : value, z.string().nullable().optional());
 const optionalNumber = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().finite().nullable().optional());
 const optionalInt = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().int().nullable().optional());
-const dateString = z.string().min(1).transform((value, ctx) => {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
-        ? new Date(`${value}T12:00:00.000Z`)
-        : new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        ctx.addIssue({ code: 'custom', message: 'Fecha inválida' });
-        return z.NEVER;
-    }
-    return date;
-});
 
 
 /** PUT parcial: solo valida campos enviados (sin defaults que pisen el perfil existente). */

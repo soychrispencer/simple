@@ -255,7 +255,6 @@ import { createBoostRouter } from './modules/boost/index.js';
 import { insertBoostOrderRow, upsertBoostOrderInCache } from './modules/boost/persist.js';
 import { getAllBoostOrdersNormalized, getBoostListingById, getBoostOrdersForUser, getBoostOrdersForAccount, isBoostSectionAllowed, parseBoostSection, getSectionsForVertical, getBoostPlans, createBoostOrderRecord, normalizeBoostOrder, countReservedSlots, sectionLabel, inferBoostTargetType } from './modules/boost/service.js';
 import { getBoostTargetById, listBoostTargetsForOwner, listBoostTargetsForAccount } from './modules/boost/target-resolvers.js';
-import { MARKETPLACE_BOOST_PRICING } from '@simple/utils';
 import { resolveFreeBoostQuota } from './modules/boost/quota.js';
 import {
     refreshValuationFeeds,
@@ -726,8 +725,6 @@ function marketplaceUserCanUsePublicProfile(user: AppUser, vertical: VerticalTyp
     return getEffectivePlanId(user, vertical, accountId) !== 'free';
 }
 
-const processedMercadoPagoWebhookPaymentIds = new Set<string>();
-const processedMercadoPagoWebhookPreapprovalIds = new Set<string>();
 
 function getDefaultPublicProfileAddress(userId: string, vertical: VerticalType, accountIdOverride?: string | null): AddressBookEntry | null {
     const accountId = accountIdOverride === undefined
@@ -2049,7 +2046,6 @@ app.route('/api/boost', createBoostRouter({
     listFeaturedBoosted,
     boostOrdersByUser,
     MAX_BOOST_SLOTS_PER_SECTION,
-    getMarketplaceBoostPricing: (vertical) => MARKETPLACE_BOOST_PRICING[vertical as keyof typeof MARKETPLACE_BOOST_PRICING] ?? null,
     schemas: {
         createBoostOrderSchema,
         updateBoostOrderSchema,
@@ -2096,7 +2092,6 @@ const addressBookDeps = {
     schemas: { addressBookWriteSchema },
 };
 app.route('/api/address-book', createAddressBookRouter(addressBookDeps));
-app.route('/api/account/address-book', createAddressBookRouter(addressBookDeps));
 
 app.route('/api', createPaymentsRouter({
     authUser,
@@ -2200,8 +2195,6 @@ app.route('/api', createPaymentsRouter({
         )
     ),
     cancelActiveSubscriptionForUser,
-    processedMercadoPagoWebhookPaymentIds,
-    processedMercadoPagoWebhookPreapprovalIds,
 }));
 app.use('/api/advertising/campaigns', requireVerifiedSession);
 app.use('/api/advertising/campaigns/*', requireVerifiedSession);

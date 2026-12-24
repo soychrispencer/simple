@@ -138,7 +138,7 @@ const AUTO_BOOKING_BLOCKED_MESSAGE =
 
 const emptyStringToNull = z.preprocess((value) => value === '' ? null : value, z.string().nullable().optional());
 const optionalNumber = z.preprocess((value) => value === '' || value == null ? null : Number(value), z.number().finite().nullable().optional());
-const dateString = z.string().min(1).transform((value, ctx) => {
+export const dateString = z.string().min(1).transform((value, ctx) => {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
         ? new Date(`${value}T12:00:00.000Z`)
         : new Date(value);
@@ -621,7 +621,7 @@ async function resolvePublicMarketplaceGroup(idOrSlug: string) {
     });
 }
 
-function effectiveServicePrice(service: Pick<typeof serenataGroupServices.$inferSelect, 'price' | 'promoPrice'>) {
+export function effectiveServicePrice(service: Pick<typeof serenataGroupServices.$inferSelect, 'price' | 'promoPrice'>) {
     return service.promoPrice != null && service.promoPrice > 0 && service.promoPrice < service.price
         ? service.promoPrice
         : service.price;

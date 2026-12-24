@@ -14,8 +14,9 @@ import { runAccountManagerWrite, runAccountMemberWrite } from '../accounts/write
 import { gt, ilike, isNotNull, ne, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { cleanupReplacedMediaUrl, isOwnedStorageUrl, toProtectedMediaUrl, unwrapProtectedMediaUrl } from '../media/stored-object.js';
-import { getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
+import { getMercadoPagoPaymentsWebhookUrl, getPaymentById, verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { refreshMercadoPagoOperatorOAuthToken } from '../mercadopago/operator-oauth.js';
+import { createWhatsappPackReference, creditWhatsappPack, parseWhatsappPackReference } from './whatsapp-pack.js';
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
 import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
 import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
@@ -6618,70 +6619,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return c.json({ ok: true, connected: !!(profile?.googleAccessToken), calendarId: profile?.googleCalendarId ?? null });
     });
 
-    // ── MercadoPago OAuth ─────────────────────────────────────────────────────
-    app.get('/mercadopago/auth', requireVerifiedSession, async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        const mpProfile = await ensureAgendaProfile(user);
-        if (isFreePlan(mpProfile)) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=upgrade`);
-        const appId = process.env.MP_AGENDA_APP_ID;
-        if (!appId) return c.json({ ok: false, error: 'MP_AGENDA_APP_ID no configurado' }, 500);
-        const redirectUri = encodeURIComponent(`${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/agenda/mercadopago/callback`);
-        const state = encodeURIComponent(buildAgendaOAuthState(SESSION_SECRET, {
-            profileId: mpProfile.id,
-            userId: user.id,
-            accountId: mpProfile.accountId ?? null,
-        }, randomBytes(16).toString('hex')));
-        return c.redirect(`https://auth.mercadopago.cl/authorization?client_id=${appId}&response_type=code&platform_id=mp&state=${state}&redirect_uri=${redirectUri}`);
-    });
-
-    app.get('/mercadopago/callback', async (c) => {
-        const code = c.req.query('code'); const state = c.req.query('state');
-        if (!code || !state) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`);
-        const oauthContext = verifyAgendaOAuthState(SESSION_SECRET, state);
-        if (!oauthContext) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`);
-        try {
-            if (!await getAgendaOAuthProfile(oauthContext)) {
-                return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error&message=${encodeURIComponent('Tu acceso al perfil o espacio cambió. Inicia la conexión nuevamente.')}`);
-            }
-            const appId = process.env.MP_AGENDA_APP_ID; const appSecret = process.env.MP_AGENDA_APP_SECRET;
-            if (!appId || !appSecret) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`);
-            const redirectUri = `${process.env.API_BASE_URL ?? 'http://localhost:4000'}/api/agenda/mercadopago/callback`;
-            const tokenRes = await fetch('https://api.mercadopago.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ client_id: appId, client_secret: appSecret, grant_type: 'authorization_code', code, redirect_uri: redirectUri }), signal: AbortSignal.timeout(15_000) });
-            if (!tokenRes.ok) throw new Error('MP token exchange failed');
-            const tokens = await tokenRes.json() as { access_token: string; public_key: string; refresh_token?: string; user_id?: number };
-            const saved = await saveAgendaOAuthProfileTokens(oauthContext, {
-                mpAccessToken: tokens.access_token,
-                mpPublicKey: tokens.public_key ?? null,
-                mpUserId: tokens.user_id ? String(tokens.user_id) : null,
-                mpRefreshToken: tokens.refresh_token ?? null,
-                acceptsMp: true,
-            });
-            if (!saved) return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error&message=${encodeURIComponent('Tu acceso al perfil o espacio cambió. Inicia la conexión nuevamente.')}`);
-            return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=connected`);
-        } catch (e) { logger.error('[agenda] MP OAuth callback error:', e); return c.redirect(`${process.env.AGENDA_APP_URL ?? 'http://localhost:3004'}/panel/mi-cuenta/integraciones?mp=error`); }
-    });
-
-    app.delete('/mercadopago/disconnect', requireVerifiedSession, async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        const profile = await getCurrentAgendaProfile(user.id);
-        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado' }, 404);
-        const disconnected = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
-            const [updated] = await tx.update(agendaProfessionalProfiles)
-                .set({ mpAccessToken: null, mpPublicKey: null, mpUserId: null, mpRefreshToken: null, updatedAt: new Date() })
-                .where(and(
-                    eq(agendaProfessionalProfiles.id, current.id),
-                    eq(agendaProfessionalProfiles.userId, user.id),
-                    eq(agendaProfessionalProfiles.accountId, current.accountId),
-                ))
-                .returning({ id: agendaProfessionalProfiles.id });
-            return Boolean(updated);
-        });
-        if (!disconnected) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página e inténtalo nuevamente.' }, 409);
-        return c.json({ ok: true });
-    });
-
     app.post('/mercadopago/webhook', async (c) => {
         try {
             const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
@@ -6808,13 +6745,6 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
     });
 
-    app.get('/mercadopago/status', requireVerifiedSession, async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        const profile = await getCurrentAgendaProfile(user.id);
-        return c.json({ ok: true, connected: !!(profile?.mpAccessToken), userId: profile?.mpUserId ?? null });
-    });
-
     // ── Notifications ─────────────────────────────────────────────────────────
     app.get('/notifications/history', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
@@ -6837,7 +6767,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const returnBase = `${baseUrl}/panel/configuracion/avisos`;
         const amount = addChileVat(AGENDA_PRICING.whatsappPackNetClp);
         const pref = await createCheckoutPreference({
-            externalReference: `wa-pack:${profile.id}:${randomUUID()}`,
+            externalReference: createWhatsappPackReference(profile.id),
+            notificationUrl: getMercadoPagoPaymentsWebhookUrl(),
             title: `Recarga +${AGENDA_PRICING.whatsappPackSize} recordatorios WhatsApp`,
             amount,
             currencyId: 'CLP',
@@ -6865,48 +6796,19 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : '';
         if (!paymentId) return c.json({ ok: false, error: 'paymentId requerido' }, 400);
 
-        const payment = await getPaymentById(paymentId);
+        const payment = await getPaymentById(paymentId).catch(() => null);
         if (
             !payment
             || payment.status !== 'approved'
-            || typeof payment.external_reference !== 'string'
-            || !payment.external_reference.startsWith(`wa-pack:${profile.id}:`)
+            || parseWhatsappPackReference(payment.external_reference) !== profile.id
         ) {
             return c.json({ ok: false, error: 'El pago aún no figura aprobado para tu cuenta.' }, 400);
         }
 
-        const alreadyCredited = await db.select({ id: agendaNotificationEvents.id })
-            .from(agendaNotificationEvents)
-            .where(and(
-                eq(agendaNotificationEvents.professionalId, profile.id),
-                eq(agendaNotificationEvents.eventType, 'whatsapp_pack_purchase'),
-                sql`${agendaNotificationEvents.payload}->>'paymentId' = ${paymentId}`,
-            ))
-            .limit(1);
-        if (alreadyCredited.length > 0) {
-            const quota = await getAgendaWhatsappQuota(profile);
-            return c.json({ ok: true, alreadyCredited: true, whatsappQuota: quota });
-        }
-
-        await db.transaction(async (tx: any) => {
-            await tx.update(agendaProfessionalProfiles)
-                .set({
-                    whatsappExtraCredits: sql`${agendaProfessionalProfiles.whatsappExtraCredits} + ${AGENDA_PRICING.whatsappPackSize}`,
-                    updatedAt: new Date(),
-                })
-                .where(eq(agendaProfessionalProfiles.id, profile.id));
-            await tx.insert(agendaNotificationEvents).values({
-                professionalId: profile.id,
-                channel: 'whatsapp',
-                eventType: 'whatsapp_pack_purchase',
-                status: 'sent',
-                payload: { paymentId, creditsAdded: AGENDA_PRICING.whatsappPackSize },
-            });
-        });
-
+        const result = await creditWhatsappPack({ profileId: profile.id, paymentId });
         const updatedProfile = await getCurrentAgendaProfile(user.id);
         const quota = updatedProfile ? await getAgendaWhatsappQuota(updatedProfile) : null;
-        return c.json({ ok: true, creditsAdded: AGENDA_PRICING.whatsappPackSize, whatsappQuota: quota });
+        return c.json({ ok: true, alreadyCredited: result === 'already', creditsAdded: AGENDA_PRICING.whatsappPackSize, whatsappQuota: quota });
     });
 
     app.get('/notifications', requireVerifiedSession, async (c) => {

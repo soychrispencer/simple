@@ -37,7 +37,6 @@ export type BoostRouterDeps = {
     listFeaturedBoosted: (vertical: any, section: any, limit: number) => Promise<any[]>;
     boostOrdersByUser: Map<string, any[]>;
     MAX_BOOST_SLOTS_PER_SECTION: number;
-    getMarketplaceBoostPricing?: (vertical: string) => unknown;
     schemas: {
         createBoostOrderSchema: any;
         updateBoostOrderSchema: any;
@@ -66,15 +65,6 @@ export function createBoostRouter(deps: BoostRouterDeps) {
             ? deps.getAccountMembershipsForUser(userId).find((item: any) => item.accountId === accountId) ?? null
             : null;
     }
-
-    app.get('/pricing', (c) => {
-        const vertical = deps.parseVertical(c.req.query('vertical'));
-        if (vertical === 'agenda') return c.json({ ok: false, error: 'Los boosts de SimpleAgenda estarán disponibles más adelante.' }, 404);
-        if (!deps.getMarketplaceBoostPricing) {
-            return c.json({ ok: false, error: 'Pricing no disponible' }, 501);
-        }
-        return c.json({ ok: true, vertical, pricing: deps.getMarketplaceBoostPricing(vertical) });
-    });
 
     app.get('/catalog', async (c) => {
         const user = await deps.authUser(c);

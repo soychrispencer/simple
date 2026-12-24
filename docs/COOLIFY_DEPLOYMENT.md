@@ -132,8 +132,6 @@ AGENDA_APP_URL=https://simpleagenda.app
 MP_OPERATOR_APP_ID=
 MP_OPERATOR_APP_SECRET=
 MP_OPERATOR_REDIRECT_URI=https://api.simpleplataforma.app/api/integrations/mercadopago/callback
-# Mantener registrada también la ruta antigua mientras existan conexiones que la usen:
-# https://api.simpleplataforma.app/api/agenda/mercadopago/callback
 
 INSTAGRAM_APP_ID=1220805133562499
 INSTAGRAM_APP_SECRET=                # ver .env local → INSTAGRAM_APP_SECRET
@@ -323,9 +321,7 @@ TICKETS_QR_SECRET=                  # secreto aleatorio estable y respaldado
 ```
 
 En la aplicación OAuth que usa el flujo nuevo (`MP_OPERATOR_APP_ID` / `MP_OPERATOR_APP_SECRET`, o `MP_AGENDA_*` si ambos overrides están vacíos), registra la URL nueva exactamente como aparece en el bloque compartido de la API. Configura `MP_OPERATOR_APP_ID` y `MP_OPERATOR_APP_SECRET` como un par: si se define uno, el código no completa el otro desde la app heredada. SimpleAgenda inicia el flujo nuevo en
-`/api/integrations/mercadopago/callback`; el callback anterior
-`https://api.simpleplataforma.app/api/agenda/mercadopago/callback` permanece activo para conexiones iniciadas desde el flujo antiguo.
-Si ambos flujos usan la misma aplicación OAuth, agrega la URL nueva sin reemplazar ni quitar la anterior. Si usan aplicaciones distintas, conserva la URL antigua en la aplicación heredada. Así no se afectan conexiones en curso ni clientes que todavía usan esa ruta.
+`/api/integrations/mercadopago/callback`. El callback anterior (`/api/agenda/mercadopago/callback`) ya no existe: ninguna pantalla lo inicia y las conexiones guardadas no lo necesitan.
 `MP_OPERATOR_REDIRECT_URI` en la configuración compartida de la API es opcional si `API_BASE_URL` ya genera la URL registrada; cuando se define, Simple utiliza exactamente el mismo valor al iniciar autorización y al intercambiar el código por tokens.
 
 Verifica el Client ID en la misma aplicación de Mercado Pago donde está guardada esa URL. Solo reutiliza el par existente si coincide. Cuando el panel usa el proxy del mismo dominio, el retorno en la API vuelve a `/api/integrations/mercadopago/complete` en el dominio del panel. Allí se comprueban la sesión y la membresía del espacio original antes de guardar la conexión.

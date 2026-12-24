@@ -553,30 +553,6 @@ export function createMessagesRouter(deps: MessagesRouterDeps) {
         }, result.createdThread ? 201 : 200);
     });
 
-    app.get('/unread-count', async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-
-        const vertical = parseVertical(c.req.query('vertical'));
-        const accountId = await getCurrentAccountId(user.id);
-        const threads = await listMessageThreadsForUser(user.id, vertical, 'inbox', accountId);
-        const visibleThreads = await Promise.all(threads.map(async (thread: any) => {
-            const seller = await canViewThreadAsSeller(user.id, thread, accountId);
-            return {
-                thread,
-                seller,
-                visible: await canViewThreadInCurrentAccount(user.id, thread, seller, accountId),
-            };
-        }));
-        const unreadCount = visibleThreads.reduce((total: number, item: any) => {
-            if (!item.visible) return total;
-            const viewerRole = item.seller ? 'seller' : 'buyer';
-            const count = viewerRole === 'seller' ? item.thread.ownerUnreadCount : item.thread.buyerUnreadCount;
-            return total + Math.max(0, count);
-        }, 0);
-        return c.json({ ok: true, unreadCount });
-    });
-
     app.get('/contacts', async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);

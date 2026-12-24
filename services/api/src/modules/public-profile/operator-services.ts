@@ -45,7 +45,7 @@ function mapPackRow(row: Record<string, unknown>) {
     };
 }
 
-function mapProvider(profile: Record<string, unknown>) {
+export function mapProvider(profile: Record<string, unknown>) {
     return {
         profileId: String(profile.id),
         name: String(profile.displayName),
@@ -67,7 +67,7 @@ function validatePromotionDiscountValue(
     return null;
 }
 
-function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
+export function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
     if (promoPrice == null) return null;
     if (price == null || price <= 0) return 'Indica un precio normal antes de agregar promo.';
     if (promoPrice >= price) return 'El precio promo debe ser menor al precio normal.';

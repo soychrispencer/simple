@@ -2,7 +2,7 @@ import { asString, asObject, parseNumberFromString } from '../shared/helpers.js'
 import type { ValuationFeedRecord } from '../shared/types.js';
 import { createPartnerFeeds } from './partner-feeds.js';
 
-function normalizePropertyType(raw: unknown): string {
+export function normalizePropertyType(raw: unknown): string {
     const value = asString(raw).toLowerCase();
     if (value.includes('depto') || value.includes('departamento')) return 'departamento';
     if (value.includes('casa')) return 'casa';

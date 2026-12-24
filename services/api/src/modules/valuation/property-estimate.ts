@@ -29,6 +29,7 @@ import { getValuationFeedRecords } from './property-feeds.js';
 import { daysSince, haversineDistanceKm } from './geo.js';
 import { detectPriceCurrency } from './money.js';
 import { propertyValuationRequestSchema } from './schemas.js';
+import { normalizePropertyType } from './property-feeds.js';
 
 export { propertyValuationRequestSchema } from './schemas.js';
 
@@ -38,17 +39,6 @@ export function configurePropertyValuationEstimate(deps: {
     getInternalListings: () => Iterable<InternalListingForValuation>;
 }): void {
     internalListingsSource = deps.getInternalListings;
-}
-
-function normalizePropertyType(raw: unknown): string {
-    const value = asString(raw).toLowerCase();
-    if (value.includes('depto') || value.includes('departamento')) return 'departamento';
-    if (value.includes('casa')) return 'casa';
-    if (value.includes('oficina')) return 'oficina';
-    if (value.includes('local')) return 'local';
-    if (value.includes('terreno')) return 'terreno';
-    if (value.includes('bodega')) return 'bodega';
-    return value || 'propiedad';
 }
 
 function isResidentialPropertyType(propertyType: string): boolean {

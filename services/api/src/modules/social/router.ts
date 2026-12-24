@@ -182,15 +182,6 @@ export function createSocialRouter(deps: SocialRouterDeps) {
         return c.json({ ok: true, clips: items });
     });
 
-    app.get('/social/follows', async (c) => {
-        const user = await authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-
-        const vertical = parseVertical(c.req.query('vertical'));
-        const followees = Array.from(getFollowSetByVertical(user.id, vertical));
-        return c.json({ ok: true, followees });
-    });
-
     app.post('/social/follows/toggle', async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);

@@ -4,15 +4,9 @@ import type { Context } from 'hono';
 import { cleanupReplacedMediaUrl } from '../media/stored-object.js';
 import { asString, asNumber } from './request-values.js';
 import { runAccountManagerWrite } from '../accounts/write-access.js';
+import { mapProvider, validatePromoPriceAgainstBase } from './operator-services.js';
 
 type Vertical = 'autos' | 'propiedades';
-
-function validatePromoPriceAgainstBase(price: number | null, promoPrice: number | null): string | null {
-    if (promoPrice == null) return null;
-    if (price == null || price <= 0) return 'Indica un precio normal antes de agregar promo.';
-    if (promoPrice >= price) return 'El precio promo debe ser menor al precio normal.';
-    return null;
-}
 
 function mapProductRow(row: Record<string, unknown>) {
     return {
@@ -28,19 +22,6 @@ function mapProductRow(row: Record<string, unknown>) {
         sku: row.sku ? String(row.sku) : null,
         isActive: row.isActive !== false,
         position: typeof row.position === 'number' ? row.position : 0,
-    };
-}
-
-function mapProvider(profile: Record<string, unknown>) {
-    return {
-        profileId: String(profile.id),
-        name: String(profile.displayName),
-        slug: String(profile.slug),
-        profileHref: `/perfil/${profile.slug}`,
-        city: profile.city ? String(profile.city) : null,
-        region: profile.region ? String(profile.region) : null,
-        coverImageUrl: profile.coverImageUrl ? String(profile.coverImageUrl) : null,
-        avatarImageUrl: profile.avatarImageUrl ? String(profile.avatarImageUrl) : null,
     };
 }
 

@@ -22,6 +22,7 @@ import { normalizeTrialEndsAtForDisplay } from '../billing/trial-config.js';
 import { db } from '../../db/index.js';
 import { serenataMusicians, serenataOwners } from '../../db/schema.js';
 import { eq } from 'drizzle-orm';
+import { creditWhatsappPack, parseWhatsappPackReference } from '../agenda/whatsapp-pack.js';
 import { confirmPaymentFromProvider, findPaymentOrderByExternalReference } from './confirm-from-provider.js';
 import { confirmSubscriptionFromPreapproval } from './confirm-subscription.js';
 import { persistPaymentOrderToDb } from './persist.js';
@@ -139,9 +140,6 @@ export type PaymentsRouterDeps = {
         applyPaid: (userId: string, serenataId: string, orderId: string) => Promise<{ item: any; offersCount: number } | null>;
         markFailed: (userId: string, serenataId: string) => Promise<any | null>;
     };
-    /** IDs de pago MP ya procesados por webhook (idempotencia en proceso). */
-    processedMercadoPagoWebhookPaymentIds?: Set<string>;
-    processedMercadoPagoWebhookPreapprovalIds?: Set<string>;
     getPrimaryAccountIdForUser: (userId: string) => Promise<string | null>;
     getPersonalAccountIdForUser?: (userId: string) => Promise<string | null>;
     getAccountMembershipsForUser: (userId: string) => any[];
@@ -692,47 +690,6 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             ok: true,
             message: 'El plan quedó cancelado y no se generarán nuevos cobros. Las publicaciones, los contactos y la configuración del espacio siguen guardados.',
         });
-    });
-
-    app.get('/subscriptions/admin/all', async (c) => {
-        const user = await deps.authUser(c);
-        if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
-        if (!deps.isAdminRole(user.role)) return c.json({ ok: false, error: 'No autorizado' }, 403);
-
-        const verticalFilter = c.req.query('vertical');
-        const statusFilter = c.req.query('status');
-
-        const allUsers = await deps.listAdminUsersSnapshot();
-        const userMap = new Map(allUsers.map((u: any) => [u.id, u]));
-
-        const results: any[] = [];
-
-        for (const [userId, subs] of deps.activeSubscriptionsByUser.entries()) {
-            const u = userMap.get(userId);
-            for (const sub of subs) {
-                if (verticalFilter && sub.vertical !== verticalFilter) continue;
-                if (statusFilter && sub.status !== statusFilter) continue;
-                const plan = deps.getSubscriptionPlans(sub.vertical).find((p: any) => p.id === sub.planId);
-                results.push({
-                    id: sub.id,
-                    userId,
-                    userName: u?.name ?? 'Usuario',
-                    userEmail: u?.email ?? '',
-                    vertical: sub.vertical,
-                    planId: sub.planId,
-                    planName: plan?.name ?? sub.planId,
-                    status: sub.status,
-                    providerStatus: sub.providerStatus ?? null,
-                    startedAt: new Date(sub.startedAt).toISOString(),
-                    expiresAt: null,
-                    cancelledAt: null,
-                });
-            }
-        }
-
-        results.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
-
-        return c.json({ ok: true, subscriptions: results, total: results.length });
     });
 
     // ── Payments ──────────────────────────────────────────────────────────────
@@ -1667,17 +1624,14 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 );
                 if (!preapprovalId) return c.json({ ok: true });
 
-                const processedPre = deps.processedMercadoPagoWebhookPreapprovalIds;
-                if (processedPre?.has(preapprovalId)) {
-                    return c.json({ ok: true, duplicate: true });
-                }
-
+                // Sin recordar avisos por número: la misma suscripción avisa al activarse y también al cancelarse.
                 let providerPayload: Record<string, unknown>;
                 try {
                     providerPayload = (await getPreapprovalById(preapprovalId)) as Record<string, unknown>;
                 } catch (err) {
                     logger.warn('[payments] MP webhook preapproval: no se pudo consultar:', { error: err instanceof Error ? err.message : String(err) });
-                    return c.json({ ok: true });
+                    const missing = (err as { status?: number } | null)?.status === 404;
+                    return missing ? c.json({ ok: true }) : c.json({ ok: false, error: 'No pudimos consultar la suscripción.' }, 503);
                 }
 
                 const providerStatus = String(providerPayload.status ?? '');
@@ -1721,11 +1675,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     },
                 );
 
-                if (result.ok) {
-                    if (result.applied) {
-                        processedPre?.add(preapprovalId);
-                    }
-                } else {
+                if (!result.ok) {
                     logger.warn('[payments] MP webhook preapproval: confirmación fallida:', { error: result.error });
                 }
 
@@ -1736,18 +1686,16 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             if (!isPayment) return c.json({ ok: true });
             if (!paymentId) return c.json({ ok: true });
 
-            const processed = deps.processedMercadoPagoWebhookPaymentIds;
-            if (processed?.has(paymentId)) {
-                return c.json({ ok: true, duplicate: true });
-            }
-
+            // Un mismo pago avisa varias veces (pendiente y después aprobado); la orden ya evita aplicarlo dos veces.
             let providerPayload: Record<string, unknown>;
             try {
                 providerPayload = (await getPaymentById(paymentId)) as Record<string, unknown>;
             } catch (err) {
                 logger.warn('[payments] MP webhook: no se pudo consultar el pago:', { error: err instanceof Error ? err.message : String(err) });
                 if (signatureResult !== 'unsigned') {
-                    return c.json({ ok: true });
+                    // Con un error, Mercado Pago vuelve a avisar; responder ok perdería el pago.
+                    const missing = (err as { status?: number } | null)?.status === 404;
+                    return missing ? c.json({ ok: true }) : c.json({ ok: false, error: 'No pudimos consultar el pago.' }, 503);
                 }
                 providerPayload = {
                     status: String(body.status ?? bodyData.status ?? ''),
@@ -1762,6 +1710,12 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
 
             const orderId = String(providerPayload.external_reference ?? '');
             if (!orderId) return c.json({ ok: true });
+
+            const whatsappPackProfileId = parseWhatsappPackReference(orderId);
+            if (whatsappPackProfileId) {
+                await creditWhatsappPack({ profileId: whatsappPackProfileId, paymentId });
+                return c.json({ ok: true });
+            }
 
             let located = findPaymentOrderByExternalReference(deps.paymentOrdersByUser, orderId);
             if (!located && deps.loadPaymentOrderFromDb) {
@@ -1789,16 +1743,14 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 providerPayload,
             });
 
-            if (result.ok) {
-                processed?.add(paymentId);
-            } else {
+            if (!result.ok) {
                 logger.warn('[payments] MP webhook: confirmación fallida:', { error: result.error });
             }
 
             return c.json({ ok: true });
         } catch (error) {
             logger.error('[payments] MP webhook error:', error);
-            return c.json({ ok: true });
+            return c.json({ ok: false, error: 'No pudimos procesar el aviso.' }, 500);
         }
     });
 
