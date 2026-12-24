@@ -319,12 +319,9 @@ export function SessionDocumentModal({
                                     key={item}
                                     type="button"
                                     onClick={() => handleSelectKind(item)}
-                                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                                    style={{
-                                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                                        background: active ? 'var(--accent-subtle)' : 'var(--bg)',
-                                        color: active ? 'var(--accent-ink)' : 'var(--fg-secondary)',
-                                    }}
+                                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active
+                                        ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
+                                        : 'border-(--border) bg-(--bg) text-(--fg-secondary)'}`}
                                 >
                                     <IconFileText size={13} />
                                     {DOCUMENT_KIND_META[item].label}
