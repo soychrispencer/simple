@@ -19,7 +19,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                     <AgendaVocabProvider>
                         <PostRegistrationRoleWizardGate vertical="agenda" enabled>
                             <div className="agenda-panel-workspace flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
-                                <div className="agenda-panel-quick-action shrink-0">
+                                <div className="shrink-0 lg:hidden">
                                     <Header variant="panel" />
                                 </div>
                                 <PanelShell>

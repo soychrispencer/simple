@@ -7,6 +7,7 @@ import { useAuth } from '@simple/auth';
 import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
+import { NotificationBell } from '@/components/panel/notification-bell';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import { getPanelNavItems, isPanelNavActive, withSetupAttention } from '@/components/panel/panel-nav-config';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
@@ -16,7 +17,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 const STORAGE_COLLAPSED = 'simpleagenda:panel:collapsed';
 
 export function PanelShell({ children }: { children: ReactNode }) {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const vocab = useAgendaVocab();
     const [accountContext, setAccountContext] = useState<{
         userId: string;
@@ -110,6 +111,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             commandPalette={commandPalette}
             bottomNav={<PanelBottomNav />}
             chromeEnabled
+            frame={{ appId: 'simpleagenda', notificationSlot: <NotificationBell />, onLogout: () => void logout() }}
             isVerified={user?.status === 'verified'}
             activeHref={activeHref}
         >

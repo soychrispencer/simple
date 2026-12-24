@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconChevronDown, IconTag, IconSparkles, IconUpload, IconDots, IconCalendarPlus, IconId } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconDots, IconCalendarPlus, IconId } from '@tabler/icons-react';
 import Link from 'next/link';
 import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
-import { dateKey, isPlatformLaunchActive } from '@simple/utils';
+import { dateKey, formatClp, isPlatformLaunchActive } from '@simple/utils';
 import {
     AGENDA_ACQUISITION_SOURCE_LABELS,
     AGENDA_HEALTH_INSURANCE_LABELS,
@@ -19,6 +19,7 @@ import {
     type AgendaClientTag,
     type AgendaProfile,
 } from '@/lib/agenda-api';
+import { capitalize } from '@/components/panel/agenda/agenda-helpers';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { ClientEraseDialog } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -328,6 +329,7 @@ export default function ClientesPage() {
         pack: `Ningún ${vocab.client} tiene un pack con sesiones disponibles.`,
     };
 
+    const showPaid = clients.some((client) => typeof client.paidTotal === 'number');
     const isFiltering = Boolean(query || selectedTagId || quickFilter !== 'all');
 
     return (
@@ -358,7 +360,8 @@ export default function ClientesPage() {
             </div>
 
             {/* En el celular el buscador se abre con la lupa. */}
-            <div className={`relative mb-3 ${searchOpen ? '' : 'hidden lg:block'}`}>
+            <div className="lg:mb-4 lg:flex lg:items-start lg:gap-3">
+            <div className={`relative mb-3 lg:mb-0 lg:w-80 lg:shrink-0 ${searchOpen ? '' : 'hidden lg:block'}`}>
                 <IconSearch size={18} className="absolute left-4 top-1/2 -translate-y-1/2 agenda-panel-muted" aria-hidden />
                 <input
                     ref={searchRef}
@@ -373,7 +376,7 @@ export default function ClientesPage() {
 
             {/* Filtros rápidos y etiquetas */}
             {clients.length > 0 && (
-                <div className="simple-scroll-row -mx-4 mb-4 px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label={`Filtrar ${vocab.clients}`}>
+                <div className="simple-scroll-row -mx-4 mb-4 px-4 lg:mx-0 lg:mb-0 lg:flex-wrap lg:px-0" role="group" aria-label={`Filtrar ${vocab.clients}`}>
                     {quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => (
                         <button key={key} type="button" aria-pressed={quickFilter === key} onClick={() => chooseQuickFilter(key)} className="simple-chip">
                             {label}
@@ -389,6 +392,8 @@ export default function ClientesPage() {
                     ))}
                 </div>
             )}
+
+            </div>
 
             {quickFilter === 'inactive' && filtered.length > 0 && (
                 <div className="simple-notice mb-4">
@@ -466,44 +471,50 @@ export default function ClientesPage() {
                     {isFiltering ? null : <SimpleAction onClick={openCreate} className="mt-6">{vocab.newClient}</SimpleAction>}
                 </div>
             ) : (
-                <ul className="simple-card px-5 py-2">
+                <div className="simple-card px-5 py-2">
+                <div className="client-grid client-grid--head" data-paid={showPaid || undefined} aria-hidden>
+                    <span>{capitalize(vocab.client)}</span><span>Teléfono</span><span>Última visita</span><span>Próxima</span><span>Visitas</span>{showPaid ? <span>Pagado</span> : null}<span>Debe</span>
+                </div>
+                <ul>
                     {filtered.map((client) => {
                         const side = rowSide(client);
                         const clientTags = tags.filter((tag) => client.tagIds?.includes(tag.id));
-                        const reactivationPhone = quickFilter === 'inactive' && canMessageInactive
-                            ? resolveClientWhatsAppPhone(client.whatsapp, client.phone)
-                            : null;
+                        const phone = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
+                        const reactivationPhone = quickFilter === 'inactive' && canMessageInactive ? phone : null;
                         return (
                             <li key={client.id} className="simple-row">
-                                <Link href={`/panel/clientes/${client.id}`} aria-label={`Abrir ficha de ${fullName(client)}`} className="simple-row__main">
+                                <Link href={`/panel/clientes/${client.id}`} className="simple-row__main client-grid" data-paid={showPaid || undefined}>
+                                    <span className="client-grid__who">
                                     <span aria-hidden className="simple-row__icon">{initials(client)}</span>
                                     <span className="min-w-0 flex-1">
                                         <span className="simple-row__title">{fullName(client)}</span>
-                                        <span className="simple-row__detail">
+                                        <span className={`simple-row__detail ${clientTags.length > 0 ? '' : 'lg:hidden'}`}>
                                             {clientTags.length > 0 ? clientTags.map((tag) => tag.name).join(', ') : client.phone || client.email || 'Sin contacto'}
                                         </span>
                                     </span>
+                                    </span>
+                                    <ClientCells client={client} showPaid={showPaid} timezone={profile?.timezone} />
                                     {side && !reactivationPhone ? (
-                                        <span className="simple-row__end">
+                                        <span className="simple-row__end lg:hidden">
                                             <span className="block">{side.value}</span>
                                             <span className="simple-row__detail">{side.label}</span>
                                         </span>
                                     ) : null}
                                 </Link>
-                                {reactivationPhone ? (
+                                {phone ? (
                                     <a
-                                        href={buildWhatsAppClickUrl(reactivationPhone, makeReactivationMessage(client, bookingUrl))}
+                                        href={buildWhatsAppClickUrl(phone, reactivationPhone ? makeReactivationMessage(client, bookingUrl) : `Hola ${client.firstName}, te escribo desde mi agenda.`)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="simple-round simple-round--muted"
+                                        className={`simple-round simple-round--muted ${reactivationPhone ? '' : 'hidden lg:inline-flex'}`}
                                         aria-label={`Escribir a ${fullName(client)} por WhatsApp`}
+                                        title="Escribir por WhatsApp"
                                     >
                                         <IconBrandWhatsapp size={20} aria-hidden />
                                     </a>
-                                ) : null}
-                                {/* En el celular, contactar, editar y eliminar están en la ficha. */}
-                                <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-                                    {reactivationPhone ? null : <ContactMenu client={client} />}
+                                ) : <span className="hidden w-12 lg:block" aria-hidden />}
+                                {/* En el celular, lo demás está en la ficha. */}
+                                <div className="hidden shrink-0 lg:block">
                                     <ClientRowMenu
                                         client={client}
                                         clientLabel={vocab.client}
@@ -515,6 +526,7 @@ export default function ClientesPage() {
                         );
                     })}
                 </ul>
+                </div>
             )}
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -549,7 +561,7 @@ export default function ClientesPage() {
                 >
                     <div className="flex flex-col gap-4">
                         <ClientFormFields values={editForm} onChange={setEditForm} vocab={vocab} clients={clients} excludeClientId={editClient.id} defaultExpanded idPrefix="client-edit" />
-                        {editError && <p className="flex items-center gap-1.5 text-sm text-(--color-error)"><IconAlertCircle size={13} />{editError}</p>}
+                        {editError && <p className="flex items-center gap-1.5 text-sm text-(--color-error)"><IconAlertCircle size={18} />{editError}</p>}
                     </div>
                 </AgendaScrollModal>
             )}
@@ -572,76 +584,19 @@ export default function ClientesPage() {
     );
 }
 
-function ContactMenu({ client }: { client: AgendaClient }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    const waNumber = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
-    const waHref = waNumber
-        ? buildWhatsAppClickUrl(waNumber, `Hola ${client.firstName}, te escribo desde mi agenda.`)
-        : null;
-
-    // Close on outside click
-    useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-        };
-        if (open) document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, [open]);
-
-    if (!client.phone && !client.email && !client.whatsapp) return null;
-
+/** Columnas de la tabla en computador. */
+function ClientCells({ client, showPaid, timezone }: { client: AgendaClient; showPaid: boolean; timezone?: string }) {
+    const days = daysSince(client.lastVisitAt);
+    const owed = client.owedTotal ?? 0;
     return (
-        <div ref={ref} className="relative">
-            <button
-                onClick={(e) => { e.preventDefault(); setOpen((v) => !v); }}
-                aria-label="Contactar"
-                className="inline-flex items-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 justify-center rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-            >
-                <IconPhone size={14} className="sm:hidden" />
-                <span className="hidden sm:inline">Contactar</span>
-                <IconChevronDown size={11} className={`hidden sm:inline transition-transform ${open ? 'rotate-180' : ''}`} />
-            </button>
-            {open && (
-                <div
-                    className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-xl border py-1 shadow-lg bg-(--surface) border-(--border)"
-                >
-                    {client.phone && (
-                        <a
-                            href={`tel:${client.phone}`}
-                            onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
-                        >
-                            <IconPhone size={13} className="text-(--fg-muted)" />
-                            Llamar
-                        </a>
-                    )}
-                    {client.email && (
-                        <a
-                            href={`mailto:${client.email}`}
-                            onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
-                        >
-                            <IconMail size={13} className="text-(--fg-muted)" />
-                            Correo
-                        </a>
-                    )}
-                    {waHref && (
-                        <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
-                        >
-                            <IconBrandWhatsapp size={13} className="text-(--whatsapp-ink)" />
-                            WhatsApp
-                        </a>
-                    )}
-                </div>
-            )}
-        </div>
+        <>
+            <span className="client-grid__cell"><span className="sr-only">Teléfono: </span>{client.phone || '–'}</span>
+            <span className="client-grid__cell"><span className="sr-only">Última visita: </span>{days === null ? '–' : days === 0 ? 'Hoy' : `Hace ${days} ${days === 1 ? 'día' : 'días'}`}</span>
+            <span className="client-grid__cell"><span className="sr-only">Próxima: </span>{client.nextAppointmentAt ? <strong>{formatNextAppointment(client.nextAppointmentAt, timezone)}</strong> : '–'}</span>
+            <span className="client-grid__cell"><span className="sr-only">Visitas: </span>{client.visits ?? 0}</span>
+            {showPaid ? <span className="client-grid__cell"><span className="sr-only">Pagado: </span>{formatClp(client.paidTotal ?? 0)}</span> : null}
+            <span className="client-grid__cell"><span className="sr-only">Debe: </span>{owed > 0 ? <strong>{formatClp(owed)}</strong> : 'Nada'}</span>
+        </>
     );
 }
 
@@ -670,7 +625,7 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
         };
     }, [open]);
 
-    const itemClass = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors hover:bg-(--bg-subtle)';
+    const itemClass = 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-(--bg-subtle)';
 
     return (
         <div ref={ref} className="relative">
@@ -685,30 +640,42 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
                 aria-label={`Más opciones de ${client.firstName}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border) bg-(--surface)"
-            >
-                <IconDots size={15} />
+                className="simple-round simple-round--muted"
+                >
+                <IconDots size={20} aria-hidden />
             </button>
             {open && (
                 <div
                     role="menu"
-                    className={`absolute right-0 z-50 min-w-[180px] rounded-xl border border-(--border) bg-(--surface) py-1 shadow-lg ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+                    className={`absolute right-0 z-50 min-w-56 rounded-card bg-(--surface) py-2 shadow-(--shadow-md) ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
                 >
                     <Link role="menuitem" href={`/panel/clientes/${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconId size={13} className="text-(--fg-muted)" />
+                        <IconId size={18} className="text-(--fg-muted)" />
                         Ver ficha
                     </Link>
                     <Link role="menuitem" href={`/panel/agenda?nueva=1&cliente=${client.id}`} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconCalendarPlus size={13} className="text-(--fg-muted)" />
+                        <IconCalendarPlus size={18} className="text-(--fg-muted)" />
                         Agendar cita
                     </Link>
+                    {client.phone ? (
+                        <a role="menuitem" href={`tel:${client.phone}`} onClick={() => setOpen(false)} className={`${itemClass} text-(--fg-secondary)`}>
+                            <IconPhone size={18} className="text-(--fg-muted)" />
+                            Llamar
+                        </a>
+                    ) : null}
+                    {client.email ? (
+                        <a role="menuitem" href={`mailto:${client.email}`} onClick={() => setOpen(false)} className={`${itemClass} text-(--fg-secondary)`}>
+                            <IconMail size={18} className="text-(--fg-muted)" />
+                            Enviar correo
+                        </a>
+                    ) : null}
                     <button role="menuitem" type="button" onClick={(e) => { setOpen(false); onEdit(e); }} className={`${itemClass} text-(--fg-secondary)`}>
-                        <IconEdit size={13} className="text-(--fg-muted)" />
+                        <IconEdit size={18} className="text-(--fg-muted)" />
                         Editar datos
                     </button>
                     <div className="my-1 border-t border-(--border)" />
                     <button role="menuitem" type="button" onClick={(e) => { e.preventDefault(); setOpen(false); onDelete(); }} className={`${itemClass} text-(--color-error)`}>
-                        <IconTrash size={13} />
+                        <IconTrash size={18} />
                         Eliminar {clientLabel}
                     </button>
                 </div>

@@ -149,10 +149,6 @@ export function getMonthGridDays(monthDate: Date): Date[] {
 
 export type ViewMode = 'day' | 'week' | 'month';
 
-export const DAY_VIEW_HOUR_START = 7;
-export const DAY_VIEW_HOUR_END = 22;
-export const DAY_VIEW_HOUR_HEIGHT = 56;
-
 /** Rango visible del calendario según la vista. */
 export function visibleRange(view: ViewMode, dates: { day: Date; week: Date; month: Date }): { from: string; to: string } {
     if (view === 'month') return { from: getMonthStart(dates.month).toISOString(), to: getMonthEnd(dates.month).toISOString() };
@@ -164,13 +160,6 @@ export function visibleRange(view: ViewMode, dates: { day: Date; week: Date; mon
 
 export function appointmentServiceName(appt: AgendaAppointment, services: AgendaService[]): string | null {
     return appt.service?.name ?? services.find((service) => service.id === appt.serviceId)?.name ?? null;
-}
-
-export function appointmentPaymentLabel(appt: AgendaAppointment): string | null {
-    if (!(Number(appt.price ?? 0) > 0)) return null;
-    if (appt.paymentStatus === 'paid') return 'Pagado';
-    if (appt.paymentStatus === 'partial') return 'Abono';
-    return appt.paymentStatus === 'pending' ? 'Por pagar' : null;
 }
 
 /** Saldo por cobrar: tiene precio y no está pagada, eximida ni devuelta. */

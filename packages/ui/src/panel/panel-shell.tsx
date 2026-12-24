@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { IconSearch, IconSettings, IconX } from '@tabler/icons-react';
+import type { SimpleAppId } from '@simple/config';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { Sidebar, type NavItem, type UserInfo } from '../sidebar/app-sidebar';
 import { resolveActiveNavHref } from './resolve-active-nav';
+import { PanelFrameSidebar } from './panel-frame-sidebar';
 import { PanelGroupedNavList } from './panel-grouped-nav-list';
 import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
 
@@ -49,6 +51,8 @@ export type PanelShellProps = {
     accountSlot?: ReactNode;
     /** Estilo del menú lateral de escritorio: `card` (por defecto) o `plain` (solo la lista). */
     sidebarVariant?: 'card' | 'plain';
+    /** Marco negro de computador con el menú a la izquierda (identidad 2026). Reemplaza al menú lateral y al encabezado. */
+    frame?: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void };
 };
 
 function PanelNavList({
@@ -119,6 +123,7 @@ export function PanelShell({
     commandPalette = null,
     accountSlot,
     sidebarVariant = 'card',
+    frame,
 }: PanelShellProps) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -164,8 +169,23 @@ export function PanelShell({
     const FooterIcon = footer?.icon;
 
     return (
-        <div className="flex min-h-[calc(100vh-64px)] w-full">
-            {showChrome ? (
+        <div className={`flex min-h-[calc(100vh-64px)] w-full ${showChrome && frame ? 'simple-frame' : ''}`}>
+            {showChrome && frame ? (
+                <PanelFrameSidebar
+                    appId={frame.appId}
+                    navItems={navItems}
+                    activeHref={activeHref}
+                    avatar={<PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} sizeClass="h-10 w-10 shrink-0 rounded-full" />}
+                    userName={userName}
+                    roleLabel={roleLabel}
+                    accountHref={accountHref}
+                    onSearch={commandPalette ? openPanelCommandPalette : undefined}
+                    notificationSlot={frame.notificationSlot}
+                    siteHref={footer?.href}
+                    siteLabel={footer?.label}
+                    onLogout={frame.onLogout}
+                />
+            ) : showChrome ? (
                 <Sidebar
                     navItems={navItems}
                     user={{ ...user, name: userName, role: roleLabel }}

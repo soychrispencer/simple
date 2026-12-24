@@ -636,6 +636,10 @@ export type AgendaClient = {
     nextAppointmentAt?: string | null;
     lastVisitAt?: string | null;
     pendingPayments?: number;
+    visits?: number;
+    /** null si el plan no incluye ingresos. */
+    paidTotal?: number | null;
+    owedTotal?: number;
     activePacks?: number;
     // Populated by list endpoint (IDs only) and detail endpoint (full tag objects).
     tagIds?: string[];

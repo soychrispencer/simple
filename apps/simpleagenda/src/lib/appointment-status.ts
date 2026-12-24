@@ -14,7 +14,3 @@ export const STATUS_COLORS: Record<string, string> = {
     no_show: 'var(--agenda-status-noshow)',
 };
 
-/** Fondo y texto de una cita en el calendario. */
-export function statusBlockClass(status: string): string {
-    return status === 'confirmed' ? 'agenda-status-block' : `agenda-status-block agenda-status-block--${status}`;
-}

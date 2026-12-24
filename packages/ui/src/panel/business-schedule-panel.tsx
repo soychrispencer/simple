@@ -172,7 +172,7 @@ function CompactDayRow({
                                     disabled={disabled}
                                     onClick={() => onModalityChange(value)}
                                     className={`h-7 rounded-full px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
-                                        ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                        ? 'bg-(--signal,var(--accent)) font-semibold text-[color:var(--signal-contrast,var(--accent-contrast))]'
                                         : 'text-fg-muted hover:text-fg'}`}
                                 >
                                     {label}
@@ -234,7 +234,7 @@ export function BusinessSchedulePanel({
             <PanelCard size="lg" className={className}>
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
-                    {hideTitle ? null : (
+                    {hideTitle ? <h2 className="text-xl font-semibold tracking-tight">Tu semana</h2> : (
                         <PanelBlockHeader
                             title={BUSINESS_SCHEDULE_PAGE.title}
                             description={description || undefined}

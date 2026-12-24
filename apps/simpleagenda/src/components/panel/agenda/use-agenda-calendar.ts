@@ -95,8 +95,10 @@ export type AgendaViewProps = {
     calendar: AgendaCalendar;
     services: AgendaService[];
     loading: boolean;
+    onOpenDay: (date: Date) => void;
     onOpenSlot: (date: Date, hour?: number) => void;
     onSelectAppointment: (appt: AgendaAppointment) => void;
     onSelectBlock: (slot: BlockedSlot) => void;
     onOpenGroup: (session: GroupSession) => void;
+    onAttended: (appt: AgendaAppointment) => void;
 };

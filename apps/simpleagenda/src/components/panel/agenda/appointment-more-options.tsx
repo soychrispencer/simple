@@ -69,7 +69,7 @@ export function AppointmentMoreOptions({ form, setForm, services, locations, day
                             location: m === 'presential' ? (p.location || defaultPresentialLocation(locations)) : '',
                         }))}
                         className={`flex-1 py-2 rounded-xl border text-sm transition-colors ${form.modality === m
-                            ? 'border-(--signal) bg-(--signal)/15 font-semibold text-(--accent-ink)'
+                            ? 'border-(--accent) bg-(--accent)/15 font-semibold text-(--accent-ink)'
                             : 'border-(--border) text-(--fg-secondary)'}`}
                     >
                         {m === 'online' ? 'Online' : 'Presencial'}

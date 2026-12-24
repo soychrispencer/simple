@@ -449,7 +449,7 @@ export default function PorCobrarPage() {
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPayMethod(option.value)}
-                                        className={`py-2 px-3 rounded-button border text-xs transition-colors ${payMethod === option.value ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
+                                        className={`py-2 px-3 rounded-button border text-xs transition-colors ${payMethod === option.value ? 'border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                     >
                                         {option.label}
                                     </button>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgendaAppointment } from '@/lib/agenda-api';
-import { appointmentPaymentLabel, blockRangeLabel, dayTimeline, overlapColumns, visibleRange } from './agenda-helpers';
+import { appointmentDetail, blockRangeLabel, dayTimeline, overlapColumns, visibleRange } from './agenda-helpers';
 
 describe('overlapColumns', () => {
     it('pone lado a lado las citas que se topan y deja solas a las demás', () => {
@@ -27,11 +27,11 @@ describe('overlapColumns', () => {
 
 describe('textos del calendario', () => {
     it('nombra el pago según su estado', () => {
-        const label = (price: string | null, paymentStatus: string) => appointmentPaymentLabel({ price, paymentStatus } as AgendaAppointment);
-        expect(label('35000', 'pending')).toBe('Por pagar');
-        expect(label('35000', 'paid')).toBe('Pagado');
-        expect(label('35000', 'partial')).toBe('Abono');
-        expect(label(null, 'pending')).toBeNull();
+        const label = (price: string | null, paymentStatus: string) => appointmentDetail({ price, paymentStatus, status: 'confirmed' } as AgendaAppointment, []);
+        expect(label('35000', 'pending')).toBe('Cita, por pagar');
+        expect(label('35000', 'paid')).toBe('Cita, pagada');
+        expect(label('35000', 'partial')).toBe('Cita, con abono');
+        expect(label(null, 'pending')).toBe('Cita');
     });
 
     it('resume el horario de un bloqueo', () => {

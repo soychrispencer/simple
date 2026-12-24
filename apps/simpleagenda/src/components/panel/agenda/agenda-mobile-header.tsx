@@ -1,6 +1,7 @@
 import { IconChevronLeft, IconChevronRight, IconHourglass, IconSearch } from '@tabler/icons-react';
 import { localDateKey } from '@simple/utils';
 import { addDays, capitalize, getWeekStart, type ViewMode } from './agenda-helpers';
+import { AgendaWeekStrip } from './agenda-week-strip';
 import type { AgendaCalendar } from './use-agenda-calendar';
 
 type AgendaMobileHeaderProps = {
@@ -31,8 +32,6 @@ export function AgendaMobileHeader({
     const title = isMonth
         ? capitalize(month.toLocaleDateString('es-CL', { month: 'long' }))
         : isToday ? 'Hoy' : capitalize(day.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric' }));
-    const weekStart = getWeekStart(day);
-    const week = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
     return (
         <header className="mb-4 sm:hidden">
@@ -65,27 +64,7 @@ export function AgendaMobileHeader({
             </div>
 
             {isMonth ? null : (
-                <div className="mt-2 flex gap-1.5" role="group" aria-label="Elegir día">
-                    {week.map((date) => {
-                        const key = localDateKey(date);
-                        const count = calendar.appointmentsOn(key).length + calendar.groupsOn(key).length;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                className="simple-day"
-                                aria-pressed={key === localDateKey(day)}
-                                aria-current={key === calendar.todayKey ? 'date' : undefined}
-                                aria-label={`${date.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}${count > 0 ? `, ${count} ${count === 1 ? 'cita' : 'citas'}` : ''}`}
-                                onClick={() => onDayChange(date)}
-                            >
-                                {date.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '')}
-                                <strong>{date.getDate()}</strong>
-                                <span className="simple-day__mark" data-busy={count > 0 || undefined} aria-hidden />
-                            </button>
-                        );
-                    })}
-                </div>
+                <AgendaWeekStrip weekStart={getWeekStart(day)} selectedKey={localDateKey(day)} calendar={calendar} onPick={onDayChange} className="mt-2 flex gap-1.5" />
             )}
         </header>
     );

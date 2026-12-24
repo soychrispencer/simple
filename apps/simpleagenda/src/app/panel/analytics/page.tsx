@@ -261,7 +261,7 @@ export default function AnalyticsPage() {
                                     <div className="relative w-full flex-1 flex items-end">
                                         <div
                                             title={`${row.label}: ${formatClp(row.revenue)}`}
-                                            className={`w-full rounded-t-md transition-all ${row.revenue > 0 ? 'bg-(--signal) opacity-100' : 'bg-(--border) opacity-40'}`}
+                                            className={`w-full rounded-t-md transition-all ${row.revenue > 0 ? 'bg-(--accent) opacity-100' : 'bg-(--border) opacity-40'}`}
                                             style={{ height: `${h}%` }}
                                         />
                                     </div>
@@ -300,7 +300,7 @@ export default function AnalyticsPage() {
                                                     className="h-1.5 rounded-full overflow-hidden bg-(--bg-subtle)"
                                                 >
                                                     <div
-                                                        className="h-full bg-(--signal)"
+                                                        className="h-full bg-(--accent)"
                                                         style={{ width: `${pct}%` }}
                                                     />
                                                 </div>

@@ -3222,7 +3222,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
         // Datos para los filtros rápidos: próxima cita, última atención, pagos pendientes y packs activos.
         // Las horas se guardan en UTC sin zona; se comparan contra «ahora» en UTC y se devuelven en ISO.
-        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; pendingPayments: number }>();
+        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; pendingPayments: number; visits: number; paidTotal: number; owedTotal: number }>();
         const activePacksByClient = new Map<string, number>();
         if (clientIds.length > 0) {
             const nowUtc = sql`(now() at time zone 'UTC')`;
@@ -3232,11 +3232,14 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 nextAppointmentAt: iso(sql`min(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} in ('pending', 'confirmed') and ${agendaAppointments.startsAt} > ${nowUtc})`),
                 lastVisitAt: iso(sql`max(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} = 'completed' and ${agendaAppointments.startsAt} <= ${nowUtc})`),
                 pendingPayments: sql<number>`(count(*) filter (where ${agendaAppointments.paymentStatus} = 'pending' and ${agendaAppointments.status} <> 'cancelled'))::int`,
+                visits: sql<number>`(count(*) filter (where ${agendaAppointments.status} = 'completed'))::int`,
+                paidTotal: sql<string>`coalesce(sum(${agendaAppointments.price}) filter (where ${agendaAppointments.paymentStatus} = 'paid' and ${agendaAppointments.status} <> 'cancelled'), 0)`,
+                owedTotal: sql<string>`coalesce(sum(${agendaAppointments.price} - case when ${agendaAppointments.paymentStatus} = 'partial' then coalesce(${agendaAppointments.depositAmount}, 0) else 0 end) filter (where ${agendaAppointments.paymentStatus} in ('pending', 'partial') and ${agendaAppointments.status} <> 'cancelled'), 0)`,
             }).from(agendaAppointments)
                 .where(and(eq(agendaAppointments.professionalId, profile.id), inArray(agendaAppointments.clientId, clientIds)))
                 .groupBy(agendaAppointments.clientId);
             for (const row of statRows) {
-                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, pendingPayments: Number(row.pendingPayments) || 0 });
+                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, pendingPayments: Number(row.pendingPayments) || 0, visits: Number(row.visits) || 0, paidTotal: Number(row.paidTotal) || 0, owedTotal: Number(row.owedTotal) || 0 });
             }
             const packRows = await db.select({
                 clientId: agendaClientPacks.clientId,
@@ -3257,6 +3260,10 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             nextAppointmentAt: statsByClient.get(cl.id)?.nextAppointmentAt ?? null,
             lastVisitAt: statsByClient.get(cl.id)?.lastVisitAt ?? null,
             pendingPayments: statsByClient.get(cl.id)?.pendingPayments ?? 0,
+            visits: statsByClient.get(cl.id)?.visits ?? 0,
+            // Los ingresos son parte de Pro, igual que en las estadísticas.
+            paidTotal: isFreePlan(profile) ? null : statsByClient.get(cl.id)?.paidTotal ?? 0,
+            owedTotal: statsByClient.get(cl.id)?.owedTotal ?? 0,
             activePacks: activePacksByClient.get(cl.id) ?? 0,
         })) });
     });

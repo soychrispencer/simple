@@ -40,8 +40,8 @@
     --accent-subtle: #e6e6e9;
     --accent-soft: #f2f2f3;
     --accent-border: #c9c9ce;
-    --accent-surface: var(--app-color);
-    --accent-surface-fg: var(--app-color-contrast);
+    --accent-surface: var(--accent);
+    --accent-surface-fg: var(--accent-contrast);
     --accent-surface-tint: rgb(11 11 12 / 0.12);
 
     /* La señal es el color de la app. Encima siempre va texto negro. */
@@ -273,6 +273,13 @@ body {
     background: var(--app-color);
     color: var(--app-color-contrast);
 }
+
+.simple-card--ink {
+    background: #0b0b0c;
+    color: #ffffff;
+}
+
+.dark .simple-card--ink { background: var(--bg-muted); }
 
 .simple-card--small {
     border-radius: var(--radius-small);
@@ -728,6 +735,137 @@ body {
     }
 
     /* ── Cambiar de app: pantalla negra con todas las apps ─────────────────── */
+    /* ── Computador: marco negro, menú a la izquierda y contenido redondeado ── */
+    @media (min-width: 1024px) {
+        .simple-frame {
+            --side: 15rem;
+            --edge: 0.75rem;
+            padding: var(--edge) var(--edge) var(--edge) var(--side);
+            min-height: 100dvh;
+        }
+
+        /* El marco queda quieto y el contenido corre por detrás. */
+        .simple-frame::after {
+            position: fixed;
+            inset: var(--edge) var(--edge) var(--edge) var(--side);
+            z-index: 40;
+            border-radius: var(--radius-large);
+            box-shadow: 0 0 0 100vmax #0b0b0c;
+            content: '';
+            pointer-events: none;
+        }
+
+        html:has(.simple-frame) {
+            scrollbar-color: #45454b #0b0b0c;
+        }
+    }
+
+    .simple-side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 41;
+        display: none;
+        width: 15rem;
+        flex-direction: column;
+        gap: 1.5rem;
+        padding: 1.75rem 1.25rem 1.25rem;
+        color: #ffffff;
+        color-scheme: dark;
+    }
+
+    @media (min-width: 1024px) {
+        .simple-side { display: flex; }
+    }
+
+    .simple-side__nav {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.125rem;
+        margin-inline: -0.25rem;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+
+    .simple-side__item {
+        display: flex;
+        min-height: 2.875rem;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 0.875rem;
+        border-radius: 9999px;
+        padding-inline: 1.125rem;
+        color: #d0d0d5;
+        font-size: 1rem;
+    }
+
+    .simple-side__item[data-group] { margin-top: 1rem; }
+    .simple-side__item:hover { background: #1a1a1d; color: #ffffff; }
+
+    .simple-side__item[aria-current="page"] {
+        background: #ffffff;
+        color: #0b0b0c;
+        font-weight: 600;
+    }
+
+    /* Pantallas bajas: que entren todas las secciones sin desplazarse. */
+    @media (max-height: 820px) {
+        .simple-side { gap: 1rem; padding-top: 1.25rem; }
+        .simple-side__item { min-height: 2.5rem; }
+        .simple-side__item[data-group] { margin-top: 0.5rem; }
+    }
+
+    .simple-side__muted { color: #a9a9b1; }
+    .simple-side__item[aria-current="page"] .simple-side__muted { color: #5f5f66; }
+
+    .simple-side__dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background: var(--app-color);
+    }
+
+    .simple-side__account {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .simple-side .brand-logo__wordmark { color: #ffffff; }
+
+    .simple-side .simple-round,
+    .simple-side__account > :first-child {
+        background: #1a1a1d;
+        color: #ffffff;
+    }
+
+    .simple-side .simple-round:hover { background: #2c2c31; }
+
+    .simple-side :focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+    }
+
+    .simple-notifications {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        z-index: 50;
+        width: 20rem;
+        overflow: hidden;
+        border-radius: var(--radius-small);
+        background: var(--surface);
+        color: var(--fg);
+        box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+    }
+
+    /* En el menú de computador se abre hacia el contenido. */
+    .simple-side .simple-notifications {
+        right: auto;
+        left: 0;
+    }
+
     .simple-apps {
         position: fixed;
         inset: 0;
@@ -880,6 +1018,11 @@ body {
     color: var(--fg);
 }
 
+.simple-side .header-icon-chip {
+    background: #1a1a1d;
+    color: #ffffff;
+}
+
 .header-icon-chip:hover {
     border-color: transparent;
     background: var(--bg-muted);
@@ -1013,3 +1156,34 @@ body {
         scale: 1;
     }
 }
+
+@media (min-width: 1024px) {
+    .simple-frame .panel-content-frame .container-app { padding-inline: 2rem; }
+}
+
+/* Pantallas que aún arman sus tarjetas a mano: sin contorno sobre el fondo gris y sin rótulos en mayúsculas. */
+.panel-content-frame .bg-\(--surface\).border-\(--border\) { border-color: transparent; }
+
+:is(.panel-card, .simple-card, .panel-content-frame .bg-\(--surface\)) .bg-\(--surface\).border-\(--border\) { border-color: var(--border); }
+
+.panel-content-frame .uppercase {
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+/* En computador hay espacio: ningún texto de lectura baja de 14 px. */
+@media (min-width: 1024px) {
+    :root {
+        --text-2xs: 0.75rem;
+        --text-xs: 0.875rem;
+    }
+}
+
+/* Dentro del panel, lo encendido o elegido va en tinta: el color de la app queda para la cita en curso y el ícono. */
+body:has(.panel-content-frame) {
+    --signal: var(--accent);
+    --signal-hover: var(--button-primary-hover-bg);
+    --signal-contrast: var(--accent-contrast);
+}
+
+select { text-overflow: ellipsis; }

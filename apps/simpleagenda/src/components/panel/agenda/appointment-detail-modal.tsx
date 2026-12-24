@@ -176,7 +176,7 @@ export function AppointmentDetailModal({
     const clientLabel = appt.clientName ?? appt.client?.firstName ?? 'Cita';
     const serviceLabel = appt.service?.name ?? null;
     // El teal de "confirmada" casi no se ve en tema oscuro: en el chip usamos el color de marca.
-    const statusColor = appt.status === 'confirmed' ? 'var(--signal)' : (STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)');
+    const statusColor = appt.status === 'confirmed' ? 'var(--accent)' : (STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)');
     const dateTitle = capitalize(profile ? fmtDateTz(appt.startsAt, profile.timezone) : fmtDateShort(new Date(appt.startsAt)));
     const priceLabel = appt.price ? formatClp(appt.price) : null;
     const modalityLabel = appt.modality === 'online'

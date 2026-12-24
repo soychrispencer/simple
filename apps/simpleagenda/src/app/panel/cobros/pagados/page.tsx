@@ -566,7 +566,7 @@ export default function PagadosPage() {
                                     <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
                                         <div className="flex-1 w-full flex items-end">
                                             <div
-                                                className={`w-full rounded-md transition-all border border-[color:var(--accent-border,var(--border))] ${isCurrent ? 'bg-(--signal)' : 'bg-(--accent-soft)'} ${b.total === 0 ? 'opacity-40' : 'opacity-100'}`}
+                                                className={`w-full rounded-md transition-all border border-[color:var(--accent-border,var(--border))] ${isCurrent ? 'bg-(--accent)' : 'bg-(--accent-soft)'} ${b.total === 0 ? 'opacity-40' : 'opacity-100'}`}
                                                 style={{ height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%` }}
                                             />
                                         </div>
@@ -596,7 +596,7 @@ export default function PagadosPage() {
                                         </div>
                                         <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
                                             <div
-                                                className="h-full rounded-full transition-all bg-(--signal)"
+                                                className="h-full rounded-full transition-all bg-(--accent)"
                                                 style={{ width: `${m.pct}%` }}
                                             />
                                         </div>
@@ -843,7 +843,7 @@ export default function PagadosPage() {
                                 <ClpInput id="cobros-pagados-monto-clp"
                                     placeholder="Ej: 50.000"
                                     value={form.amount}
-                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
+                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
                                     className="field-input"
                                 />
                             </div>
@@ -856,7 +856,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setForm((p) => ({ ...p, method: m }))}
-                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${form.method === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${form.method === m ? 'border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>
@@ -933,7 +933,7 @@ export default function PagadosPage() {
                                 <label htmlFor="cobros-pagados-monto-clp-2" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
                                 <ClpInput id="cobros-pagados-monto-clp-2"
                                     value={editAmount}
-                                    onValueChange={setEditAmount}
+                                    onValueChange={setEditAmount}
                                     className="field-input"
                                 />
                             </div>
@@ -944,7 +944,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setEditMethod(m)}
-                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${editMethod === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${editMethod === m ? 'border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>

@@ -92,7 +92,7 @@ export function NotificationBell() {
             {open ? (
                 <div
                     ref={panelRef}
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden bg-(--surface) shadow-md border-(--border)"
+                    className="simple-notifications animate-slide-down"
                 >
                     <div className="flex items-center justify-between px-3.5 py-3 border-b border-(--border)">
                         <span className="text-sm font-semibold text-(--fg)">Notificaciones</span>

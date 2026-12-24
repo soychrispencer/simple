@@ -59,7 +59,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
         const value = Number(target || 0);
         return (
             <form
-                className="mt-4 space-y-3 rounded-xl border border-(--border) p-3"
+                className="simple-card space-y-4 p-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (value < 1) {
@@ -133,9 +133,9 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
             <button
                 type="button"
                 onClick={startEditing}
-                className="mt-4 flex w-full items-center gap-2 rounded-xl border border-dashed border-(--border) px-3 py-2.5 text-left text-sm font-semibold agenda-home-accent hover:bg-(--bg-subtle)"
+                className="simple-chip min-h-14 w-full"
             >
-                <IconTarget size={16} aria-hidden /> Ponte una meta para este mes
+                <IconTarget size={20} aria-hidden /> Ponte una meta para este mes
             </button>
         );
     }

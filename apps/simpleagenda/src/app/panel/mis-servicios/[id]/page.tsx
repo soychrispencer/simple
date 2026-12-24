@@ -414,7 +414,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                 aria-selected={active}
                                 onClick={() => setSelectedStart(item.startsAt)}
                                 className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${active
-                                    ? 'border-transparent bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                                    ? 'border-transparent bg-(--accent) font-semibold text-(--accent-contrast)'
                                     : `border-border hover:border-(--fg-muted)/50 ${item.past ? 'text-fg-muted' : ''}`}`}
                             >
                                 {formatChip(item.startsAt)} · {count}/{service.capacity ?? 0}
@@ -635,7 +635,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             <PanelField label="Monto pagado" hint="Opcional. Deja vacío si aún no paga.">
                                 <ClpInput
                                     value={form.pricePaid}
-                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
+                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
                                     placeholder={formatClpInput(service.price) || '0'}
                                     className="form-input form-input--sm"
                                 />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconCopy,
+    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconCopy, IconPlus,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
@@ -238,12 +238,18 @@ export default function PanelHomePage() {
 
     return (
         <div className="panel-page container-app min-w-0 max-w-full py-4 pb-6 lg:py-8 lg:pb-8">
-            <header className="mb-6">
-                <h1 className="type-page-title">{headline}</h1>
-                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{dateLabel}</p>
+            <header className="mb-6 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="type-page-title">{headline}</h1>
+                    <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{dateLabel}</p>
+                </div>
+                {/* En celular y tablet, «Nueva» está en la barra de abajo. */}
+                <Link href="/panel/agenda?nueva=1" className="simple-chip simple-chip--ink hidden lg:inline-flex">
+                    <IconPlus size={18} aria-hidden /> Nueva cita
+                </Link>
             </header>
 
-            {!loadError && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
+            {!loadError && !loading && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
 
             {loadError && (
                 <div role="alert" className="simple-notice simple-notice--error">
