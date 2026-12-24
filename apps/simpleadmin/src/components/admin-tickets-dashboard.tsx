@@ -1,5 +1,6 @@
 'use client';
 
+import { formatClp } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
 import { PanelButton, PanelNotice } from '@simple/ui/panel';
 import {
@@ -8,10 +9,6 @@ import {
     updateAdminTicketPlan,
     type AdminTicketsOverview,
 } from '@/lib/api';
-
-function formatClp(amount: number): string {
-    return `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(Math.round(amount))}`;
-}
 
 export function AdminTicketsDashboard() {
     const [data, setData] = useState<AdminTicketsOverview | null>(null);

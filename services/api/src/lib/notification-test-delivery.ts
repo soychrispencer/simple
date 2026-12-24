@@ -5,7 +5,6 @@ import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './ema
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 import { touchUserLastNotificationAt } from './notification-delivery-meta.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
-import { getUserNotificationPrefs, shouldSendAccountEmail } from './user-notification-prefs.js';
 
 import { serenatasAppBaseUrl } from './url.js';
 
@@ -57,12 +56,4 @@ export async function sendNotificationTestEmail(userId: string, email: string, n
     });
     await touchUserLastNotificationAt(userId, 'email');
     await logUserNotificationDelivery(userId, 'email', 'test', TEST_EMAIL_SUBJECT);
-}
-
-export async function sendNotificationTestInApp(userId: string): Promise<void> {
-    const prefs = await getUserNotificationPrefs(userId);
-    if (!prefs || !shouldSendAccountEmail(prefs)) {
-        throw new Error('Activa las notificaciones por correo en Mi cuenta → Notificaciones.');
-    }
-    await logUserNotificationDelivery(userId, 'in_app', 'test', 'Prueba de notificación');
 }

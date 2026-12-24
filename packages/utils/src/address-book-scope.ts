@@ -1,7 +1,6 @@
 import type { AddressBookKind, AddressBookScope } from '@simple/types';
 
 export const PERSONAL_ADDRESS_KINDS = ['personal', 'shipping', 'billing'] as const satisfies readonly AddressBookKind[];
-export const PERSONAL_UI_ADDRESS_KINDS = ['personal', 'shipping'] as const satisfies readonly AddressBookKind[];
 export const BUSINESS_ADDRESS_KINDS = [
     'office',
     'clinic',

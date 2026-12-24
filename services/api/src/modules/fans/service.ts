@@ -1472,14 +1472,6 @@ export async function loadEffectiveFansSaasPlans(
     }
 }
 
-export async function getDefaultSaasQuota(planId: FansSaasPlanId | string, db?: DrizzleDb) {
-    if (db) {
-        const plans = await loadEffectiveFansSaasPlans(db);
-        return getFansSaasPlan(planId, plans).storageQuotaBytes;
-    }
-    return getFansSaasPlan(planId).storageQuotaBytes;
-}
-
 export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) {
     const entries = await db
         .select()
@@ -1526,11 +1518,6 @@ export function validateAntiCatfishingOrThrow(
         headline: fields.headline,
         caption: fields.caption,
     });
-}
-
-export function resolveFansCurrencyMeta(code: string | undefined) {
-    const upper = (code ?? 'CLP').toUpperCase() as FansCurrencyCode;
-    return FANS_CURRENCY_META[upper] ?? FANS_CURRENCY_META.CLP;
 }
 
 export async function getFanLibrary(

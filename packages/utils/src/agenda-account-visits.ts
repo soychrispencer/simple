@@ -45,21 +45,6 @@ export type AgendaAccountVisitsState = AgendaAccountVisitContext & {
 
 type ApiResult<T> = { ok: boolean; error?: string } & T;
 
-export async function fetchAgendaAccountVisitContext(): Promise<AgendaAccountVisitContext | null> {
-    const { ok, data } = await apiFetch<ApiResult<AgendaAccountVisitContext>>(
-        '/api/agenda/account-visits/context',
-        { method: 'GET' },
-    );
-    if (!ok || !data?.ok) return null;
-    return {
-        enabled: Boolean(data.enabled),
-        teamMode: Boolean(data.teamMode),
-        accountName: data.accountName,
-        role: data.role,
-        canManage: Boolean(data.canManage),
-    };
-}
-
 export async function fetchAgendaAccountVisits(): Promise<AgendaAccountVisitsState | null> {
     const { ok, data } = await apiFetch<ApiResult<Partial<AgendaAccountVisitsState>>>(
         '/api/agenda/account-visits',

@@ -3,8 +3,7 @@
  * Reexporta desde @simple/utils para mantener compatibilidad.
  */
 export {
-    fmtCLP,
-    fmtCLPExact,
+    formatClp,
     fmtCalendarDateYmd,
     fmtDateShort,
     fmtDateLong,

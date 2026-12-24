@@ -1,4 +1,3 @@
-import type { Context } from 'hono';
 import { and, eq, or } from 'drizzle-orm';
 import { asString } from '../shared/index.js';
 import type { AppUser, UserRole, UserStatus, VerticalType } from '../../lib/domain-types.js';
@@ -36,20 +35,4 @@ export async function countActiveSuperadminUsers(): Promise<number> {
             ),
         );
     return items.length;
-}
-
-export async function requireAdminUser(
-    c: Context,
-    authUser: (ctx: Context) => Promise<AppUser | null>,
-): Promise<AppUser | null> {
-    const user = await authUser(c);
-    if (!user) {
-        c.status(401);
-        return null;
-    }
-    if (!isAdminRole(user.role)) {
-        c.status(403);
-        return null;
-    }
-    return user;
 }

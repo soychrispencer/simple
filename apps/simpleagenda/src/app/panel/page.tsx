@@ -20,7 +20,7 @@ import {
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { AGENDA_PRICING, fmtCLP, fmtTodayLabel } from '@simple/utils';
+import { AGENDA_PRICING, formatClp, fmtTodayLabel } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelPageHeader, usePanelUndo } from '@simple/ui/panel';
@@ -183,7 +183,7 @@ export default function PanelHomePage() {
                 key: `transfer-${appt.id}`,
                 kind: 'transfer',
                 title: `Revisar transferencia de ${appt.clientName || vocab.client}`,
-                detail: `${appt.depositAmount ? `Abono ${fmtCLP(Number(appt.depositAmount))} · ` : appt.price ? `${fmtCLP(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
+                detail: `${appt.depositAmount ? `Abono ${formatClp(Number(appt.depositAmount))} · ` : appt.price ? `${formatClp(Number(appt.price))} · ` : ''}cita del ${dayLabel(appt.startsAt)}`,
                 actionLabel: 'Ya la recibí',
                 action: {
                     message: `Transferencia de ${appt.clientName || vocab.client} recibida`,
@@ -205,7 +205,7 @@ export default function PanelHomePage() {
                 key: `unpaid-${appt.id}`,
                 kind: 'unpaid',
                 title: `Atendida sin cobrar: ${appt.clientName || vocab.client}`,
-                detail: `${fmtCLP(Number(appt.price))} · ${dayLabel(appt.startsAt)}`,
+                detail: `${formatClp(Number(appt.price))} · ${dayLabel(appt.startsAt)}`,
                 actionLabel: 'Pagado',
                 action: {
                     message: `Cita de ${appt.clientName || vocab.client} marcada pagada`,
@@ -543,7 +543,7 @@ export default function PanelHomePage() {
                                 <>
                                     <div className="col-span-2 rounded-xl border border-(--border) p-3">
                                         <dt className="text-[11px] agenda-home-muted">Ingresos</dt>
-                                        <dd className="text-2xl font-bold tracking-tight agenda-home-fg break-words">{loading ? '—' : fmtCLP(stats?.thisMonthRevenue ?? 0)}</dd>
+                                        <dd className="text-2xl font-bold tracking-tight agenda-home-fg break-words">{loading ? '—' : formatClp(stats?.thisMonthRevenue ?? 0)}</dd>
                                         <dd className="mt-1"><RevenueTrend current={stats?.thisMonthRevenue ?? 0} prev={stats?.lastMonthRevenue ?? 0} loading={loading} /></dd>
                                     </div>
                                     {(stats?.pendingPayments ?? 0) > 0 && (
@@ -552,7 +552,7 @@ export default function PanelHomePage() {
                                                 <span>Por cobrar</span>
                                                 <IconChevronRight size={14} className="agenda-home-accent" aria-hidden />
                                             </dt>
-                                            <dd className="text-lg font-bold tracking-tight agenda-home-fg">{fmtCLP(stats?.pendingPayments ?? 0)}</dd>
+                                            <dd className="text-lg font-bold tracking-tight agenda-home-fg">{formatClp(stats?.pendingPayments ?? 0)}</dd>
                                         </Link>
                                     )}
                                 </>

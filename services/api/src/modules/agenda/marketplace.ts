@@ -1,4 +1,3 @@
-import type { StructuredLocation } from '@simple/types';
 
 type AgendaMarketplaceRow = {
     slug: string;
@@ -119,14 +118,4 @@ export function filterAgendaMarketplaceProfiles(
 
         return true;
     });
-}
-
-export function publicOperatingLocationFromProfile(row: AgendaMarketplaceRow): StructuredLocation {
-    return {
-        countryCode: row.countryCode ?? 'CL',
-        regionId: row.regionId ?? null,
-        regionName: row.region ?? null,
-        localityId: row.localityId ?? null,
-        localityName: row.city ?? null,
-    };
 }

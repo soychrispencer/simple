@@ -7,7 +7,6 @@ import {
     escapeHtml,
 } from './email-template.js';
 import {
-    getUserNotificationPrefs,
     shouldSendAgendaEmail,
     shouldSendInvitationEmail,
     shouldSendRequestsEmail,
@@ -15,7 +14,7 @@ import {
 } from './user-notification-prefs.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
 import { touchUserLastNotificationAt } from './notification-delivery-meta.js';
-import { formatAuthFromAddress, getAuthMailerTransporter, isAuthEmailConfigured } from './auth-email.js';
+import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 import { serenatasAppBaseUrl } from './url.js';
 
 function panelUrl(path = '/panel'): string {
@@ -150,24 +149,6 @@ export async function sendSerenataAgendaEmail(
     await logUserNotificationDelivery(prefs.userId, 'email', 'agenda', input.title);
 }
 
-export async function sendSerenataAgendaEmailForUser(
-    userId: string,
-    input: { title: string; message: string; panelPath?: string },
-): Promise<void> {
-    const prefs = await getUserNotificationPrefs(userId);
-    if (!prefs) return;
-    await sendSerenataAgendaEmail(prefs, input);
-}
-
-export async function sendSerenataInvitationEmailForUser(
-    userId: string,
-    input: { title: string; message: string; panelPath?: string },
-): Promise<void> {
-    const prefs = await getUserNotificationPrefs(userId);
-    if (!prefs) return;
-    await sendSerenataInvitationEmail(prefs, input);
-}
-
 export async function sendSerenataGuestGroupInviteEmail(
     to: string,
     input: {
@@ -193,8 +174,4 @@ export async function sendSerenataGuestGroupInviteEmail(
         actionUrl: input.signupUrl,
         footnote: 'Si ya tienes cuenta, inicia sesión y acepta la invitación en tu panel.',
     });
-}
-
-export function isSerenatasEmailConfigured(): boolean {
-    return isAuthEmailConfigured();
 }

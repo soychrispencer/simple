@@ -19,7 +19,3 @@ export function operatorBrandMediaPublishError(missing: Array<'logo' | 'portada'
     const labels = missing.map((item) => (item === 'logo' ? 'logo' : 'portada'));
     return `Antes de publicar completa: ${labels.join(' y ')}.`;
 }
-
-/** Dimensiones al subir con el editor integrado; no validadas en API si llega otra URL. */
-export const OPERATOR_BRAND_IMAGES_UPLOAD_HINT =
-    'Sugerencia: Portada 16:9 (1600×900 px recomendado) y logo cuadrado 512×512 px.';

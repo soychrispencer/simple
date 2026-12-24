@@ -3,7 +3,7 @@
 import type { DepositNoShowPolicy } from '@/lib/agenda-api';
 import Link from 'next/link';
 import { depositAmountFor } from '@/lib/deposit';
-import { fmtCLP } from '@/lib/format';
+import { formatClp } from '@/lib/format';
 
 export type DepositForm = {
     advancePaymentMode: 'full' | 'deposit';
@@ -138,7 +138,7 @@ export function DepositSettingsFields({
                     </div>
                     {exampleDeposit.isDeposit ? (
                         <p className="text-xs text-(--fg-muted)">
-                            Ejemplo: en una atención de {fmtCLP(examplePrice)}, el {clientLabel} paga {fmtCLP(exampleDeposit.amount)} al reservar y {fmtCLP(examplePrice - exampleDeposit.amount)} en la cita.
+                            Ejemplo: en una atención de {formatClp(examplePrice)}, el {clientLabel} paga {formatClp(exampleDeposit.amount)} al reservar y {formatClp(examplePrice - exampleDeposit.amount)} en la cita.
                         </p>
                     ) : (
                         <p className="text-xs text-(--fg-muted)">

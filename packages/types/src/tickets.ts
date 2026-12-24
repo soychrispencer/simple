@@ -1319,21 +1319,6 @@ const CATEGORY_LABELS = Object.fromEntries(
     TICKET_EVENT_CATEGORY_OPTIONS.map((option) => [option.value, option.label]),
 ) as Record<string, string>;
 
-export function formatTicketMinAge(minAge: TicketMinAge): string {
-    if (minAge == null || minAge <= 0) return 'Sin restricción';
-    return `${minAge}+`;
-}
-
-export function formatTicketEventCategories(categories: TicketEventCategory[] | null | undefined): string[] {
-    if (!categories?.length) return [];
-    return categories.map((value) => CATEGORY_LABELS[value] ?? value);
-}
-
-export function formatTicketCapacity(capacity: number | null | undefined): string {
-    if (capacity == null) return 'Sin límite';
-    return `${capacity} cupos`;
-}
-
 export type OrphanSeat = { id: string; section: string; rowLabel: string; posX: number; label: string; status: string };
 
 /**

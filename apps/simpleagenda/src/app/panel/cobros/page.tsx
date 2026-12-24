@@ -27,7 +27,7 @@ import {
     type AgendaPaymentMethod,
     type AgendaReceivable,
 } from '@/lib/agenda-api';
-import { fmtCLP, fmtDateMedium } from '@/lib/format';
+import { formatClp, fmtDateMedium } from '@/lib/format';
 import {
     buildPaymentReminderWaMessage,
     buildWhatsAppClickUrl,
@@ -207,7 +207,7 @@ export default function PorCobrarPage() {
         const firstName = (item.clientName ?? '').split(' ')[0] || '';
         return buildWhatsAppClickUrl(phone, buildPaymentReminderWaMessage({
             clientFirstName: firstName,
-            amountLabel: fmtCLP(item.amountDue),
+            amountLabel: formatClp(item.amountDue),
         }));
     };
 
@@ -269,7 +269,7 @@ export default function PorCobrarPage() {
                 <>
                     <div className="grid grid-cols-2 gap-3 mb-6 max-w-xl">
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{fmtCLP(totalDue)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalDue)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Por cobrar</p>
                         </div>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
@@ -305,12 +305,12 @@ export default function PorCobrarPage() {
                                             >
                                                 <div className="flex-1 min-w-[12rem]">
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="text-sm font-semibold text-(--fg)">{fmtCLP(item.amountDue)}</p>
+                                                        <p className="text-sm font-semibold text-(--fg)">{formatClp(item.amountDue)}</p>
                                                         {isDepositDue ? (
                                                             <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-(--accent-soft) text-(--accent-ink)">Abono</span>
                                                         ) : null}
                                                         {kind === 'balance' && item.paidSoFar > 0 ? (
-                                                            <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {fmtCLP(item.paidSoFar)}</span>
+                                                            <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {formatClp(item.paidSoFar)}</span>
                                                         ) : null}
                                                         {kind === 'confirm' && item.bookingPaymentMethod ? (
                                                             <span className="text-xs agenda-pagos-muted">{BOOKING_METHOD_LABELS[item.bookingPaymentMethod] ?? item.bookingPaymentMethod}</span>
@@ -444,7 +444,7 @@ export default function PorCobrarPage() {
                         </p>
                         {paying.kind === 'confirm' && paying.depositAmount !== null ? (
                             <p className="text-xs rounded-xl border px-3 py-2 text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
-                                Es el abono para reservar. El resto ({fmtCLP(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
+                                Es el abono para reservar. El resto ({formatClp(paying.price - paying.depositAmount)}) se cobra en la cita y aparecerá aquí después.
                             </p>
                         ) : null}
                         <label className="flex flex-col gap-1.5">

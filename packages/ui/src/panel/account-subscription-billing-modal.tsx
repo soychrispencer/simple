@@ -97,6 +97,7 @@ export function AccountSubscriptionBillingModal({
                 return;
             }
             setSaved(true);
+            onSaved?.();
         });
     };
 

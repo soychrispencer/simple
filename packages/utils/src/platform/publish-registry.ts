@@ -59,14 +59,6 @@ const ALL_DEFINITIONS: Record<PublishType, PublishTypeDefinition> = {
 
 export const PUBLISH_SELECTOR_TITLE = '¿Qué quieres publicar?';
 
-export function getPublishTypeDefinition(type: PublishType): PublishTypeDefinition {
-    return ALL_DEFINITIONS[type];
-}
-
 export function getPublishTypeDefinitions(types: readonly PublishType[]): PublishTypeDefinition[] {
     return types.map((type) => ALL_DEFINITIONS[type]);
-}
-
-export function publishTypeIncludesStep(type: PublishType, step: PublishWizardStepId): boolean {
-    return ALL_DEFINITIONS[type].steps.includes(step);
 }

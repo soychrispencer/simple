@@ -76,11 +76,3 @@ export const MARKETPLACE_AD_PRICING: Record<
         inline: { 7: 2490, 15: 3990, 30: 6490 },
     },
 };
-
-export function getMarketplaceBoostPrice(
-    vertical: MarketplacePricingVertical,
-    section: string,
-    planId: MarketplaceBoostPlan,
-): number {
-    return MARKETPLACE_BOOST_PRICING[vertical][section]?.[planId] ?? 0;
-}

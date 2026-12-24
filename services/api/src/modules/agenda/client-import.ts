@@ -1,4 +1,4 @@
-import { formatRut, validateRut } from '@simple/utils';
+import { formatClp, formatRut, validateRut } from '@simple/utils';
 import { phoneKey } from './client-advance-payment.js';
 
 /** Una fila tal como viene del archivo (Encuadrado u otra planilla con las mismas columnas). */
@@ -100,7 +100,6 @@ function splitAddress(value: string): { address: string | null; city: string | n
     return { address: value.slice(0, 255), city: null };
 }
 
-const clp = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 
 export function mapClientImportRow(
     row: ClientImportRow,
@@ -128,7 +127,7 @@ export function mapClientImportRow(
             dateOfBirth: normalizeBirthDate(row.birthDate),
             address,
             city,
-            internalNotes: debt > 0 ? `Importado desde ${sourceLabel} con deuda pendiente de ${clp.format(debt)}.` : null,
+            internalNotes: debt > 0 ? `Importado desde ${sourceLabel} con deuda pendiente de ${formatClp(debt)}.` : null,
         },
     };
 }

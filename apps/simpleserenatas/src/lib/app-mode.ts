@@ -1,4 +1,4 @@
-import type { OwnerProfile, Profiles } from '@/lib/serenatas-api';
+import type { Profiles } from '@/lib/serenatas-api';
 
 /** Vistas disponibles dentro de una sola cuenta SimpleSerenatas. */
 export type AppMode = 'client' | 'work';
@@ -9,27 +9,12 @@ export const APP_MODE_STORAGE_KEY = 'serenatas-app-mode';
 const LEGACY_PROFILE_STORAGE_KEY = 'serenatas-active-profile';
 export const ACTIVE_SERENATA_ROLE_STORAGE_KEY = 'simpleserenatas:active-role';
 
-/** Perfil dueño; la prueba/Pro se evalúa en funciones comerciales, no al resolver el modo base. */
-export function isOwnerSubscriptionActive(
-    owner: OwnerProfile | null | undefined,
-): boolean {
-    return Boolean(owner);
-}
-
 export function ownerFeaturesEnabled(profiles: Profiles | null | undefined): boolean {
     return Boolean(profiles?.owner);
 }
 
 export function hasWorkProfile(profiles: Profiles | null | undefined): boolean {
     return Boolean(profiles?.musician) || Boolean(profiles?.owner);
-}
-
-export function hasClientProfile(profiles: Profiles | null | undefined): boolean {
-    return Boolean(profiles?.client);
-}
-
-export function hasAnySerenataProfile(profiles: Profiles | null | undefined): boolean {
-    return Boolean(profiles?.client || profiles?.musician || profiles?.owner);
 }
 
 export function availableSerenataRoles(profiles: Profiles | null | undefined): SerenataRole[] {

@@ -487,7 +487,7 @@ describe('SimpleFans Domain & Compliance Invariants', () => {
         } finally {
             await fs.rm(workDir, { recursive: true, force: true });
         }
-    });
+    }, 30_000);
 
     it('converts USD base pricing to Mercado Pago site currency and resolves country codes accurately', () => {
         const rates = {

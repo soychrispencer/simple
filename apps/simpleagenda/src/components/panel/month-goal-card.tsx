@@ -1,12 +1,12 @@
 'use client';
 
+import { formatClp } from '@simple/utils';
 import { useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconLoader2, IconLock, IconPencil, IconTarget } from '@tabler/icons-react';
 import { saveAgendaProfile, type AgendaMonthGoal, type AgendaMonthGoalKind } from '@/lib/agenda-api';
 
 /** Monto exacto en pesos (la meta se escribe exacta, sin abreviar a miles). */
-const clp = (amount: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
 const digits = (value: string) => value.replace(/\D/g, '').slice(0, 10);
 const withThousands = (value: string) => (value ? Number(value).toLocaleString('es-CL') : '');
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-CL')} ${n === 1 ? one : many}`;
@@ -154,7 +154,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                     {editButton}
                 </div>
                 <p className="mt-1 text-xs agenda-home-muted">
-                    Tu meta de ingresos ({clp(goal.target)}) es parte de Pro. Cámbiala por una meta de citas o{' '}
+                    Tu meta de ingresos ({formatClp(goal.target)}) es parte de Pro. Cámbiala por una meta de citas o{' '}
                     <Link href="/panel/configuracion/plan" className="font-semibold agenda-home-accent">activa Pro</Link>.
                 </p>
             </div>
@@ -167,12 +167,12 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
     const scheduledPct = Math.round((withScheduled / goal.target) * 100);
     const reached = goal.current >= goal.target;
     const daysLeft = Math.max(0, goal.daysInMonth - goal.day);
-    const format = (n: number) => (isRevenue ? clp(n) : plural(n, 'cita', 'citas'));
-    const targetLabel = isRevenue ? clp(goal.target) : goal.target.toLocaleString('es-CL');
+    const format = (n: number) => (isRevenue ? formatClp(n) : plural(n, 'cita', 'citas'));
+    const targetLabel = isRevenue ? formatClp(goal.target) : goal.target.toLocaleString('es-CL');
 
     let hint: string;
     if (reached) hint = '¡Cumpliste tu meta del mes!';
-    else if (isRevenue && goal.scheduled > 0) hint = `Con las citas agendadas que faltan llegarías a ${clp(withScheduled)} (${scheduledPct} %). Quedan ${plural(daysLeft, 'día', 'días')}.`;
+    else if (isRevenue && goal.scheduled > 0) hint = `Con las citas agendadas que faltan llegarías a ${formatClp(withScheduled)} (${scheduledPct} %). Quedan ${plural(daysLeft, 'día', 'días')}.`;
     else hint = `Te faltan ${format(goal.target - goal.current)}. Quedan ${plural(daysLeft, 'día', 'días')}.`;
 
     return (
@@ -184,7 +184,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                 {editButton}
             </div>
             <p className="mt-1 text-sm agenda-home-fg">
-                <strong>{isRevenue ? clp(goal.current) : goal.current.toLocaleString('es-CL')}</strong> de {targetLabel}
+                <strong>{isRevenue ? formatClp(goal.current) : goal.current.toLocaleString('es-CL')}</strong> de {targetLabel}
                 <span className="agenda-home-muted"> · {pct} %</span>
             </p>
             <div

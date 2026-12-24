@@ -273,8 +273,6 @@ export const providerAvailabilityPutSchema = z.object({
     rules: z.array(providerAvailabilityRuleSchema).max(14).optional(),
 });
 
-export const providerGroupApplicationSchema = providerGroupWriteSchema.omit({ status: true, logoUrl: true, coverUrl: true });
-
 const groupServiceWriteBaseSchema = z.object({
     name: z.string().min(2).max(160),
     description: emptyStringToNull,
@@ -737,7 +735,6 @@ function mapProviderGroupApplication(row: typeof serenataProviderGroupApplicatio
     };
 }
 
-export const MARKETPLACE_GROUPS_DEFAULT_PAGE_SIZE = 12;
 export const MARKETPLACE_GROUPS_MAX_PAGE_SIZE = 48;
 
 export function parseMarketplaceGroupsPagination(query: {

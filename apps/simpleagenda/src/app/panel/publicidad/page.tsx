@@ -31,7 +31,7 @@ import {
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { fmtCLP, fmtDateShort } from '@/lib/format';
+import { formatClp, fmtDateShort } from '@/lib/format';
 import {
     createMetaAdCampaign,
     type AdChannel,
@@ -183,7 +183,7 @@ function ChannelResults({ result }: { result: AdChannelResult }) {
             <div className="grid grid-cols-3 gap-2">
                 <Metric label={CHANNEL_METRICS[result.channel].impressions} value={result.impressions.toLocaleString('es-CL')} />
                 <Metric label={CHANNEL_METRICS[result.channel].clicks} value={result.clicks.toLocaleString('es-CL')} />
-                <Metric label="Invertido" value={fmtCLP(result.spendClp)} />
+                <Metric label="Invertido" value={formatClp(result.spendClp)} />
             </div>
         </div>
     );
@@ -322,7 +322,7 @@ function CampaignThumb({ src, channels, className }: { src: string | null; chann
 }
 
 const channelsOf = (campaign: MetaAdCampaignView): AdChannel[] => (campaign.channels?.length ? campaign.channels : ['meta']);
-const costPerBooking = (spend: number, bookings: number) => (bookings > 0 ? fmtCLP(Math.round(spend / bookings)) : null);
+const costPerBooking = (spend: number, bookings: number) => (bookings > 0 ? formatClp(Math.round(spend / bookings)) : null);
 
 /** Vieron → visitaron → reservaron: muestra dónde se pierde la gente. */
 function Funnel({ campaign }: { campaign: MetaAdCampaignView }) {
@@ -348,8 +348,8 @@ function CampaignDetail({ campaign }: { campaign: MetaAdCampaignView }) {
     return (
         <div className="flex flex-col gap-2">
             <p className="text-xs text-fg-muted">
-                {fmtCLP(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días · Invertido {fmtCLP(campaign.spendClp)}
-                {campaign.bookedAmountClp > 0 ? ` · ${fmtCLP(campaign.bookedAmountClp)} en reservas` : ''}
+                {formatClp(campaign.dailyBudgetClp)} al día · {campaign.durationDays} días · Invertido {formatClp(campaign.spendClp)}
+                {campaign.bookedAmountClp > 0 ? ` · ${formatClp(campaign.bookedAmountClp)} en reservas` : ''}
                 {cost ? ` · ${cost} por reserva` : ''}
             </p>
             <div>{channelResultsOf(campaign).map((result) => <ChannelResults key={result.channel} result={result} />)}</div>
@@ -390,7 +390,7 @@ function CampaignCard({ campaign, fallbackImage, clientsWord, onChanged, onRepea
 
             <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between gap-2 text-xs text-fg-muted">
-                    <span>Invertido {fmtCLP(campaign.spendClp)} de {fmtCLP(campaign.budgetClp)}</span>
+                    <span>Invertido {formatClp(campaign.spendClp)} de {formatClp(campaign.budgetClp)}</span>
                     {daysLeft !== null ? <span>{daysLeft === 0 ? 'Termina hoy' : `Quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}</span> : null}
                 </div>
                 <progress
@@ -469,7 +469,7 @@ const PAST_STATUSES: MetaAdCampaignStatus[] = ['completed', 'cancelled', 'reject
 /** Un rechazo se muestra arriba por dos semanas; después queda solo en el historial. */
 const REJECTED_ALERT_MS = 14 * 86_400_000;
 
-const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${fmtCLP(Math.abs(value))}`;
+const fmtSigned = (value: number) => `${value > 0 ? '+' : '−'}${formatClp(Math.abs(value))}`;
 
 const MOVEMENT_LABEL: Record<string, string> = {
     unspent: 'Presupuesto que no se gastó',
@@ -503,7 +503,7 @@ function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignV
         <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-[#d97706] bg-surface">
             <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.headline}</p>
-                <p className="text-xs text-fg-muted">Falta el pago · {fmtCLP(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${fmtCLP(campaign.creditAppliedClp)} con tu saldo)` : ''} · {fmtCLP(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
+                <p className="text-xs text-fg-muted">Falta el pago · {formatClp(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${formatClp(campaign.creditAppliedClp)} con tu saldo)` : ''} · {formatClp(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
                 {error ? <p className="mt-1 text-xs text-(--color-error,#dc2626)">{error}</p> : null}
             </div>
             <div className="flex gap-2">
@@ -549,7 +549,7 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 border-border bg-surface">
                 <div>
                     <p className="text-sm text-fg-muted">Saldo a favor</p>
-                    <p className={`text-4xl font-semibold tabular-nums ${billing.balanceClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{fmtCLP(billing.balanceClp)}</p>
+                    <p className={`text-4xl font-semibold tabular-nums ${billing.balanceClp > 0 ? 'text-(--color-success,#16a34a)' : 'text-fg'}`}>{formatClp(billing.balanceClp)}</p>
                     <p className="text-xs text-fg-muted">
                         {billing.refundRequestedAt
                             ? `Pediste el reembolso el ${fmtDateShort(billing.refundRequestedAt)}. Te escribiremos pronto.`
@@ -598,15 +598,15 @@ function BillingPanel({ onNewCampaign }: { onNewCampaign: (() => void) | null })
                                             <span className="block text-xs text-fg-muted">{fmtDateShort(item.paidAt)} · {item.channels.map((channel) => CHANNEL_NAME[channel]).join(' y ')}</span>
                                         </span>
                                         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums text-fg">
-                                            {fmtCLP(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
+                                            {formatClp(item.chargeClp)} <IconChevronDown size={14} className="transition group-open:rotate-180" />
                                         </span>
                                     </summary>
                                     <dl className="flex flex-col gap-1 px-4 pb-3 text-xs text-fg-muted">
-                                        <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{fmtCLP(item.budgetClp)}</dd></div>
-                                        <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{fmtCLP(item.feeClp)}</dd></div>
-                                        <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{fmtCLP(item.vatClp)}</dd></div>
-                                        {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{fmtCLP(item.creditAppliedClp)}</dd></div> : null}
-                                        <div className="flex justify-between font-semibold text-fg"><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{fmtCLP(item.paidClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>Presupuesto de anuncios</dt><dd className="tabular-nums">{formatClp(item.budgetClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>Tarifa de servicio</dt><dd className="tabular-nums">{formatClp(item.feeClp)}</dd></div>
+                                        <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{formatClp(item.vatClp)}</dd></div>
+                                        {item.creditAppliedClp > 0 ? <div className="flex justify-between"><dt>Pagado con saldo</dt><dd className="tabular-nums">−{formatClp(item.creditAppliedClp)}</dd></div> : null}
+                                        <div className="flex justify-between font-semibold text-fg"><dt>Pagado con Mercado Pago</dt><dd className="tabular-nums">{formatClp(item.paidClp)}</dd></div>
                                     </dl>
                                 </details>
                             </li>
@@ -1323,12 +1323,12 @@ function PublicidadPage() {
                                 big
                                 label="Al día"
                                 value={daily}
-                                display={fmtCLP(daily)}
+                                display={formatClp(daily)}
                                 min={dailyMin}
                                 max={MAX_DAILY}
                                 step={DAILY_STEP}
-                                minLabel={fmtCLP(dailyMin)}
-                                maxLabel={fmtCLP(MAX_DAILY)}
+                                minLabel={formatClp(dailyMin)}
+                                maxLabel={formatClp(MAX_DAILY)}
                                 onChange={setDaily}
                             />
                             <RangeField
@@ -1344,11 +1344,11 @@ function PublicidadPage() {
                             />
                             <div className="flex items-baseline justify-between gap-3 border-t pt-4 border-border">
                                 <span className="text-sm text-fg-muted">Inversión en anuncios</span>
-                                <span className="text-base font-semibold tabular-nums text-fg">{fmtCLP(daily * days)}</span>
+                                <span className="text-base font-semibold tabular-nums text-fg">{formatClp(daily * days)}</span>
                             </div>
                         </div>
                         <p className="text-xs text-fg-muted">Puedes empezar con poco y repetir la campaña cuando veas resultados.</p>
-                        {both ? <p className="text-xs text-fg-muted">Se reparte en partes iguales: {fmtCLP(Math.floor(daily / 2))} al día en Instagram y Facebook y {fmtCLP(daily - Math.floor(daily / 2))} en Google.</p> : null}
+                        {both ? <p className="text-xs text-fg-muted">Se reparte en partes iguales: {formatClp(Math.floor(daily / 2))} al día en Instagram y Facebook y {formatClp(daily - Math.floor(daily / 2))} en Google.</p> : null}
                         {withMeta && !withGoogle && (estimating || estimate) ? (
                             <div className="rounded-2xl px-4 py-3 text-sm bg-bg-subtle text-fg">
                                 {estimating && !estimate ? (
@@ -1370,7 +1370,7 @@ function PublicidadPage() {
                                 ['Dónde', whereLabel],
                                 ['Promociona', serviceName ?? 'Tu página completa'],
                                 ['Público', audienceSummary],
-                                ['Duración', `${days} días · ${fmtCLP(daily)} al día`],
+                                ['Duración', `${days} días · ${formatClp(daily)} al día`],
                             ].map(([label, value]) => (
                                 <div key={label} className="flex justify-between gap-3">
                                     <dt className="text-fg-muted">{label}</dt>
@@ -1379,17 +1379,17 @@ function PublicidadPage() {
                             ))}
                         </dl>
                         <div className="flex flex-col gap-1.5 border-t pt-3 text-sm border-border text-fg">
-                            <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{fmtCLP(quote.ads)}</span></div>
-                            <div className="flex justify-between text-fg-muted"><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{fmtCLP(quote.total - quote.ads)}</span></div>
-                            {quote.credit > 0 ? <div className="flex justify-between text-(--color-success,#16a34a)"><span>Saldo a favor</span><span className="tabular-nums">−{fmtCLP(quote.credit)}</span></div> : null}
+                            <div className="flex justify-between"><span>Anuncios</span><span className="tabular-nums">{formatClp(quote.ads)}</span></div>
+                            <div className="flex justify-between text-fg-muted"><span>Tarifa de servicio ({feePercent} %)</span><span className="tabular-nums">{formatClp(quote.total - quote.ads)}</span></div>
+                            {quote.credit > 0 ? <div className="flex justify-between text-(--color-success,#16a34a)"><span>Saldo a favor</span><span className="tabular-nums">−{formatClp(quote.credit)}</span></div> : null}
                             <div className="mt-1 flex items-baseline justify-between border-t pt-2 border-border">
                                 <span className="font-semibold">Total</span>
-                                <span className="text-2xl font-semibold tabular-nums">{fmtCLP(quote.due)}</span>
+                                <span className="text-2xl font-semibold tabular-nums">{formatClp(quote.due)}</span>
                             </div>
                             <p className="text-right text-xs text-fg-muted">IVA incluido</p>
                         </div>
                         <PanelButton variant="primary" disabled={!ready || paying} loading={paying} onClick={() => void pay()}>
-                            {quote.due > 0 ? `Pagar ${fmtCLP(quote.due)}` : 'Publicar con mi saldo'}
+                            {quote.due > 0 ? `Pagar ${formatClp(quote.due)}` : 'Publicar con mi saldo'}
                         </PanelButton>
                         {paymentNotice ? (
                             <PanelNotice tone="warning">Tu anuncio está listo. Los pagos para {whereLabel} se activan cuando terminemos de conectar la cuenta; todavía no se hace ningún cobro.</PanelNotice>
@@ -1434,7 +1434,7 @@ function PublicidadPage() {
                         >
                             {label}
                             {id === 'billing' && overview.creditBalanceClp > 0 ? (
-                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{fmtCLP(overview.creditBalanceClp)}</span>
+                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{formatClp(overview.creditBalanceClp)}</span>
                             ) : null}
                         </button>
                     ))}
@@ -1454,8 +1454,8 @@ function PublicidadPage() {
                             </h2>
                             <p className="text-sm text-fg-muted">
                                 {totals.bookings > 0
-                                    ? [totals.booked > 0 ? `${fmtCLP(totals.booked)} en reservas` : null, `invertiste ${fmtCLP(totals.spend)}`, `cada reserva te costó ${costPerBooking(totals.spend, totals.bookings)}`].filter(Boolean).join(' · ')
-                                    : `Invertiste ${fmtCLP(totals.spend)}. Las reservas suelen tomar unos días.`}
+                                    ? [totals.booked > 0 ? `${formatClp(totals.booked)} en reservas` : null, `invertiste ${formatClp(totals.spend)}`, `cada reserva te costó ${costPerBooking(totals.spend, totals.bookings)}`].filter(Boolean).join(' · ')
+                                    : `Invertiste ${formatClp(totals.spend)}. Las reservas suelen tomar unos días.`}
                             </p>
                         </section>
                     ) : null}
@@ -1502,7 +1502,7 @@ function PublicidadPage() {
                                 </li>
                             ))}
                         </ol>
-                        <p className="text-xs text-fg-muted">Desde {fmtCLP(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
+                        <p className="text-xs text-fg-muted">Desde {formatClp(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
                         <p className="text-[11px] text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
                     </section>
                     <details className="group text-center text-sm">

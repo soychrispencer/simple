@@ -371,7 +371,3 @@ export function buildAppointmentReminderEmailPackage(data: {
         extraHtml,
     });
 }
-
-export function buildAppointmentReminderEmailHtml(data: Parameters<typeof buildAppointmentReminderEmailPackage>[0]): string {
-    return buildAppointmentReminderEmailPackage(data).html;
-}

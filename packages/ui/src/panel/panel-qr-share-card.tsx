@@ -17,7 +17,8 @@ export type PanelQrShareCardProps = {
     /** Color hexadecimal sin '#' para los módulos del QR (ej. '3B0764' o '111827'). */
     qrHexColor?: string;
     /** Color hexadecimal con '#' para el marco del cartel imprimible. */
-    accentHex?: string;
+    /** Color de la app que lo usa, para la tarjeta imprimible. */
+    accentHex: string;
     className?: string;
 };
 
@@ -35,7 +36,7 @@ export function PanelQrShareCard({
     printSubtitle = 'Escanea con la cámara de tu celular para acceder directo sin comisiones.',
     whatsappMessage,
     qrHexColor = '1F2937',
-    accentHex = '#7C3AED',
+    accentHex,
     className,
 }: PanelQrShareCardProps) {
     const [copied, setCopied] = useState(false);

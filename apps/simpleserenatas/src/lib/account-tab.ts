@@ -124,25 +124,3 @@ export function isAccountTabVisible(
 ): boolean {
     return getAccountPillItems(mode, profiles, activeRole).some((item) => item.key === tab);
 }
-
-/** Rutas legacy /panel/mi-negocio/* → pestaña de Mi cuenta */
-export const CONFIG_SLUG_TO_ACCOUNT_TAB: Record<string, AccountTab> = {
-    cuenta: 'data',
-    'datos-personales': 'data',
-    personal: 'data',
-    seguridad: 'security',
-    musico: 'musician',
-    'perfil-publico': 'musician',
-    'datos-musico': 'musician',
-    direcciones: 'ubicacion',
-    ubicacion: 'ubicacion',
-    addresses: 'ubicacion',
-    integraciones: 'integrations',
-    suscripciones: 'subscription',
-    suscripcion: 'subscription',
-    subscription: 'subscription',
-    plan: 'subscription',
-    notificaciones: 'notifications',
-    apariencia: 'appearance',
-    appearance: 'appearance',
-};

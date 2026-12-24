@@ -154,15 +154,6 @@ export async function submitContextConversation(
     return { ok: true, thread: data.thread };
 }
 
-export async function fetchMessageUnreadCount(vertical: MessageVertical): Promise<number> {
-    const { ok, data } = await apiFetch<ApiResponse<{ unreadCount?: number }>>(
-        `/api/messages/unread-count?vertical=${vertical}`,
-        { method: 'GET' },
-    );
-    if (!ok || !data?.ok) return 0;
-    return Math.max(0, data.unreadCount ?? 0);
-}
-
 export type MarketplaceContactSource = 'message' | 'saved' | 'follow';
 
 export type MarketplaceContact = {

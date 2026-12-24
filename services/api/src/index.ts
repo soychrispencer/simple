@@ -1,3 +1,4 @@
+import type { SocialConnectRouterDeps } from './modules/integrations/social-connect-router.js';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { env, isProduction } from './env.js';
 import { allowedOrigins, defaultCorsOrigin } from './lib/cors.js';
@@ -468,7 +469,6 @@ const {
     removeAccountUserCache,
     getPrimaryAccountIdForUserSync,
     getPrimaryAccountIdForUser,
-    buildPersonalAccountName,
     ensurePrimaryAccountForUser,
 } = createAccountCache({
     accountsById,
@@ -641,7 +641,6 @@ import { boostListingsSeed } from './modules/boost/service.js';
 
 const {
     getPaidSubscriptionPlan,
-    getActiveSubscriptionsForUser,
     getCurrentSubscription,
     getEffectivePlanId,
     getDefaultPublicProfileAccountKind,
@@ -652,7 +651,6 @@ const {
     upsertActiveSubscription,
     cancelActiveSubscriptionForUser,
     makeSubscriptionId,
-    formatPlanLimit,
 } = createSubscriptionAccess({
     activeSubscriptionsByUser,
     activeSubscriptionsByAccount,
@@ -1130,10 +1128,8 @@ const {
     messageEntryToResponse,
     buildMessageThreadNotification,
     getMessageThreadById,
-    getMessageThreadByListingAndBuyer,
     listMessageThreadsForUser,
     listMessageEntries,
-    createMessageThread,
     createMessageEntry,
     touchMessageThreadAfterIncomingMessage,
     markMessageThreadRead,
@@ -1165,7 +1161,6 @@ const {
     buildInstagramListingData,
     getInstagramBasePublicOrigin,
     buildListingPublicUrlForInstagram,
-    prepareInstagramImageUrl,
     publishListingToInstagram,
     maybeAutoPublishListing,
 } = createInstagramPublishWiring(
@@ -1475,7 +1470,6 @@ const permanentlyDeleteUser = createPermanentlyDeleteUser({
 
 const {
     listAdCampaignRecords,
-    getAdCampaignRecordById,
     getAdCampaignRecordForUser,
 } = createAdCampaignStore(db, adCampaigns);
 
@@ -1507,8 +1501,6 @@ const {
     requireVerifiedSession,
     setSession,
     clearSession,
-    setOAuthState,
-    consumeOAuthState,
     setInstagramState,
     consumeInstagramState,
 } = createAuthSessionRuntime({
@@ -2846,7 +2838,7 @@ app.route('/api/integrations/social', createSocialHubRouter({
     isYouTubeConfigured,
 }));
 
-app.route('/api/integrations/tiktok', createTikTokRouter({
+const socialConnectDeps: SocialConnectRouterDeps = {
     authUser,
     parseVertical,
     asString,
@@ -2858,47 +2850,32 @@ app.route('/api/integrations/tiktok', createTikTokRouter({
     getAccountMembershipFromDb,
     canManageIntegration: canManageAccountIntegration,
     getInstagramRequiredPlanIds,
-    getTikTokAccount,
-    tiktokAccountToResponse: (account) => tiktokAccountToResponse(account as TikTokAccountRecord | null),
     sanitizeBrowserReturnUrl,
     randomBytes,
     defaultOrigin,
     safeEqualStrings,
     getUserById,
     canAuthenticateUser: (user) => canAuthenticateUser(user as AppUser),
-    upsertTikTokAccountRecord: (input) => upsertTikTokAccountRecord(input as Parameters<typeof upsertTikTokAccountRecord>[0]),
-    disconnectTikTokAccount,
-    tiktokStateCookie: TIKTOK_STATE_COOKIE,
     authCookieSameSite,
     authCookieSecure,
+};
+
+app.route('/api/integrations/tiktok', createTikTokRouter(socialConnectDeps, {
+    stateCookie: TIKTOK_STATE_COOKIE,
+    getAccount: getTikTokAccount,
+    accountToResponse: (account) => tiktokAccountToResponse(account as TikTokAccountRecord | null),
+    saveAccount: (input) => upsertTikTokAccountRecord(input as Parameters<typeof upsertTikTokAccountRecord>[0]),
+    disconnect: disconnectTikTokAccount,
 }));
 
-app.route('/api/integrations/youtube', createYouTubeRouter({
-    authUser,
-    parseVertical,
-    asString,
-    resolveBrowserOrigin,
-    userCanUseInstagram: (user, vertical, accountId) =>
-        userCanUseInstagram(user as AppUser, vertical as VerticalType, accountId),
-    getEffectivePlanId: (user, vertical, accountId) => getEffectivePlanId(user as AppUser, vertical as VerticalType, accountId),
-    getPrimaryAccountIdForUser,
-    getAccountMembershipFromDb,
-    canManageIntegration: canManageAccountIntegration,
-    getInstagramRequiredPlanIds,
-    getYouTubeAccount,
-    youtubeAccountToResponse: (account) => youtubeAccountToResponse(account as YouTubeAccountRecord | null),
-    sanitizeBrowserReturnUrl,
-    randomBytes,
-    defaultOrigin,
-    safeEqualStrings,
-    getUserById,
-    canAuthenticateUser: (user) => canAuthenticateUser(user as AppUser),
-    upsertYouTubeAccountRecord: (input) => upsertYouTubeAccountRecord(input as Parameters<typeof upsertYouTubeAccountRecord>[0]),
-    disconnectYouTubeAccount,
-    youtubeStateCookie: YOUTUBE_STATE_COOKIE,
-    authCookieSameSite,
-    authCookieSecure,
+app.route('/api/integrations/youtube', createYouTubeRouter(socialConnectDeps, {
+    stateCookie: YOUTUBE_STATE_COOKIE,
+    getAccount: getYouTubeAccount,
+    accountToResponse: (account) => youtubeAccountToResponse(account as YouTubeAccountRecord | null),
+    saveAccount: (input) => upsertYouTubeAccountRecord(input as Parameters<typeof upsertYouTubeAccountRecord>[0]),
+    disconnect: disconnectYouTubeAccount,
 }));
+
 
 async function userCanConnectMercadoPagoOperator(
     user: AppUser,

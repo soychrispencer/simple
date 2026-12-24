@@ -20,7 +20,7 @@ import {
     type AnalyticsData,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { fmtCLP } from '@/lib/format';
+import { formatClp } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelFormatters } from '@simple/auth';
 
@@ -222,8 +222,8 @@ export default function AnalyticsPage() {
             <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <StatCard
                     label="Ingresos 12m"
-                    value={fmtCLP(totalRevenue12m)}
-                    hint={avgRevenue > 0 ? `Promedio ${fmtCLP(avgRevenue)}/mes` : undefined}
+                    value={formatClp(totalRevenue12m)}
+                    hint={avgRevenue > 0 ? `Promedio ${formatClp(avgRevenue)}/mes` : undefined}
                     icon={IconTrendingUp}
                 />
                 <StatCard
@@ -266,7 +266,7 @@ export default function AnalyticsPage() {
                                 <div key={row.month} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
                                     <div className="relative w-full flex-1 flex items-end">
                                         <div
-                                            title={`${row.label}: ${fmtCLP(row.revenue)}`}
+                                            title={`${row.label}: ${formatClp(row.revenue)}`}
                                             className="w-full rounded-t-md transition-all"
                                             style={{
                                                 height: `${h}%`,
@@ -303,7 +303,7 @@ export default function AnalyticsPage() {
                                                 <div className="flex items-center justify-between gap-2 mb-1">
                                                     <span className="text-sm truncate text-(--fg)">{s.serviceName}</span>
                                                     <span className="text-xs shrink-0 text-(--fg-muted)">
-                                                        {s.count} · {fmtCLP(s.revenue)}
+                                                        {s.count} · {formatClp(s.revenue)}
                                                     </span>
                                                 </div>
                                                 <div

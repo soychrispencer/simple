@@ -15,10 +15,6 @@ export function groupRequiredInstruments(group: Pick<SerenataGroup, 'requiredIns
     return Array.from({ length: capacity }, (_, index) => `Músico ${index + 1}`);
 }
 
-export function groupCapacityFromInstruments(group: Pick<SerenataGroup, 'requiredInstruments' | 'maxMusicians'>): number {
-    return groupRequiredInstruments(group).length;
-}
-
 function isActiveMember(member: SerenataGroupMember): boolean {
     return ACTIVE_MEMBER_STATUSES.includes(member.status);
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { IconAlertTriangle, IconCheck, IconCopy, IconExternalLink, IconLoader2 } from '@tabler/icons-react';
-import { formatRut } from '@simple/utils';
+import { formatClp, formatRut } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { PanelHelpTip } from '@simple/ui/panel';
 import { fetchAgendaPaymentBoleta, setAgendaPaymentBoleta, type AgendaBoletaData, type AgendaPayment } from '@/lib/agenda-api';
@@ -21,7 +21,6 @@ type Props = {
 const SII_URL = 'https://www.sii.cl';
 
 /** Monto exacto en pesos (una boleta no puede ir redondeada a miles). */
-const clp = (amount: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(amount);
 
 function CopyRow({ label, value, hint }: { label: string; value: string | null; hint?: string }) {
     const [copied, setCopied] = useState(false);
@@ -205,31 +204,31 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                         <CopyRow label="Nombre" value={data.client.name} />
                         <CopyRow label="Domicilio" value={address} hint={address ? undefined : 'Si el SII lo pide y no lo tienes, pídeselo.'} />
                         <CopyRow label="Detalle de la prestación" value={description} />
-                        <CopyRow label="Monto bruto (honorarios)" value={String(amounts.gross)} hint={clp(amounts.gross)} />
+                        <CopyRow label="Monto bruto (honorarios)" value={String(amounts.gross)} hint={formatClp(amounts.gross)} />
                     </div>
 
                     <div className="rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div>
                                 <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Bruto</p>
-                                <p className="text-sm font-semibold text-(--fg)">{clp(amounts.gross)}</p>
+                                <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.gross)}</p>
                             </div>
                             <div>
                                 <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Retención {formatRetentionRate(rate)}</p>
-                                <p className="text-sm font-semibold text-(--fg)">{clp(amounts.retention)}</p>
+                                <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.retention)}</p>
                             </div>
                             <div>
                                 <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Líquido</p>
-                                <p className="text-sm font-semibold text-(--fg)">{clp(amounts.net)}</p>
+                                <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.net)}</p>
                             </div>
                         </div>
                         <label className="mt-3 flex items-start gap-2 text-xs text-(--fg-secondary)">
                             <input type="checkbox" checked={chargedIsNet} onChange={(e) => setChargedIsNet(e.target.checked)} className="mt-0.5" />
-                            Lo que cobré ({clp(Number(data.amount))}) es lo que quiero recibir líquido: calcula el bruto.
+                            Lo que cobré ({formatClp(Number(data.amount))}) es lo que quiero recibir líquido: calcula el bruto.
                             <PanelHelpTip label="Bruto y líquido" align="end">
                                 El <strong>bruto</strong> es el monto de la boleta; el <strong>líquido</strong> es lo que te queda después de la retención.
-                                Si cobraste {clp(Number(data.amount))} y la boleta va por ese monto, tú pagas la retención.
-                                Si marcas esta opción, la boleta sube a {clp(boletaAmounts(Number(data.amount), rate, true).gross)} para que te queden {clp(Number(data.amount))}.
+                                Si cobraste {formatClp(Number(data.amount))} y la boleta va por ese monto, tú pagas la retención.
+                                Si marcas esta opción, la boleta sube a {formatClp(boletaAmounts(Number(data.amount), rate, true).gross)} para que te queden {formatClp(Number(data.amount))}.
                             </PanelHelpTip>
                         </label>
                         <p className="mt-2 text-xs text-(--fg-muted)">

@@ -14,9 +14,6 @@ export const serenatasPublicNavLinks: PublicLink[] = [
     { href: '/#para-duenos', label: 'Publica tu grupo' },
 ];
 
-/** @deprecated Usa serenatasPublicNavLinks */
-export const serenatasExploreNavLinks = serenatasPublicNavLinks;
-
 type LandingHeaderProps = {
     /** @deprecated MarketplaceHeader usa openAuth de useAuth. */
     onLogin?: () => void;

@@ -9,7 +9,7 @@ import {
     IconBath,
     IconChevronDown,
 } from '@tabler/icons-react';
-import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
+import { PublicBreadcrumbs } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
 import { PublicListingContactCard } from '@simple/ui/listings';
 import { buildSimuladorHipotecarioHrefFromListing } from '@/lib/hipotecario/listing-href';

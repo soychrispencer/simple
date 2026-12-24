@@ -1,5 +1,4 @@
 import type { VerticalType } from '@simple/types';
-import type { SubscriptionPlanRecord } from '../advertising/types.js';
 
 type ListingLike = {
     vertical: string;
@@ -35,15 +34,4 @@ export function countAccountListingsForVertical(
         return listing.accountId === accountId
             || (includeLegacyUnscopedOwnedListings && !listing.accountId && listing.ownerId === ownerUserId);
     }).length;
-}
-
-export function getListingLimitError(
-    plan: SubscriptionPlanRecord | undefined,
-    currentCount: number,
-): string | null {
-    if (!plan || plan.maxListings < 0) return null;
-    if (currentCount >= plan.maxListings) {
-        return `Tu plan ${plan.name} permite hasta ${plan.maxListings} publicaciones activas. Mejora tu plan para publicar más.`;
-    }
-    return null;
 }

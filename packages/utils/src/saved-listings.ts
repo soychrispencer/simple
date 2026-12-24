@@ -35,11 +35,6 @@ type ToggleSavedResult = {
     error?: string;
 };
 
-type RemoveSavedResult = {
-    ok: boolean;
-    unauthorized?: boolean;
-    error?: string;
-};
 
 const SAVED_EVENT = 'simple:saved-listings-updated';
 let savedListingsCache: SavedListingRecord[] = [];
@@ -117,22 +112,6 @@ export async function toggleSavedListing(record: Omit<SavedListingRecord, 'saved
         saved: isListingSaved(record.id),
         error: data?.error ?? 'No pudimos actualizar tus guardados.',
     };
-}
-
-export async function removeSavedListing(id: string): Promise<RemoveSavedResult> {
-    const { status, data } = await apiFetch<SavedResponse>(`/api/saved/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-    });
-
-    if (status === 401) {
-        return { ok: false, unauthorized: true, error: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
-    }
-    if (data?.ok && Array.isArray(data.items)) {
-        updateSavedListingsCache(data.items);
-        return { ok: true };
-    }
-
-    return { ok: false, error: data?.error ?? 'No pudimos eliminar este guardado.' };
 }
 
 export function subscribeSavedListings(listener: () => void): () => void {

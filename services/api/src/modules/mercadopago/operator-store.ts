@@ -229,43 +229,6 @@ export async function getMercadoPagoOperatorStatus(
     };
 }
 
-export async function getMercadoPagoOperatorAccessToken(
-    userId: string,
-    vertical: MercadoPagoOperatorVertical,
-    accountId?: string | null,
-): Promise<string | null> {
-    const status = await getMercadoPagoOperatorStatus(userId, vertical, accountId);
-    if (!status.connected) return null;
-
-    if (vertical === 'agenda') {
-        const profile = await getAgendaProfile(userId, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'autos' || vertical === 'propiedades') {
-        const profile = await findMarketplaceOperatorProfile(userId, vertical, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'tickets') {
-        const organizer = await resolveDefaultTicketOrganizer(accountId);
-        return organizer?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'fans') {
-        const profile = await resolveFansProfileForOperator(userId, accountId);
-        return profile?.mpAccessToken ?? null;
-    }
-
-    if (vertical === 'tiendas') {
-        const store = await resolveDefaultTiendaStore(accountId);
-        return store?.mpAccessToken ?? null;
-    }
-
-    const group = await resolveSerenataProviderGroup(userId);
-    return group?.mpAccessToken ?? null;
-}
-
 export async function saveMercadoPagoOperatorTokens(
     userId: string,
     vertical: MercadoPagoOperatorVertical,

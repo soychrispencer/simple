@@ -5,7 +5,6 @@ import type {
     PropertyValuationSourceStatus,
     VehicleValuationEstimate,
     VehicleValuationRequest,
-    VehicleValuationSourceStatus,
 } from '@simple/types';
 
 type ValuationResponse<TEstimate> = {
@@ -61,17 +60,5 @@ export async function estimateVehicleValue(request: VehicleValuationRequest): Pr
     return apiRequest<ValuationResponse<VehicleValuationEstimate>>('/api/public/valuations/vehicles/estimate', {
         method: 'POST',
         body: JSON.stringify(request),
-    });
-}
-
-export async function fetchVehicleValuationSources(): Promise<ValuationSourcesResponse<VehicleValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<VehicleValuationSourceStatus>>('/api/public/valuations/vehicles/sources', {
-        method: 'GET',
-    });
-}
-
-export async function refreshVehicleValuationSources(): Promise<ValuationSourcesResponse<VehicleValuationSourceStatus>> {
-    return apiRequest<ValuationSourcesResponse<VehicleValuationSourceStatus>>('/api/public/valuations/vehicles/sources/refresh', {
-        method: 'POST',
     });
 }

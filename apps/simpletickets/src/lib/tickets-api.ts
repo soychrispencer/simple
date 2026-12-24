@@ -18,8 +18,6 @@ import type {
     TicketCheckinInput,
     TicketCheckinView,
     TicketCheckoutResponse,
-    TicketCouponPreviewRequest,
-    TicketCouponPreviewResponse,
     TicketCouponView,
     TicketEventCancelResponse,
     TicketEventView,
@@ -93,24 +91,6 @@ export async function fetchPublicEventBySlug(slug: string, code?: string | null)
     return data.event as TicketEventView;
 }
 
-export async function previewPublicCoupon(
-    slug: string,
-    payload: TicketCouponPreviewRequest,
-): Promise<TicketCouponPreviewResponse> {
-    return apiFetch<TicketCouponPreviewResponse>(`/api/public/tickets/events/${encodeURIComponent(slug)}/coupon-preview`, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-    });
-}
-
-export async function fetchPublicOrganizerBySlug(slug: string): Promise<{ organizer: TicketOrganizerView; events: TicketEventView[] } | null> {
-    const res = await fetch(`/api/public/tickets/organizers/${encodeURIComponent(slug)}`, { cache: 'no-store' });
-    if (res.status === 404) return null;
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data?.ok) return null;
-    return { organizer: data.organizer, events: data.events };
-}
-
 export async function submitTicketCheckout(slug: string, payload: CreateTicketCheckoutInput): Promise<TicketCheckoutResponse> {
     return apiFetch<TicketCheckoutResponse>(`/api/public/tickets/events/${encodeURIComponent(slug)}/checkout`, {
         method: 'POST',
@@ -147,14 +127,6 @@ export type OrganizerOverviewResponse = {
 
 export async function fetchTicketsOverview(): Promise<OrganizerOverviewResponse> {
     return apiFetch<OrganizerOverviewResponse>('/api/tickets/overview', { cache: 'no-store' });
-}
-
-export async function updateTicketOrganizer(input: UpdateTicketOrganizerInput & { legalName?: string | null; taxId?: string | null }): Promise<TicketOrganizerView> {
-    const res = await apiFetch<{ ok: true; organizer: TicketOrganizerView }>('/api/tickets/organizer', {
-        method: 'PATCH',
-        body: JSON.stringify(input),
-    });
-    return res.organizer;
 }
 
 export async function uploadTicketImage(file: File, purpose: 'cover' | 'logo' = 'cover'): Promise<string> {
@@ -252,14 +224,6 @@ export async function fetchOrganizerSales(query?: TicketSalesQuery): Promise<Tic
 export async function fetchOrganizerSaleDetail(publicId: string): Promise<TicketSaleOrderDetail> {
     const res = await apiFetch<{ ok: true; order: TicketSaleOrderDetail }>(`/api/tickets/sales/${encodeURIComponent(publicId)}`, {
         cache: 'no-store',
-    });
-    return res.order;
-}
-
-export async function refundOrganizerOrder(publicId: string, reason: string): Promise<TicketSaleOrderDetail> {
-    const res = await apiFetch<{ ok: true; order: TicketSaleOrderDetail }>(`/api/tickets/sales/${encodeURIComponent(publicId)}/refund`, {
-        method: 'POST',
-        body: JSON.stringify({ reason, confirm: true }),
     });
     return res.order;
 }

@@ -11,7 +11,7 @@ export function PublicBreadcrumbs(props: { items: PublicBreadcrumbItem[]; classN
     const { items, className } = props;
 
     return (
-        <nav className={className ?? 'mb-6 flex items-center gap-1.5 text-xs'} style={{ color: 'var(--fg-muted)' }} aria-label="Breadcrumb">
+        <nav className={`text-(--fg-muted) ${className ?? 'mb-6 flex items-center gap-1.5 text-xs'}`} aria-label="Ruta de navegación">
             {items.map((item, index) => (
                 <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
                     {item.href ? (

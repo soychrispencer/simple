@@ -73,7 +73,3 @@ export function AgendaVocabProvider({ children }: { children: ReactNode }) {
 export function useAgendaVocab(): AgendaVocab {
     return useContext(AgendaVocabContext);
 }
-
-export function useAgendaIsTeamWorkspace(): boolean {
-    return useContext(AgendaTeamWorkspaceContext);
-}

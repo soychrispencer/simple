@@ -1,5 +1,4 @@
 import type { AddressBookEntry, AddressBookKind, GeoPoint, ListingLocation } from '@simple/types';
-import { createEmptyListingLocation, patchListingLocation } from '@simple/types';
 import { getCommunesForRegion, LOCATION_REGIONS } from '@simple/utils';
 import type { AgendaLocation } from '@/lib/agenda-api';
 
@@ -105,39 +104,6 @@ export function agendaLocationToAddressBookEntry(location: AgendaLocation): Addr
         geoPoint,
         createdAt: new Date(location.createdAt).getTime() || now,
         updatedAt: new Date(location.updatedAt).getTime() || now,
-    };
-}
-
-export function agendaDraftFromLocation(location: AgendaLocation, defaultKind: AddressBookKind = AGENDA_DEFAULT_KIND): AgendaAddressDraft {
-    const entry = agendaLocationToAddressBookEntry(location);
-    return {
-        id: entry.id,
-        label: entry.label,
-        kind: defaultKind,
-        isDefault: entry.isDefault,
-        isPublicVisible: entry.isPublicVisible,
-        location: patchListingLocation(
-            createEmptyListingLocation({
-                sourceMode: 'custom',
-                countryCode: 'CL',
-                visibilityMode: 'exact',
-                publicMapEnabled: true,
-                label: entry.label,
-                kind: defaultKind,
-            }),
-            {
-                regionId: entry.regionId,
-                regionName: entry.regionName,
-                communeId: entry.communeId,
-                communeName: entry.communeName,
-                addressLine1: entry.addressLine1,
-                addressLine2: entry.addressLine2,
-                arrivalInstructions: entry.arrivalInstructions,
-                geoPoint: entry.geoPoint,
-                publicGeoPoint: entry.geoPoint,
-                publicLabel: [entry.addressLine1, entry.communeName, entry.regionName].filter(Boolean).join(', '),
-            },
-        ),
     };
 }
 

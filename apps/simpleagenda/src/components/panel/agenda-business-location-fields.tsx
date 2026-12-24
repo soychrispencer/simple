@@ -1,38 +1,8 @@
 'use client';
 
 import type { StructuredLocation } from '@simple/types';
-import { StructuredLocationFields } from '@simple/ui/panel';
-import { normalizeStructuredLocation, timezoneShortLabel } from '@simple/utils';
+import { normalizeStructuredLocation } from '@simple/utils';
 
-type AgendaBusinessLocationFieldsProps = {
-    value: StructuredLocation;
-    onChange: (next: StructuredLocation) => void;
-    timezone?: string;
-    disabled?: boolean;
-};
-
-export function AgendaBusinessLocationFields({
-    value,
-    onChange,
-    timezone = 'America/Santiago',
-    disabled = false,
-}: AgendaBusinessLocationFieldsProps) {
-    return (
-        <div className="space-y-4">
-            <StructuredLocationFields
-                value={value}
-                onChange={(location) => onChange(normalizeStructuredLocation(location))}
-                disabled={disabled}
-                regionLabel="Región"
-                localityLabel="Comuna / ciudad"
-            />
-
-            <p className="text-xs text-(--fg-muted)">
-                Zona horaria de citas: {timezoneShortLabel(timezone)}
-            </p>
-        </div>
-    );
-}
 
 export function agendaBusinessLocationFromProfile(profile: {
     countryCode?: string | null;

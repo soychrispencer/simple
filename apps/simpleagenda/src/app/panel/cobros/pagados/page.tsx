@@ -35,7 +35,7 @@ import {
     type AgendaAppointment,
 } from '@/lib/agenda-api';
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate } from '@simple/utils';
-import { fmtCLP, fmtCLPExact, fmtDateMedium as fmtDate } from '@/lib/format';
+import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
@@ -371,7 +371,7 @@ export default function PagadosPage() {
             phone,
             buildPaymentReminderWaMessage({
                 clientFirstName: client.firstName,
-                amountLabel: fmtCLP(payment.amount),
+                amountLabel: formatClp(payment.amount),
             }),
         );
     };
@@ -485,11 +485,11 @@ export default function PagadosPage() {
                 {loading ? null : (
                     <>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{fmtCLP(totalInPeriod)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{formatClp(totalInPeriod)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Cobrado · {PERIOD_LABELS[period].toLowerCase()}</p>
                         </div>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{fmtCLP(totalPendingAmount)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalPendingAmount)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">
                                 Pendientes
                                 {overdueIds.size > 0 && (
@@ -504,7 +504,7 @@ export default function PagadosPage() {
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Cobros realizados</p>
                         </div>
                         <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{fmtCLP(avgInPeriod)}</p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{formatClp(avgInPeriod)}</p>
                             <p className="text-xs mt-0.5 agenda-pagos-muted">Promedio por cobro</p>
                         </div>
                     </>
@@ -517,12 +517,12 @@ export default function PagadosPage() {
                     <dl className="mt-2 grid grid-cols-2 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Hoy</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(cashBox.todayTotal)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(cashBox.todayTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(cashBox.periodTotal)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(cashBox.periodTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                     </dl>
@@ -538,15 +538,15 @@ export default function PagadosPage() {
                     <dl className="mt-2 grid grid-cols-3 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Bruto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{fmtCLPExact(mercadoPagoInPeriod.gross)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(mercadoPagoInPeriod.gross)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{fmtCLPExact(mercadoPagoInPeriod.fee)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Neto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{fmtCLPExact(mercadoPagoInPeriod.net)}</dd>
+                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(mercadoPagoInPeriod.net)}</dd>
                         </div>
                     </dl>
                     <p className="mt-2 text-xs agenda-pagos-muted">
@@ -571,7 +571,7 @@ export default function PagadosPage() {
                                 const heightPct = (b.total / monthlySeries.max) * 100;
                                 const isCurrent = i === monthlySeries.buckets.length - 1;
                                 return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={fmtCLP(b.total)}>
+                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
                                         <div className="flex-1 w-full flex items-end">
                                             <div
                                                 className="w-full rounded-md transition-all"
@@ -654,7 +654,7 @@ export default function PagadosPage() {
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <p className="text-sm font-semibold text-(--fg)">
-                                        {fmtCLP(payment.amount)}
+                                        {formatClp(payment.amount)}
                                     </p>
                                     <span
                                         className="px-2 py-0.5 rounded-full text-xs font-medium"

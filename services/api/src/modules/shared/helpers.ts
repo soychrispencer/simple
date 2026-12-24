@@ -24,20 +24,6 @@ export function asArray<T>(value: unknown): T[] {
     return [value as T];
 }
 
-// Safe JSON parsing
-export function safeJsonParse<T>(json: string, fallback: T): T {
-    try {
-        return JSON.parse(json) as T;
-    } catch {
-        return fallback;
-    }
-}
-
-// String utilities
-export function safeTrim(value: unknown): string {
-    return asString(value).trim();
-}
-
 export function slugify(text: string): string {
     return text
         .toLowerCase()
@@ -52,19 +38,6 @@ export function toISOString(date: Date | number | string): string {
     if (date instanceof Date) return date.toISOString();
     if (typeof date === 'number') return new Date(date).toISOString();
     return new Date(date).toISOString();
-}
-
-export function nowTimestamp(): number {
-    return Date.now();
-}
-
-// Validation helpers
-export function isNonEmptyString(value: unknown): value is string {
-    return typeof value === 'string' && value.trim().length > 0;
-}
-
-export function isPositiveNumber(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 export function isValidEmail(email: string): boolean {

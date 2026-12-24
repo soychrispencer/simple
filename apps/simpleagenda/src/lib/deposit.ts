@@ -7,12 +7,6 @@ import { agendaNoShowPolicySentence } from '@simple/utils';
 
 export type DepositPolicy = 'forfeit' | 'credit' | 'refund';
 
-export const DEPOSIT_POLICY_LABELS: Record<DepositPolicy, string> = {
-    forfeit: 'El abono no se devuelve',
-    credit: 'El abono queda como saldo a favor para otra cita',
-    refund: 'El abono se devuelve',
-};
-
 export function depositAmountFor(
     config: { advancePaymentMode?: string | null; depositType?: string | null; depositValue?: number | null } | null | undefined,
     price: number,

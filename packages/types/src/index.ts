@@ -386,18 +386,6 @@ export function buildLocationPublicLabel(location: Partial<ListingLocation> | nu
     return [parts.commune, parts.region].filter(Boolean).join(', ');
 }
 
-export function buildAddressBookSummary(address: Partial<AddressBookEntry> | null | undefined): string {
-    if (!address) return '';
-    return [
-        (address.label ?? '').trim(),
-        (address.addressLine1 ?? '').trim(),
-        (address.communeName ?? '').trim(),
-        (address.regionName ?? '').trim(),
-    ]
-        .filter(Boolean)
-        .join(' · ');
-}
-
 export * from './structured-location.js';
 export * from './tickets.js';
 export * from './tiendas.js';

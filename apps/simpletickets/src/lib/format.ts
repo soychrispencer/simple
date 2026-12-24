@@ -1,13 +1,6 @@
 import type { TicketEventStatus, TicketOrderStatus } from '@simple/types';
 
-export function formatClp(amount: number | null | undefined): string {
-    if (amount == null || !Number.isFinite(amount)) return '$0';
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(amount);
-}
+export { formatClp } from '@simple/utils';
 
 export function formatEventDate(iso: string, timezone = 'America/Santiago'): string {
     const date = new Date(iso);

@@ -231,20 +231,3 @@ export function createBoostOrderRecord(input: {
 
     return { ok: true, order: nextOrder };
 }
-
-export function setBoostOrdersByUser(userId: string, orders: BoostOrder[]) {
-    boostOrdersByUser.set(userId, orders as DomainBoostOrder[]);
-}
-
-export function getBoostOrdersByUser(userId: string): BoostOrder[] {
-    return (boostOrdersByUser.get(userId) ?? []).map((order) => {
-        const targetType = order.targetType ?? inferBoostTargetType(order.vertical);
-        const targetId = order.targetId ?? order.listingId ?? '';
-        return {
-            ...order,
-            targetType,
-            targetId,
-            listingId: targetType === 'listing' ? targetId : (order.listingId ?? ''),
-        } as BoostOrder;
-    });
-}

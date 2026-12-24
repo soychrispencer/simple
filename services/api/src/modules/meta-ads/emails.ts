@@ -1,15 +1,15 @@
+import { formatClp } from '@simple/utils';
 import type { metaAdCampaigns } from '../../db/schema.js';
 
 type Campaign = typeof metaAdCampaigns.$inferSelect;
 export type MetaAdsEmailKind = 'approved' | 'rejected' | 'failed' | 'results';
 
-const clp = (value: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(value);
 
 /** Arma el correo de cada momento de la campaña. */
 export function buildMetaAdsEmail(kind: MetaAdsEmailKind, data: { campaign: Campaign; creditClp?: number; bookings?: number; bookedAmountClp?: number }) {
     const { campaign } = data;
     const credit = data.creditClp ?? 0;
-    const creditLine = credit > 0 ? ` Te dejamos ${clp(credit)} de saldo a favor para tu próxima campaña (si prefieres que te lo devolvamos, responde este correo).` : '';
+    const creditLine = credit > 0 ? ` Te dejamos ${formatClp(credit)} de saldo a favor para tu próxima campaña (si prefieres que te lo devolvamos, responde este correo).` : '';
     const repeatPath = `/panel/publicidad?repetir=${campaign.id}`;
     const channels = campaign.channels ?? ['meta'];
     const where = channels.map((channel) => (channel === 'google' ? 'Google' : 'Instagram y Facebook')).join(' y en ');
@@ -42,8 +42,8 @@ export function buildMetaAdsEmail(kind: MetaAdsEmailKind, data: { campaign: Camp
             const bookings = data.bookings ?? 0;
             const spend = Math.max(0, campaign.spendClp);
             const resultLine = bookings > 0
-                ? `Invertiste ${clp(spend)} y te trajo ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}${data.bookedAmountClp ? ` por ${clp(data.bookedAmountClp)}` : ''}. Cada reserva te costó ${clp(Math.round(spend / bookings))}.`
-                : `Invertiste ${clp(spend)}: ${campaign.clicks.toLocaleString('es-CL')} personas visitaron tu página, aunque esta vez ninguna reservó desde el anuncio.`;
+                ? `Invertiste ${formatClp(spend)} y te trajo ${bookings} ${bookings === 1 ? 'reserva' : 'reservas'}${data.bookedAmountClp ? ` por ${formatClp(data.bookedAmountClp)}` : ''}. Cada reserva te costó ${formatClp(Math.round(spend / bookings))}.`
+                : `Invertiste ${formatClp(spend)}: ${campaign.clicks.toLocaleString('es-CL')} personas visitaron tu página, aunque esta vez ninguna reservó desde el anuncio.`;
             return {
                 subject: 'Terminó tu campaña: estos son los resultados',
                 headline: 'Resultados de tu campaña',

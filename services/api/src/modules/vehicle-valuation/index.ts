@@ -26,7 +26,7 @@ const vehicleValuationFeedState = {
     sources: [] as ValuationFeedSourceStatus[],
 };
 
-let vehicleValuationFeedRecords: VehicleValuationFeedRecord[] = [...VEHICLE_VALUATION_FEED_SEED];
+const vehicleValuationFeedRecords: VehicleValuationFeedRecord[] = [...VEHICLE_VALUATION_FEED_SEED];
 const vehicleValuationHistoryBySegment: Record<string, ValuationHistoricalPoint[]> = { ...VEHICLE_VALUATION_HISTORY_SEED };
 
 // Utility functions
@@ -319,14 +319,6 @@ async function loadVehicleValuationFeeds() {
 export function getVehicleValuationFeedState() {
     primeVehicleValuationFeedState();
     return vehicleValuationFeedState;
-}
-
-export function getVehicleValuationFeedRecords(): VehicleValuationFeedRecord[] {
-    return vehicleValuationFeedRecords;
-}
-
-export function setVehicleValuationFeedRecords(records: VehicleValuationFeedRecord[]) {
-    vehicleValuationFeedRecords = records;
 }
 
 export * from './pricing.js';

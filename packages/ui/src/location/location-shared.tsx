@@ -458,38 +458,6 @@ async function waitForPlacesReady(maxMs = 12000): Promise<boolean> {
     return false;
 }
 
-export function placeFromNewPlacesApi(place: any): GooglePlaceResult {
-    const components = Array.isArray(place?.addressComponents)
-        ? place.addressComponents.map((component: any) => ({
-            long_name: component?.longText || component?.long_name || '',
-            short_name: component?.shortText || component?.short_name || '',
-            types: Array.isArray(component?.types) ? component.types : [],
-        }))
-        : place?.address_components;
-
-    const location = place?.location;
-    const lat = typeof location?.lat === 'function'
-        ? location.lat()
-        : (typeof location?.lat === 'number' ? location.lat : undefined);
-    const lng = typeof location?.lng === 'function'
-        ? location.lng()
-        : (typeof location?.lng === 'number' ? location.lng : undefined);
-
-    return {
-        address_components: components,
-        formatted_address: place?.formattedAddress || place?.formatted_address,
-        name: place?.displayName || place?.name,
-        geometry: typeof lat === 'number' && typeof lng === 'number'
-            ? {
-                location: {
-                    lat: () => lat,
-                    lng: () => lng,
-                },
-            }
-            : undefined,
-    };
-}
-
 /**
  * Adjunta Places al campo de dirección.
  * Solo Autocomplete legacy sobre el input nativo: el PlaceAutocompleteElement
@@ -570,24 +538,6 @@ export async function attachGooglePlacesAddressField(options: {
     }
 }
 
-/** @deprecated Usa attachGooglePlacesAddressField. */
-export async function createGooglePlacesAutocomplete(
-    input: HTMLInputElement,
-    apiKey: string,
-    options: {
-        componentRestrictions?: { country: string };
-        fields?: string[];
-        types?: string[];
-    },
-): Promise<GooglePlacesAutocompleteInstance | null> {
-    const loaded = await loadGooglePlacesScript(apiKey);
-    if (!loaded) return null;
-    const Autocomplete = await resolvePlacesAutocompleteClass();
-    if (!Autocomplete) return null;
-    ensureGooglePlacesDropdownStyles();
-    return new Autocomplete(input, options);
-}
-
 export function loadGooglePlacesScript(apiKey: string): Promise<boolean> {
     if (!apiKey || typeof window === 'undefined') return Promise.resolve(false);
 
@@ -657,15 +607,6 @@ export function loadGooglePlacesScript(apiKey: string): Promise<boolean> {
     });
 
     return googlePlacesScriptPromise;
-}
-
-export function GoogleMapIcon() {
-    return (
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 21s7-5.7 7-12a7 7 0 1 0-14 0c0 6.3 7 12 7 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-    );
 }
 
 export function ShareIcon() {
@@ -819,7 +760,6 @@ export function StyledSelect(props: {
     );
 }
 
-
 export function addressSummary(address: AddressBookEntry) {
     return [address.label, address.addressLine1, address.communeName, address.regionName].filter(Boolean).join(' · ');
 }
@@ -957,4 +897,3 @@ export function buildGoogleMapsUrls(
         providerLabel: 'Google Maps',
     };
 }
-

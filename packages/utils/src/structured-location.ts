@@ -66,16 +66,6 @@ export function getCountryByCode(code?: string | null): SupportedCountry | undef
     return SUPPORTED_COUNTRIES.find((c) => c.code === normalized);
 }
 
-export function emptyStructuredLocation(countryCode = 'CL'): StructuredLocation {
-    return {
-        countryCode: countryCode.toUpperCase(),
-        regionId: null,
-        regionName: null,
-        localityId: null,
-        localityName: null,
-    };
-}
-
 export function normalizeCountryCode(code?: string | null): string {
     const normalized = (code ?? 'CL').trim().toUpperCase();
     return getCountryByCode(normalized)?.code ?? 'CL';
@@ -157,16 +147,6 @@ export function normalizeStructuredLocation(input: Partial<StructuredLocation> |
     }
 
     return { countryCode, regionId, regionName, localityId, localityName };
-}
-
-export async function normalizeStructuredLocationAsync(
-    input: Partial<StructuredLocation> | null | undefined,
-): Promise<StructuredLocation> {
-    const countryCode = normalizeCountryCode(input?.countryCode);
-    if (countryCode !== 'CL' && hasInternationalCatalog(countryCode)) {
-        await loadCountryLocationData(countryCode);
-    }
-    return normalizeStructuredLocation(input);
 }
 
 export function structuredLocationFromLegacyNames(
@@ -259,14 +239,6 @@ export function publicProfileFieldsFromStructuredLocation(location: StructuredLo
         region: normalized.regionName,
         city: normalized.localityName,
     };
-}
-
-export function structuredLocationsEqual(a: StructuredLocation, b: StructuredLocation): boolean {
-    return a.countryCode === b.countryCode
-        && (a.regionId ?? '') === (b.regionId ?? '')
-        && (a.localityId ?? '') === (b.localityId ?? '')
-        && (a.regionName ?? '').toLowerCase() === (b.regionName ?? '').toLowerCase()
-        && (a.localityName ?? '').toLowerCase() === (b.localityName ?? '').toLowerCase();
 }
 
 export function getRegionsForCountry(countryCode: string) {

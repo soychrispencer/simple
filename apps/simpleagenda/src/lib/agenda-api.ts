@@ -80,12 +80,6 @@ export function isAgendaTrialPeriod(profile: { plan: string; planExpiresAt: stri
     return profile.plan === 'free' && hasAgendaFullAccess(profile);
 }
 
-export function agendaTrialDaysRemaining(profile: { planExpiresAt: string | null }): number | null {
-    if (!profile.planExpiresAt) return null;
-    const days = Math.ceil((new Date(profile.planExpiresAt).getTime() - Date.now()) / 86_400_000);
-    return Math.max(0, days);
-}
-
 // ── Profile ──────────────────────────────────────────────────────────────────
 
 import type { AgendaSiteExtras, BankTransferData } from '@simple/utils';
@@ -464,18 +458,6 @@ export async function fetchAgendaAvailability(): Promise<{
     };
 }
 
-export async function createAvailabilityRule(body: Partial<AvailabilityRule>): Promise<{ ok: boolean; rule?: AvailabilityRule; error?: string }> {
-    return agendaMutation('/api/agenda/availability/rules', { method: 'POST', body: JSON.stringify(body) });
-}
-
-export async function updateAvailabilityRule(id: string, body: Partial<AvailabilityRule>): Promise<{ ok: boolean; rule?: AvailabilityRule; error?: string }> {
-    return agendaMutation(`/api/agenda/availability/rules/${id}`, { method: 'PUT', body: JSON.stringify(body) });
-}
-
-export async function deleteAvailabilityRule(id: string): Promise<{ ok: boolean; error?: string }> {
-    return agendaMutation(`/api/agenda/availability/rules/${id}`, { method: 'DELETE' });
-}
-
 export async function replaceAgendaAvailability(
     rules: Partial<AvailabilityRule>[],
     options?: { alwaysOpen?: boolean; scheduleNote?: string | null },
@@ -700,14 +682,6 @@ export async function fetchClientTags(): Promise<AgendaClientTag[]> {
 
 export async function createClientTag(body: { name: string; color?: string | null }): Promise<{ ok: boolean; tag?: AgendaClientTag; error?: string }> {
     return apiFetch('/api/agenda/client-tags', { method: 'POST', body: JSON.stringify(body) });
-}
-
-export async function updateClientTag(id: string, body: { name?: string; color?: string | null; position?: number }): Promise<{ ok: boolean; tag?: AgendaClientTag; error?: string }> {
-    return apiFetch(`/api/agenda/client-tags/${id}`, { method: 'PUT', body: JSON.stringify(body) });
-}
-
-export async function deleteClientTag(id: string): Promise<{ ok: boolean; error?: string }> {
-    return apiFetch(`/api/agenda/client-tags/${id}`, { method: 'DELETE' });
 }
 
 export async function assignTagToClient(clientId: string, tagId: string): Promise<{ ok: boolean; error?: string }> {
@@ -1022,11 +996,6 @@ export type AgendaPreviousNote = {
     content: string;
 };
 
-export async function fetchAgendaNote(appointmentId: string): Promise<AgendaSessionNote | null> {
-    const data = await apiFetch<{ ok: boolean; note: AgendaSessionNote | null }>(`/api/agenda/notes/${appointmentId}`);
-    return data.note;
-}
-
 export async function fetchAgendaNoteWithHistory(
     appointmentId: string,
 ): Promise<{ note: AgendaSessionNote | null; previousNotes: AgendaPreviousNote[] }> {
@@ -1122,7 +1091,6 @@ export async function cancelPublicAppointment(appointmentId: string, reason?: st
     });
 }
 
-
 const EMPTY_STATS: AgendaStats = {
     todayCount: 0,
     activeClients: 0,
@@ -1195,17 +1163,6 @@ export type NotificationEvent = {
     createdAt: string;
 };
 
-export async function fetchNotificationHistory(limit = 20): Promise<NotificationEvent[]> {
-    try {
-        const res = await apiFetch<{ ok: boolean; events: NotificationEvent[] }>(
-            `/api/agenda/notifications/history?limit=${limit}`,
-        );
-        return res.ok ? (res.events ?? []) : [];
-    } catch {
-        return [];
-    }
-}
-
 // ── MercadoPago OAuth ─────────────────────────────────────────────────────────
 
 export type PaymentMethods = {
@@ -1217,19 +1174,6 @@ export type PaymentMethods = {
     paymentLinkUrl: string | null;
     bankTransferData: BankTransferData | null;
 };
-
-export async function fetchMercadoPagoStatus(): Promise<{ connected: boolean; userId: string | null }> {
-    const data = await apiFetch<{ ok: boolean; connected: boolean; userId: string | null }>('/api/agenda/mercadopago/status');
-    return { connected: data.connected ?? false, userId: data.userId ?? null };
-}
-
-export function getMercadoPagoAuthUrl(): string {
-    return `${API_BASE}/api/agenda/mercadopago/auth`;
-}
-
-export async function disconnectMercadoPago(): Promise<{ ok: boolean }> {
-    return apiFetch('/api/agenda/mercadopago/disconnect', { method: 'DELETE' });
-}
 
 // ── Public booking slots ──────────────────────────────────────────────────────
 

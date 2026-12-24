@@ -10,7 +10,7 @@ import {
     serializeAgendaNoShowPolicy,
     type AgendaNoShowPolicyKind,
 } from '@simple/utils';
-import { fmtCLPExact as fmtCLP } from '@/lib/format';
+import { formatClp as formatClp } from '@/lib/format';
 
 const OPTIONS: Array<{ kind: AgendaNoShowPolicyKind; label: string }> = [
     { kind: 'refund', label: 'Se devuelve todo lo pagado' },
@@ -98,10 +98,10 @@ export function NoShowPolicyFields({
             <div className="rounded-xl border px-3 py-2 text-xs leading-relaxed bg-(--bg-subtle) text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>
                 <p><span className="font-semibold">Tu {clientLabel} verá:</span> {agendaNoShowPolicySentence(value, cancellationHours)}</p>
                 <p className="mt-1 text-(--fg-muted)">
-                    Ejemplo con {fmtCLP(examplePrice)} pagados:{' '}
+                    Ejemplo con {formatClp(examplePrice)} pagados:{' '}
                     {policy.kind === 'credit'
-                        ? `queda ${fmtCLP(example.credit)} a favor para otra cita.`
-                        : `conservas ${fmtCLP(example.kept)} y devuelves ${fmtCLP(example.refund)}.`}
+                        ? `queda ${formatClp(example.credit)} a favor para otra cita.`
+                        : `conservas ${formatClp(example.kept)} y devuelves ${formatClp(example.refund)}.`}
                 </p>
             </div>
         </section>

@@ -67,7 +67,7 @@ import {
     type AgendaProfile,
     type AgendaClientPack,
 } from '@/lib/agenda-api';
-import { fmtCLP, fmtCLPExact, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
+import { formatClp, fmtDateShort as formatDate, fmtTime as formatTime, fmtDateTz } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AppointmentMeetingLink } from '@/components/panel/appointment-meeting-link';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -113,7 +113,7 @@ function buildPendingPaymentWaInstructions(
 ): string | null {
     if (appt.paymentStatus !== 'pending' || !(Number(appt.price ?? 0) > 0)) return null;
     const amount = Number(appt.depositAmount ?? 0) > 0 ? Number(appt.depositAmount) : Number(appt.price);
-    const amountStr = fmtCLPExact(amount);
+    const amountStr = formatClp(amount);
     if (appt.bookingPaymentMethod === 'mp' && appt.mpCheckoutUrl) {
         return `Link de pago Mercado Pago (${amountStr}): ${appt.mpCheckoutUrl}`;
     }
@@ -2130,7 +2130,7 @@ export default function AgendaPage() {
                                                 <span className="text-(--accent-ink)"> · abono pagado, falta el saldo</span>
                                             ) : appt.paymentStatus === 'pending' ? (
                                                 <span style={{ color: 'var(--color-warning, #b45309)' }}>
-                                                    {appt.depositAmount ? ` · abono de ${fmtCLP(appt.depositAmount)} pendiente` : ' · pendiente'}
+                                                    {appt.depositAmount ? ` · abono de ${formatClp(appt.depositAmount)} pendiente` : ' · pendiente'}
                                                 </span>
                                             ) : appt.paymentStatus === 'waived' ? (
                                                 <span className="text-(--fg-muted)"> · no se cobra</span>
@@ -2152,10 +2152,10 @@ export default function AgendaPage() {
                                     <p className="font-semibold agenda-panel-fg">Según tu regla de inasistencia</p>
                                     <p className="mt-0.5 text-(--fg-secondary)">
                                         {settlement.credit > 0
-                                            ? `Pagó ${fmtCLPExact(paid)}: queda como saldo a favor para otra cita.`
+                                            ? `Pagó ${formatClp(paid)}: queda como saldo a favor para otra cita.`
                                             : settlement.refund > 0
-                                                ? `Pagó ${fmtCLPExact(paid)}: devuélvele ${fmtCLPExact(settlement.refund)}${settlement.kept > 0 ? ` y conservas ${fmtCLPExact(settlement.kept)}` : ''}.`
-                                                : `Pagó ${fmtCLPExact(paid)}: lo conservas completo.`}
+                                                ? `Pagó ${formatClp(paid)}: devuélvele ${formatClp(settlement.refund)}${settlement.kept > 0 ? ` y conservas ${formatClp(settlement.kept)}` : ''}.`
+                                                : `Pagó ${formatClp(paid)}: lo conservas completo.`}
                                     </p>
                                     {settlement.refund > 0 ? (
                                         <p className="mt-1 text-xs text-(--fg-muted)">

@@ -1,7 +1,5 @@
 import type { Section } from '@/context/serenata-context';
-import { type AccountTab, normalizeAccountTab } from '@/lib/account-tab';
-import type { MarketplaceRequestDraftRef } from '@/lib/marketplace-request-draft';
-import { marketplaceRequestDraftQuery, publicSerenataRequestQuery } from '@/lib/marketplace-request-draft';
+import { type AccountTab } from '@/lib/account-tab';
 import { marketplaceCatalogHref, parseMarketplaceSearchParams } from '@/lib/marketplace-search';
 import { publicMariachiPath } from '@/lib/public-mariachi-routes';
 import { type MiNegocioTab, miNegocioTabFromSearch, normalizeMiNegocioTab } from '@/lib/mi-negocio-tab';
@@ -108,18 +106,6 @@ export function sectionFromPanelPath(pathname: string): Section | null {
     return PANEL_SLUG_TO_SECTION[match[1]] ?? null;
 }
 
-/** Pathname efectivo para resaltar nav: URL del router o sección si la URL aún no actualizó. */
-export function resolvePanelActivePathname(routerPathname: string, section: Section): string {
-    const sectionPath = panelPathFromSection(section);
-    if (!routerPathname.startsWith('/panel')) return sectionPath;
-
-    const routerBase = routerPathname.split('?')[0]?.split('#')[0] ?? routerPathname;
-    const sectionBase = sectionPath.split('?')[0]?.split('#')[0] ?? sectionPath;
-
-    if (routerBase.length >= sectionBase.length) return routerPathname;
-    return sectionPath;
-}
-
 export function isMiNegocioPanelSection(section: Section): boolean {
     return section === 'mi-negocio' || section === 'groups';
 }
@@ -185,18 +171,6 @@ export function panelSectionHref(
     }
     const qs = params.toString();
     return qs ? `${path}?${qs}` : path;
-}
-
-/** Perfil público con query para abrir el modal de solicitud (`servicio`). */
-export function panelSolicitarHref(draft?: MarketplaceRequestDraftRef | null): string {
-    if (!draft) return panelSectionHref('solicitar');
-    const params = new URLSearchParams(publicSerenataRequestQuery(draft.serviceId, draft.date));
-    return `${publicMariachiPath(draft.groupSlug)}?${params.toString()}`;
-}
-
-/** Compat: `/panel/solicitar?grupo=&servicio=` (redirige vía `SerenataRequestDeepLink`). */
-export function panelSolicitarLegacyHref(draft: MarketplaceRequestDraftRef): string {
-    return panelSectionHref('solicitar', marketplaceRequestDraftQuery(draft));
 }
 
 export function profilePanelHref(accountTab?: AccountTab): string {
@@ -355,15 +329,6 @@ export function resolveNestedPanelRedirect(pathname: string): string | null {
     const tab = LEGACY_MI_CUENTA_NESTED[normalized];
     if (!tab) return null;
     return profilePanelHref(tab);
-}
-
-export function accountTabFromSearch(search: string): AccountTab | null {
-    try {
-        const tab = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('account_tab');
-        return normalizeAccountTab(tab);
-    } catch {
-        return null;
-    }
 }
 
 function panelSearchRecord(search: string): Record<string, string | null | undefined> {

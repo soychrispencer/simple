@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { IconArrowsSort, IconGridDots, IconList, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { InlineResultAd } from '@simple/ui/public-advertising';
 import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
-import { PublicBreadcrumbs } from '@/components/layout/public-breadcrumbs';
+import { PublicBreadcrumbs } from '@simple/ui/layout';
 import { ModernSelect } from '@simple/ui/forms';
 import PropertyListingCard, { type PropertyListingCardData } from '@/components/listings/property-listing-card';
 import PropertyFilters from '@/components/listings/property-filters';

@@ -5,10 +5,6 @@ import { BrandLogo } from '@simple/ui/brand';
 const LAST_UPDATED = '21 de mayo de 2026';
 const CONTACT_EMAIL = 'hola@simpleplataforma.app';
 
-export function legalLastUpdated() {
-    return LAST_UPDATED;
-}
-
 export function legalContactEmail() {
     return CONTACT_EMAIL;
 }

@@ -118,36 +118,3 @@ export async function uploadBrandImage(
     }
     return { ok: true, url };
 }
-
-/**
- * Upload multiple files in sequence
- */
-export async function uploadMultipleMedia(
-    files: File[],
-    options: Omit<MediaUploadOptions, 'onProgress'>
-): Promise<{
-    ok: boolean;
-    results?: StorageUploadResult[];
-    errors?: Array<{ fileName: string; error: string }>;
-}> {
-    const results: StorageUploadResult[] = [];
-    const errors: Array<{ fileName: string; error: string }> = [];
-
-    for (const file of files) {
-        const result = await uploadMediaFile(file, options);
-        if (result.ok && result.result) {
-            results.push(result.result);
-        } else {
-            errors.push({
-                fileName: file.name,
-                error: result.error || 'Unknown error',
-            });
-        }
-    }
-
-    return {
-        ok: errors.length === 0,
-        results: results.length > 0 ? results : undefined,
-        errors: errors.length > 0 ? errors : undefined,
-    };
-}

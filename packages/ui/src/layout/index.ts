@@ -1,5 +1,7 @@
 'use client';
 
+export { PublicBreadcrumbs } from './public-breadcrumbs';
+export { ScrollTopButton } from './scroll-top-button';
 export { MarketplaceFooter, type MarketplaceFooterProps } from './marketplace-footer';
 export {
     MarketplaceMobileNav,

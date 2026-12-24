@@ -14,7 +14,7 @@ import {
 } from './user-notification-prefs.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
 import { touchUserLastNotificationAt } from './notification-delivery-meta.js';
-import { formatAuthFromAddress, getAuthMailerTransporter, isAuthEmailConfigured } from './auth-email.js';
+import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 
 function agendaAppUrl(): string {
     return (process.env.AGENDA_APP_URL ?? 'http://localhost:3004').replace(/\/$/, '');
@@ -164,10 +164,6 @@ export async function sendAgendaProfessionalCancellationEmailForUser(
     const prefs = await getUserNotificationPrefs(userId);
     if (!prefs) return;
     await sendAgendaProfessionalCancellationEmail(prefs, input);
-}
-
-export function isAgendaEmailConfigured(): boolean {
-    return isAuthEmailConfigured();
 }
 
 /** Avisos de la publicidad en Instagram y Facebook (siempre por correo: es sobre algo que pagó). */

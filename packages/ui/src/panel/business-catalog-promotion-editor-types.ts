@@ -1,46 +1,24 @@
-import type { ReactNode } from 'react';
-import type { PanelStatusBadgeProps } from './panel-primitives.js';
 import type { BusinessCatalogPromotionFormFieldsProps } from './business-catalog-promotion-form-fields.js';
 import type { CatalogPromotionFormValues, CatalogServiceOption } from './business-catalog-form-types.js';
+import type {
+    CatalogEditorBaseProps,
+    CatalogItemAdapter,
+    CatalogItemEditorCopy,
+    CatalogListItem,
+    CatalogRowProps,
+} from './business-catalog-item-editor-types.js';
 
-export type BusinessCatalogPromotionListItem = {
-    id: string;
-    name: string;
-    isActive: boolean;
-};
+export type BusinessCatalogPromotionListItem = CatalogListItem;
 
-export type BusinessCatalogPromotionRowProps = {
-    meta: ReactNode | string;
-    description?: string | null;
-    statusBadge?: Pick<PanelStatusBadgeProps, 'label' | 'tone'>;
-    hideThumbnail?: boolean;
-};
+export type BusinessCatalogPromotionRowProps = Omit<CatalogRowProps, 'imageUrl'>;
 
-export type BusinessCatalogPromotionAdapter<T extends BusinessCatalogPromotionListItem> = {
-    load: () => Promise<{ ok: true; items: T[] } | { ok: false; error: string }>;
-    save: (id: string | null, values: CatalogPromotionFormValues) => Promise<{ ok: true } | { ok: false; error: string }>;
-    toggle: (item: T) => Promise<{ ok: boolean; error?: string }>;
-    remove: (item: T) => Promise<{ ok: boolean; error?: string }>;
-    toForm: (item: T) => CatalogPromotionFormValues;
-    validate: (values: CatalogPromotionFormValues) => string | null;
-    getRowProps: (item: T) => BusinessCatalogPromotionRowProps;
-};
+export type BusinessCatalogPromotionAdapter<T extends BusinessCatalogPromotionListItem> = CatalogItemAdapter<
+    T,
+    CatalogPromotionFormValues,
+    BusinessCatalogPromotionRowProps
+>;
 
-export type BusinessCatalogPromotionEditorCopy = {
-    actionLabel?: string;
-    loadingLabel?: string;
-    loadErrorTitle?: string;
-    emptyTitle?: string;
-    emptyDescription?: string;
-    archiveTitle?: string;
-    archiveMessage?: (name: string) => string;
-    createTitle?: string;
-    editTitle?: string;
-    createSubmitLabel?: string;
-    editSubmitLabel?: string;
-    createdNotice?: string;
-    updatedNotice?: string;
-};
+export type BusinessCatalogPromotionEditorCopy = CatalogItemEditorCopy;
 
 export const DEFAULT_CATALOG_PROMOTION_EDITOR_COPY: Required<BusinessCatalogPromotionEditorCopy> = {
     actionLabel: 'Nueva promoción',
@@ -58,17 +36,12 @@ export const DEFAULT_CATALOG_PROMOTION_EDITOR_COPY: Required<BusinessCatalogProm
     updatedNotice: 'Promoción actualizada.',
 };
 
-export type BusinessCatalogPromotionEditorProps<T extends BusinessCatalogPromotionListItem> = {
-    adapter: BusinessCatalogPromotionAdapter<T>;
-    emptyForm: CatalogPromotionFormValues;
+export type BusinessCatalogPromotionEditorProps<T extends BusinessCatalogPromotionListItem> = CatalogEditorBaseProps<
+    T,
+    CatalogPromotionFormValues,
+    BusinessCatalogPromotionRowProps
+> & {
     services?: CatalogServiceOption[];
-    resetKey?: string | number | null;
-    formLayout?: 'inline' | 'modal';
     promotionFormFields?: Omit<BusinessCatalogPromotionFormFieldsProps, 'values' | 'onChange' | 'services'>;
     copy?: BusinessCatalogPromotionEditorCopy;
-    onSaved?: () => void | Promise<void>;
-    onNotice?: (message: string) => void;
-    onItemsChange?: (items: T[]) => void;
-    toolbarSummary?: (items: T[]) => string;
-    className?: string;
 };

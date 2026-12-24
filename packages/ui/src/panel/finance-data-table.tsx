@@ -16,13 +16,11 @@ export function FinanceDataTable<T>({
     columns,
     rows,
     onExportCsv,
-    exportFilename = 'export.csv',
     emptyMessage = 'Sin movimientos en este período.',
 }: {
     columns: FinanceColumn<T>[];
     rows: T[];
     onExportCsv?: (rows: T[]) => void;
-    exportFilename?: string;
     emptyMessage?: string;
 }) {
     if (rows.length === 0) {

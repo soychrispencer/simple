@@ -162,9 +162,6 @@ export function OwnerOperationalAlertsSettings({
     );
 }
 
-/** @deprecated Usar OwnerOperationalAlertsSettings */
-export const OwnerBusinessNotificationSettings = OwnerOperationalAlertsSettings;
-
 export function useOwnerBusinessNotificationPrefs() {
     const [user, setUser] = useState<SerenatasUser | null>(null);
     const [categoryPrefs, setCategoryPrefs] = useState<CategoryNotificationPrefs>(() =>

@@ -311,8 +311,6 @@ export const instagramEnhancedPublishSchema = z.object({
     mediaFormat: z.enum(['auto', 'carousel', 'reel']).optional(),
     options: z.object({
         useAI: z.boolean().optional(),
-        enableABTesting: z.boolean().optional(),
-        schedulePost: z.boolean().optional(),
         useTemplates: z.boolean().optional(),
         optimizeContent: z.boolean().optional(),
         preferredTime: z.coerce.date().optional(),

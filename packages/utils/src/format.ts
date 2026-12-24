@@ -3,14 +3,11 @@
  * Unifica funciones que estaban duplicadas entre apps y el API.
  */
 
-/** Formatea un monto en CLP con el número completo: $60.000 / $1.250.000 (sin abreviar en K o M). */
-export function fmtCLP(amount: string | number): string {
-    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
-}
+const CLP_FORMATTER = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 
-/** Monto exacto en pesos chilenos ($30.000), para devoluciones y comisiones. */
-export function fmtCLPExact(amount: string | number): string {
-    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0));
+/** Formatea un monto en CLP con el número completo: $60.000 / $1.250.000 (sin abreviar en K o M). */
+export function formatClp(amount: string | number | null | undefined): string {
+    return CLP_FORMATTER.format(Math.round(Number(amount) || 0));
 }
 
 /**
@@ -66,11 +63,6 @@ export function formatListingPrice(price: string): string {
     }
 
     return formatListingPriceCore(core) + suffix;
-}
-
-/** @deprecated Usa formatListingPrice */
-export function formatListingPriceCLP(price: string): string {
-    return formatListingPrice(price);
 }
 
 function formatListingPriceCore(value: string): string {
@@ -194,4 +186,4 @@ export function fmtDateTimeLong(iso: string | Date, tz: string): string {
 }
 
 /** Alias para compatibilidad con el frontend */
-export { fmtDateMedium as formatDate, fmtCLP as formatCurrency };
+export { fmtDateMedium as formatDate, formatClp as formatCurrency };

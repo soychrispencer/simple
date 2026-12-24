@@ -1,5 +1,6 @@
 'use client';
 
+import { formatClp } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { use } from 'react';
@@ -44,7 +45,6 @@ const emptyForm = (): AttendeeForm => ({
     notes: '',
 });
 
-const formatCLP = (n: number) => n.toLocaleString('es-CL');
 
 const formatDateTime = (iso: string): string => {
     const d = new Date(iso);
@@ -357,7 +357,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             ) : null}
                             {service.price && (
                                 <span className="flex items-center gap-1">
-                                    <IconCurrencyDollar size={12} /> ${formatCLP(Number(service.price))}
+                                    <IconCurrencyDollar size={12} /> {formatClp(Number(service.price))}
                                 </span>
                             )}
                         </div>
@@ -492,7 +492,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             )}
                                             {a.pricePaid && (
                                                 <span className="flex items-center gap-1">
-                                                    <IconCurrencyDollar size={11} /> ${formatCLP(Number(a.pricePaid))} pagado
+                                                    <IconCurrencyDollar size={11} /> {formatClp(Number(a.pricePaid))} pagado
                                                 </span>
                                             )}
                                         </div>

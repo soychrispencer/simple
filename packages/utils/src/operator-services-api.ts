@@ -145,15 +145,6 @@ export async function fetchPublicOperatorCatalog(
     };
 }
 
-/** @deprecated Usar fetchPublicOperatorCatalog */
-export async function fetchPublicOperatorServices(
-    vertical: PublicProfileVertical,
-    filters?: { q?: string; category?: string; region?: string; limit?: number },
-) {
-    const { catalog } = await fetchPublicOperatorCatalog(vertical, filters);
-    return catalog.services;
-}
-
 export async function fetchPublicOperatorServiceById(vertical: PublicProfileVertical, id: string) {
     const params = new URLSearchParams({ vertical });
     const { data } = await apiFetch<{ ok: boolean; item?: PublicOperatorServiceItem; error?: string }>(

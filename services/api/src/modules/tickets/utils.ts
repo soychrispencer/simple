@@ -3,6 +3,8 @@ import type { Context } from 'hono';
 import { db } from '../../db/index.js';
 import { ticketAuditLogs } from '../../db/schema/tickets.js';
 
+export { formatClp } from '@simple/utils';
+
 export class TicketDomainError extends Error {
     statusCode: number;
     code: string;
@@ -165,14 +167,6 @@ export function slugifyTicketText(value: string, fallback = 'evento'): string {
 export function resolveTicketsAppOrigin(): string {
     const configured = (process.env.TICKETS_APP_URL || process.env.MERCADO_PAGO_PUBLIC_ORIGIN_TICKETS || '').trim();
     return (configured || 'http://localhost:3006').replace(/\/+$/, '');
-}
-
-export function formatClp(amount: number): string {
-    return new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0,
-    }).format(amount);
 }
 
 export function formatEventDateCl(isoOrDate: Date | string, timezone = 'America/Santiago'): string {

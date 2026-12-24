@@ -37,13 +37,6 @@ export function selectableMusicianGroups(
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-export function selectableMusicianGroupsForSerenata(item: Serenata, groups: SerenataGroup[]): SerenataGroup[] {
-    return selectableMusicianGroups(groups, {
-        providerGroupId: item.providerGroupId,
-        assignedGroupId: item.groupId,
-    });
-}
-
 export function formatSerenataGroupDateLabel(value: string) {
     const ymd = serenataGroupEventYmd(value);
     if (!ymd) return value;

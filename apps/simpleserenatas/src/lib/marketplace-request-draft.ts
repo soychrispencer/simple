@@ -6,24 +6,6 @@ export type MarketplaceRequestDraftRef = {
     date?: string;
 };
 
-export function readMarketplaceRequestDraftRef(): MarketplaceRequestDraftRef | null {
-    if (typeof window === 'undefined') return null;
-    try {
-        const raw = window.sessionStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw) as MarketplaceRequestDraftRef;
-        if (!parsed?.groupSlug?.trim() || !parsed?.serviceId?.trim()) return null;
-        const date = typeof parsed.date === 'string' ? parsed.date.trim() : '';
-        return {
-            groupSlug: parsed.groupSlug.trim(),
-            serviceId: parsed.serviceId.trim(),
-            ...(date ? { date } : {}),
-        };
-    } catch {
-        return null;
-    }
-}
-
 export function writeMarketplaceRequestDraftRef(ref: MarketplaceRequestDraftRef): void {
     if (typeof window === 'undefined') return;
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(ref));

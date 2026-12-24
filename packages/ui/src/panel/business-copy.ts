@@ -35,14 +35,6 @@ export const BUSINESS_PUBLIC_NAME_FIELD = {
     label: 'Nombre público',
 } as const;
 
-export const BUSINESS_HEADLINE_FIELD = {
-    label: 'Titular',
-    hint: 'Frase corta bajo tu nombre (una línea). Resume tu propuesta o especialidad.',
-    placeholderMarketplaceAutos: 'Ej: Atención directa, usados seleccionados y financiamiento.',
-    placeholderMarketplacePropiedades: 'Ej: Venta y arriendo con atención personalizada.',
-    placeholderAgenda: 'Ej: Especialista en ansiedad y relaciones',
-} as const;
-
 export const BUSINESS_DESCRIPTION_FIELD = {
     label: 'Descripción',
     hint: 'Texto sobre ti o tu negocio: quién eres, cómo trabajas y por qué contactarte.',
@@ -116,9 +108,6 @@ export const AGENDA_BUSINESS_ADDRESSES_BLOCK = {
     title: 'Locales y direcciones',
     description: 'Sucursales, locales, bodegas y puntos de atención con dirección completa.',
 } as const;
-
-/** @deprecated Usar AGENDA_BUSINESS_ADDRESSES_BLOCK */
-export const AGENDA_BUSINESS_CONSULTORIOS_BLOCK = AGENDA_BUSINESS_ADDRESSES_BLOCK;
 
 export const BUSINESS_BRAND_IMAGES_SECTION = {
     title: 'Imágenes del negocio',

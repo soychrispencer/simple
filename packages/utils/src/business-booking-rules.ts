@@ -36,15 +36,6 @@ export function normalizeResponseSlaHours(value?: number | null): number {
     return Math.min(MAX_RESPONSE_SLA_HOURS, Math.max(MIN_RESPONSE_SLA_HOURS, Math.floor(value as number)));
 }
 
-export function defaultBusinessBookingRules(): BusinessBookingRulesValue {
-    return {
-        bookingWindowDays: DEFAULT_BOOKING_WINDOW_DAYS,
-        cancellationHours: DEFAULT_CANCELLATION_HOURS,
-        allowsRecurrentBooking: true,
-        slaHours: DEFAULT_RESPONSE_SLA_HOURS,
-    };
-}
-
 export function businessBookingRulesFromRecord(
     record: Partial<BusinessBookingRulesValue> | null | undefined,
 ): BusinessBookingRulesValue {

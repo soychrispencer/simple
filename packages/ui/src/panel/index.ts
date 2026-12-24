@@ -80,12 +80,9 @@ export { PanelBusinessAddressesContent } from './business-addresses-content';
 export { PanelAccountResidenceSection, type PanelAccountResidenceSectionProps } from './account-residence-section';
 export {
     AccountSubscriptionBillingModal,
-    PanelAccountSubscriptionBillingSection,
-    PanelAccountBusinessLegalSection,
     type AccountSubscriptionBillingModalProps,
-    type PanelAccountSubscriptionBillingSectionProps,
-    type PanelAccountBusinessLegalSectionProps,
-} from './account-business-legal-section';
+} from './account-subscription-billing-modal';
+export { MarketplaceAccountAppearancePage } from './account-appearance-page';
 export { PanelMarketplacePlanBanner, type PanelMarketplacePlanBannerProps } from './panel-marketplace-plan-banner';
 export { MarketplacePublishMessageNotice, type MarketplacePublishMessageNoticeProps } from './marketplace-listing-plan-limit-notice';
 export {
