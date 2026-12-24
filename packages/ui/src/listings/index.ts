@@ -3,15 +3,7 @@
 export { default as OwnerListingCard } from '../listing-card/owner-listing-card';
 export { default as FeaturedCardSwiper } from '../listing-card/featured-card-swiper';
 export { default as MarketplaceReelListingCard } from '../listing-card/marketplace-reel-listing-card';
-export {
-    OperatorDirectoryCard,
-    OperatorDirectoryCardSection,
-    OperatorDirectoryCardStat,
-    OperatorDirectoryHeroBadge,
-    OperatorDirectoryLogo,
-    type OperatorDirectoryCardProps,
-    type OperatorDirectoryLogoSize,
-} from '../listing-card/operator-directory-card';
+export { OperatorDirectoryCard, type OperatorDirectoryCardProps } from '../listing-card/operator-directory-card';
 export {
     LISTING_SOCIAL_VERTICAL_ASPECT,
 } from '../listing-card/shared/card-layout';

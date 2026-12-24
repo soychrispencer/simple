@@ -8,6 +8,20 @@ import {
 } from '../../db/schema.js';
 import { listOwnerMarketplaceSerenatas } from './marketplace.js';
 
+/** Serenatas confirmadas que vienen, para el inicio del panel. Parte desde ayer: quien lee ajusta a su zona horaria. */
+export async function listOwnerUpcomingSerenatas(ownerId: string, limit = 50) {
+    return db
+        .select()
+        .from(serenatas)
+        .where(and(
+            eq(serenatas.ownerId, ownerId),
+            eq(serenatas.status, 'scheduled'),
+            gte(serenatas.eventDate, new Date(Date.now() - 24 * 60 * 60 * 1000)),
+        ))
+        .orderBy(asc(serenatas.eventDate), asc(serenatas.eventTime))
+        .limit(limit);
+}
+
 export async function listOwnerSerenatas(
     owner: typeof serenataOwners.$inferSelect,
     range: { start: Date; end: Date } | null,

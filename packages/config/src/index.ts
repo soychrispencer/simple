@@ -208,8 +208,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'business',
         siteUrl: 'https://simpleserenatas.app',
         keywords: ['SimpleSerenatas', 'mariachis', 'serenatas', 'músicos', 'agenda', 'rutas', 'Chile'],
-        accentLight: '#E11D48',
-        accentDark: '#E11D48',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletickets: {
         id: 'simpletickets',
@@ -244,8 +244,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'social',
         siteUrl: 'https://simplefans.app',
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
-        accentLight: '#0284C7',
-        accentDark: '#38BDF8',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletiendas: {
         id: 'simpletiendas',
@@ -256,8 +256,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'shopping',
         siteUrl: 'https://simpletiendas.app',
         keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
-        accentLight: '#7859FF',
-        accentDark: '#7859FF',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
 };
 

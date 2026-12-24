@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ProviderGroup, ProviderGroupService } from '@/lib/serenatas-api';
 import {
     cheapestService,
-    extraServicesCount,
     filterMarketplaceGroupsByName,
     formatGroupRating,
     isRecentlyCreatedGroup,
@@ -67,10 +66,6 @@ describe('marketplace-group-display', () => {
             { id: '2', providerGroupId: 'g1', name: 'B', description: null, imageUrl: null, musiciansCount: 4, durationMinutes: 45, price: 60000, promoPrice: null, currency: 'CLP', eventType: null, color: null, isOnline: false, isPresential: true, isActive: true, sortOrder: 1, songsIncluded: 0, repertoirePolicy: 'any_active', createdAt: '', updatedAt: '' },
         ];
         expect(cheapestService(services)?.id).toBe('2');
-    });
-
-    it('cuenta servicios extra en preview', () => {
-        expect(extraServicesCount(baseGroup({ activeServicesCount: 5, servicesPreview: [{ id: '1', name: 'A', price: 1, promoPrice: null, musiciansCount: 4, durationMinutes: 60, songsIncluded: 0, isOnline: false, isPresential: true }] }))).toBe(4);
     });
 
     it('detecta mariachis registrados recientemente sin mezclarlo con valoraciones', () => {

@@ -172,7 +172,7 @@ export function ProviderServicesEditor({
                 ) : money(service.price),
                 service.eventType || null,
                 (service.songsIncluded ?? 0) > 0
-                    ? `Hasta ${service.songsIncluded} canción${service.songsIncluded === 1 ? '' : 'es'} a elegir`
+                    ? `Hasta ${service.songsIncluded} ${service.songsIncluded === 1 ? 'canción' : 'canciones'} a elegir`
                     : null,
             ].filter(Boolean);
 
@@ -225,7 +225,7 @@ export function ProviderServicesEditor({
                 modalDescription: 'Lo verán los clientes al contratar una serenata contigo.',
                 createSubmitLabel: 'Crear servicio',
                 editSubmitLabel: 'Guardar cambios',
-                archiveMessage: (name) => `"${name}" se pausará y dejará de mostrarse en el marketplace. Podrás reactivarlo con el interruptor.`,
+                archiveMessage: (name) => `"${name}" se pausará y dejará de mostrarse en SimpleSerenatas. Podrás reactivarlo con el interruptor.`,
             }}
         />
     );

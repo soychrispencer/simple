@@ -26,7 +26,7 @@ export function MapView({ date, setDate, items }: { date: string; setDate: (date
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold text-fg">Ruta del día</h2>
-                            <p className="mt-1 text-sm text-fg-muted">{sortedItems.length} serenatas · {money(total)}</p>
+                            <p className="mt-1 text-sm text-fg-muted">{sortedItems.length} {sortedItems.length === 1 ? 'serenata' : 'serenatas'} · {money(total)}</p>
                         </div>
                         {sortedItems.length > 0 ? (
                             <PanelButton onClick={() => window.open(routeUrl, '_blank', 'noopener,noreferrer')}>

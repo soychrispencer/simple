@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconChevronRight } from '@tabler/icons-react';
-import { PanelButtonLink } from '@simple/ui/panel';
+import Link from 'next/link';
+import { ListingRow } from '@simple/ui/marketplace';
 import { PublicProviderGroupCard } from '@/components/public/public-provider-group-card';
 import { fetchFeaturedBoosted } from '@/lib/boost';
 import { profileHrefWithDate } from '@/lib/marketplace-search';
@@ -10,11 +10,9 @@ import { sortMarketplaceGroups } from '@/lib/marketplace-group-display';
 import { serenatasApi, type ProviderGroup } from '@/lib/serenatas-api';
 import type { FeaturedBoostItem } from '@simple/utils';
 
-const FEATURED_COUNT = 3;
+const FEATURED_COUNT = 6;
 
 type FeaturedGroup = ProviderGroup & { boosted?: boolean };
-
-type FeaturedStatus = { loading: boolean; error: string | null };
 
 function slugFromHref(href: string): string {
     return href.replace(/^\//, '').split('?')[0]?.trim() ?? '';
@@ -143,82 +141,40 @@ async function loadFeaturedGroups(): Promise<{ items: FeaturedGroup[]; error: st
     return { items, error: null };
 }
 
-export function FeaturedMariachisSection({
-    date,
-    onOpen,
-}: {
-    date?: string;
-    onOpen: (slug: string) => void;
-}) {
-    const [featured, setFeatured] = useState<FeaturedGroup[]>([]);
-    const [featuredStatus, setFeaturedStatus] = useState<FeaturedStatus>({ loading: true, error: null });
+/** Los mariachis de la portada: primero los destacados pagados y después los mejor valorados. */
+export function FeaturedMariachisSection({ date }: { date?: string }) {
+    const [featured, setFeatured] = useState<FeaturedGroup[] | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
-
         void loadFeaturedGroups().then(({ items, error }) => {
             if (cancelled) return;
             setFeatured(items);
-            setFeaturedStatus({ loading: false, error });
+            setFailed(Boolean(error));
         });
-
-        return () => {
-            cancelled = true;
-        };
+        return () => { cancelled = true; };
     }, []);
 
-    if (featuredStatus.loading) {
-        return null;
+    if (featured?.length === 0) {
+        return (
+            <section id="destacados" className="simple-card grid scroll-mt-24 justify-items-start gap-2 p-6">
+                <h2 className="text-xl font-semibold tracking-tight">{failed ? 'No pudimos cargar los mariachis' : 'Los primeros mariachis están por llegar'}</h2>
+                <p className="text-(--fg-muted)">{failed ? 'Revisa tu conexión e inténtalo de nuevo.' : 'Si tienes un grupo, publícalo gratis y sé de los primeros.'}</p>
+                <Link href="/mariachis" className="simple-chip simple-chip--soft mt-2">Ver el listado</Link>
+            </section>
+        );
     }
 
     return (
-        <section id="destacados" className="scroll-mt-24 border-b py-14 border-border sm:py-18">
-            <div className="container-app max-w-6xl">
-                <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
-                            Catálogo
-                        </p>
-                        <h2 className="type-public-title mt-2 text-fg">
-                            Mariachis destacados
-                        </h2>
-                        <p className="mt-2 max-w-2xl text-sm text-fg-muted">
-                            Grupos con mayor visibilidad y una muestra del catálogo. Filtra por zona, nombre y fecha con cupo disponible.
-                        </p>
-                    </div>
-                    <PanelButtonLink
-                        href="/mariachis"
-                        variant="secondary"
-                        className="h-11 px-5 sm:self-center"
-                    >
-                        Ver todos
-                        <IconChevronRight size={17} />
-                    </PanelButtonLink>
-                </div>
-
-                {featured.length === 0 ? (
-                    <div className="rounded-card border p-8 text-center border-border bg-surface">
-                        <p className="text-sm text-fg-muted">
-                            {featuredStatus.error ?? 'Aún no hay mariachis publicados en el catálogo.'}
-                        </p>
-                        <PanelButtonLink href="/mariachis" variant="accent" className="mt-4 h-11 px-6">
-                            Explorar catálogo
-                        </PanelButtonLink>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                        {featured.map((group) => (
-                            <PublicProviderGroupCard
-                                key={group.id}
-                                group={group}
-                                href={profileHrefWithDate(group.slug ?? group.id, date ?? '')}
-                                onOpen={onOpen}
-                                boosted={group.boosted}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
-        </section>
+        <div id="destacados" className="scroll-mt-24">
+            <ListingRow title="Destacados" href="/mariachis" linkLabel="Ver todos">
+                {featured
+                    ? featured.map((group) => (
+                        <PublicProviderGroupCard key={group.id} group={group} href={profileHrefWithDate(group.slug ?? group.id, date ?? '')} boosted={group.boosted} />
+                    ))
+                    : Array.from({ length: 4 }, (_, index) => <div key={index} className="simple-listing min-h-80 animate-pulse" aria-hidden />)}
+            </ListingRow>
+        </div>
     );
 }

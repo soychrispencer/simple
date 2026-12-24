@@ -1,28 +1,16 @@
 @import "tailwindcss";
 
-/* SimpleSerenatas — Spencer base + accent vertical #E11D48 */
-
 @source "../../../../packages/ui/src";
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
 @import "../../../../packages/ui/src/theme-sober.css";
+@import "../../../../packages/ui/src/theme-simple.css";
 @import "leaflet/dist/leaflet.css";
 
 :root {
-    --accent: #E11D48;
-    --accent-contrast: #ffffff;
-}
-
-.dark,
-[data-theme="dark"] {
-    --accent: #E11D48;
-    --accent-contrast: #ffffff;
-}
-
-/* Textura hero — glow rose sutil */
-.vertical-hero-texture::before {
-    background: radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in oklab, var(--accent) 5%, transparent), transparent);
+    /* El color de la app: ícono, acción principal o un bloque por pantalla. Encima va texto negro. */
+    --app-color: #FF6A8C;
 }
 
 @keyframes solicitud-wait-breathe {
@@ -99,23 +87,6 @@
 
 .solicitud-wait--danger .solicitud-wait-dot {
     animation: solicitud-wait-breathe 0.9s ease-in-out infinite;
-}
-
-.solicitud-card--urgent {
-    border-color: var(--accent-border);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-.solicitud-card--urgent-warning {
-    border-color: color-mix(in srgb, var(--color-warning) 55%, var(--border));
-    background: color-mix(in srgb, var(--color-warning) 6%, var(--surface));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-warning) 22%, transparent);
-}
-
-.solicitud-card--urgent-danger {
-    border-color: color-mix(in srgb, var(--color-error) 55%, var(--border));
-    background: color-mix(in srgb, var(--color-error) 5%, var(--surface));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-error) 24%, transparent);
 }
 
 .text-balance {

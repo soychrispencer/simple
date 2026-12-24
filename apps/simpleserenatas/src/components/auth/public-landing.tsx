@@ -1,351 +1,100 @@
 'use client';
 
-import { useCallback, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import Link from 'next/link';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-    IconCalendar,
-    IconCheck,
-    IconChevronRight,
-    IconClockHour4,
-    IconHeart,
-    IconHeartHandshake,
-    IconMusic,
-    IconSearch,
-    IconShieldCheck,
-    IconSparkles,
-    IconUsersGroup,
-} from '@tabler/icons-react';
-import { LandingHeader } from '@/components/layout/landing-header';
-import { Footer } from '@/components/layout/footer';
-import { PanelButton, PanelButtonLink, getPanelButtonClassName } from '@simple/ui/panel';
-import { MarketplaceSearchPanel } from '@/components/public/marketplace-search-panel';
-import { FeaturedMariachisSection } from '@/components/landing/featured-mariachis-section';
-import {
-    defaultLandingSearch,
-    marketplaceCatalogHref,
-    profileHrefWithDate,
-    type MarketplaceSearchFilters,
-} from '@/lib/marketplace-search';
-import { resolveOperatorLandingCopy } from '@simple/utils';
+import { IconArrowRight } from '@tabler/icons-react';
+import { MarketplaceHomeClosing } from '@simple/ui/marketplace';
 import { PublicAdCardRow } from '@simple/ui/public-advertising';
-import { SERENATAS_CARD_AD_PLACEHOLDERS } from '@/lib/ad-placeholders';
+import { resolveOperatorLandingCopy } from '@simple/utils';
+import { FeaturedMariachisSection } from '@/components/landing/featured-mariachis-section';
+import { Footer } from '@/components/layout/footer';
+import { LandingHeader } from '@/components/layout/landing-header';
+import { MobileNav } from '@/components/layout/mobile-nav';
+import { MarketplaceSearchPanel } from '@/components/public/marketplace-search-panel';
 import { useLandingHashScroll } from '@/hooks/use-landing-hash-scroll';
-
-const BENEFIT_ICONS = [IconClockHour4, IconShieldCheck, IconHeartHandshake] as const;
+import { defaultLandingSearch, marketplaceCatalogHref, type MarketplaceSearchFilters } from '@/lib/marketplace-search';
 
 type PublicLandingProps = {
-    onLogin: () => void;
     onRegister: () => void;
-    /** Header de invitado; si se omite y hay sesión, pásalo desde el padre (p. ej. chrome del panel). */
+    /** Header con sesión iniciada; sin él va el de visita. */
     header?: ReactNode;
-    isLoggedIn?: boolean;
 };
 
-const HERO_IMAGE =
-    'https://images.unsplash.com/photo-1769230367366-13ed92feb145?auto=format&fit=crop&w=1800&q=82';
+const PHOTO = {
+    src: 'https://images.unsplash.com/photo-1769230367366-13ed92feb145?auto=format&fit=crop&w=1800&q=82',
+    alt: 'Mariachis tocando en una celebración',
+};
 
-const OCCASIONS = ['Cumpleaños', 'Aniversarios', 'Sorpresas', 'Bodas', 'Día de la Madre', 'Reconciliaciones'];
-
-const HOW_IT_WORKS = [
-    { icon: IconSearch, title: 'Elige un mariachi', desc: 'Revisa fotos, servicios, zonas y precio desde.' },
-    { icon: IconCalendar, title: 'Solicita fecha y lugar', desc: 'Indica comuna, dirección, hora y destinatario.' },
-    { icon: IconCheck, title: 'Recibe confirmación', desc: 'El dueño revisa disponibilidad y conforma el grupo.' },
+const STEPS = [
+    { title: 'Elige un mariachi', text: 'Mira sus fotos, servicios, zonas y precios.' },
+    { title: 'Pide tu fecha', text: 'Cuéntanos dónde, a qué hora y para quién es.' },
+    { title: 'Recibe la confirmación', text: 'El mariachi revisa su agenda y te responde.' },
 ];
 
-export function PublicLanding({
-    onLogin,
-    onRegister,
-    header,
-    isLoggedIn = false,
-}: PublicLandingProps) {
+export function PublicLanding({ onRegister, header }: PublicLandingProps) {
     const router = useRouter();
     useLandingHashScroll();
     const copy = resolveOperatorLandingCopy('serenatas');
-    const ownerBenefits = copy.benefits.map((item, index) => ({
-        ...item,
-        icon: BENEFIT_ICONS[index] ?? IconHeartHandshake,
-    }));
     const [search, setSearch] = useState<MarketplaceSearchFilters>(defaultLandingSearch);
 
-    const submitSearch = useCallback(
-        (event?: FormEvent<HTMLFormElement>) => {
-            event?.preventDefault();
-            router.push(marketplaceCatalogHref(search));
-        },
-        [router, search],
-    );
-
-    const openMariachi = useCallback(
-        (slug: string) => {
-            router.push(profileHrefWithDate(slug, search.date));
-        },
-        [router, search.date],
-    );
+    const submitSearch = useCallback((event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        router.push(marketplaceCatalogHref(search));
+    }, [router, search]);
 
     return (
-        <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
-            {header ?? <LandingHeader onLogin={onLogin} onRegister={onRegister} />}
+        <div className="simple-bar-space flex min-h-dvh min-w-0 flex-col overflow-x-clip bg-(--bg) text-(--fg)">
+            {header ?? <LandingHeader />}
 
             <main className="flex-1">
-                <section id="hero" className="relative isolate overflow-hidden border-b border-border">
-                    <img
-                        src={HERO_IMAGE}
-                        alt="Mariachis tocando en una celebración"
-                        className="absolute inset-0 -z-20 h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-0 -z-10 bg-black/55" aria-hidden />
-                    <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-black/75 to-transparent" aria-hidden />
+                <div id="hero" className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-10 lg:gap-6 lg:pt-8 lg:pb-16">
+                    <h1 className="type-hero-title max-w-[11ch] lg:max-w-none">Una serenata que no se olvida</h1>
+                    <MarketplaceSearchPanel value={search} onChange={setSearch} onSubmit={submitSearch} photo={PHOTO} />
+                    <FeaturedMariachisSection date={search.date} />
+                    <PublicAdCardRow vertical="serenatas" />
+                </div>
 
-                    <div className="container-app vertical-hero-texture flex min-h-[calc(100svh-9rem)] flex-col justify-center section-marketing sm:min-h-[calc(100svh-11rem)]">
-                        <div className="max-w-3xl">
-                            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur">
-                                <IconSparkles size={14} />
-                                Marketplace de mariachis
-                            </div>
-                            <h1 className="type-hero-title max-w-3xl text-white text-balance">
-                                Encuentra mariachis para tu serenata
-                            </h1>
-                            <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/82 sm:text-xl">
-                                Encuentra grupos destacados, revisa servicios, precios y zonas de atención, y solicita tu fecha desde un solo lugar.
-                            </p>
-                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                                <PanelButtonLink
-                                    href="/mariachis"
-                                    variant="accent"
-                                    className="h-13 px-7 text-base sm:h-14 sm:px-9"
-                                >
-                                    Explorar mariachis
-                                    <IconChevronRight size={19} />
-                                </PanelButtonLink>
-                                {isLoggedIn ? (
-                                    <PanelButtonLink
-                                        href="/panel"
-                                        variant="on-image"
-                                        className="h-13 border px-7 text-base backdrop-blur sm:h-14 sm:px-9"
-                                    >
-                                        Mi panel
-                                    </PanelButtonLink>
-                                ) : (
-                                    <PanelButton
-                                        type="button"
-                                        variant="on-image"
-                                        className="h-13 border px-7 text-base backdrop-blur sm:h-14 sm:px-9"
-                                        onClick={onRegister}
-                                    >
-                                        Registrar mi mariachi
-                                    </PanelButton>
-                                )}
-                            </div>
-                        </div>
+                <section id="como-funciona" className="container-app grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-4 pb-12 lg:gap-6 lg:pb-20">
+                    <div className="grid gap-1">
+                        <h2 className="type-section-title">De la idea a la serenata</h2>
+                        <p className="max-w-[60ch] text-(--fg-muted)">Para cumpleaños, aniversarios, bodas, sorpresas y hasta reconciliaciones.</p>
                     </div>
+                    <ol className="simple-card grid px-5 py-2 lg:grid-cols-3 lg:gap-8 lg:p-8">
+                        {STEPS.map((step, index) => (
+                            <li key={step.title} className="simple-row lg:border-0! lg:py-0">
+                                <span className="simple-row__icon" aria-hidden>{index + 1}</span>
+                                <span className="min-w-0">
+                                    <span className="simple-row__title simple-row__title--wrap">{step.title}</span>
+                                    <span className="mt-0.5 block text-sm text-(--fg-muted)">{step.text}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
                 </section>
 
-                <section id="para-clientes" className="relative z-10 -mt-10 scroll-mt-20">
-                    <div className="container-app">
-                        <MarketplaceSearchPanel
-                            value={search}
-                            onChange={setSearch}
-                            onSubmit={submitSearch}
-                        />
-                    </div>
-                </section>
-
-                <PublicAdCardRow
-                    vertical="serenatas"
-                    className="py-6"
-                    placeholderImages={[...SERENATAS_CARD_AD_PLACEHOLDERS]}
+                <MarketplaceHomeClosing
+                    id="para-duenos"
+                    title="¿Tienes un mariachi?"
+                    text={copy.sectionSubtitle}
+                    actionLabel={copy.sectionCta}
+                    onAction={onRegister}
+                    note={copy.sectionFootnote}
+                    reasons={copy.benefits.map((benefit) => ({ title: benefit.title, text: benefit.desc }))}
                 />
 
-                <FeaturedMariachisSection date={search.date} onOpen={openMariachi} />
-
-                <section id="como-funciona" className="border-b py-14 border-border bg-bg-subtle scroll-mt-20 sm:py-18">
-                    <div className="container-app">
-                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
-                                    Cómo funciona
-                                </p>
-                                <h2 className="type-public-title mt-2 text-fg">
-                                    De la idea a la serenata en tres pasos
-                                </h2>
-                            </div>
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                {HOW_IT_WORKS.map((step, index) => (
-                                    <StepCard key={step.title} step={step} index={index + 1} />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="border-b py-14 border-border sm:py-18">
-                    <div className="container-app">
-                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-                            <div className="max-w-xl">
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
-                                    Para cada ocasión
-                                </p>
-                                <h2 className="type-public-title mt-3 text-fg">
-                                    La música correcta para el momento correcto
-                                </h2>
-                            </div>
-                            <div className="flex flex-wrap gap-3 lg:justify-end">
-                                {OCCASIONS.map((occasion) => (
-                                    <span
-                                        key={occasion}
-                                        className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium border-border bg-surface text-fg-secondary"
-                                    >
-                                        <IconHeart size={15} className="text-(--accent-ink)" />
-                                        {occasion}
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="para-duenos" className="border-b py-14 border-border bg-bg-subtle scroll-mt-20 sm:py-18">
-                    <div className="container-app">
-                        <div className="mx-auto max-w-2xl text-center">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-ink)">
-                                {copy.sectionEyebrow}
-                            </p>
-                            <h2 className="type-public-title mt-2 text-fg">
-                                {copy.sectionTitle}
-                            </h2>
-                            <p className="mt-3 text-sm leading-relaxed text-fg-muted sm:text-base">
-                                {copy.sectionSubtitle}
-                            </p>
-                        </div>
-                        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 max-w-4xl mx-auto">
-                            {ownerBenefits.map((item) => (
-                                <div
-                                    key={item.title}
-                                    className="rounded-card border p-5 text-center border-border bg-surface"
-                                >
-                                    <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
-                                        <item.icon size={20} />
-                                    </div>
-                                    <h3 className="text-sm font-semibold text-fg">{item.title}</h3>
-                                    <p className="mt-1 text-xs leading-relaxed text-fg-muted">{item.desc}</p>
-                                </div>
-                            ))}
-                        </div>
-                        <div className="mt-8 text-center">
-                            <PanelButton
-                                type="button"
-                                variant="accent"
-                                className="h-12 px-8"
-                                onClick={onRegister}
-                            >
-                                {copy.sectionCta}
-                                <IconChevronRight size={17} />
-                            </PanelButton>
-                            <p className="mt-4 text-xs text-fg-muted max-w-md mx-auto">
-                                {copy.sectionFootnote}
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="musicos" className="py-14 scroll-mt-20 sm:py-18">
-                    <div className="container-app">
-                        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                            <AudienceCard
-                                icon={IconUsersGroup}
-                                title="¿Tienes un mariachi?"
-                                description={copy.audienceOwnerDescription}
-                                cta="Empezar gratis"
-                                onClick={onRegister}
-                            />
-                            <AudienceCard
-                                icon={IconMusic}
-                                title="Toca con más grupos"
-                                description="Crea tu cuenta y elige Soy músico para completar tu perfil musical y recibir invitaciones."
-                                cta="Registrarme"
-                                onClick={onRegister}
-                            />
-                        </div>
-                    </div>
+                <section id="musicos" className="container-app scroll-mt-24 pb-12 lg:pb-20">
+                    <button type="button" onClick={onRegister} className="simple-card flex w-full items-center justify-between gap-4 p-6 text-left lg:p-8">
+                        <span>
+                            <span className="block text-xl font-semibold tracking-tight">¿Eres músico?</span>
+                            <span className="mt-1 block text-(--fg-muted)">Crea tu cuenta, elige «Soy músico» y recibe invitaciones de más grupos.</span>
+                        </span>
+                        <span className="simple-round simple-round--muted" aria-hidden><IconArrowRight size={20} /></span>
+                    </button>
                 </section>
             </main>
 
             <Footer />
+            <MobileNav />
         </div>
-    );
-}
-
-function StepCard({
-    step,
-    index,
-}: {
-    step: (typeof HOW_IT_WORKS)[number];
-    index: number;
-}) {
-    return (
-        <div className="rounded-card border p-5 border-border bg-surface">
-            <div className="mb-5 flex items-center justify-between">
-                <div className="flex size-11 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
-                    <step.icon size={22} />
-                </div>
-                <span className="text-sm font-bold text-fg-muted">{String(index).padStart(2, '0')}</span>
-            </div>
-            <h3 className="text-lg font-bold text-fg">{step.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.desc}</p>
-        </div>
-    );
-}
-
-function AudienceCard({
-    icon: Icon,
-    title,
-    description,
-    cta,
-    href,
-    onClick,
-    accent,
-}: {
-    icon: typeof IconMusic;
-    title: string;
-    description: string;
-    cta: string;
-    href?: string;
-    onClick?: () => void;
-    accent?: boolean;
-}) {
-    const content = (
-        <>
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-button bg-accent-soft text-(--accent-ink)">
-                <Icon size={24} />
-            </div>
-            <div className="min-w-0 flex-1">
-                <h3 className="text-xl font-bold text-fg">{title}</h3>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-fg-muted">{description}</p>
-                <span
-                    className={getPanelButtonClassName({ variant: accent ? 'accent' : 'secondary', className: 'mt-5 inline-flex h-11 px-5' })}
-                >
-                    {cta}
-                    <IconChevronRight size={17} />
-                </span>
-            </div>
-        </>
-    );
-
-    const className =
-        'grid grid-cols-1 gap-5 rounded-card border p-6 border-border bg-surface shadow-sm sm:grid-cols-[auto_1fr] sm:p-7';
-
-    if (href) {
-        return (
-            <Link href={href} className={className}>
-                {content}
-            </Link>
-        );
-    }
-
-    return (
-        <button type="button" className={`${className} text-left`} onClick={onClick}>
-            {content}
-        </button>
     );
 }

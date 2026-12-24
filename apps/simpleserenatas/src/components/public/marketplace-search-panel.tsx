@@ -5,10 +5,8 @@ import { OperatorSearchShell } from '@simple/ui/operator-directory';
 import { type MarketplaceSearchFilters } from '@/lib/marketplace-search';
 
 const SERENATAS_SEARCH_COPY = {
-    queryPlaceholder: 'Buscar mariachi o grupo',
-    queryAriaLabel: 'Buscar mariachi o grupo',
-    footerHint: 'Elige país y ubicación para ver mariachis cerca. Con fecha, filtramos grupos con horarios posibles ese día.',
-    submitLabel: 'Buscar',
+    queryPlaceholder: 'Mariachi o grupo',
+    submitLabel: 'Ver mariachis',
     localityPlaceholder: 'Comuna',
 } as const;
 
@@ -17,11 +15,14 @@ export function MarketplaceSearchPanel({
     onChange,
     onSubmit,
     loading = false,
+    photo,
 }: {
     value: MarketplaceSearchFilters;
     onChange: (next: MarketplaceSearchFilters) => void;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
     loading?: boolean;
+    /** Foto detrás del buscador, en la portada. */
+    photo?: { src: string; alt: string };
 }) {
     return (
         <OperatorSearchShell
@@ -42,6 +43,7 @@ export function MarketplaceSearchPanel({
             })}
             onSubmit={onSubmit}
             loading={loading}
+            photo={photo}
             fields={['q', 'country', 'region', 'locality', 'date']}
             copy={SERENATAS_SEARCH_COPY}
         />

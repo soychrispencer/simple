@@ -336,10 +336,10 @@ export function CollapsibleRepertoireSection({
 
     const summaryLabel =
         selectedIds.length > 0
-            ? `${selectedIds.length} canción${selectedIds.length === 1 ? '' : 'es'} seleccionada${selectedIds.length === 1 ? '' : 's'}`
+            ? `${selectedIds.length} ${selectedIds.length === 1 ? 'canción' : 'canciones'} seleccionada${selectedIds.length === 1 ? '' : 's'}`
             : songsIncluded > 0
               ? variant === 'client'
-                  ? `Hasta ${songsIncluded} canción${songsIncluded === 1 ? '' : 'es'} (opcional)`
+                  ? `Hasta ${songsIncluded} ${songsIncluded === 1 ? 'canción' : 'canciones'} (opcional)`
                   : `Hasta ${songsIncluded} pedida${songsIncluded === 1 ? '' : 's'} (opcional)`
               : 'Sin canciones registradas';
 

@@ -80,6 +80,8 @@ interface SerenataContextType {
     serenatas: Serenata[];
     /** Bandeja dueño (`GET /serenatas?as=owner`): solicitudes y cierre, sin programadas. */
     ownerSerenatas: Serenata[];
+    /** Serenatas confirmadas del dueño que vienen, desde hoy. */
+    ownerUpcomingSerenatas: Serenata[];
     /** Serenatas que requieren cierre manual (`needsClosure=1`). */
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
@@ -142,6 +144,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenataResponse,
                 ownerSerenataResponse,
                 ownerClosureResponse,
+                ownerUpcomingResponse,
                 groupResponse,
                 invitationResponse,
             ] = await Promise.all([
@@ -156,6 +159,9 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
                     ? serenatasApi.serenatas(undefined, 'owner', { needsClosure: true })
+                    : Promise.resolve({ ok: true, items: [] as Serenata[] }),
+                nextProfiles.owner
+                    ? serenatasApi.serenatas(undefined, 'owner', { upcoming: true })
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
                     ? serenatasApi.groups()
@@ -175,6 +181,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenatas: musicianSerenataResponse.ok ? musicianSerenataResponse.items : [],
                 ownerSerenatas: nextProfiles.owner ? ownerItems : [],
                 ownerClosureSerenatas: nextProfiles.owner ? ownerClosureItems : [],
+                ownerUpcomingSerenatas: nextProfiles.owner && ownerUpcomingResponse.ok ? ownerUpcomingResponse.items : [],
                 groups: groupResponse.ok ? groupResponse.items : [],
                 packages: packagesResponse.ok ? packagesResponse.items : [],
                 musicians: musicianResponse.ok ? musicianResponse.items : [],
@@ -415,6 +422,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
         changeSection,
         serenatas: visibleSerenatas,
         ownerSerenatas: data?.ownerSerenatas ?? [],
+        ownerUpcomingSerenatas: data?.ownerUpcomingSerenatas ?? [],
         ownerClosureSerenatas: data?.ownerClosureSerenatas ?? [],
         groups: data?.groups ?? [],
         packages: data?.packages ?? [],

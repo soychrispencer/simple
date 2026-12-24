@@ -1,474 +1,197 @@
 'use client';
 
-import { eventDateYmd } from '@/lib/serenata-dates';
-import { useEffect, useState } from 'react';
-import { IconChevronRight } from '@tabler/icons-react';
-import { PanelBlockHeader } from '@simple/ui/panel';
-import { PanelButton, PanelCard, PanelList, PanelListRow, PanelNotice, PanelStatCard, PanelStatusBadge } from '@simple/ui/panel';
-import type { Invitation, Serenata, SerenataGroup, Profiles } from '@/lib/serenatas-api';
-import { serenatasApi } from '@/lib/serenatas-api';
-import type { AppMode } from '@/lib/app-mode';
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { IconBell, IconCheck, IconClock, IconMapPin, IconUsersGroup, type Icon } from '@tabler/icons-react';
+import { SimpleAction } from '@simple/ui/layout';
+import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
 import { useSerenata, type Section } from '@/context/serenata-context';
 import { useMyMariachi } from '@/hooks/use-my-mariachi';
-import { isOwnerHomePendingMetric } from '@/lib/serenata-pending';
-import { normalizeTimezone } from '@simple/utils';
-import { isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } from '@/lib/serenata-dates';
-import {
-    money,
-    SerenataRow,
-} from './shared';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
+import type { AppMode } from '@/lib/app-mode';
+import { panelSectionHref } from '@/lib/panel-routes';
+import { eventDateYmd, isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } from '@/lib/serenata-dates';
+import { isOwnerHomePendingMetric } from '@/lib/serenata-pending';
+import type { Invitation, Profiles, Serenata } from '@/lib/serenatas-api';
 import { MusicianAvailabilityToggle } from './musician-availability-toggle';
+import { clientSerenataStatusLabel, money } from './shared';
 
-export function HomeView(props: {
+type HomeViewProps = {
     mode: AppMode;
     ownerFeaturesEnabled: boolean;
     profiles: Profiles;
     serenatas: Serenata[];
     ownerSerenatas: Serenata[];
+    ownerUpcomingSerenatas: Serenata[];
     ownerClosureSerenatas: Serenata[];
-    agendaItems: Serenata[];
-    groups: SerenataGroup[];
     invitations: Invitation[];
     setSection: (section: Section, query?: Record<string, string | null | undefined>) => void;
     openClientRequest?: () => void;
-    accountSuspended?: boolean;
     refresh: () => Promise<void>;
-}) {
-    if (props.mode === 'client') {
-        return <ClientHome {...props} />;
+};
+
+const IN_PROGRESS = ['payment_pending', 'pending', 'pending_open', 'accepted_pending_group'];
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+function byEvent(a: Serenata, b: Serenata) {
+    return `${eventDateYmd(a.eventDate) ?? ''}${a.eventTime ?? ''}`.localeCompare(`${eventDateYmd(b.eventDate) ?? ''}${b.eventTime ?? ''}`);
+}
+
+/** Inicio del panel: lo de hoy, lo que falta resolver y lo que viene. */
+export function HomeView(props: HomeViewProps) {
+    const isClient = props.mode === 'client';
+    const isOwner = !isClient && props.ownerFeaturesEnabled;
+    const { accountUser } = useSerenata();
+    const { mariachi } = useMyMariachi({ enabled: isOwner });
+    const fmt = useSerenataPanelFormat(isOwner);
+    const timezone = isOwner ? resolveSerenataBusinessTimezone(mariachi) : normalizeTimezone(accountUser?.timezone);
+    const today = todayKey(timezone);
+
+    const scheduled = (isOwner ? props.ownerUpcomingSerenatas : props.serenatas).filter((item) => isUpcomingScheduled(item, timezone)).sort(byEvent);
+    const todayCount = scheduled.filter((item) => eventDateYmd(item.eventDate) === today).length;
+    const [next, ...later] = scheduled;
+    const toClose = isOwner ? props.ownerClosureSerenatas : props.serenatas.filter((item) => needsClosure(item, timezone));
+    const listSection: Section = isClient ? 'serenatas' : 'agenda';
+    const secondStat = isOwner
+        ? { value: props.ownerSerenatas.filter(isOwnerHomePendingMetric).length, label: 'Pendientes', section: 'solicitudes' as Section }
+        : { value: props.serenatas.filter((item) => item.status === 'completed').length, label: 'Realizadas', section: listSection };
+
+    const when = (item: Serenata) => [
+        eventDateYmd(item.eventDate) === today ? 'Hoy' : fmt.formatDate(item.eventDate),
+        item.eventTime?.slice(0, 5),
+    ].filter(Boolean).join(', ');
+
+    const pending: Array<{ key: string; icon: Icon; title: string; detail: string; action: string; onClick: () => void }> = [];
+    if (isOwner) {
+        for (const item of props.ownerSerenatas) {
+            const needsTeam = item.status === 'accepted_pending_group';
+            if (!needsTeam && !isOwnerHomePendingMetric(item)) continue;
+            pending.push({
+                key: item.id,
+                icon: needsTeam ? IconUsersGroup : IconBell,
+                title: needsTeam ? `Armar el equipo para ${item.recipientName}` : `Responder a ${item.recipientName}`,
+                detail: [when(item), item.comuna, item.price ? money(item.price) : null].filter(Boolean).join(', '),
+                action: needsTeam ? 'Armar' : 'Revisar',
+                onClick: () => props.setSection('solicitudes', needsTeam ? undefined : { filter: 'pending' }),
+            });
+        }
+    } else if (isClient) {
+        for (const item of props.serenatas.filter((entry) => IN_PROGRESS.includes(entry.status)).sort(byEvent)) {
+            pending.push({ key: item.id, icon: IconClock, title: `Serenata para ${item.recipientName}`, detail: `${when(item)}, ${clientSerenataStatusLabel(item.status).toLowerCase()}`, action: 'Ver', onClick: () => props.setSection('serenatas') });
+        }
+    } else {
+        for (const item of props.invitations.filter((entry) => entry.status === 'invited')) {
+            const date = item.eventDate ?? item.groupDate;
+            pending.push({
+                key: item.id,
+                icon: IconUsersGroup,
+                title: `${item.groupName} te invitó a tocar`,
+                detail: [date ? fmt.formatDate(date) : null, item.eventTime?.slice(0, 5), item.comuna, item.instrument].filter(Boolean).join(', '),
+                action: 'Responder',
+                onClick: () => props.setSection('invitations'),
+            });
+        }
+    }
+    if (toClose.length > 0) {
+        pending.push({ key: 'close', icon: IconCheck, title: `${plural(toClose.length, 'serenata', 'serenatas')} por cerrar`, detail: 'Ya pasaron. Márcalas como realizadas o canceladas.', action: 'Cerrar', onClick: () => props.setSection(listSection) });
     }
 
-    return <WorkHome {...props} />;
-}
-
-function sortSerenatasByEvent(a: Serenata, b: Serenata) {
-    const dateA = eventDateYmd(a.eventDate) ?? '';
-    const dateB = eventDateYmd(b.eventDate) ?? '';
-    if (dateA !== dateB) return dateA.localeCompare(dateB);
-    return (a.eventTime ?? '').localeCompare(b.eventTime ?? '');
-}
-
-function ViewAllAction({ label, onClick }: { label: string; onClick: () => void }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className="inline-flex items-center gap-1 text-sm text-fg-muted transition-colors hover:text-fg"
-        >
-            {label}
-            <IconChevronRight size={11} />
-        </button>
-    );
-}
-
-function ClientHome(props: Parameters<typeof HomeView>[0]) {
-    const { accountUser } = useSerenata();
-    const personalTimezone = normalizeTimezone(accountUser?.timezone);
-    const pending = props.serenatas.filter(
-        (item) =>
-            item.status === 'payment_pending' ||
-            item.status === 'pending' ||
-            item.status === 'accepted_pending_group',
-    );
-    const confirmed = props.serenatas.filter((item) => isUpcomingScheduled(item, personalTimezone)).length;
-    const completed = props.serenatas.filter((item) => item.status === 'completed').length;
-    const toClose = props.serenatas.filter((item) => needsClosure(item, personalTimezone));
-    const inProgress = [...pending].sort(sortSerenatasByEvent).slice(0, 5);
-    const upcoming = props.serenatas
-        .filter((item) => isUpcomingScheduled(item, personalTimezone))
-        .sort(sortSerenatasByEvent)
-        .slice(0, 3);
-    const closurePreview = [...toClose].sort(sortSerenatasByEvent).slice(0, 3);
+    const headline = todayCount > 0
+        ? `Hoy tienes ${plural(todayCount, 'serenata', 'serenatas')}`
+        : isClient && scheduled.length === 0 && pending.length === 0 ? '¿A quién sorprendes?' : 'Hoy no tienes serenatas';
 
     return (
-        <div className="grid gap-4">
-            <PanelCard size="md" className="bg-accent-soft/40">
-                <p className="text-sm font-semibold text-fg">Tu espacio de contratante</p>
-                <p className="mt-1 text-sm text-fg-muted">
-                    Aquí ves solo lo tuyo: solicitudes en curso, fechas próximas y cierres pendientes. No es el panel del mariachi.
-                </p>
-            </PanelCard>
+        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
+            <header className="mb-2 lg:col-span-3">
+                <h1 className="type-page-title">{headline}</h1>
+                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel(timezone)}</p>
+            </header>
 
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <PanelStatCard label="Contratadas" value={String(props.serenatas.length)} />
-                <PanelStatCard label="En proceso" value={String(pending.length)} />
-                <PanelStatCard label="Próximas" value={String(confirmed)} />
-                <PanelStatCard
-                    label={toClose.length > 0 ? 'Por cerrar' : 'Completadas'}
-                    value={String(toClose.length > 0 ? toClose.length : completed)}
-                />
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+                {!isClient && !isOwner && props.profiles.musician ? <MusicianAvailabilityToggle musician={props.profiles.musician} refresh={props.refresh} /> : null}
+
+                {next ? (
+                    <section className="simple-card simple-card--signal p-6" aria-label="Próxima serenata">
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                            <p className="font-semibold">Sigue: {when(next)}</p>
+                            <p>{next.duration} min</p>
+                        </div>
+                        <Link href={panelSectionHref(listSection)} className="mt-5 block">
+                            <h2 className="type-section-title truncate">Para {next.recipientName}</h2>
+                            <p className="mt-1 text-sm">{[next.address, next.comuna].filter(Boolean).join(', ')}</p>
+                        </Link>
+                        {isClient ? null : (
+                            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([next.address, next.comuna].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" className="simple-card__button mt-6">
+                                <IconMapPin size={20} aria-hidden /> Cómo llegar
+                            </a>
+                        )}
+                    </section>
+                ) : null}
+
+                {isClient ? (
+                    <SimpleAction onClick={() => props.openClientRequest?.()} disabled={!props.openClientRequest}>Pedir una serenata</SimpleAction>
+                ) : !next ? (
+                    <SimpleAction href={panelSectionHref(isOwner ? 'agenda' : 'invitations')} LinkComponent={Link}>{isOwner ? 'Abrir la agenda' : 'Ver invitaciones'}</SimpleAction>
+                ) : null}
+
+                {pending.length > 0 ? (
+                    <HomeList title="Pendientes">
+                        {pending.slice(0, 4).map((item) => (
+                            <li key={item.key} className="simple-row">
+                                <span className="simple-row__main">
+                                    <span className="simple-row__icon"><item.icon size={20} aria-hidden /></span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="simple-row__title simple-row__title--wrap">{item.title}</span>
+                                        <span className="simple-row__detail whitespace-normal!">{item.detail}</span>
+                                    </span>
+                                </span>
+                                <button type="button" onClick={item.onClick} className="simple-chip simple-chip--ink">{item.action}</button>
+                            </li>
+                        ))}
+                    </HomeList>
+                ) : null}
+
+                {later.length > 0 ? (
+                    <HomeList title="Después" action={<Link href={panelSectionHref(listSection)} className="text-sm text-(--fg-muted)">Ver todas</Link>}>
+                        {later.slice(0, 5).map((item) => (
+                            <li key={item.id} className="simple-row">
+                                <Link href={panelSectionHref(listSection)} className="simple-row__main">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="simple-row__title">Para {item.recipientName}</span>
+                                        <span className="simple-row__detail">{[when(item), item.comuna].filter(Boolean).join(', ')}</span>
+                                    </span>
+                                    {isOwner && item.price ? <span className="font-semibold">{money(item.price)}</span> : null}
+                                </Link>
+                            </li>
+                        ))}
+                    </HomeList>
+                ) : null}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title="En seguimiento"
-                        description="Serenatas con pago, confirmación o grupo en preparación."
-                        actions={(
-                            <ViewAllAction label="Ver todas" onClick={() => props.setSection('serenatas')} />
-                        )}
-                    />
-                    {inProgress.length === 0 ? (
-                        <div className="space-y-3">
-                            <PanelNotice tone="neutral">No tienes serenatas en proceso ahora.</PanelNotice>
-                            <PanelButton
-                                type="button"
-                                className="w-full"
-                                disabled={props.accountSuspended}
-                                onClick={() => props.openClientRequest?.()}
-                            >
-                                Contratar serenata
-                            </PanelButton>
-                        </div>
-                    ) : (
-                        <PanelList className="mt-4 border-0 rounded-2xl">
-                            {inProgress.map((item, index) => (
-                                <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                                    <SerenataRow item={item} context="client" />
-                                </PanelListRow>
-                            ))}
-                        </PanelList>
-                    )}
-                </PanelCard>
-
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title="Próximas serenatas"
-                        description="Eventos confirmados por el grupo."
-                        actions={(
-                            <ViewAllAction label="Ver todas" onClick={() => props.setSection('serenatas')} />
-                        )}
-                    />
-                    {upcoming.length === 0 ? (
-                        <div className="space-y-3">
-                            <PanelNotice tone="neutral">Cuando el grupo confirme una serenata, aparecerá aquí.</PanelNotice>
-                            <PanelButton
-                                type="button"
-                                variant="secondary"
-                                className="w-full"
-                                onClick={() => props.setSection('serenatas')}
-                            >
-                                Ver mis serenatas
-                            </PanelButton>
-                        </div>
-                    ) : (
-                        <PanelList className="mt-4 border-0 rounded-2xl">
-                            {upcoming.map((item, index) => (
-                                <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                                    <SerenataRow item={item} context="client" />
-                                </PanelListRow>
-                            ))}
-                        </PanelList>
-                    )}
-                </PanelCard>
-            </div>
-
-            {closurePreview.length > 0 ? (
-                <ClosurePendingCard
-                    items={closurePreview}
-                    total={toClose.length}
-                    onViewAll={() => props.setSection('serenatas')}
-                    context="client"
-                />
-            ) : null}
-        </div>
-    );
-}
-
-function ClosurePendingCard({
-    items,
-    total,
-    onViewAll,
-    context,
-}: {
-    items: Serenata[];
-    total: number;
-    onViewAll: () => void;
-    context?: 'client';
-}) {
-    return (
-        <PanelCard size="md">
-            <PanelBlockHeader
-                title="Por cerrar"
-                description="Eventos pasados que aún no se marcaron como completados o cancelados."
-                actions={<ViewAllAction label="Ver todas" onClick={onViewAll} />}
-            />
-            <PanelList className="mt-4 border-0 rounded-2xl">
-                {items.map((item, index) => (
-                    <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                        <SerenataRow item={item} context={context} />
-                    </PanelListRow>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                {[
+                    { value: scheduled.length, label: 'Por venir', section: listSection },
+                    secondStat,
+                ].map((stat) => (
+                    <Link key={stat.label} href={panelSectionHref(stat.section)} className="simple-stat">
+                        <span className="simple-stat__value">{stat.value}</span>
+                        <span className="simple-stat__label">{stat.label}</span>
+                    </Link>
                 ))}
-            </PanelList>
-            {total > items.length ? (
-                <p className="mt-3 text-center text-xs text-fg-muted">
-                    y {total - items.length} más pendiente{total - items.length === 1 ? '' : 's'} de cierre
-                </p>
-            ) : null}
-        </PanelCard>
+            </div>
+        </div>
     );
 }
 
-function WorkHome(props: Parameters<typeof HomeView>[0]) {
-    const ownerActive = props.ownerFeaturesEnabled;
-    const { mariachi } = useMyMariachi();
-    const { accountUser } = useSerenata();
-    const fmt = useSerenataPanelFormat(ownerActive);
-    const businessTimezone = ownerActive
-        ? resolveSerenataBusinessTimezone(mariachi)
-        : normalizeTimezone(accountUser?.timezone);
-    const [providerMusicianCount, setProviderMusicianCount] = useState<number | null>(null);
-
-    useEffect(() => {
-        if (!ownerActive) {
-            setProviderMusicianCount(null);
-            return;
-        }
-        let cancelled = false;
-        void (async () => {
-            const groupsResponse = await serenatasApi.myProviderGroups();
-            if (cancelled || !groupsResponse.ok || groupsResponse.items.length === 0) {
-                if (!cancelled) setProviderMusicianCount(0);
-                return;
-            }
-            const group = groupsResponse.items[0];
-            const membersResponse = await serenatasApi.providerGroupMembers(group.id);
-            if (cancelled) return;
-            setProviderMusicianCount(
-                membersResponse.ok
-                    ? membersResponse.items.filter((m) => m.status === 'active').length
-                    : 0,
-            );
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [ownerActive, props.groups]);
-    const pendingApp = ownerActive
-        ? props.ownerSerenatas.filter((item) => isOwnerHomePendingMetric(item))
-        : [];
-    const reviewPending = () => {
-        props.setSection('solicitudes', { filter: 'pending' });
-    };
-
-    const musicianGroupCount = new Set([
-        ...props.invitations.map((item) => item.groupId),
-        ...props.serenatas.map((item) => item.groupId).filter((id): id is string => Boolean(id)),
-    ]).size;
-    const pendingInvitations = props.invitations.filter((item) => item.status === 'invited');
-    const needsGroupSerenatas = ownerActive
-        ? props.ownerSerenatas.filter((item) => item.status === 'accepted_pending_group')
-        : [];
-    const legacyMemberCount = props.groups.reduce(
-        (sum, group) => sum + group.members.filter((member) => member.status === 'accepted').length,
-        0,
-    );
-    const confirmedMembers = ownerActive
-        ? (providerMusicianCount ?? legacyMemberCount)
-        : legacyMemberCount;
-    const upcomingSource = ownerActive ? props.agendaItems : props.serenatas;
-    const upcoming = upcomingSource
-        .filter((item) => isUpcomingScheduled(item, businessTimezone))
-        .sort(sortSerenatasByEvent)
-        .slice(0, 3);
-    const toClose = ownerActive
-        ? props.ownerClosureSerenatas
-        : props.serenatas.filter((item) => needsClosure(item, businessTimezone));
-    const closurePreview = [...toClose].sort(sortSerenatasByEvent).slice(0, 3);
-    const showAssignGroupCard = ownerActive && needsGroupSerenatas.length > 0;
-
+function HomeList({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
     return (
-        <div className="grid gap-4">
-            {props.profiles.musician && !ownerActive ? (
-                <MusicianAvailabilityToggle musician={props.profiles.musician} refresh={props.refresh} />
-            ) : null}
-
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <PanelStatCard label="Mis serenatas" value={String(props.serenatas.length)} />
-                <PanelStatCard
-                    label={ownerActive ? 'Músicos' : 'Grupos'}
-                    value={String(ownerActive ? confirmedMembers : musicianGroupCount)}
-                />
-                {!ownerActive ? (
-                    <PanelStatCard label="Invitaciones" value={String(props.invitations.length)} />
-                ) : (
-                    <PanelStatCard label="Solicitudes" value={String(pendingApp.length)} />
-                )}
-                {ownerActive ? (
-                    <PanelStatCard
-                        label={toClose.length > 0 ? 'Por cerrar' : 'Por conformar'}
-                        value={String(toClose.length > 0 ? toClose.length : needsGroupSerenatas.length)}
-                    />
-                ) : (
-                    <PanelStatCard label="Pendientes" value={String(pendingInvitations.length)} />
-                )}
+        <section className="simple-card px-5 pt-5 pb-2">
+            <div className="mb-1 flex items-baseline justify-between gap-3">
+                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                {action}
             </div>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {ownerActive ? (
-                    <PanelCard size="md">
-                        <PanelBlockHeader
-                            title="Solicitudes pendientes"
-                            description="Leads del marketplace por revisar."
-                            actions={<ViewAllAction label="Ver todas" onClick={reviewPending} />}
-                        />
-                        {pendingApp.length === 0 ? (
-                            <div className="space-y-3">
-                                <PanelNotice tone="neutral">
-                                    Sin solicitudes pendientes. Cuando un cliente solicite tu grupo, aparecerá aquí.
-                                </PanelNotice>
-                                <PanelButton type="button" variant="secondary" className="w-full" onClick={reviewPending}>
-                                    Ir a solicitudes
-                                </PanelButton>
-                            </div>
-                        ) : (
-                            <PanelList className="mt-4 border-0 rounded-2xl">
-                                {pendingApp.slice(0, 5).map((item, index) => (
-                                    <PanelListRow
-                                        key={item.id}
-                                        divider={index > 0}
-                                        className="px-4 py-3"
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={reviewPending}
-                                            className="flex w-full items-center justify-between gap-3 text-left"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-semibold text-fg">{item.recipientName}</p>
-                                                <p className="mt-1 text-xs text-fg-muted">
-                                                    {item.eventTime} · {item.comuna ?? 'Sin comuna'}
-                                                </p>
-                                            </div>
-                                            <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">{money(item.price)}</span>
-                                        </button>
-                                    </PanelListRow>
-                                ))}
-                            </PanelList>
-                        )}
-                    </PanelCard>
-                ) : (
-                    <PanelCard size="md">
-                        <PanelBlockHeader
-                            title="Invitaciones pendientes"
-                            description="Revisa fecha, comuna e instrumento antes de responder."
-                            actions={(
-                                <ViewAllAction label="Ver todas" onClick={() => props.setSection('invitations')} />
-                            )}
-                        />
-                        {pendingInvitations.length === 0 ? (
-                            <div className="space-y-3">
-                                <PanelNotice tone="neutral">No tienes invitaciones nuevas por ahora.</PanelNotice>
-                                <PanelButton
-                                    type="button"
-                                    variant="secondary"
-                                    className="w-full"
-                                    onClick={() => props.setSection('invitations')}
-                                >
-                                    Ver invitaciones
-                                </PanelButton>
-                            </div>
-                        ) : (
-                            <PanelList className="mt-4 border-0 rounded-2xl">
-                                {pendingInvitations.slice(0, 5).map((item, index) => (
-                                    <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => props.setSection('invitations')}
-                                            className="flex w-full items-center justify-between gap-3 text-left"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="flex items-center gap-2">
-                                                    <p className="truncate text-sm font-semibold text-fg">{item.groupName}</p>
-                                                    {index === 0 ? (
-                                                        <PanelStatusBadge
-                                                            tone="warning"
-                                                            label={`${pendingInvitations.length} nueva${pendingInvitations.length === 1 ? '' : 's'}`}
-                                                        />
-                                                    ) : null}
-                                                </div>
-                                                <p className="mt-1 text-xs text-fg-muted">
-                                                    {(item.eventTime ? `${item.eventTime} · ` : '')}
-                                                    {fmt.formatDate(item.eventDate ?? item.groupDate ?? '')}
-                                                    {item.comuna ? ` · ${item.comuna}` : ''}
-                                                </p>
-                                            </div>
-                                            <span className="shrink-0 text-xs font-semibold text-(--accent-ink)">
-                                                {item.instrument ?? 'Instrumento'}
-                                            </span>
-                                        </button>
-                                    </PanelListRow>
-                                ))}
-                            </PanelList>
-                        )}
-                    </PanelCard>
-                )}
-
-                <PanelCard size="md">
-                    <PanelBlockHeader
-                        title={showAssignGroupCard ? 'Grupo pendiente' : 'Próximas serenatas'}
-                        description={
-                            showAssignGroupCard
-                                ? 'Asigna el equipo desde Solicitudes, Agenda o al editar.'
-                                : 'Agenda confirmada para los próximos días.'
-                        }
-                        actions={(
-                            <ViewAllAction
-                                label="Ver todas"
-                                onClick={() => props.setSection(showAssignGroupCard ? 'solicitudes' : 'agenda')}
-                            />
-                        )}
-                    />
-                    {showAssignGroupCard ? (
-                        <PanelList className="mt-4 border-0 rounded-2xl">
-                            {needsGroupSerenatas.slice(0, 5).map((item, index) => (
-                                <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => props.setSection('solicitudes')}
-                                        className="flex w-full items-center justify-between gap-3 text-left"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-fg">{item.recipientName}</p>
-                                            <p className="mt-1 text-xs text-fg-muted">{fmt.formatShortSerenataDate(item)}</p>
-                                        </div>
-                                        <span className="shrink-0 text-sm font-semibold text-(--accent-ink)">Conformar</span>
-                                    </button>
-                                </PanelListRow>
-                            ))}
-                        </PanelList>
-                    ) : upcoming.length === 0 ? (
-                        <div className="space-y-3">
-                            <PanelNotice tone="neutral">Sin serenatas próximas en la agenda.</PanelNotice>
-                            <PanelButton
-                                type="button"
-                                variant="secondary"
-                                className="w-full"
-                                onClick={() => props.setSection('agenda')}
-                            >
-                                Ver agenda
-                            </PanelButton>
-                        </div>
-                    ) : (
-                        <PanelList className="mt-4 border-0 rounded-2xl">
-                            {upcoming.map((item, index) => (
-                                <PanelListRow key={item.id} divider={index > 0} className="px-4 py-3">
-                                    <SerenataRow item={item} />
-                                </PanelListRow>
-                            ))}
-                        </PanelList>
-                    )}
-                </PanelCard>
-            </div>
-
-            {!showAssignGroupCard && closurePreview.length > 0 ? (
-                <ClosurePendingCard
-                    items={closurePreview}
-                    total={toClose.length}
-                    onViewAll={() => props.setSection('agenda')}
-                />
-            ) : null}
-        </div>
+            <ul>{children}</ul>
+        </section>
     );
 }

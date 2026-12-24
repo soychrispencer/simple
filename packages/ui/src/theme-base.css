@@ -2750,6 +2750,7 @@ button:disabled,
 
 /* Mapas (Leaflet) */
 .leaflet-container {
+    isolation: isolate;
     background: var(--bg-subtle);
     color: var(--fg);
     font-family: inherit;

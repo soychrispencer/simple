@@ -34,7 +34,7 @@ import {
     registerRepertoireRoutes,
     syncOwnerSerenataSongSelections,
 } from './repertoire.js';
-import { listOwnerSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
+import { listOwnerSerenatas, listOwnerUpcomingSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
 import { filterOwnerContacts, getOwnerContactDetail, listOwnerContacts } from './contacts.js';
 import {
     emitSerenataTimelineAsync,
@@ -1239,6 +1239,10 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
             try {
                 if (c.req.query('needsClosure') === '1') {
                     const items = await listOwnerSerenatasNeedingClosure(profiles.owner.id);
+                    return c.json({ ok: true, items });
+                }
+                if (c.req.query('upcoming') === '1') {
+                    const items = await listOwnerUpcomingSerenatas(profiles.owner.id);
                     return c.json({ ok: true, items });
                 }
                 const items = await listOwnerSerenatas(profiles.owner, range);

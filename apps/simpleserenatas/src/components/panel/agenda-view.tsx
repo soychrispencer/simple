@@ -121,7 +121,7 @@ export function AgendaView({
                     </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap gap-2">
+                <div className="simple-scroll-row -mx-(--container-pad) mt-6 px-(--container-pad)">
                     <PanelFilterChip active={filter === 'all'} label="Todas" count={items.length} onClick={() => setFilter('all')} />
                     <PanelFilterChip active={filter === 'pending'} label="Pendientes" count={pending.length} onClick={() => setFilter('pending')} />
                     <PanelFilterChip active={filter === 'scheduled'} label="Confirmadas" count={scheduled.length} onClick={() => setFilter('scheduled')} />
@@ -190,7 +190,7 @@ export function AgendaView({
             <PanelCard className="content-start">
                 <h3 className="text-base font-semibold text-fg">Resumen</h3>
                 <div className="mt-5 grid gap-5">
-                    <AgendaSummaryRow icon={<IconCalendar size={20} />} label="Total" value={`${items.length} serenatas`} accent />
+                    <AgendaSummaryRow icon={<IconCalendar size={20} />} label="Total" value={`${items.length} ${items.length === 1 ? 'serenata' : 'serenatas'}`} accent />
                     <AgendaSummaryRow icon={<IconCheck size={20} />} label="Confirmadas" value={String(scheduled.length)} />
                     <AgendaSummaryRow icon={<IconClock size={20} />} label="Pendientes" value={String(pending.length)} />
                     {ownerFeatures ? (

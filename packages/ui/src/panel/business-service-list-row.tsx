@@ -91,7 +91,7 @@ function ListRowThumbnail({
 
     return (
         <div
-            className={`relative h-[4.75rem] w-[5.75rem] shrink-0 sm:h-[5.25rem] sm:w-[6.5rem] ${BUSINESS_CATALOG_IMAGE_FRAME_COMPACT_CLASS}`}
+            className={`relative size-16 shrink-0 sm:size-20 ${BUSINESS_CATALOG_IMAGE_FRAME_COMPACT_CLASS}`}
         >
             {resolved ? (
                 <img
@@ -111,11 +111,6 @@ function ListRowThumbnail({
                     <IconPhoto size={22} className="text-fg-muted/70" stroke={1.5} />
                 </div>
             )}
-            <div
-                className="absolute inset-x-0 bottom-0 h-1"
-                style={{ background: stripeColor }}
-                aria-hidden
-            />
             <span className="sr-only">{name}</span>
         </div>
     );

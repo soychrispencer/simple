@@ -10,3 +10,4 @@ export { MarketplaceHubSection } from './marketplace-hub-section.js';
 export { MarketplaceListingPage, type MarketplaceListingView } from './marketplace-listing-page.js';
 export { sortMarketplaceListings, useListingView } from './use-listing-view.js';
 export { publicListingToCard, type MarketplaceCardData } from './listing-card-data.js';
+export { ListingRow } from './listing-row';

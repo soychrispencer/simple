@@ -101,19 +101,6 @@
     --agenda-action-fg: var(--button-primary-color);
 }
 
-/* Botón negro sobre la tarjeta de color: igual en claro y oscuro. */
-.home-now-button {
-    display: flex;
-    width: 100%;
-    min-height: 3.5rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: 9999px;
-    background: var(--agenda-ink);
-    color: var(--agenda-white);
-    font-weight: 600;
-}
 
 /* Una cita en el calendario. */
 

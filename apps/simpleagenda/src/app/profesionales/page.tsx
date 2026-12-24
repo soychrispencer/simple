@@ -1,22 +1,18 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconCalendarEvent, IconSearch } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import {
     interleaveDirectoryGridItems,
-    OperatorDirectoryBoostedSection,
+    OperatorDirectoryGrid,
     OperatorDirectoryPageFrame,
     OperatorSearchShell,
 } from '@simple/ui/operator-directory';
-import { PublicAdInlineCard } from '@simple/ui/public-advertising';
-import { PanelButton } from '@simple/ui/panel';
+import { InlineResultAd } from '@simple/ui/public-advertising';
 import { boostSlugsFromFeatured, splitDirectoryByBoostOrder } from '@simple/utils';
 import { PublicProfessionalCard } from '@/components/public/public-professional-card';
 import { fetchFeaturedBoosted } from '@/lib/boost';
-import { AGENDA_INLINE_AD_PLACEHOLDER } from '@/lib/ad-placeholders';
 import {
     DIRECTORY_FALLBACK_PROFESSIONALS,
     type MarketplaceProfessional,
@@ -29,7 +25,6 @@ import {
     agendaDirectoryFiltersToParams,
     agendaDirectoryHref,
     EMPTY_AGENDA_DIRECTORY_FILTERS,
-    hasActiveAgendaDirectoryFilters,
     parseAgendaDirectoryParams,
     type AgendaDirectoryFilters,
 } from '@/lib/operator-directory-search';
@@ -150,13 +145,7 @@ function ProfesionalesPageInner() {
     };
 
     const activeChips = useMemo(() => agendaDirectoryActiveFilterChips(filters), [filters]);
-    const resultsLabel = loading
-        ? 'Cargando profesionales…'
-        : error
-            ? error
-            : items.length === 0
-                ? 'No encontramos profesionales con esos filtros.'
-                : `${items.length} profesional${items.length === 1 ? '' : 'es'} encontrado${items.length === 1 ? '' : 's'}.`;
+    const status = loading ? 'Buscando…' : error ? 'No disponible por ahora' : `${items.length} profesional${items.length === 1 ? '' : 'es'}`;
 
     const { boosted, regular } = useMemo(
         () => splitDirectoryByBoostOrder(items, boostedOrder, (item) => item.slug),
@@ -168,13 +157,7 @@ function ProfesionalesPageInner() {
             regular,
             (item) => <PublicProfessionalCard key={item.slug} professional={item} />,
             (slotIndex) => (
-                <PublicAdInlineCard
-                    key={`ad-${slotIndex}`}
-                    vertical="agenda"
-                    placementSection="professionals"
-                    placeholderLabel="Espacio publicitario"
-                    placeholderImageUrl={AGENDA_INLINE_AD_PLACEHOLDER}
-                />
+                <InlineResultAd key={`ad-${slotIndex}`} vertical="agenda" section="professionals" className="col-span-full" />
             ),
             6,
         ),
@@ -183,114 +166,43 @@ function ProfesionalesPageInner() {
 
     return (
         <OperatorDirectoryPageFrame
-            breadcrumb={(
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <nav aria-label="Ruta de navegación" className="text-sm text-fg-muted">
-                        <Link href="/" className="font-medium transition-colors hover:text-fg">Inicio</Link>
-                        <span aria-hidden="true" className="mx-2 opacity-50">/</span>
-                        <span aria-current="page" className="font-medium text-fg">Profesionales</span>
-                    </nav>
-                    <span className="inline-flex items-center gap-1.5 rounded-button bg-(--signal) px-2.5 py-1.5 text-xs font-bold text-(--signal-contrast)">
-                        <IconCalendarEvent size={14} aria-hidden="true" />
-                        Citas online
-                    </span>
-                </div>
-            )}
             title="Encuentra un profesional"
-                    description="Directorio de profesionales donde puedes agendar directamente desde su perfil público. Sin comisiones de Simple por cita."
+            status={status}
             search={(
-                <div className="flex flex-col gap-3">
-                    <OperatorSearchShell
-                        value={draft}
-                        onChange={(next) => setDraft({ ...draft, ...next })}
-                        onSubmit={submitSearch}
-                        fields={[...AGENDA_DIRECTORY_SEARCH_FIELDS]}
-                        copy={AGENDA_DIRECTORY_SEARCH_COPY}
-                        loading={loading}
-                    />
-                    <div className="flex flex-wrap items-center gap-1.5" aria-label="Rubros populares">
-                        {QUICK_PROFESSION_CHIPS.map((chip) => {
-                            const active = filters.profession.toLowerCase() === chip.value;
-                            return (
-                                <button
-                                    key={chip.value}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => applyFilters({ profession: active ? '' : chip.value })}
-                                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
-                                >
-                                    {chip.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                <OperatorSearchShell
+                    value={draft}
+                    onChange={(next) => setDraft({ ...draft, ...next })}
+                    onSubmit={submitSearch}
+                    fields={[...AGENDA_DIRECTORY_SEARCH_FIELDS]}
+                    copy={AGENDA_DIRECTORY_SEARCH_COPY}
+                    loading={loading}
+                />
+            )}
+            quick={(
+                <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)" role="group" aria-label="Rubros populares">
+                    {QUICK_PROFESSION_CHIPS.map((chip) => {
+                        const active = filters.profession.toLowerCase() === chip.value;
+                        return (
+                            <button key={chip.value} type="button" className="simple-chip" aria-pressed={active} onClick={() => applyFilters({ profession: active ? '' : chip.value })}>
+                                {chip.label}
+                            </button>
+                        );
+                    })}
                 </div>
             )}
-            resultsLabel={resultsLabel}
-            filterChips={activeChips}
+            sort={{ value: filters.sort, options: AGENDA_DIRECTORY_SORT_OPTIONS, onChange: (sort) => applyFilters({ sort: sort as AgendaDirectoryFilters['sort'] }) }}
+            // El rubro elegido ya se ve marcado arriba.
+            filterChips={activeChips.filter((chip) => chip.id !== 'profession' || !QUICK_PROFESSION_CHIPS.some((quick) => quick.value === filters.profession.toLowerCase()))}
             clearFiltersHref={agendaDirectoryHref(EMPTY_AGENDA_DIRECTORY_FILTERS)}
-            clearFiltersLabel="Ver todos"
-            sortControl={(
-                <>
-                    <span className="text-xs font-medium text-fg-muted">Ordenar</span>
-                    <select
-                        className="form-input h-11 text-sm font-semibold"
-                        value={filters.sort}
-                        onChange={(event) => applyFilters({ sort: event.target.value as AgendaDirectoryFilters['sort'] })}
-                        aria-label="Ordenar resultados"
-                    >
-                        {AGENDA_DIRECTORY_SORT_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
-                </>
-            )}
+            loading={loading}
+            error={error}
+            onRetry={() => void load(filters)}
+            empty={items.length === 0}
         >
-            {loading ? null : error ? (
-                <div role="alert" className="rounded-card border border-warning-border bg-warning-subtle p-4 text-sm text-warning">
-                    <p>{error}</p>
-                    <button type="button" className="mt-2 font-semibold underline" onClick={() => void load(filters)}>Reintentar</button>
-                </div>
-            ) : items.length > 0 ? (
-                <>
-                    {boosted.length > 0 ? (
-                        <OperatorDirectoryBoostedSection
-                            title="Destacados"
-                            description="Profesionales con impulso activo en el directorio."
-                        >
-                            {boosted.map((professional) => (
-                                <PublicProfessionalCard
-                                    key={`boosted-${professional.slug}`}
-                                    professional={{ ...professional, boosted: true }}
-                                />
-                            ))}
-                        </OperatorDirectoryBoostedSection>
-                    ) : null}
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                        {gridItems}
-                    </div>
-                </>
-            ) : (
-                <div className="rounded-card border border-border bg-surface p-8 text-center">
-                    <div className="mx-auto flex size-12 items-center justify-center rounded-button bg-accent-soft text-accent-ink">
-                        <IconSearch size={24} />
-                    </div>
-                    <h2 className="mt-4 text-xl font-bold text-fg">No encontramos profesionales con esos filtros</h2>
-                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-muted">
-                        Prueba ampliando la zona, quitando el rubro o cambiando la modalidad.
-                    </p>
-                    {hasActiveAgendaDirectoryFilters(filters) ? (
-                        <PanelButton
-                            type="button"
-                            variant="accent"
-                            className="mt-5 h-11 px-5"
-                            onClick={() => router.push(agendaDirectoryHref(EMPTY_AGENDA_DIRECTORY_FILTERS))}
-                        >
-                            Ver todos los profesionales
-                        </PanelButton>
-                    ) : null}
-                </div>
-            )}
+            <OperatorDirectoryGrid>
+                {boosted.map((professional) => <PublicProfessionalCard key={professional.slug} professional={{ ...professional, boosted: true }} />)}
+                {gridItems}
+            </OperatorDirectoryGrid>
         </OperatorDirectoryPageFrame>
     );
 }

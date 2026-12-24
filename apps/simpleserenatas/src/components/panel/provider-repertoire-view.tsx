@@ -101,7 +101,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
         setFormStatus({
             loading: false,
             error: null,
-            ok: `${addedCount} canción${addedCount === 1 ? '' : 'es'} agregada${addedCount === 1 ? '' : 's'} al repertorio.`,
+            ok: `${addedCount} ${addedCount === 1 ? 'canción' : 'canciones'} agregada${addedCount === 1 ? '' : 's'} al repertorio.`,
         });
         await loadSongs();
         await refreshAll();
@@ -231,7 +231,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                         <div>
                             <h3 className="text-base font-semibold text-fg">Mis canciones</h3>
                             <p className="text-sm text-fg-muted">
-                                {songs.length} canción{songs.length === 1 ? '' : 'es'} publicada{songs.length === 1 ? '' : 's'}.
+                                {songs.length} {songs.length === 1 ? 'canción' : 'canciones'} publicada{songs.length === 1 ? '' : 's'}.
                             </p>
                         </div>
                     </div>

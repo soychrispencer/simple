@@ -37,7 +37,6 @@ export function SerenatasApp() {
         return (
             <ScreenShell>
                 <PublicLanding
-                    onLogin={() => openAuth('login', { goToPanel: true })}
                     onRegister={() => openAuth('register', { goToPanel: true })}
                 />
             </ScreenShell>
@@ -60,10 +59,8 @@ export function SerenatasApp() {
     return (
         <ScreenShell>
             <PublicLanding
-                isLoggedIn
                 header={<SerenatasChromeHeader mode={mode} profiles={profiles} />}
-                onLogin={() => openAuth('login', { goToPanel: true })}
-                onRegister={() => openAuth('register', { goToPanel: true })}
+                onRegister={() => router.push('/panel')}
             />
         </ScreenShell>
     );

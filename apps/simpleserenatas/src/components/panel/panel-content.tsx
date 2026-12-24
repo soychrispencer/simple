@@ -56,6 +56,7 @@ export type PanelContentProps = {
     accountUser: SerenatasUser | null;
     serenatas: Serenata[];
     ownerSerenatas: Serenata[];
+    ownerUpcomingSerenatas: Serenata[];
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
     packages: SerenataPackage[];
@@ -313,29 +314,19 @@ export function PanelContent(props: PanelContentProps) {
 }
 
 function PanelHomePage(props: PanelContentProps) {
-    const title = props.mode === 'client' ? 'Mi portal' : 'Mi panel';
-    const description =
-        props.mode === 'work'
-            ? 'Resumen de invitaciones, serenatas y operación.'
-            : 'Tus serenatas, pagos y mensajes — lo contratado con tu cuenta.';
-
     return (
-        <PanelSectionPage title={title} description={description}>
-            <HomeView
-                mode={props.mode}
-                ownerFeaturesEnabled={props.ownerFeaturesEnabled}
-                profiles={props.profiles}
-                serenatas={props.serenatas}
-                ownerSerenatas={props.ownerSerenatas}
-                ownerClosureSerenatas={props.ownerClosureSerenatas}
-                agendaItems={props.agendaItems}
-                groups={props.groups}
-                invitations={props.invitations}
-                setSection={props.setSection}
-                openClientRequest={props.accountSuspended ? undefined : props.openClientRequest}
-                accountSuspended={props.accountSuspended}
-                refresh={props.refresh}
-            />
-        </PanelSectionPage>
+        <HomeView
+            mode={props.mode}
+            ownerFeaturesEnabled={props.ownerFeaturesEnabled}
+            profiles={props.profiles}
+            serenatas={props.serenatas}
+            ownerSerenatas={props.ownerSerenatas}
+            ownerUpcomingSerenatas={props.ownerUpcomingSerenatas}
+            ownerClosureSerenatas={props.ownerClosureSerenatas}
+            invitations={props.invitations}
+            setSection={props.setSection}
+            openClientRequest={props.accountSuspended ? undefined : props.openClientRequest}
+            refresh={props.refresh}
+        />
     );
 }

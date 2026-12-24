@@ -62,7 +62,7 @@ export function RepertoireSongPicker({
     return (
         <div className="grid gap-3">
             <p className="text-sm text-fg-muted">
-                Elige hasta {maxSelections} canción{maxSelections === 1 ? '' : 'es'} del repertorio (opcional).
+                Elige hasta {maxSelections} {maxSelections === 1 ? 'canción' : 'canciones'} del repertorio (opcional).
                 {' '}
                 <span className="font-medium text-fg">{selectedIds.length}/{maxSelections}</span>
             </p>

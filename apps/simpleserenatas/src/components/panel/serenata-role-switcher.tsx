@@ -12,7 +12,7 @@ import { PanelButton, PanelNotice } from '@simple/ui/panel';
 const ROLE_LABELS = {
     client: 'Cliente',
     musician: 'Músico',
-    owner: 'Proveedor',
+    owner: 'Dueño',
 } as const;
 
 export function SerenataRoleSwitcher() {

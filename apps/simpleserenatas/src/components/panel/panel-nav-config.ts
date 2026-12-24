@@ -29,6 +29,7 @@ import {
 import { type Section } from '@/context/serenata-context';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { type MarketplacePanelNavItem, type PanelNotification } from '@simple/marketplace-header';
+import { fetchPanelNotifications as fetchMessagePanelNotifications } from '@/lib/panel-notifications';
 import { toPanelNotification } from '@/lib/serenata-notifications';
 import { OWNER_ROLE_LABEL } from '@/lib/serenatas-terminology';
 
@@ -192,7 +193,7 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
     return false;
 }
 
-export async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
+async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
     if (!inAppEnabled) return [];
     try {
         const response = await serenatasApi.notifications();
@@ -201,6 +202,12 @@ export async function fetchNotifications(inAppEnabled = true): Promise<PanelNoti
     } catch {
         return [];
     }
+}
+
+/** Avisos de la campana: mensajes y serenatas juntos, los más nuevos primero. */
+export async function fetchAllPanelNotifications(): Promise<PanelNotification[]> {
+    const lists = await Promise.all([fetchMessagePanelNotifications(), fetchNotifications()]);
+    return lists.flat().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
 }
 
 export function notifyPanelNotificationsChanged(): void {

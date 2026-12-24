@@ -41,11 +41,11 @@ export function HomeNowCard({ appt, services, now, when, onAttended }: { appt: A
             </Link>
             <div className="mt-6">
                 {appt.modality === 'online' && appt.meetingUrl ? (
-                    <a href={appt.meetingUrl} target="_blank" rel="noopener noreferrer" className="home-now-button">
+                    <a href={appt.meetingUrl} target="_blank" rel="noopener noreferrer" className="simple-card__button">
                         <IconVideo size={20} aria-hidden /> Entrar a la videollamada
                     </a>
                 ) : (
-                    <button type="button" onClick={onAttended} className="home-now-button">
+                    <button type="button" onClick={onAttended} className="simple-card__button">
                         <IconCheck size={20} aria-hidden /> Asistió
                     </button>
                 )}
