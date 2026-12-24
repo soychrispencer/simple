@@ -73,7 +73,7 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
                 status: 'cancelled',
                 cancelledAt: now,
                 cancelledBy: 'system',
-                cancellationReason: `Pago en MercadoPago no completado dentro del plazo (${ttlMinutes} min).`,
+                cancellationReason: `Pago en Mercado Pago no completado dentro del plazo (${ttlMinutes} min).`,
                 updatedAt: now,
             }).where(eq(agendaAppointments.id, current.id)).returning();
             return updated ?? null;
@@ -91,7 +91,7 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
             vertical: 'agenda',
             type: 'appointment.cancelled',
             title: 'Hora liberada por falta de pago',
-            body: `${released.clientName ?? 'Cliente'} no completó el pago en MercadoPago (${dateLabel} · ${timeLabel}).`,
+            body: `${released.clientName ?? 'Cliente'} no completó el pago en Mercado Pago (${dateLabel} · ${timeLabel}).`,
             actionUrl: '/panel/agenda',
             entityType: 'appointment',
             entityId: released.id,
@@ -99,7 +99,7 @@ export async function releaseExpiredUnpaidMercadoPagoBookings(
     }
 
     if (releasedCount > 0) {
-        logger.info(`[agenda] released ${releasedCount} expired unpaid MercadoPago booking(s)`);
+        logger.info(`[agenda] released ${releasedCount} expired unpaid Mercado Pago booking(s)`);
     }
     return releasedCount;
 }

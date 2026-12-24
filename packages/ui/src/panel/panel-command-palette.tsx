@@ -140,7 +140,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
 
     return (
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Buscador rápido">
-            <button type="button" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" aria-label="Cerrar buscador" onClick={close} />
+            <button type="button" className="absolute inset-0 modal-overlay" aria-label="Cerrar buscador" onClick={close} />
             <div
                 className="relative w-full max-w-lg overflow-hidden rounded-2xl border bg-(--surface)"
                 style={{ borderColor: 'var(--border)', boxShadow: 'var(--shadow-lg, var(--shadow-md))' }}
@@ -153,8 +153,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                         onChange={(event) => setQuery(event.target.value)}
                         onKeyDown={onInputKeyDown}
                         placeholder={placeholder}
-                        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none"
-                        style={{ color: 'var(--fg)' }}
+                        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none text-(--fg)"
                         role="combobox"
                         aria-expanded="true"
                         aria-controls="panel-command-results"
@@ -164,7 +163,7 @@ export function PanelCommandPalette({ items, search, placeholder = 'Buscar secci
                     <button
                         type="button"
                         onClick={close}
-                        className="flex size-7 items-center justify-center rounded-lg transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-muted)"
+                        className="flex size-7 items-center justify-center rounded-lg transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
                         aria-label="Cerrar"
                     >
                         <IconX size={15} />

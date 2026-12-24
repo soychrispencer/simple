@@ -30,6 +30,7 @@ export { PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellPro
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
+export { useEscapeClose } from './use-escape-close';
 export { PanelConfirmDialog, type PanelConfirmDialogProps } from './panel-confirm-dialog';
 export {
     PanelScrollModal,

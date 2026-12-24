@@ -110,7 +110,7 @@ export function PanelQrShareCard({
                 ) : null}
             </div>
 
-            <div className="my-4 rounded-2xl border bg-white p-3.5 shadow-xs" style={{ borderColor: 'var(--border)' }}>
+            <div className="my-4 rounded-2xl border bg-white p-3.5 shadow-xs border-(--border)">
                 <img src={qrImageUrl} alt={`QR ${displayName}`} className="h-40 w-40 object-contain" />
             </div>
 
@@ -135,12 +135,7 @@ export function PanelQrShareCard({
                         href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors"
-                        style={{
-                            borderColor: 'rgba(16, 185, 129, 0.35)',
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            color: '#047857',
-                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold transition-colors border-(--color-success-border) bg-(--color-success-subtle) text-(--color-success)"
                     >
                         <IconBrandWhatsapp size={15} /> WhatsApp
                     </a>

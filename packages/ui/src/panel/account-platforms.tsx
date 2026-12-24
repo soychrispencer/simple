@@ -60,7 +60,7 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
     }, []);
 
     if (error) return <PanelNotice tone="error">No pudimos cargar tus plataformas. Recarga la página para intentarlo de nuevo.</PanelNotice>;
-    if (!platforms) return <p className="text-sm text-[var(--fg-muted)]">Cargando…</p>;
+    if (!platforms) return <p className="text-sm text-(--fg-muted)">Cargando…</p>;
 
     // La plataforma en la que estás va primero.
     const ordered = [...platforms].sort((a, b) => Number(b.vertical === current) - Number(a.vertical === current));
@@ -75,8 +75,8 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
                     <PanelCard key={platform.vertical} size="sm" className="flex flex-col gap-3">
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="text-sm font-semibold text-[var(--fg)]">{info.name}</p>
-                                <p className="mt-0.5 text-sm text-[var(--fg-muted)]">{platform.detail ?? info.pitch}</p>
+                                <p className="text-sm font-semibold text-(--fg)">{info.name}</p>
+                                <p className="mt-0.5 text-sm text-(--fg-muted)">{platform.detail ?? info.pitch}</p>
                             </div>
                             {platform.active
                                 ? <PanelStatusBadge tone={platform.planLabel === 'Gratis' ? 'neutral' : 'accent'} label={platform.planLabel ?? 'Activa'} />
@@ -84,9 +84,9 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
                         </div>
                         <div className="mt-auto text-sm">
                             {isCurrent
-                                ? <span className="text-[var(--fg-muted)]">Estás aquí</span>
+                                ? <span className="text-(--fg-muted)">Estás aquí</span>
                                 : !info.url
-                                    ? <span className="text-[var(--fg-muted)]">Disponible pronto</span>
+                                    ? <span className="text-(--fg-muted)">Disponible pronto</span>
                                     : (
                                     <a
                                         href={`${info.url}/panel`}
@@ -111,8 +111,8 @@ export function PanelAccountHelp({ appLabel }: { appLabel: string }) {
     return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <PanelCard size="sm" className="flex flex-col gap-2">
-                <p className="text-sm font-semibold text-[var(--fg)]">WhatsApp</p>
-                <p className="text-sm text-[var(--fg-muted)]">La forma más rápida. Respondemos en horario hábil.</p>
+                <p className="text-sm font-semibold text-(--fg)">WhatsApp</p>
+                <p className="text-sm text-(--fg-muted)">La forma más rápida. Respondemos en horario hábil.</p>
                 <a
                     href={`${SIMPLE_SUPPORT_WHATSAPP_URL}?text=${message}`}
                     target="_blank"
@@ -123,8 +123,8 @@ export function PanelAccountHelp({ appLabel }: { appLabel: string }) {
                 </a>
             </PanelCard>
             <PanelCard size="sm" className="flex flex-col gap-2">
-                <p className="text-sm font-semibold text-[var(--fg)]">Correo</p>
-                <p className="text-sm text-[var(--fg-muted)]">Para consultas con más detalle o capturas de pantalla.</p>
+                <p className="text-sm font-semibold text-(--fg)">Correo</p>
+                <p className="text-sm text-(--fg-muted)">Para consultas con más detalle o capturas de pantalla.</p>
                 <a
                     href={`mailto:${SIMPLE_SUPPORT_EMAIL}?subject=${encodeURIComponent(`Ayuda con ${appLabel}`)}`}
                     className="mt-auto text-sm font-medium text-[var(--accent-ink,var(--accent))] underline-offset-2 hover:underline"

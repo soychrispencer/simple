@@ -500,7 +500,7 @@ export function AuthModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-5 sm:p-6 bg-black/40 backdrop-blur-[2px]"
+            className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-5 sm:p-6"
             onClick={handleClose}
             role="presentation"
         >
@@ -518,10 +518,10 @@ export function AuthModal({
                     aria-label="Cerrar modal"
                     disabled={submitting}
                     type="button"
-                    className="absolute top-4 right-4 z-10 flex items-center justify-center w-9 h-9 rounded-full bg-transparent border-none transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-muted)"
+                    className="absolute top-4 right-4 z-10 flex items-center justify-center w-9 h-9 rounded-button bg-transparent border-none transition-colors hover:bg-(--bg-subtle) text-(--fg-muted)"
                     style={{ cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.5 : 1 }}
                 >
-                    <IconX size={20} strokeWidth={2.5} />
+                    <IconX size={18} />
                 </button>
 
                 <div className="p-6 sm:p-7">

@@ -196,8 +196,7 @@ export function OperatorProfileFields({
                         {['Perfil profesional', 'Publicaciones y proyectos', 'Contactos y métricas'].map((item) => (
                             <span
                                 key={item}
-                                className="rounded-full border px-3 py-1 text-xs font-medium text-(--fg-secondary)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="rounded-full border px-3 py-1 text-xs font-medium text-(--fg-secondary) border-(--border)"
                             >
                                 {item}
                             </span>

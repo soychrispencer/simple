@@ -90,16 +90,14 @@ export function InstagramPublishPersonalizeModal({
             size="6xl"
             height="tall"
             zIndexClass="z-[120]"
-            overlayClassName="bg-black/70 backdrop-blur-sm"
             bodyClassName="flex flex-col p-4 md:p-6"
             footer={(
-                <div className="flex flex-col gap-3 sm:ml-auto sm:max-w-md sm:flex-row">
-                    <PanelButton variant="secondary" className="flex-1" onClick={onClose}>
+                <div className="modal-actions">
+                    <PanelButton variant="secondary" onClick={onClose}>
                         Cancelar
                     </PanelButton>
                     <PanelButton
                         variant="primary"
-                        className="flex-1"
                         disabled={saving || templatesLoading || !activeTemplate}
                         onClick={() => void onSave()}
                     >
@@ -153,7 +151,7 @@ export function InstagramPublishPersonalizeModal({
                 </div>
 
                 <div className="flex min-h-0 w-full flex-1 flex-col md:w-1/2">
-                    <div className="mb-4 rounded-[1.25rem] border border-(--border) bg-(--surface) p-4">
+                    <div className="mb-4 rounded-2xl border border-(--border) bg-(--surface) p-4">
                         <div className="mb-3">
                             <div className="text-sm font-semibold text-(--fg)">Diseño de {brandLabel}</div>
                             <div className="text-2xs text-(--fg-secondary)">
@@ -200,7 +198,7 @@ export function InstagramPublishPersonalizeModal({
                     <textarea
                         value={caption}
                         onChange={(event) => onCaptionChange(event.target.value)}
-                        className="mb-2 min-h-[180px] w-full flex-1 resize-none rounded-xl border border-(--border) bg-(--surface-sunken) p-4 text-sm text-(--fg) focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        className="form-textarea mb-2 min-h-[180px] flex-1 resize-none"
                         placeholder="Escribe el pie de foto que quieres reutilizar…"
                     />
                     {error ? (

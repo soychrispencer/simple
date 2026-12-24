@@ -837,7 +837,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
 
                 {asset ? (
                     <div className="space-y-3">
-                        <div className="rounded-card border p-4 bg-(--bg-muted)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-card border p-4 bg-(--bg-muted) border-(--border)">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                                 <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface)" style={{ width: '116px', borderColor: 'var(--border)' }}>
                                     <div className="relative w-[116px] overflow-hidden rounded-card border" style={{ borderColor: 'color-mix(in oklab, var(--border) 80%, transparent)', background: '#020617' }}>
@@ -1034,7 +1034,7 @@ export function PanelDocumentUploader(props: PanelDocumentUploaderProps) {
                 {items.length > 0 ? (
                     <div className="space-y-2">
                         {items.map((item) => (
-                            <div key={item.id} className="flex items-center justify-between gap-3 rounded-card border px-4 py-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div key={item.id} className="flex items-center justify-between gap-3 rounded-card border px-4 py-3 bg-(--surface) border-(--border)">
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-medium text-(--fg)">{item.name}</p>
                                     <p className="text-xs mt-1 text-(--fg-muted)">{formatPanelMediaBytes(item.sizeBytes)}</p>

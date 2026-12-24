@@ -429,7 +429,7 @@ export const agendaPayments = pgTable('agenda_payments', {
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
   method: varchar('method', { length: 30 }), // 'transfer' | 'cash' | 'card' | 'mercadopago'
   status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'paid' | 'refunded' | 'waived'
-  externalId: varchar('external_id', { length: 255 }), // MercadoPago payment ID
+  externalId: varchar('external_id', { length: 255 }), // Mercado Pago payment ID
   paidAt: timestamp('paid_at'),
   boletaIssuedAt: timestamp('boleta_issued_at'), // boleta de honorarios emitida en el SII
   boletaNumber: varchar('boleta_number', { length: 30 }), // folio de la boleta (opcional)

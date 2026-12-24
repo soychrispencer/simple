@@ -426,8 +426,7 @@ export function PostRegistrationRoleWizard({
                                     autoFocus
                                     onChange={(event) => setSubtypeCustom(event.target.value)}
                                     placeholder="Ej. Nutrición deportiva"
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </PanelField>
                         ) : null}
@@ -508,7 +507,7 @@ export function PostRegistrationRoleWizard({
                                     Responde unas preguntas cortas y te mostraremos primero las herramientas que te sirven. Puedes cambiar tu actividad más adelante.
                                 </p>
                             </div>
-                            <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                            <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
                                 <p className="text-sm font-semibold text-(--fg)">Tu forma de trabajar puede cambiar</p>
                                 <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
                                     Esta orientación organiza tu punto de partida. No cambia permisos ya asignados ni activa un plan o cobro.
@@ -599,7 +598,7 @@ export function PostRegistrationRoleWizard({
                                                     </PanelChoiceCard>
                                                 );
                                             }) : isSharedBusiness ? (
-                                                <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                                <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
                                                     <p className="font-semibold text-(--fg)">{companyName || 'Empresa'}</p>
                                                     <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
                                                         El equipo y los permisos asignados se mantienen tal como están.
@@ -626,7 +625,7 @@ export function PostRegistrationRoleWizard({
                                             ))}
                                         </div>
                                         {!isSharedBusiness && accountKind === 'company' && isPersonalAccount === true ? (
-                                            <div className="mt-4 rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                                            <div className="mt-4 rounded-2xl border p-4 bg-(--surface) border-(--border)">
                                                 {existingBusinessWorkspaceNames.length === 1 ? (
                                                     <>
                                                         <p className="font-semibold text-(--fg)">Usaremos {existingBusinessWorkspaceName}</p>
@@ -694,8 +693,7 @@ export function PostRegistrationRoleWizard({
                                                     disabled={saving || isPersonalAccount === false || Boolean(existingBusinessWorkspaceName)}
                                                     onChange={(event) => setCompanyName(event.target.value)}
                                                     placeholder={vertical === 'autos' ? 'Ej. Automotora del Valle' : 'Ej. Inmobiliaria del Valle'}
-                                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                                    className="form-input"
                                                 />
                                             </PanelField>
                                         ) : null}
@@ -707,8 +705,7 @@ export function PostRegistrationRoleWizard({
                                                     disabled={saving}
                                                     onChange={(event) => setSubtypeCustom(event.target.value)}
                                                     placeholder="Describe tu actividad"
-                                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                                    className="form-input"
                                                 />
                                             </PanelField>
                                         ) : null}

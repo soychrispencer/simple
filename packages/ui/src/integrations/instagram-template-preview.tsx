@@ -343,7 +343,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                             </div>
                             <div className="absolute inset-x-0 bottom-0">
                                 <div
-                                    className={`mx-3.5 mb-3.5 rounded-[1.25rem] p-4 ${template.overlayVariant === 'property-conversion' ? '' : 'backdrop-blur-md'}`}
+                                    className={`mx-3.5 mb-3.5 rounded-2xl p-4 ${template.overlayVariant === 'property-conversion' ? '' : 'backdrop-blur-md'}`}
                                     style={{
                                         background: template.overlayVariant === 'property-conversion'
                                             ? 'rgba(255,255,255,0.92)'
@@ -419,7 +419,7 @@ export function InstagramTemplatePreview(props: InstagramTemplatePreviewProps) {
                                                     {ctaLabel}
                                                 </div>
                                             </div>
-                                            <div className="min-w-[118px] rounded-[1.25rem] px-3 py-3 text-right" style={{ background: template.colors.accent, color: template.colors.textInverse }}>
+                                            <div className="min-w-[118px] rounded-2xl px-3 py-3 text-right" style={{ background: template.colors.accent, color: template.colors.textInverse }}>
                                                 <div className="text-[10px] font-semibold uppercase tracking-[0.22em] opacity-90">
                                                     {template.overlayVariant === 'property-project' ? 'Desde' : template.branding.badgeText}
                                                 </div>

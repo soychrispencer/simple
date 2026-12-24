@@ -11,7 +11,7 @@ export function AuthScreen({ appId, children }: { appId: SimpleAppId; children: 
         <div className="fixed inset-0 z-50 overflow-y-auto bg-(--bg)">
             <div className="flex min-h-full flex-col items-center justify-center gap-7 px-4 py-10">
                 <BrandLogo appId={appId} size="md" />
-                <div className="w-full max-w-md animate-scale-in rounded-3xl border border-(--border) bg-(--surface) p-6 shadow-(--shadow-md) motion-reduce:animate-none sm:p-8">
+                <div className="w-full max-w-md animate-scale-in rounded-3xl border border-(--border) bg-(--surface) p-6 shadow-md motion-reduce:animate-none sm:p-8">
                     {children}
                 </div>
             </div>

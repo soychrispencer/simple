@@ -50,6 +50,17 @@
     --text-2xs: 0.6875rem;
 }
 
+/* shadow-sm, shadow-lg… usan las sombras del sistema (más suaves, y con su versión oscura) */
+@theme inline {
+    --shadow-2xs: var(--shadow-xs);
+    --shadow-xs: var(--shadow-xs);
+    --shadow-sm: var(--shadow-sm);
+    --shadow-md: var(--shadow-md);
+    --shadow-lg: var(--shadow-lg);
+    --shadow-xl: var(--shadow-xl);
+    --shadow-2xl: var(--shadow-xl);
+}
+
 /* Tailwind v4: dark: utilities siguen la clase .dark de next-themes (no solo prefers-color-scheme) */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -845,6 +856,13 @@ h4,
     background-color: var(--surface);
 }
 
+/* Campo compacto para filas densas y barras de filtros */
+.form-input--sm {
+    height: 36px;
+    padding-inline: 10px;
+    font-size: var(--text-xs);
+}
+
 .form-textarea {
     height: auto;
     min-height: 8rem;
@@ -884,6 +902,119 @@ h4,
     background: var(--surface);
 }
 
+/* Fondo de toda ventana emergente */
+.modal-overlay {
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.modal-overlay--media {
+    background: rgb(0 0 0 / 0.85);
+    backdrop-filter: blur(12px);
+}
+
+/* Botones al pie de una ventana: cancelar a la izquierda, acción principal a la derecha; en celular ocupan el ancho. */
+/* Tablas con varias columnas: en el celular cada fila se lee como una tarjeta. */
+@media (max-width: 639px) {
+    .table-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr,
+    .table-stack td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack tr {
+        padding: 0.75rem 0.25rem;
+    }
+
+    .table-stack td {
+        overflow: hidden;
+        padding: 0.25rem 0.5rem;
+        text-align: right;
+    }
+
+    .table-stack td::before {
+        content: attr(data-label);
+        float: left;
+        margin-right: 1rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        text-align: left;
+        color: var(--fg-muted);
+    }
+
+    /* La primera columna es el título de la tarjeta. */
+    .table-stack td:first-child {
+        text-align: left;
+    }
+
+    .table-stack td:first-child::before {
+        content: none;
+    }
+}
+
+.modal-actions {
+    display: flex;
+    gap: 0.625rem;
+}
+
+.modal-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .modal-actions {
+        justify-content: flex-end;
+    }
+
+    .modal-actions > * {
+        flex: 0 0 auto;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .modal-overlay {
+        animation: modal-overlay-in 160ms ease-out;
+    }
+
+    .modal-panel {
+        animation: modal-panel-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+}
+
+@keyframes modal-overlay-in {
+    from { opacity: 0; }
+}
+
+@keyframes modal-panel-in {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+.panel-empty-state {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+}
+
+/* Un estado vacío dentro de una tarjeta o lista no repite el marco */
+:is(.panel-card, .panel-list) .panel-empty-state {
+    border-color: transparent;
+    background: transparent;
+    padding: 1.25rem 0.5rem;
+}
+
 /* Tarjeta flotante del encabezado: ocupa el ancho en celular y cae bajo su botón en escritorio. */
 .header-popover {
     position: fixed;
@@ -914,8 +1045,8 @@ h4,
     }
 }
 
-/* Selects con .form-input (legado) heredan el mismo aspecto que .form-select */
-select.form-input:not([multiple]):not([size]) {
+/* Toda lista desplegable nativa usa la misma flecha que .form-select */
+select:not(.appearance-none):not([multiple]):not([size]) {
     appearance: none;
     -webkit-appearance: none;
     cursor: pointer;
@@ -926,8 +1057,8 @@ select.form-input:not([multiple]):not([size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
-.dark select.form-input:not([multiple]):not([size]),
-[data-theme="dark"] select.form-input:not([multiple]):not([size]) {
+.dark select:not(.appearance-none):not([multiple]):not([size]),
+[data-theme="dark"] select:not(.appearance-none):not([multiple]):not([size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
@@ -1802,6 +1933,10 @@ button:disabled,
     padding: 2.5rem 1rem;
     text-align: center;
     background: var(--bg);
+}
+
+.marketplace-header ~ .error-view-page {
+    min-height: calc(100dvh - 5rem);
 }
 
 .error-view-page__code {

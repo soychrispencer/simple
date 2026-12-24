@@ -36,15 +36,15 @@ function channelIcon(key: string) {
 
 function statusMeta(status: ListingDistributionChannel['status']): { label: string; className: string } {
     if (status === 'published') {
-        return { label: 'Publicado', className: 'bg-[var(--color-success-subtle)] text-[var(--color-success)]' };
+        return { label: 'Publicado', className: 'bg-(--color-success-subtle) text-(--color-success)' };
     }
     if (status === 'ready') {
-        return { label: 'Disponible', className: 'bg-[var(--color-info-subtle)] text-[var(--color-info)]' };
+        return { label: 'Disponible', className: 'bg-(--color-info-subtle) text-(--color-info)' };
     }
     if (status === 'failed') {
-        return { label: 'Revisar', className: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning)]' };
+        return { label: 'Revisar', className: 'bg-(--color-warning-subtle) text-(--color-warning)' };
     }
-    return { label: 'Pendiente', className: 'bg-[var(--bg-subtle)] text-[var(--fg-muted)]' };
+    return { label: 'Pendiente', className: 'bg-(--bg-subtle) text-(--fg-muted)' };
 }
 
 function formatPublishedAt(value: number | null): string | null {
@@ -75,8 +75,8 @@ export function ListingDistributionPanel({
         <div className="space-y-4 text-left">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-sm font-semibold text-[var(--fg)]">Dónde está publicado</h3>
-                    <p className="mt-1 text-xs text-[var(--fg-muted)] leading-relaxed">
+                    <h3 className="text-sm font-semibold text-(--fg)">Dónde está publicado</h3>
+                    <p className="mt-1 text-xs text-(--fg-muted) leading-relaxed">
                         Controla en qué canales está activo tu aviso para no republicar ni olvidar retirarlo al vender.
                     </p>
                 </div>
@@ -85,7 +85,7 @@ export function ListingDistributionPanel({
                         type="button"
                         onClick={onRefresh}
                         disabled={loading}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-button border border-(--border) px-2.5 py-1.5 text-xs font-medium text-(--fg-muted) hover:bg-(--bg-subtle) disabled:opacity-50"
                     >
                         <IconRefresh size={14} className={loading ? 'animate-spin' : ''} />
                         Actualizar
@@ -100,7 +100,7 @@ export function ListingDistributionPanel({
             ) : null}
 
             {loading ? (
-                <p className="text-xs text-[var(--fg-muted)]">Cargando canales…</p>
+                <p className="text-xs text-(--fg-muted)">Cargando canales…</p>
             ) : (
                 <ul className="space-y-2">
                     {channels.map((channel) => {
@@ -109,14 +109,14 @@ export function ListingDistributionPanel({
                         return (
                             <li
                                 key={channel.key}
-                                className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5"
+                                className="flex items-start justify-between gap-3 rounded-xl border border-(--border) bg-(--surface) px-3 py-2.5"
                             >
                                 <div className="min-w-0 flex items-start gap-2.5">
                                     <span className="mt-0.5 shrink-0">{channelIcon(channel.key)}</span>
                                     <div className="min-w-0">
-                                        <p className="text-sm font-medium text-[var(--fg)] truncate">{channel.label}</p>
+                                        <p className="text-sm font-medium text-(--fg) truncate">{channel.label}</p>
                                         {publishedLabel ? (
-                                            <p className="mt-0.5 flex items-center gap-1 text-2xs text-[var(--fg-muted)]">
+                                            <p className="mt-0.5 flex items-center gap-1 text-2xs text-(--fg-muted)">
                                                 <IconClock size={11} />
                                                 {publishedLabel}
                                             </p>
@@ -149,7 +149,7 @@ export function ListingDistributionPanel({
             )}
 
             {!loading && publishedChannels.length === 0 ? (
-                <p className="text-xs text-[var(--fg-muted)]">
+                <p className="text-xs text-(--fg-muted)">
                     Aún no hay canales marcados como publicados fuera de Simple.
                 </p>
             ) : null}

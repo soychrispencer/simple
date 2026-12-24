@@ -146,7 +146,7 @@ export async function confirmPaymentFromProvider(
         if (nextOrder.kind === 'boost') {
             const boostMeta = nextOrder.metadata.kind === 'boost' ? nextOrder.metadata : null;
             if (!boostMeta) {
-                return { ok: false, error: 'La orden no tiene metadata de boost válida.', status: 409 };
+                return { ok: false, error: 'La orden no tiene metadata de impulso válida.', status: 409 };
             }
 
             const targetType = asBoostTargetType(
@@ -185,7 +185,7 @@ export async function confirmPaymentFromProvider(
                 plan,
             });
             if (!created.ok || !created.order) {
-                return { ok: false, error: created.error ?? 'Pago aprobado, pero no pudimos activar el boost.', status: 409 };
+                return { ok: false, error: created.error ?? 'Pago aprobado, pero no pudimos activar el impulso.', status: 409 };
             }
 
             if (deps.insertBoostOrderRow) {

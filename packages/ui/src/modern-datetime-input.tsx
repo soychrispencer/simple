@@ -281,7 +281,7 @@ export function ModernDateInput({
                             onClick={() => selectable && selectDate(ymd)}
                             className={`h-9 w-full rounded-lg text-sm font-medium transition-colors ${
                                 selected
-                                    ? 'bg-accent text-[var(--accent-contrast)]'
+                                    ? 'bg-accent text-(--accent-contrast)'
                                     : isToday
                                       ? 'border border-accent-border bg-accent-soft text-accent-ink'
                                       : selectable

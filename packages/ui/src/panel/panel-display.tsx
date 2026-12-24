@@ -89,8 +89,8 @@ export type PanelActionsProps = {
 
 export type PanelStatCardProps = {
     label: string;
-    value: string;
-    meta?: string;
+    value: ReactNode;
+    meta?: ReactNode;
     icon?: ReactNode;
     accent?: boolean;
     trend?: {
@@ -100,8 +100,9 @@ export type PanelStatCardProps = {
 };
 
 export type PanelEmptyStateProps = {
-    title?: string;
-    description: string;
+    /** null = solo la descripción */
+    title?: string | null;
+    description: React.ReactNode;
     action?: ReactNode;
     illustration?: ReactNode;
     className?: string;
@@ -144,7 +145,7 @@ export function PanelList(props: PanelListProps) {
 
     return (
         <div
-            className={joinClasses('rounded-card border overflow-hidden', className)}
+            className={joinClasses('panel-list rounded-card border overflow-hidden', className)}
             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
             {children}
@@ -225,7 +226,7 @@ export function PanelIconButton(props: PanelIconButtonProps) {
             onClick={onClick}
             disabled={disabled}
             className={joinClasses(
-                'tap-target rounded-button flex items-center justify-center shrink-0 transition-[background,color,opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+                'tap-target rounded-button flex items-center justify-center shrink-0 transition-[background,color,opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
                 sizeClass,
                 className,
             )}
@@ -263,7 +264,7 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                         </p>
                     ) : null}
                 </div>
-                {actions ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">{actions}</div> : null}
+                {actions ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 whitespace-nowrap sm:w-auto sm:justify-end lg:shrink-0 lg:flex-nowrap">{actions}</div> : null}
             </div>
         </div>
     );
@@ -309,7 +310,7 @@ export function PanelField(props: PanelFieldProps) {
     return (
         <div className={joinClasses('flex flex-col gap-1.5', className)}>
             <label htmlFor={fieldId} className="inline-flex items-center gap-1.5 text-xs font-medium text-(--fg-muted)">
-                {icon ? <span className="inline-flex shrink-0 text-[var(--fg-muted)]" aria-hidden>{icon}</span> : null}
+                {icon ? <span className="inline-flex shrink-0 text-(--fg-muted)" aria-hidden>{icon}</span> : null}
                 <span>
                     {label}
                     {required ? <span className="ml-0.5 text-(--color-error)">*</span> : null}
@@ -393,10 +394,10 @@ export function PanelEmptyState(props: PanelEmptyStateProps) {
     const { title = 'Sin resultados', description, action, illustration, className } = props;
 
     return (
-        <div className={joinClasses('rounded-card border p-6 md:p-7 text-center', className)} style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>
+        <div className={joinClasses('panel-empty-state', className)}>
             {illustration ? <div aria-hidden="true" className="mb-3 flex justify-center">{illustration}</div> : null}
-            <p className="text-base font-semibold text-(--fg)">{title}</p>
-            <p className="text-sm mt-2 text-(--fg-secondary)">{description}</p>
+            {title ? <p className="text-base font-semibold text-(--fg)">{title}</p> : null}
+            <p className={joinClasses('text-sm text-(--fg-secondary)', title ? 'mx-auto mt-1.5 max-w-md' : undefined)}>{description}</p>
             {action ? <div className="mt-4 flex items-center justify-center">{action}</div> : null}
         </div>
     );

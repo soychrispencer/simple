@@ -132,7 +132,7 @@ export const paymentOrders = pgTable('payment_orders', {
   currency: varchar('currency', { length: 10 }).notNull().default('CLP'),
   status: varchar('status', { length: 20 }).notNull().default('pending'), // 'pending' | 'approved' | 'authorized' | 'rejected' | 'cancelled' | 'refunded'
   provider: varchar('provider', { length: 30 }).notNull().default('mercadopago'),
-  providerOrderId: varchar('provider_order_id', { length: 255 }), // MercadoPago preference/payment ID
+  providerOrderId: varchar('provider_order_id', { length: 255 }), // Mercado Pago preference/payment ID
   providerStatus: varchar('provider_status', { length: 50 }), // Provider-specific status
   providerResponse: jsonb('provider_response'), // Full provider response for debugging
   metadata: jsonb('metadata').notNull().default({}), // Custom data (planId, listingId, etc.)

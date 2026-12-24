@@ -299,7 +299,7 @@ function ContactDetail({
                                 {assignment.canManage ? (
                                     <select
                                         aria-label="Responsable del contacto"
-                                        className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="form-select"
                                         value={assignment.assignedUserId ?? ''}
                                         disabled={assignmentSaving}
                                         onChange={(event) => void saveAssignment({ assignedUserId: event.target.value || null })}
@@ -323,7 +323,7 @@ function ContactDetail({
                             {assignment.canUpdateStage ? (
                                 <select
                                     aria-label="Etapa del contacto"
-                                    className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                    className="form-select"
                                     value={assignment.stage}
                                     disabled={assignmentSaving}
                                     onChange={(event) => void saveAssignment({ stage: event.target.value as MarketplaceContactStage })}
@@ -416,7 +416,7 @@ function ContactDetail({
                                 setTaskError(null);
                                 setTaskFormOpen((open) => !open);
                             }}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-(--border) bg-(--surface) px-3 text-sm font-medium text-(--fg) hover:bg-bg-subtle"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-3 text-sm font-medium text-(--fg) hover:bg-bg-subtle"
                         >
                             <IconPlus size={15} stroke={1.8} />
                             {taskFormOpen ? 'Cerrar' : 'Agregar seguimiento'}
@@ -434,7 +434,7 @@ function ContactDetail({
                                     maxLength={180}
                                     required
                                     placeholder="Ej.: Llamar para confirmar la visita"
-                                    className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                    className="form-input"
                                 />
                             </label>
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -444,7 +444,7 @@ function ContactDetail({
                                         type="datetime-local"
                                         value={taskDueAt}
                                         onChange={(event) => setTaskDueAt(event.target.value)}
-                                        className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="form-input"
                                     />
                                 </label>
                                 {assignment.teamEnabled && assignment.canManage ? (
@@ -453,7 +453,7 @@ function ContactDetail({
                                         <select
                                             value={taskAssigneeId}
                                             onChange={(event) => setTaskAssigneeId(event.target.value)}
-                                            className="h-10 w-full rounded-lg border border-(--border) bg-(--surface) px-3 text-sm text-(--fg) outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                            className="form-select"
                                         >
                                             <option value="">Sin asignar</option>
                                             {assignment.members.map((member) => (
@@ -475,7 +475,7 @@ function ContactDetail({
                                 <button
                                     type="submit"
                                     disabled={taskSaving || !taskTitle.trim()}
-                                    className="h-9 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="h-9 rounded-button bg-accent px-3 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {taskSaving ? 'Guardando…' : 'Guardar'}
                                 </button>
@@ -696,7 +696,7 @@ export function MarketplaceContactsView({ vertical, copy }: MarketplaceContactsV
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Buscar por nombre, email o publicación"
-                            className="w-full rounded-lg border border-(--border) bg-(--surface) py-2.5 pl-9 pr-3 text-sm text-(--fg) outline-none focus:border-accent"
+                            className="form-input pl-9"
                         />
                     </div>
 

@@ -36,7 +36,7 @@ export function BusinessOperatorPromotionBanner({
     const cardLinked = Boolean(href);
 
     const content = (
-        <div className={`flex flex-col gap-1 ${compact ? '' : 'rounded-xl border border-border bg-[var(--bg-subtle)] p-4'}`}>
+        <div className={`flex flex-col gap-1 ${compact ? '' : 'rounded-xl border border-border bg-(--bg-subtle) p-4'}`}>
             <div className="flex flex-wrap items-center gap-2">
                 <PanelStatusBadge label={discountLabel} tone="info" size="sm" />
                 <span className="text-sm font-semibold text-fg">{item.label}</span>

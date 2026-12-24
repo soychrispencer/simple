@@ -270,9 +270,9 @@ export function PublicProfileShell({
 
                         <div className="flex flex-col gap-5 md:flex-row md:items-end">
                             {avatarSrc ? (
-                                <Image src={avatarSrc} alt={profile.name} width={96} height={96} className="h-24 w-24 rounded-[28px] object-cover ring-1 ring-white/20" />
+                                <Image src={avatarSrc} alt={profile.name} width={96} height={96} className="h-24 w-24 rounded-3xl object-cover ring-1 ring-white/20" />
                             ) : (
-                                <div className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-white/12 text-3xl font-semibold ring-1 ring-white/20 backdrop-blur">
+                                <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white/12 text-3xl font-semibold ring-1 ring-white/20 backdrop-blur">
                                     {initials}
                                 </div>
                             )}
@@ -324,7 +324,7 @@ export function PublicProfileShell({
                                             href={item.href ?? '#'}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="flex items-center justify-between gap-3 rounded-[18px] border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
+                                            className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
                                         >
                                             <span className="inline-flex items-center gap-2">
                                                 {item.icon}
@@ -358,7 +358,7 @@ export function PublicProfileShell({
                             <PanelBlockHeader title="Ubicación" description="Zona de operación y dirección de atención." className="mb-0" />
                             <div className="space-y-3">
                                 {locationLines.map((line) => (
-                                    <div key={line} className="flex items-start gap-3 rounded-[18px] border px-4 py-3 pp-surface-row">
+                                    <div key={line} className="flex items-start gap-3 rounded-2xl border px-4 py-3 pp-surface-row">
                                         <div className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full pp-icon-well">
                                             <IconMapPin size={16} />
                                         </div>
@@ -403,7 +403,7 @@ export function PublicProfileShell({
                         ) : (
                             <div className="space-y-3">
                                 {profile.businessHours.map((item) => (
-                                    <div key={item.day} className="flex items-center justify-between gap-4 rounded-[18px] border px-4 py-3 text-sm pp-surface-row">
+                                    <div key={item.day} className="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-sm pp-surface-row">
                                         <span className="pp-fg">{PUBLIC_PROFILE_DAY_LABELS[item.day]}</span>
                                         <span className="pp-secondary">
                                             {item.closed
@@ -433,7 +433,7 @@ function PublicProfileActionLink({ href, label, icon, external = false }: { href
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noreferrer' : undefined}
-            className="flex items-center justify-between gap-3 rounded-[18px] border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
+            className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors pp-surface-row pp-fg"
         >
             <span className="inline-flex items-center gap-2">
                 {icon}

@@ -25,14 +25,14 @@ export function FinanceDataTable<T>({
 }) {
     if (rows.length === 0) {
         return (
-            <div className="rounded-card border p-6 text-center bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+            <div className="rounded-card border p-6 text-center bg-(--surface) border-(--border)">
                 <p className="text-sm text-(--fg-muted)">{emptyMessage}</p>
             </div>
         );
     }
 
     return (
-        <div className="rounded-card border overflow-hidden bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="rounded-card border overflow-hidden bg-(--surface) border-(--border)">
             {onExportCsv ? (
                 <div className="flex items-center justify-between border-b px-4 py-2 border-(--border)">
                     <span className="text-xs text-(--fg-muted)">{rows.length} registros</span>
@@ -53,8 +53,7 @@ export function FinanceDataTable<T>({
                             {columns.map((col) => (
                                 <th
                                     key={col.key}
-                                    className={`px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider ${col.headerClassName ?? ''}`}
-                                    style={{ color: 'var(--fg-muted)' }}
+                                    className={`text-(--fg-muted) px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wider ${col.headerClassName ?? ''}`}
                                 >
                                     {col.label}
                                 </th>
@@ -70,8 +69,7 @@ export function FinanceDataTable<T>({
                                 {columns.map((col) => (
                                     <td
                                         key={col.key}
-                                        className={`px-4 py-3 ${col.className ?? ''}`}
-                                        style={{ color: 'var(--fg-secondary)' }}
+                                        className={`text-(--fg-secondary) px-4 py-3 ${col.className ?? ''}`}
                                     >
                                         {col.render(row)}
                                     </td>

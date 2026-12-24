@@ -55,7 +55,7 @@ const AGENDA_TRIAL: OperatorLandingCopy = {
         { q: '¿Cuánto cuesta Pro?', a: `${formatAgendaProMonthlyPrice()}. Se activa solo si decides contratarlo.` },
         { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. Sin permanencia. Si activas un plan después, puedes cancelarlo en cualquier momento desde tu panel.' },
         { q: '¿Mis clientes necesitan crear una cuenta?', a: 'No. Tus clientes reservan directamente desde tu perfil público sin necesidad de registrarse.' },
-        { q: '¿Qué métodos de pago acepta?', a: 'Puedes configurar MercadoPago, transferencia bancaria o un link de pago personalizado para que tus clientes paguen por adelantado.' },
+        { q: '¿Qué métodos de pago acepta?', a: 'Puedes configurar Mercado Pago, transferencia bancaria o un link de pago personalizado para que tus clientes paguen por adelantado.' },
         { q: '¿Funciona para consultas presenciales y online?', a: 'Sí. Puedes configurar servicios presenciales, online o ambos. Cada servicio puede tener duración y precio diferente.' },
     ],
 };
@@ -88,7 +88,7 @@ const AGENDA_LAUNCH: OperatorLandingCopy = {
         { q: '¿Necesito pagar para empezar?', a: 'No. El registro es gratuito y el acceso es completo mientras dure el período de lanzamiento.' },
         { q: '¿Cuándo habrá planes pagos?', a: 'Te avisaremos con anticipación antes de activar suscripciones. Por ahora puedes usar todo sin límites.' },
         { q: '¿Mis clientes necesitan crear una cuenta?', a: 'No. Tus clientes reservan directamente desde tu perfil público sin necesidad de registrarse.' },
-        { q: '¿Qué métodos de pago acepta?', a: 'Puedes configurar MercadoPago, transferencia bancaria o un link de pago personalizado para que tus clientes paguen por adelantado.' },
+        { q: '¿Qué métodos de pago acepta?', a: 'Puedes configurar Mercado Pago, transferencia bancaria o un link de pago personalizado para que tus clientes paguen por adelantado.' },
         { q: '¿Funciona para consultas presenciales y online?', a: 'Sí. Puedes configurar servicios presenciales, online o ambos. Cada servicio puede tener duración y precio diferente.' },
     ],
 };

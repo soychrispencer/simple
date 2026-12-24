@@ -79,7 +79,7 @@ export function PanelMarketplacePlanBanner({
             ) : null}
 
             {showProfileCta ? (
-                <div className="rounded-2xl border p-4 space-y-3 bg-(--bg-muted)" style={{ borderColor: 'var(--border)' }}>
+                <div className="rounded-2xl border p-4 space-y-3 bg-(--bg-muted) border-(--border)">
                     <div className="flex items-start gap-3">
                         <span className="inline-flex h-9 w-9 items-center justify-center rounded-full text-(--accent-ink)" style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)' }}>
                             <IconSparkles size={16} />

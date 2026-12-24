@@ -311,7 +311,7 @@ export async function saveMercadoPagoOperatorTokens(
                 .limit(1)
                 .for('update');
             if (!organizer) {
-                throw new Error('Completa tu perfil de organizador antes de conectar MercadoPago.');
+                throw new Error('Completa tu perfil de organizador antes de conectar Mercado Pago.');
             }
             await tx.update(ticketOrganizers)
                 .set({
@@ -363,7 +363,7 @@ export async function saveMercadoPagoOperatorTokens(
     }
 
     const group = await resolveSerenataProviderGroup(userId);
-    if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar MercadoPago.');
+    if (!group) throw new Error('Crea tu perfil de mariachi antes de conectar Mercado Pago.');
     await db.update(serenataProviderGroups).set(patch).where(eq(serenataProviderGroups.id, group.id));
 }
 

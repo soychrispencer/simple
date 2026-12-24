@@ -1025,7 +1025,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
             if (checkoutData.kind === 'boost') {
                 const vertical = checkoutData.vertical;
                 if (vertical === 'agenda') {
-                    return c.json({ ok: false, error: 'Los boosts de SimpleAgenda estarán disponibles más adelante.' }, 404);
+                    return c.json({ ok: false, error: 'Los impulsos de SimpleAgenda estarán disponibles más adelante.' }, 404);
                 }
                 const boostInput = checkoutData.boost;
                 const returnUrl = deps.resolveMercadoPagoReturnUrl(vertical, checkoutData.returnUrl);
@@ -1083,7 +1083,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     return order.status === 'active' || order.status === 'scheduled' || order.status === 'paused';
                 });
                 if (existingBoost) {
-                    return c.json({ ok: false, error: 'Ya tienes un boost vigente para este recurso' }, 409);
+                    return c.json({ ok: false, error: 'Ya tienes un impulso vigente para este recurso' }, 409);
                 }
 
                 if (deps.countReservedSlots(vertical, section) >= deps.MAX_BOOST_SLOTS_PER_SECTION) {
@@ -1094,7 +1094,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 const backUrls = buildMercadoPagoCheckoutBackUrls(deps.appendCheckoutParams, returnUrl, orderId, 'boost');
                 const checkout = await createHostedCheckout({
                     orderId,
-                    title: `Boost ${plan.name} · ${target.title}`,
+                    title: `Impulso ${plan.name} · ${target.title}`,
                     description: `${deps.sectionLabel(section)} por ${plan.days} días`,
                     amount: plan.price,
                     currency: 'CLP',
@@ -1111,7 +1111,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                     userId: user.id,
                     vertical,
                     kind: 'boost',
-                    title: `Boost ${plan.name} · ${target.title}`,
+                    title: `Impulso ${plan.name} · ${target.title}`,
                     amount: plan.price,
                     currency: 'CLP',
                     status: 'pending',

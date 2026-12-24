@@ -147,7 +147,7 @@ export function PanelProfileBrandImages({
                 className={
                     isProfilePage
                         ? 'flex size-20 items-center justify-center overflow-hidden rounded-2xl text-xl font-bold shadow-lg sm:size-24 sm:text-2xl'
-                        : 'flex size-14 items-center justify-center overflow-hidden rounded-[14px] border-2 border-white/90 bg-[var(--accent-soft)] text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
+                        : 'flex size-14 items-center justify-center overflow-hidden rounded-[14px] border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
                 }
                 style={
                     isProfilePage
@@ -177,7 +177,7 @@ export function PanelProfileBrandImages({
     );
 
     const marketplaceHero = (
-        <div className="relative aspect-video max-h-[220px] w-full overflow-hidden bg-[var(--bg-subtle)] sm:max-h-[240px]">
+        <div className="relative aspect-video max-h-[220px] w-full overflow-hidden bg-(--bg-subtle) sm:max-h-[240px]">
             {resolvedCoverUrl ? (
                 <img
                     src={resolvedCoverUrl}
@@ -230,8 +230,7 @@ export function PanelProfileBrandImages({
 
     const marketplaceCardPreview = (
         <div
-            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--surface)"
-            style={{ borderColor: 'var(--border)' }}
+            className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--surface) border-(--border)"
         >
             {marketplaceHero}
 
@@ -295,8 +294,7 @@ export function PanelProfileBrandImages({
 
     const profilePagePreview = (
         <div
-            className="mx-auto w-full max-w-lg overflow-hidden rounded-[1.1rem] border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--bg)"
-            style={{ borderColor: 'var(--border)' }}
+            className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border shadow-sm ring-1 ring-black/[0.03] dark:ring-white/10 bg-(--bg) border-(--border)"
         >
             <div className="flex flex-col items-center px-4 pt-4">
                 <div className="relative w-full">
@@ -356,9 +354,9 @@ export function PanelProfileBrandImages({
                         type="button"
                         onClick={() => coverUploadRef.current?.openPicker()}
                         disabled={imageUploading}
-                        className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--accent-border)] disabled:opacity-60"
+                        className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3 text-left transition-colors hover:border-(--accent-border) disabled:opacity-60"
                     >
-                        <span className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-2xs font-medium text-fg-muted">
+                        <span className="grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-(--bg-subtle) text-2xs font-medium text-fg-muted">
                             {resolvedCoverUrl ? <img src={resolvedCoverUrl} alt="" className="h-full w-full object-cover" /> : 'Sin portada'}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -371,9 +369,9 @@ export function PanelProfileBrandImages({
                         type="button"
                         onClick={() => logoUploadRef.current?.openPicker()}
                         disabled={imageUploading}
-                        className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--accent-border)] disabled:opacity-60"
+                        className="flex min-h-[5.5rem] items-center gap-3 rounded-xl border border-(--border) bg-(--surface) p-3 text-left transition-colors hover:border-(--accent-border) disabled:opacity-60"
                     >
-                        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-subtle)] text-2xs font-medium text-fg-muted">
+                        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-(--bg-subtle) text-2xs font-medium text-fg-muted">
                             {hasLogo ? <img src={resolvedLogoUrl!} alt="" className="h-full w-full object-cover" /> : 'Sin logo'}
                         </span>
                         <span className="min-w-0 flex-1">

@@ -41,7 +41,7 @@ export function AgendaProfessionField({ value, onChange, disabled = false }: Age
                             type="button"
                             disabled={disabled}
                             onClick={() => onChange(option.label)}
-                            className="rounded-full border px-3 py-1 text-xs transition-colors hover:border-[var(--accent)] disabled:opacity-50"
+                            className="rounded-full border px-3 py-1 text-xs transition-colors hover:border-(--accent) disabled:opacity-50"
                             style={{
                                 borderColor: value === option.label ? 'var(--signal, var(--accent))' : 'var(--border)',
                                 background: value === option.label ? 'color-mix(in srgb, var(--signal, var(--accent)) 14%, var(--surface))' : 'transparent',

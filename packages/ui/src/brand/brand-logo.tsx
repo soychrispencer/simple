@@ -101,14 +101,14 @@ export function BrandLogo({
 
     const iconBox = clsx(
         'brand-logo__icon flex items-center justify-center border transition-[box-shadow,border-color,background-color,transform,filter] duration-[var(--serenatas-motion-duration,180ms)] ease-[var(--serenatas-motion-ease,cubic-bezier(0.16,1,0.3,1))]',
-        size === 'sm' && variant !== 'watermark' && 'w-8 h-8 rounded-[var(--radius)]',
-        size === 'sm' && variant === 'watermark' && 'w-9 h-9 rounded-[var(--radius)]',
-        size === 'md' && 'w-9 h-9 rounded-[var(--radius)]',
-        size === 'lg' && 'w-14 h-14 rounded-[var(--radius-lg)]',
+        size === 'sm' && variant !== 'watermark' && 'w-8 h-8 rounded-button',
+        size === 'sm' && variant === 'watermark' && 'w-9 h-9 rounded-button',
+        size === 'md' && 'w-9 h-9 rounded-button',
+        size === 'lg' && 'w-14 h-14 rounded-(--radius-lg)',
         variant === 'default' &&
             'group-hover:[box-shadow:var(--shadow-md)] group-hover:brightness-[1.04] group-hover:-translate-y-px',
         variant === 'ghost' &&
-            'group-hover:border-[color:var(--accent)] group-hover:bg-[var(--accent-subtle)] group-hover:shadow-sm group-hover:-translate-y-px',
+            'group-hover:border-[color:var(--accent)] group-hover:bg-(--accent-subtle) group-hover:shadow-sm group-hover:-translate-y-px',
         variant === 'onAccent' &&
             'group-hover:[box-shadow:var(--shadow-md)] group-hover:brightness-[1.03] group-hover:-translate-y-px',
         variant === 'watermark' && 'shadow-none'

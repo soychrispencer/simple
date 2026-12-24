@@ -42,7 +42,7 @@ function notificationListIcon(type: PanelNotification['type']) {
 function HeaderAccountAvatar({
   avatar,
   name,
-  sizeClass = 'h-8 w-8 rounded-[10px]',
+  sizeClass = 'h-8 w-8 rounded-button',
   bordered = true,
 }: {
   avatar?: string | null;
@@ -50,7 +50,7 @@ function HeaderAccountAvatar({
   sizeClass?: string;
   bordered?: boolean;
 }) {
-  const borderClass = bordered ? 'border border-[var(--border)]' : '';
+  const borderClass = bordered ? 'border border-(--border)' : '';
   const avatarSrc = resolveAccountAvatarUrl(avatar);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -60,7 +60,7 @@ function HeaderAccountAvatar({
 
   if (avatarSrc && !imageFailed) {
     return (
-      <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-subtle)] ${borderClass} ${sizeClass}`}>
+      <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-(--bg-subtle) ${borderClass} ${sizeClass}`}>
         <img
           src={avatarSrc}
           alt=""
@@ -72,7 +72,7 @@ function HeaderAccountAvatar({
   }
 
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center bg-[var(--bg-subtle)] text-[var(--fg-secondary)] ${borderClass} ${sizeClass}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center bg-(--bg-subtle) text-(--fg-secondary) ${borderClass} ${sizeClass}`}>
       <IconUser size={16} stroke={1.9} />
     </span>
   );
@@ -239,8 +239,19 @@ export function MarketplaceHeader({
       if (!notificationsRef.current?.contains(target)) setNotificationsOpen(false);
       if (!publicNavRef.current?.contains(target)) setPublicNavOpen(null);
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      setAccountOpen(false);
+      setNotificationsOpen(false);
+      setPublicNavOpen(null);
+    };
     document.addEventListener('pointerdown', handleOutside);
-    return () => document.removeEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   // Solo desde la portada: en una publicación o en la página de un profesional, se queda donde está.
@@ -408,7 +419,7 @@ export function MarketplaceHeader({
                             void onNotificationOpened?.(item);
                             setNotificationsOpen(false);
                           }}
-                          className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-[var(--bg-subtle)]"
+                          className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-(--bg-subtle)"
                         >
                           <span
                             className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card bg-(--bg-subtle) text-(--fg-muted)"
@@ -434,10 +445,10 @@ export function MarketplaceHeader({
                     )}
                   </div>
                   {onMarkAllNotificationsRead && notifications.length > 0 ? (
-                    <div className="mt-2 border-t border-[var(--border)] pt-2">
+                    <div className="mt-2 border-t border-(--border) pt-2">
                       <button
                         type="button"
-                        className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+                        className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg)"
                         onClick={() => {
                           void onMarkAllNotificationsRead();
                           setNotificationsOpen(false);
@@ -476,7 +487,7 @@ export function MarketplaceHeader({
                 aria-label="Panel de usuario"
                 aria-expanded={accountOpen}
               >
-                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-[10px]" bordered={false} />
+                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-button" bordered={false} />
               </button>
 
               {accountOpen && (
@@ -518,14 +529,14 @@ export function MarketplaceHeader({
                           href={item.href}
                           prefetch={panelLinkPrefetch}
                           onClick={() => setAccountOpen(false)}
-                          className="group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
+                          className="group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle)"
                           style={{
                             color: active ? 'var(--fg)' : 'var(--fg-secondary)',
                             background: active ? 'var(--bg-subtle)' : 'transparent',
                           }}
                         >
                           <span
-                            className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors group-hover:border-[var(--border-strong)] group-hover:text-[var(--fg)]"
+                            className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg)"
                             style={{
                               borderColor: active
                                 ? 'var(--panel-nav-active-icon-border, var(--button-primary-border))'
@@ -543,8 +554,7 @@ export function MarketplaceHeader({
                           <span className="flex-1 truncate font-medium">{item.label}</span>
                           {item.badge ? (
                             <span
-                              className="text-2xs font-medium px-1.5 py-[0.2rem] rounded-[5px] border uppercase tracking-[0.04em] text-(--fg-muted)"
-                              style={{ borderColor: 'var(--border)' }}
+                              className="text-2xs font-medium px-1.5 py-[0.2rem] rounded-md border uppercase tracking-[0.04em] text-(--fg-muted) border-(--border)"
                             >
                               {item.badge}
                             </span>
@@ -559,9 +569,9 @@ export function MarketplaceHeader({
                     <button
                       type="button"
                       onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className="group flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-sm text-(--fg-secondary) transition-colors hover:bg-[var(--bg-subtle)] sm:hidden"
+                      className="group flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-(--border)">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-button border border-(--border)">
                         {resolvedTheme === 'dark' ? <IconSun size={17} stroke={1.9} /> : <IconMoon size={17} stroke={1.9} />}
                       </span>
                       <span className="font-medium">{resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
@@ -572,10 +582,10 @@ export function MarketplaceHeader({
                         setAccountOpen(false);
                         void logout();
                       }}
-                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-secondary)"
+                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                     >
                       <span
-                        className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors group-hover:border-[var(--border-strong)] group-hover:text-[var(--fg)]"
+                        className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg)"
                         style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                       >
                         <IconLogout size={17} stroke={1.9} />
@@ -607,6 +617,22 @@ export function MarketplaceHeader({
           </div>
           ) : null}
 
+          {isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
+            showPrimaryAction ? (
+              /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */
+              <div className={mobileNavigationClass}>
+                <button
+                  type="button"
+                  onClick={handlePrimaryAction}
+                  className="header-icon-chip"
+                  aria-label={primaryActionLabel}
+                  title={primaryActionLabel}
+                >
+                  <PrimaryActionIcon size={18} />
+                </button>
+              </div>
+            ) : null
+          ) : (
           <div className={mobileNavigationClass} ref={menuRef}>
             <button
               type="button"
@@ -662,7 +688,7 @@ export function MarketplaceHeader({
                   </div>
                 ) : null}
 
-                <div className="my-2 border-t border-(--border)" />
+                {publicLinks.length > 0 ? <div className="my-2 border-t border-(--border)" /> : null}
 
                 {publicLinks.map((l) => {
                   if (l.items?.length) {
@@ -693,7 +719,7 @@ export function MarketplaceHeader({
                     key={l.href}
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-[var(--bg-subtle)] text-(--fg-secondary)"
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
                   >
                     <span>{l.label}</span>
                     {l.isNew ? (
@@ -712,6 +738,7 @@ export function MarketplaceHeader({
               </div>
             )}
           </div>
+          )}
             </>
           )}
         </div>

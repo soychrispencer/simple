@@ -197,7 +197,7 @@ export function createBoostOrderRecord(input: {
     });
 
     if (hasRunningForTarget) {
-        return { ok: false, error: 'Ya tienes un boost vigente para este recurso' };
+        return { ok: false, error: 'Ya tienes un impulso vigente para este recurso' };
     }
 
     const reserved = countReservedSlots(input.vertical, input.section);

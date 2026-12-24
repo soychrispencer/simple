@@ -80,7 +80,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
         activeKey,
         onChange,
         ariaLabel = 'Navegación de panel',
-        mobileLabel = 'Sección actual',
+        mobileLabel = 'Sección',
         breakpoint = 'lg',
         showMobileDropdown = true,
         size = 'md',
@@ -101,23 +101,23 @@ export function PanelPillNav(props: PanelPillNavProps) {
         ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
         : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
     const triggerClass = size === 'sm'
-        ? 'w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-card text-left'
-        : 'w-full flex items-center justify-between gap-3 px-4 py-3 rounded-card text-left';
+        ? 'form-input flex items-center justify-between gap-3 text-left'
+        : 'form-input flex items-center justify-between gap-3 text-left';
 
     return (
         <>
             {showMobileDropdown ? (
-                <div className={`${visibilityClass.mobile} space-y-2`}>
-                    <p className="text-2xs uppercase tracking-[0.16em] text-(--fg-muted)">
+                <div className={`${visibilityClass.mobile} space-y-1.5`}>
+                    <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
                     <button
                         type="button"
                         onClick={() => setMobileOpen((current) => !current)}
                         className={triggerClass}
-                        style={{ background: 'var(--bg-muted)', color: 'var(--fg)' }}
+                        aria-expanded={mobileOpen}
                     >
-                        <div className="min-w-0 flex items-center gap-2 text-sm font-medium">
+                        <div className="min-w-0 flex items-center gap-2 text-base md:text-sm">
                             {activeItem?.leading ? <span className="text-(--fg-muted)">{activeItem.leading}</span> : null}
                             <span className="truncate">{activeItem?.label}</span>
                         </div>
@@ -133,7 +133,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                     </button>
 
                     {mobileOpen ? (
-                        <div className="overflow-hidden rounded-card border bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="overflow-hidden rounded-card border bg-(--surface) shadow-md border-(--border)">
                             {items.map((item, index) => {
                                 const isActive = item.key === activeKey;
                                 const isDisabled = Boolean(item.disabled);

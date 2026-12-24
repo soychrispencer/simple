@@ -26,8 +26,7 @@ export function FinanceSummaryCards({ cards }: { cards: FinanceSummaryCard[] }) 
                 return (
                     <div
                         key={card.label}
-                        className="rounded-card border p-4 bg-(--surface)"
-                        style={{ borderColor: 'var(--border)' }}
+                        className="rounded-card border p-4 bg-(--surface) border-(--border)"
                     >
                         <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">

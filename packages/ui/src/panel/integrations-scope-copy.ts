@@ -7,7 +7,7 @@ export function accountIntegrationsDescription(appLabel: string): string {
         return 'Activa Mercado Pago y Google Calendar con el interruptor. Requiere plan Pro o prueba activa.';
     }
     if (label.includes('serenata')) {
-        return 'Activa MercadoPago y Google Calendar con el interruptor para cobros y sincronizar tu agenda.';
+        return 'Activa Mercado Pago y Google Calendar con el interruptor para cobros y sincronizar tu agenda.';
     }
     if (label.includes('propiedad')) {
         return 'Conecta tus cuentas con el interruptor. Algunas requieren plan Pro o Empresa.';

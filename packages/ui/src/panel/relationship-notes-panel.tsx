@@ -101,7 +101,7 @@ export function RelationshipNotesPanel({ vertical, personId }: RelationshipNotes
                     rows={3}
                     maxLength={4000}
                     placeholder="Solo la ve tu equipo. Ej: pidió financiamiento, volver a llamar el lunes…"
-                    className="w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-sm text-(--fg) outline-none focus:border-accent"
+                    className="form-textarea min-h-0"
                 />
                 <div className="flex items-center justify-between gap-3">
                     {error ? <p className="text-sm text-error">{error}</p> : <span />}

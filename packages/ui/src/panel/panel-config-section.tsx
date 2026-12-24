@@ -93,7 +93,7 @@ export function PanelConfigSection(props: PanelConfigSectionProps) {
                     const pendingRequired = isRequired && !isDone;
 
                     const content = (
-                        <div className="flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)]" style={{ borderColor: pendingRequired ? 'var(--accent-border)' : 'var(--border)', background: pendingRequired ? 'var(--accent-soft)' : 'var(--surface)' }}>
+                        <div className="flex items-center gap-3 p-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong)" style={{ borderColor: pendingRequired ? 'var(--accent-border)' : 'var(--border)', background: pendingRequired ? 'var(--accent-soft)' : 'var(--surface)' }}>
                             <div
                                 className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors"
                                 style={{

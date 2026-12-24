@@ -269,11 +269,11 @@ export function BusinessCatalogServiceEditor<
                     onClose={closeForm}
                     actions={(
                         <>
+                            <PanelButton variant="secondary" onClick={closeForm}>Cancelar</PanelButton>
                             <PanelButton variant="accent" onClick={() => void saveItem()} disabled={saving}>
                                 {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
                                 {submitLabel}
                             </PanelButton>
-                            <PanelButton variant="secondary" onClick={closeForm}>Cancelar</PanelButton>
                         </>
                     )}
                 >

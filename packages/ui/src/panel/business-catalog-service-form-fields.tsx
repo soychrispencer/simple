@@ -323,8 +323,7 @@ export function BusinessCatalogServiceFormFields({
                 <details
                     open={imageDetailsOpen}
                     onToggle={(event) => setImageDetailsOpen(event.currentTarget.open)}
-                    className="md:col-span-2 rounded-xl border px-3 py-2"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="md:col-span-2 rounded-xl border px-3 py-2 border-(--border)"
                 >
                     <summary className="cursor-pointer text-sm font-medium text-(--fg)">
                         Imagen del servicio (opcional)
@@ -367,8 +366,7 @@ export function BusinessCatalogServiceFormFields({
                 <details
                     open={advancedOpen}
                     onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
-                    className="md:col-span-2 rounded-xl border px-3.5 py-3"
-                    style={{ borderColor: 'var(--border)' }}
+                    className="md:col-span-2 rounded-xl border px-3.5 py-3 border-(--border)"
                 >
                     <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-medium text-(--fg)">
                         <span>{advancedSummary}</span>

@@ -121,22 +121,22 @@ export function PanelAccountResidenceSection({
     };
 
     if (loading) {
-        return <p className="text-sm text-[var(--fg-muted)]">Cargando residencia…</p>;
+        return <p className="text-sm text-(--fg-muted)">Cargando residencia…</p>;
     }
 
     return (
         <div className="flex flex-col gap-4">
-            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">{accountResidenceDescription(appLabel)}</p>
+            <p className="text-xs leading-relaxed text-(--fg-muted)">{accountResidenceDescription(appLabel)}</p>
             <StructuredLocationFields
                 value={residence}
                 onChange={setResidence}
                 disabled={saving}
             />
-            <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs text-[var(--fg-muted)]">
+            <div className="flex items-start gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) px-3 py-2.5 text-xs text-(--fg-muted)">
                 <IconClock size={14} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
                 <span>
                     Zona horaria del panel:{' '}
-                    <strong className="text-[var(--fg)]">
+                    <strong className="text-(--fg)">
                         {timezoneOptionLabel(displayTimezone)} ({timezoneShortLabel(displayTimezone)})
                     </strong>
                     {' · '}

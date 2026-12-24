@@ -1357,7 +1357,7 @@ export async function createTiendaOrder(input: {
                 .returning();
             if (updated) finalOrder = updated;
         } catch (err) {
-            logger.error('[simpletiendas] Failed to create MercadoPago preference', err);
+            logger.error('[simpletiendas] Failed to create Mercado Pago preference', err);
             await discardUnpayableOrder(createdOrder.id);
             throw new TiendaDomainError(
                 'No pudimos iniciar el pago con Mercado Pago. No se hizo ningún cobro y tus productos siguen en la bolsa. Inténtalo de nuevo en unos minutos.',

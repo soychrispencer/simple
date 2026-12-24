@@ -11,7 +11,7 @@ type PreviewProps = {
     compact?: boolean;
 };
 
-const PREVIEW_BASE = 'relative mb-3 overflow-hidden rounded-xl border border-[var(--border)]';
+const PREVIEW_BASE = 'relative mb-3 overflow-hidden rounded-xl border border-(--border)';
 
 function ImageBlock({ imageUrl, className = '' }: { imageUrl?: string; className?: string }) {
     return (

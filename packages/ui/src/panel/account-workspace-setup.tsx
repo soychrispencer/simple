@@ -184,8 +184,7 @@ export function AccountWorkspaceSetup({
                             disabled={saving}
                             onChange={(event) => setAccountName(event.target.value)}
                             placeholder={fieldPlaceholder}
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </PanelField>
                 ) : null}
@@ -222,8 +221,7 @@ export function AccountWorkspaceSetup({
                             disabled={saving}
                             onChange={(event) => setSubtypeCustom(event.target.value)}
                             placeholder="Describe tu actividad"
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </PanelField>
                 ) : null}

@@ -51,7 +51,7 @@ export interface SidebarProps {
     variant?: 'card' | 'plain';
 }
 
-function SidebarAvatar({ user, className = 'w-8 h-8 rounded-[10px]' }: { user: UserInfo; className?: string }) {
+function SidebarAvatar({ user, className = 'w-8 h-8 rounded-button' }: { user: UserInfo; className?: string }) {
     const userName = user?.name || 'Usuario';
     const userInitial = userName.charAt(0).toUpperCase();
     const baseClass = `${className} flex items-center justify-center overflow-hidden text-sm font-semibold`;
@@ -200,7 +200,7 @@ function CardSidebar({
                         <button
                             type="button"
                             onClick={onToggle}
-                            className="flex h-10 w-10 items-center justify-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] shadow-(--shadow-xs)"
+                            className="flex h-10 w-10 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) shadow-xs"
                             style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-muted)' }}
                             aria-label={collapsed ? 'Expandir sidebar' : 'Contraer sidebar'}
                         >
@@ -214,7 +214,7 @@ function CardSidebar({
                 ) : accountHref ? (
                     <Link
                         href={accountHref}
-                        className={`group mb-3 rounded-xl border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
+                        className={`group mb-3 rounded-xl border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
                         style={{
                             borderColor: 'var(--border)',
                             background: accountActive ? 'var(--bg-subtle)' : undefined,
@@ -239,8 +239,7 @@ function CardSidebar({
                     </Link>
                 ) : (
                     <div
-                        className={`mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
-                        style={{ borderColor: 'var(--border)' }}
+                        className={`border-(--border) mb-3 rounded-xl border ${collapsed ? 'p-1.5 flex justify-center' : 'p-2.5 flex items-center gap-2.5'}`}
                         title={collapsed ? `${userName} · ${userRoleLabel}` : undefined}
                     >
                         <SidebarAvatar user={user} />
@@ -261,7 +260,7 @@ function CardSidebar({
                     <button
                         type="button"
                         onClick={onSearchClick}
-                        className={`mb-3 flex h-9 w-full items-center rounded-[10px] border text-sm transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
+                        className={`mb-3 flex h-9 w-full items-center rounded-button border text-sm transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) ${collapsed ? 'justify-center' : 'gap-2 px-2.5'}`}
                         style={{ borderColor: 'var(--border)', color: 'var(--fg-muted)' }}
                         aria-label="Buscar en el panel"
                         title="Buscar (Ctrl+K)"
@@ -270,7 +269,7 @@ function CardSidebar({
                         {!collapsed ? (
                             <>
                                 <span className="flex-1 text-left">Buscar</span>
-                                <kbd className="rounded border px-1 text-2xs font-medium" style={{ borderColor: 'var(--border)' }}>Ctrl K</kbd>
+                                <kbd className="rounded border px-1 text-2xs font-medium border-(--border)">Ctrl K</kbd>
                             </>
                         ) : null}
                     </button>
@@ -289,13 +288,13 @@ function CardSidebar({
                     <div className="pt-3 mt-3 border-t border-(--border)">
                         <Link
                             href={footerHref}
-                            className={`group flex h-10 items-center rounded-[10px] border transition-colors hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] ${
+                            className={`group flex h-10 items-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) ${
                                 collapsed ? 'justify-center' : 'gap-2 px-2.5'
                             }`}
                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                             title={collapsed ? footerLabel : undefined}
                         >
-                            <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--bg-muted)]">
+                            <span className="w-7 h-7 rounded-lg flex items-center justify-center bg-(--bg-muted)">
                                 <FooterIcon size={13} stroke={1.9} />
                             </span>
                             {!collapsed ? <span className="text-sm">{footerLabel}</span> : null}

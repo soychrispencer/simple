@@ -131,7 +131,7 @@ export function BusinessCatalogAgendaPreconsultFields({
                 <button
                     type="button"
                     onClick={addField}
-                    className="inline-flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-xs font-medium text-fg-secondary hover:bg-bg-subtle"
+                    className="inline-flex items-center gap-2 rounded-button border border-dashed border-border px-3 py-2 text-xs font-medium text-fg-secondary hover:bg-bg-subtle"
                 >
                     <IconPlus size={13} /> Agregar pregunta
                 </button>

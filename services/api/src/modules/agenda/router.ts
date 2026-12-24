@@ -6735,7 +6735,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             void notifySettledAppointment(profile, appt);
             void sendPushToUser(profile.userId, {
                 title: '💳 Pago confirmado',
-                body: `${appt.clientName ?? 'Cliente'} pagó su cita por MercadoPago.`,
+                body: `${appt.clientName ?? 'Cliente'} pagó su cita por Mercado Pago.`,
                 url: '/panel/agenda',
             });
             return c.json({ ok: true });

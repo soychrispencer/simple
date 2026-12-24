@@ -30,7 +30,7 @@ export function MarketplaceAutosFleetRentFields({
     onChange,
 }: MarketplaceAutosFleetRentFieldsProps) {
     return (
-        <section className="bg-[var(--surface)] rounded-2xl p-5 lg:p-6 border border-[var(--border)] shadow-sm space-y-4">
+        <section className="bg-(--surface) rounded-2xl p-5 lg:p-6 border border-(--border) shadow-sm space-y-4">
             <PanelBlockHeader
                 title="Condiciones de arriendo"
                 description="Detalla tarifa diaria, garantía y requisitos para rent a car o flota."
@@ -85,12 +85,12 @@ export function MarketplaceAutosFleetRentFields({
                     onChange={(event) => onChange({ rentRequirements: event.target.value })}
                 />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-[var(--fg)] cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-(--fg) cursor-pointer">
                 <input
                     type="checkbox"
                     checked={rentInsuranceIncluded}
                     onChange={(event) => onChange({ rentInsuranceIncluded: event.target.checked })}
-                    className="rounded border-[var(--border)]"
+                    className="rounded border-(--border)"
                 />
                 Seguro básico incluido en la tarifa
             </label>
@@ -113,7 +113,7 @@ export function MarketplaceAutosConsignmentFields({
     onChange,
 }: MarketplaceAutosConsignmentFieldsProps) {
     return (
-        <section className="bg-[var(--surface)] rounded-2xl p-5 lg:p-6 border border-[var(--border)] shadow-sm space-y-4">
+        <section className="bg-(--surface) rounded-2xl p-5 lg:p-6 border border-(--border) shadow-sm space-y-4">
             <PanelBlockHeader
                 title="Consignación"
                 description="Comisión y condiciones de retiro para avisos en consignación o compraventa."
@@ -153,9 +153,9 @@ export function MarketplacePropiedadesRentAdminHint() {
 function Field(props: { label: string; hint?: string; children: ReactNode }) {
     return (
         <div>
-            <label className="block text-sm font-medium mb-1.5 text-[var(--fg)]">{props.label}</label>
+            <label className="block text-sm font-medium mb-1.5 text-(--fg)">{props.label}</label>
             {props.children}
-            {props.hint ? <p className="text-xs text-[var(--fg-muted)] mt-1">{props.hint}</p> : null}
+            {props.hint ? <p className="text-xs text-(--fg-muted) mt-1">{props.hint}</p> : null}
         </div>
     );
 }

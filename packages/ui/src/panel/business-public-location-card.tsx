@@ -93,7 +93,7 @@ export function BusinessPublicLocationCard({
 
             <PanelField label={primaryAddressField.label}>
                 {defaultAddress ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 border-(--border)">
                         <p className="min-w-0 flex-1 text-sm leading-snug text-(--fg-secondary)">
                             {defaultAddress.label}
                         </p>
@@ -130,7 +130,7 @@ export function BusinessPublicLocationCard({
                 showTimezonePreview={false}
             />
 
-            <div className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+            <div className="flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs text-(--fg-muted) border-(--border)">
                 <IconClock size={14} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
                 <span>
                     {businessOperatingTimezoneLabel(timezoneContext)}:{' '}

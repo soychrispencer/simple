@@ -165,7 +165,7 @@ function previewUrl(pathname: string | null): string | null {
 
 function SummaryItem({ label, value }: { label: string; value: string }) {
     return (
-        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+        <div className="flex items-center justify-between gap-4 rounded-card border px-4 py-3 text-sm bg-(--surface) border-(--border)">
             <span className="text-(--fg-secondary)">{label}</span>
             <span className="text-right font-medium break-all text-(--fg)">{value}</span>
         </div>
@@ -518,7 +518,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                             <input className="form-input" value={form.displayName} onChange={(event) => handleDisplayNameChange(event.target.value)} placeholder={vertical === 'propiedades' ? 'Ej: Inmobiliaria Las Condes' : 'Ej: Ignacio Autos Boutique'} />
                         </PanelField>
 
-                        <div className="rounded-xl border px-4 py-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-xl border px-4 py-3 bg-(--bg-subtle) border-(--border)">
                             <p className="text-xs font-medium text-(--fg-muted)">Actividad del espacio</p>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                                 <p className="text-sm font-semibold text-(--fg)">

@@ -3,6 +3,7 @@
 // Libreta de direcciones: diseño limpio intencional (PanelCard + simpleMode + addressHintMode="none").
 // No reintroducir showHeader/framed ni copy denso del editor de publicaciones en este flujo.
 
+import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AddressBookEntry, AddressBookKind, ListingLocation } from '@simple/types';
 import { createEmptyListingLocation, patchListingLocation } from '@simple/types';
@@ -179,7 +180,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                 ) : null}
                 {!composerOpen ? (
                     <PanelButton type="button" variant="accent" size="sm" onClick={handleStartCreate} className="ml-auto">
-                        + Agregar dirección
+                        <IconPlus size={15} aria-hidden /> Agregar dirección
                     </PanelButton>
                 ) : null}
             </div>
@@ -206,14 +207,14 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                             onDelete={() => void onDeleteEntry(entry.id)}
                         />
                     )) : (
-                        <div className="rounded-card border p-5 text-sm md:col-span-2 bg-(--bg) text-(--fg-secondary)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-card border p-5 text-sm md:col-span-2 bg-(--bg) text-(--fg-secondary) border-(--border)">
                             <p>{loading ? 'Cargando direcciones…' : 'Todavía no tienes direcciones guardadas.'}</p>
                         </div>
                     )}
                 </div>
 
                 {composerOpen ? (
-                    <PanelCard tone="surface" size="lg" className="shadow-(--shadow-xs)">
+                    <PanelCard tone="surface" size="lg" className="shadow-xs">
                         <div className="space-y-5">
                             <div className="flex flex-wrap gap-3" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                                 <p className="text-base font-semibold pr-2 text-(--fg)">{editingId ? 'Editar dirección' : 'Nueva dirección'}</p>
@@ -268,7 +269,7 @@ export function AddressBookManager(props: AddressBookManagerProps) {
                                         googleMapsApiKey={resolvedMapsKey}
                                     />
 
-                                <label className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
+                                <label className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm bg-(--bg) border-(--border)">
                                     <input type="checkbox" checked={draft.isDefault} onChange={(event) => setDraft((current) => ({ ...current, isDefault: event.target.checked }))} />
                                     <span className="text-(--fg-secondary)">Usar como dirección predeterminada</span>
                                 </label>

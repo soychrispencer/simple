@@ -104,8 +104,7 @@ export function BusinessAddressSelector({
                                     onSelectAddress(address.id);
                                     setShowPersonal(false);
                                 }}
-                                className="flex items-start gap-3 p-3 rounded-lg border text-left transition-colors hover:border-[--accent-border] bg-(--bg)"
-                                style={{ borderColor: 'var(--border)' }}
+                                className="flex items-start gap-3 p-3 rounded-lg border text-left transition-colors hover:border-[--accent-border] bg-(--bg) border-(--border)"
                             >
                                 <div
                                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)"

@@ -197,8 +197,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                                     disabled={saving}
                                     onChange={(event) => setAccountName(event.target.value)}
                                     placeholder="Ej. Inmobiliaria del Valle"
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </PanelField>
                             <PanelNotice tone="info" className="self-end">
@@ -240,8 +239,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                                 disabled={saving}
                                 onChange={(event) => setSubtypeCustom(event.target.value)}
                                 placeholder="Describe tu actividad"
-                                className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                className="form-input"
                             />
                         </PanelField>
                     ) : null}
@@ -272,11 +270,11 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                 </div>
             ) : (
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex rounded-full bg-[var(--bg-muted)] px-3 py-1.5 text-sm font-medium text-fg">{currentLabel}</span>
+                    <span className="inline-flex rounded-full bg-(--bg-muted) px-3 py-1.5 text-sm font-medium text-fg">{currentLabel}</span>
                     {currentWorkspace?.accountKind === 'company' && accountName ? (
                         <span className="text-sm text-fg-muted">{accountName}</span>
                     ) : null}
-                    {saved ? <span className="text-sm text-[var(--color-success-text)]">Cambios guardados.</span> : null}
+                    {saved ? <span className="text-sm text-(--color-success-text)">Cambios guardados.</span> : null}
                 </div>
             )}
         </PanelCard>

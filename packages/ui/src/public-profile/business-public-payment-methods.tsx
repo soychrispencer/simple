@@ -59,7 +59,7 @@ export function BusinessPublicPaymentMethodsSection({
                     {paymentMethods.acceptsMp ? (
                         <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium pp-surface-row pp-fg">
                             <IconCash size={12} />
-                            {paymentMethods.mpConnected ? 'MercadoPago' : 'MercadoPago (directo)'}
+                            {paymentMethods.mpConnected ? 'Mercado Pago' : 'Mercado Pago (directo)'}
                         </span>
                     ) : null}
                     {paymentMethods.acceptsPaymentLink ? (
@@ -72,7 +72,7 @@ export function BusinessPublicPaymentMethodsSection({
             ) : null}
 
             {bankRows.length > 0 ? (
-                <dl className="grid gap-2 rounded-[18px] border px-4 py-3 text-xs pp-surface-row">
+                <dl className="grid gap-2 rounded-2xl border px-4 py-3 text-xs pp-surface-row">
                     {bankRows.map(([label, value]) => (
                         <div key={label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
                             <dt className="pp-secondary">{label}</dt>
@@ -87,7 +87,7 @@ export function BusinessPublicPaymentMethodsSection({
                     href={paymentMethods.paymentLinkUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-[18px] border px-4 py-3 text-sm font-medium transition-colors pp-surface-row pp-fg"
+                    className="inline-flex items-center gap-2 rounded-button border px-4 py-3 text-sm font-medium transition-colors pp-surface-row pp-fg"
                 >
                     <IconExternalLink size={15} />
                     Ir al link de pago

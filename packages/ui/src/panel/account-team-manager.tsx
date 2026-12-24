@@ -429,8 +429,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                             readOnly
                             value={invite.inviteUrl}
                             aria-label="Enlace para unirse al equipo"
-                            className="h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg-muted)' }}
+                            className="h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm border-(--border) bg-(--bg-subtle) text-(--fg-muted)"
                         />
                         <PanelButton type="button" variant="secondary" onClick={() => void copyInvite()}>
                             <IconCopy size={16} /> Copiar enlace
@@ -449,7 +448,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                     {loading ? <p className="text-sm text-(--fg-muted)">Cargando equipo…</p> : members.length === 0 ? (
                         <PanelNotice tone="neutral">Todavía no hay integrantes en este espacio.</PanelNotice>
                     ) : (
-                        <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                        <div className="divide-y border-(--border)">
                             {members.map((member) => (
                                 <div key={member.userId} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                                     <div className="min-w-0 flex-1">
@@ -465,7 +464,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                 type="button"
                                                 disabled={saving}
                                                 onClick={() => void handleRemove(member)}
-                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
+                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-(--bg-muted) text-(--fg-muted)"
                                             >
                                                 Salir del espacio
                                             </button>
@@ -479,8 +478,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                 value={member.role === 'admin' ? 'admin' : 'agent'}
                                                 disabled={saving}
                                                 onChange={(event) => void handleRoleChange(member, event.target.value as 'admin' | 'agent')}
-                                                className="h-9 rounded-lg border bg-transparent px-2 text-xs"
-                                                style={{ borderColor: 'var(--border)', color: 'var(--fg)' }}
+                                                className="h-9 rounded-lg border bg-transparent px-2 text-xs border-(--border) text-(--fg)"
                                             >
                                                 <option value="agent">Agente</option>
                                                 {isOwner ? <option value="admin">Administrador</option> : null}
@@ -489,7 +487,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                 type="button"
                                                 disabled={saving}
                                                 onClick={() => void handleRemove(member)}
-                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
+                                                className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-(--bg-muted) text-(--fg-muted)"
                                             >
                                                 Quitar
                                             </button>
@@ -498,7 +496,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                                     type="button"
                                                     disabled={saving}
                                                     onClick={() => void handleOwnershipTransfer(member)}
-                                                    className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
+                                                    className="rounded-lg px-2 py-2 text-xs font-medium transition-colors hover:bg-(--bg-muted) text-(--fg-muted)"
                                                 >
                                                     Transferir propiedad
                                                 </button>
@@ -538,7 +536,7 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                             type="button"
                                             disabled={saving}
                                             onClick={() => void handleRevokeInvitation(invitation)}
-                                            className="self-start rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-muted)] sm:self-auto text-(--fg-muted)"
+                                            className="self-start rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-(--bg-muted) sm:self-auto text-(--fg-muted)"
                                         >
                                             Revocar
                                         </button>
@@ -589,16 +587,14 @@ export function AccountTeamManager({ vertical, invitationToken, user, openAuth, 
                                     value={email}
                                     onChange={(event) => setEmail(event.target.value)}
                                     placeholder="nombre@empresa.cl"
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-input"
                                 />
                             </PanelField>
                             <PanelField label="Permiso en el equipo">
                                 <select
                                     value={inviteRole}
                                     onChange={(event) => setInviteRole(event.target.value as 'agent' | 'admin')}
-                                    className="h-11 w-full rounded-xl border px-3 text-sm outline-none"
-                                    style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }}
+                                    className="form-select"
                                 >
                                     <option value="agent">Agente · gestiona publicaciones y contactos asignados</option>
                                     {isOwner ? <option value="admin">Administrador · también gestiona el equipo</option> : null}

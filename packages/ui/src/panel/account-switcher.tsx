@@ -126,15 +126,14 @@ export function PanelAccountSwitcher({
     return (
         <div className="container-app flex flex-col items-end gap-2 py-2">
             <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
-                <label className="flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <label className="flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 bg-(--surface) border-(--border)">
                     <IconBuildingStore size={16} className="text-(--fg-muted)" aria-hidden="true" />
                     <span className="sr-only">Espacio activo</span>
                     {canSwitch ? (
                         <>
                             <select
                                 aria-label="Espacio activo"
-                                className="max-w-[min(58vw,320px)] appearance-none bg-transparent text-sm font-medium outline-none"
-                                style={{ color: 'var(--fg)' }}
+                                className="max-w-[min(58vw,320px)] appearance-none bg-transparent text-sm font-medium outline-none text-(--fg)"
                                 value={account.id}
                                 disabled={saving}
                                 onChange={(event) => void handleChange(event.target.value)}
@@ -169,14 +168,14 @@ export function PanelAccountSwitcher({
                             setShowCreateForm((open) => !open);
                             setError(null);
                         }}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-[var(--bg-muted)] text-(--fg-muted)"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-(--bg-muted) text-(--fg-muted)"
                     >
                         <IconPlus size={16} aria-hidden="true" /> Crear espacio
                     </button>
                 ) : null}
             </div>
             {showCreateForm ? (
-                <form onSubmit={(event) => void handleCreateWorkspace(event)} className="w-full max-w-md space-y-3 rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                <form onSubmit={(event) => void handleCreateWorkspace(event)} className="w-full max-w-md space-y-3 rounded-2xl border p-4 bg-(--surface) border-(--border)">
                     <div>
                         <p className="text-sm font-semibold text-(--fg)">Crear otro espacio</p>
                         <p className="mt-1 text-xs leading-5 text-(--fg-muted)">Tu cuenta personal y los demás espacios se conservarán. Después podrás elegir su actividad.</p>
@@ -191,13 +190,12 @@ export function PanelAccountSwitcher({
                             disabled={saving}
                             onChange={(event) => setNewWorkspaceName(event.target.value)}
                             placeholder="Ej. Corredora del Valle"
-                            className="h-11 w-full rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input"
                         />
                     </label>
                     <div className="flex justify-end gap-2">
                         <button type="button" disabled={saving} onClick={() => setShowCreateForm(false)} className="rounded-lg px-3 py-2 text-xs font-medium text-(--fg-muted)">Cancelar</button>
-                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-lg px-3 py-2 text-xs font-semibold bg-(--accent)" style={{ color: 'var(--on-accent, #fff)' }}>{saving ? 'Creando…' : 'Crear espacio'}</button>
+                        <button type="submit" disabled={saving || !newWorkspaceName.trim()} className="rounded-button px-3 py-2 text-xs font-semibold bg-(--accent)" style={{ color: 'var(--on-accent, #fff)' }}>{saving ? 'Creando…' : 'Crear espacio'}</button>
                     </div>
                 </form>
             ) : null}

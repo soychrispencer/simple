@@ -91,9 +91,9 @@ function hasFreeBoostAvailable(quota: FreeBoostQuota): boolean {
 
 function freeBoostButtonLabel(quota: FreeBoostQuota): string {
     if (quota.unlimited || quota.remaining < 0) {
-        return 'Usar boost gratis (ilimitado)';
+        return 'Usar impulso gratis (ilimitado)';
     }
-    return `Usar boost gratis (${quota.remaining} restante${quota.remaining === 1 ? '' : 's'})`;
+    return `Usar impulso gratis (${quota.remaining} restante${quota.remaining === 1 ? '' : 's'})`;
 }
 
 export function MarketplaceBoostManager({
@@ -213,13 +213,13 @@ export function MarketplaceBoostManager({
             });
 
             if (!result.ok) {
-                setError(result.error ?? 'No pudimos validar el pago del boost.');
+                setError(result.error ?? 'No pudimos validar el pago del impulso.');
                 return;
             }
 
             if (result.status === 'approved' || result.status === 'authorized') {
                 await loadData();
-                setMessage('Boost activado correctamente con Mercado Pago.');
+                setMessage('Impulso activado correctamente con Mercado Pago.');
                 return;
             }
 
@@ -230,7 +230,7 @@ export function MarketplaceBoostManager({
             }
 
             await loadData();
-            setError('El pago del boost no fue aprobado.');
+            setError('El pago del impulso no fue aprobado.');
         })();
     }, [confirmCheckout, handledPurchaseId, loadData, searchParams]);
 
@@ -249,12 +249,12 @@ export function MarketplaceBoostManager({
 
         setSubmitting(false);
         if (!result.ok) {
-            setError(result.error ?? 'No pudimos activar el boost gratuito.');
+            setError(result.error ?? 'No pudimos activar el impulso gratuito.');
             return;
         }
 
         await loadData();
-        setMessage('Boost gratuito activado.');
+        setMessage('Impulso gratuito activado.');
     };
 
     const startPaidCheckout = async () => {
@@ -277,7 +277,7 @@ export function MarketplaceBoostManager({
 
         setSubmitting(false);
         if (!checkout.ok || !checkout.checkoutUrl) {
-            setError(checkout.error ?? 'No pudimos iniciar el pago del boost.');
+            setError(checkout.error ?? 'No pudimos iniciar el pago del impulso.');
             return;
         }
 
@@ -290,7 +290,7 @@ export function MarketplaceBoostManager({
         const nextStatus = order.status === 'paused' ? 'active' : 'paused';
         const ok = await updateBoostOrderStatus(order.id, nextStatus);
         if (!ok) {
-            setError('No pudimos actualizar el boost.');
+            setError('No pudimos actualizar el impulso.');
             return;
         }
         await loadData();
@@ -302,40 +302,40 @@ export function MarketplaceBoostManager({
         setMessage('');
         const ok = await updateBoostOrderStatus(order.id, 'ended');
         if (!ok) {
-            setError('No pudimos finalizar el boost.');
+            setError('No pudimos finalizar el impulso.');
             return;
         }
         await loadData();
-        setMessage('Boost finalizado.');
+        setMessage('Impulso finalizado.');
     };
 
     if (loading) {
-        return <PanelNotice tone="neutral">Cargando boosts…</PanelNotice>;
+        return <PanelNotice tone="neutral">Cargando impulsos…</PanelNotice>;
     }
 
     return (
         <div className="space-y-6">
             <div className={`grid grid-cols-2 ${canManagePaidPromotion ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3`}>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Boosts activos</p>
+                    <p className="type-caption text-(--fg-muted)">Impulsos activos</p>
                     <p className="text-xl font-semibold">{orders.filter((item) => item.status === 'active').length}</p>
                 </div>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Gratis este mes</p>
+                    <p className="type-caption text-(--fg-muted)">Gratis este mes</p>
                     <p className="text-xl font-semibold">{formatFreeBoostQuotaLabel(freeBoostQuota)}</p>
                     {freeBoostQuota.planName ? (
-                        <p className="type-caption mt-1 text-[var(--fg-muted)]">Plan {freeBoostQuota.planName}</p>
+                        <p className="type-caption mt-1 text-(--fg-muted)">Plan {freeBoostQuota.planName}</p>
                     ) : null}
                 </div>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Cupos {sectionMeta[section]?.label ?? 'sección'}</p>
+                    <p className="type-caption text-(--fg-muted)">Cupos {sectionMeta[section]?.label ?? 'sección'}</p>
                     <p className="text-xl font-semibold">
                         {sectionSlots ? `${sectionSlots.used}/${sectionSlots.max}` : '—'}
                     </p>
                 </div>
                 {canManagePaidPromotion ? (
                     <div className="campaign-stat-tile">
-                        <p className="type-caption text-[var(--fg-muted)]">Boost de pago</p>
+                        <p className="type-caption text-(--fg-muted)">Impulso de pago</p>
                         <p className="text-xl font-semibold">{selectedPlan ? formatClCurrency(selectedPlan.price) : '—'}</p>
                     </div>
                 ) : null}
@@ -375,7 +375,7 @@ export function MarketplaceBoostManager({
                 ) : (
                     <div className="space-y-5">
                         <div>
-                            <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                            <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                 {config.copy.boostTargetLabel}
                             </label>
                             <ModernSelect
@@ -389,7 +389,7 @@ export function MarketplaceBoostManager({
                                 placeholder="Seleccionar publicación"
                             />
                             {selectedListing ? (
-                                <p className="type-caption mt-2 text-[var(--fg-muted)]">
+                                <p className="type-caption mt-2 text-(--fg-muted)">
                                     {selectedListing.subtitle}
                                     {isOperatorVertical ? ` · Visibilidad: ${sectionMeta[section]?.label ?? section}` : ` · Sección: ${sectionMeta[section]?.label ?? section}`}
                                 </p>
@@ -398,7 +398,7 @@ export function MarketplaceBoostManager({
 
                         {isOperatorVertical ? (
                             <div>
-                                <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                     Dónde destacar
                                 </label>
                                 <ModernSelect
@@ -435,7 +435,7 @@ export function MarketplaceBoostManager({
                                             </span>
                                             <p className="text-sm font-semibold">{plan.name}</p>
                                         </div>
-                                        <p className="type-caption text-[var(--fg-muted)]">{plan.days} días · hasta {plan.visibilityLift} visibilidad</p>
+                                        <p className="type-caption text-(--fg-muted)">{plan.days} días · hasta {plan.visibilityLift} visibilidad</p>
                                         {canManagePaidPromotion ? (
                                             <p className="text-base font-semibold mt-2">{formatClCurrency(plan.price)}</p>
                                         ) : null}
@@ -446,8 +446,8 @@ export function MarketplaceBoostManager({
 
                         {freeBoostQuota.max === 0 && !freeBoostQuota.unlimited && canManagePaidPromotion ? (
                             <PanelNotice tone="neutral">
-                                Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye boosts gratis este mes.
-                                Puedes activar un boost de pago o mejorar a Profesional (3 gratis/mes).
+                                Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye impulsos gratis este mes.
+                                Puedes activar un impulso de pago o mejorar a Profesional (3 gratis/mes).
                             </PanelNotice>
                         ) : null}
 
@@ -479,12 +479,12 @@ export function MarketplaceBoostManager({
 
             <PanelCard size="md">
                 <PanelBlockHeader
-                    title={accountIsShared && canManageAccount ? 'Boosts del espacio' : 'Tus boosts'}
+                    title={accountIsShared && canManageAccount ? 'Impulsos del espacio' : 'Tus impulsos'}
                     description="Revisa y administra los impulsos activos."
                 />
 
                 {orders.length === 0 ? (
-                    <PanelNotice tone="neutral">Aún no tienes boosts activados.</PanelNotice>
+                    <PanelNotice tone="neutral">Aún no tienes impulsos activados.</PanelNotice>
                 ) : (
                     <div className="space-y-3">
                         {orders.map((order) => {
@@ -505,15 +505,15 @@ export function MarketplaceBoostManager({
                                                 <PanelStatusBadge label="Gratis" tone="info" />
                                             ) : null}
                                         </div>
-                                        <p className="type-caption mt-1 text-[var(--fg-secondary)]">
+                                        <p className="type-caption mt-1 text-(--fg-secondary)">
                                             {order.sectionLabel ?? sectionMeta[order.section]?.label} · {order.planName} · {order.days} días
                                         </p>
-                                        <p className="type-caption mt-1 text-[var(--fg-muted)]">
+                                        <p className="type-caption mt-1 text-(--fg-muted)">
                                             {formatClDate(order.startAt)} – {formatClDate(order.endAt)}
                                             {order.price > 0 ? ` · ${formatClCurrency(order.price)}` : ''}
                                         </p>
                                         {href ? (
-                                            <Link href={href} className="inline-flex mt-2 text-xs font-medium text-[var(--fg-secondary)]">
+                                            <Link href={href} className="inline-flex mt-2 text-xs font-medium text-(--fg-secondary)">
                                                 Ver publicación
                                             </Link>
                                         ) : null}

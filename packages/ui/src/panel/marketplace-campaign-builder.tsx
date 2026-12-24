@@ -798,24 +798,24 @@ export function MarketplaceCampaignBuilder({
         <>
             <div className={`grid grid-cols-2 ${paidPromotionsEnabled ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3 mb-6`}>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Vigentes</p>
+                    <p className="type-caption text-(--fg-muted)">Vigentes</p>
                     <p className="text-xl font-semibold">
                         {counters.totalNotEnded}/{MAX_CAMPAIGNS_TOTAL}
                     </p>
                 </div>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Hero activas</p>
+                    <p className="type-caption text-(--fg-muted)">Hero activas</p>
                     <p className="text-xl font-semibold">
                         {counters.activeHero}/{MAX_ACTIVE_HERO_CAMPAIGNS}
                     </p>
                 </div>
                 <div className="campaign-stat-tile">
-                    <p className="type-caption text-[var(--fg-muted)]">Programadas</p>
+                    <p className="type-caption text-(--fg-muted)">Programadas</p>
                     <p className="text-xl font-semibold">{counters.scheduled}</p>
                 </div>
                 {paidPromotionsEnabled ? (
                     <div className="campaign-stat-tile">
-                        <p className="type-caption text-[var(--fg-muted)]">Costo referencial</p>
+                        <p className="type-caption text-(--fg-muted)">Costo referencial</p>
                         <p className="text-xl font-semibold">${selected.price[duration].toLocaleString('es-CL')}</p>
                     </div>
                 ) : null}
@@ -838,8 +838,8 @@ export function MarketplaceCampaignBuilder({
             ) : null}
             {isEditing && editingCampaign ? (
                 <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 campaign-subtle-card">
-                    <p className="text-sm text-[var(--fg-secondary)]">
-                        Editando: <span className="font-medium text-[var(--fg)]">{editingCampaign.name}</span>
+                    <p className="text-sm text-(--fg-secondary)">
+                        Editando: <span className="font-medium text-(--fg)">{editingCampaign.name}</span>
                     </p>
                     <PanelButton onClick={cancelEditing} variant="secondary" size="sm">
                         <IconX size={14} /> Cancelar
@@ -888,8 +888,8 @@ export function MarketplaceCampaignBuilder({
                                         )}
                                     </div>
                                     <p className="text-sm font-semibold">{item.label}</p>
-                                    <p className="type-caption mt-1 text-[var(--fg-muted)]">{item.description}</p>
-                                    <p className="type-caption mt-2 text-[var(--fg-secondary)]">
+                                    <p className="type-caption mt-1 text-(--fg-muted)">{item.description}</p>
+                                    <p className="type-caption mt-2 text-(--fg-secondary)">
                                         Desktop {item.desktop[0]}x{item.desktop[1]} · Móvil {item.mobile[0]}x
                                         {item.mobile[1]}
                                     </p>
@@ -899,7 +899,7 @@ export function MarketplaceCampaignBuilder({
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             <div>
-                                <label htmlFor="marketplace-campaign-builder-nombre-campana" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                <label htmlFor="marketplace-campaign-builder-nombre-campana" className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                     Nombre campaña
                                 </label>
                                 <input id="marketplace-campaign-builder-nombre-campana"
@@ -909,7 +909,7 @@ export function MarketplaceCampaignBuilder({
                                 />
                             </div>
                             <div>
-                                <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                     Duración
                                 </label>
                                 <div className="grid grid-cols-3 gap-2">
@@ -983,14 +983,14 @@ export function MarketplaceCampaignBuilder({
                             </div>
 
                             <div className="mt-3 rounded-lg border px-3 py-2 campaign-subtle-box">
-                                <p className="type-caption text-[var(--fg-muted)]">Seleccionado</p>
+                                <p className="type-caption text-(--fg-muted)">Seleccionado</p>
                                 <p className="text-sm font-medium">{selectedDestination.label}</p>
                                 <p className="type-caption">{selectedDestination.hint}</p>
                             </div>
 
                             {destinationType === 'custom_url' ? (
                                 <div className="mt-3">
-                                    <label htmlFor="marketplace-campaign-builder-url-destino" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                    <label htmlFor="marketplace-campaign-builder-url-destino" className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                         URL destino
                                     </label>
                                     <input id="marketplace-campaign-builder-url-destino"
@@ -1004,7 +1004,7 @@ export function MarketplaceCampaignBuilder({
 
                             {destinationType === 'listing' ? (
                                 <div className="mt-3">
-                                    <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                    <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                         {listingCopy.selectLabel}
                                     </label>
                                     <ModernSelect
@@ -1023,7 +1023,7 @@ export function MarketplaceCampaignBuilder({
 
                             {destinationType === 'profile' ? (
                                 <div className="mt-3">
-                                    <label htmlFor="marketplace-campaign-builder-slug-del-perfil" className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                                    <label htmlFor="marketplace-campaign-builder-slug-del-perfil" className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                         Slug del perfil
                                     </label>
                                     <input id="marketplace-campaign-builder-slug-del-perfil"
@@ -1201,7 +1201,7 @@ export function MarketplaceCampaignBuilder({
                 {step === 2 ? (
                     <div className="space-y-4">
                         <div className="campaign-stat-tile p-4">
-                            <label className="type-caption font-medium mb-1 block text-[var(--fg-secondary)]">
+                            <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
                                 Fecha inicio
                             </label>
                             <div className="flex items-center gap-2">
@@ -1311,12 +1311,12 @@ export function MarketplaceCampaignBuilder({
                                                 {fmt.dateMedium(campaign.startAt)} - {fmt.dateMedium(campaign.endAt)}
                                             </p>
                                             {campaign.paymentStatus !== 'paid' ? (
-                                                <p className="type-caption mt-1 text-[var(--fg-muted)]">
+                                                <p className="type-caption mt-1 text-(--fg-muted)">
                                                     Esta campaña aún no queda visible públicamente hasta confirmar el
                                                     pago.
                                                 </p>
                                             ) : null}
-                                            <p className="type-caption mt-1 text-[var(--fg-muted)]">
+                                            <p className="type-caption mt-1 text-(--fg-muted)">
                                                 Destino:{' '}
                                                 {campaign.destinationType === 'none'
                                                     ? 'Sin link'

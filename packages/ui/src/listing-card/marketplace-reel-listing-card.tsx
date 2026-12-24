@@ -693,7 +693,7 @@ export default function MarketplaceReelListingCard({
             onMouseEnter={handleCardMouseEnter}
             onMouseLeave={handleCardMouseLeave}
             className={joinClasses(
-                'marketplace-reel-card marketplace-reel-card--grid group/card relative w-full overflow-hidden rounded-[1.35rem] shadow-lg select-none transition duration-200 hover:-translate-y-[2px] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2',
+                'marketplace-reel-card marketplace-reel-card--grid group/card relative w-full overflow-hidden rounded-3xl shadow-lg select-none transition duration-200 hover:-translate-y-[2px] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent) focus-visible:ring-offset-2',
                 preview ? 'cursor-default' : 'cursor-pointer',
                 socialFeed ? LISTING_SOCIAL_VERTICAL_ASPECT : LISTING_CARD_COMMERCIAL_ASPECT,
                 className,

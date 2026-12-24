@@ -220,8 +220,8 @@ export function OperatorSiteAppearanceEditor({
                             type="button"
                             onClick={() => handleSelectColor(option.id)}
                             className={`rounded-full px-4 py-2 text-sm font-medium border transition-colors ${active
-                                ? 'bg-[var(--accent)] text-[var(--accent-contrast)] border-[var(--accent)]'
-                                : 'border-[var(--border)] text-fg-secondary hover:text-fg'}`}
+                                ? 'bg-(--accent) text-(--accent-contrast) border-(--accent)'
+                                : 'border-(--border) text-fg-secondary hover:text-fg'}`}
                         >
                             {option.label}
                         </button>
@@ -253,8 +253,8 @@ export function OperatorSiteAppearanceEditor({
                     onClick={() => handleSelectAccent('auto')}
                     aria-pressed={isAutoAccent}
                     className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isAutoAccent
-                        ? 'border-[var(--accent)] ring-2 ring-[var(--accent-subtle)]'
-                        : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                        ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
+                        : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
                         <span className="w-1/3 bg-[#073B3D]" />
@@ -277,8 +277,8 @@ export function OperatorSiteAppearanceEditor({
                             onClick={() => handleSelectAccent(palette.id)}
                             aria-pressed={active}
                             className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${active
-                                ? 'border-[var(--accent)] ring-2 ring-[var(--accent-subtle)]'
-                                : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                                ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
+                                : 'border-(--border) hover:border-(--accent-border)'}`}
                         >
                             <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
                                 <span className="w-1/3" style={{ backgroundColor: option.value }} />
@@ -298,8 +298,8 @@ export function OperatorSiteAppearanceEditor({
                     onClick={() => handleSelectAccent('custom')}
                     aria-pressed={isCustomAccent}
                     className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isCustomAccent
-                        ? 'border-[var(--accent)] ring-2 ring-[var(--accent-subtle)]'
-                        : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                        ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
+                        : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span
                         className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10"
@@ -318,7 +318,7 @@ export function OperatorSiteAppearanceEditor({
                 </button>
             </div>
             <p className="text-xs text-fg-muted">Paleta elegida: <span className="font-semibold text-fg-secondary">{selectedAccentLabel}</span></p>
-            <details className="group rounded-xl border border-[var(--border)] px-3 py-2.5">
+            <details className="group rounded-xl border border-(--border) px-3 py-2.5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-fg">
                     <span>Más colores</span>
                     <IconChevronDown size={16} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180" aria-hidden />
@@ -333,8 +333,8 @@ export function OperatorSiteAppearanceEditor({
                                 onClick={() => handleSelectAccent(option.id)}
                                 aria-pressed={active}
                                 className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-colors ${active
-                                    ? 'border-[var(--accent)] bg-[var(--accent-subtle)]/40'
-                                    : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                                    ? 'border-(--accent) bg-(--accent-subtle)/40'
+                                    : 'border-(--border) hover:border-(--accent-border)'}`}
                             >
                                 <span className="h-6 w-6 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: option.value }} aria-hidden />
                                 <span className="min-w-0 truncate text-xs font-medium text-fg-secondary">{option.label}</span>
@@ -344,14 +344,14 @@ export function OperatorSiteAppearanceEditor({
                 </div>
             </details>
             {isCustomAccent ? (
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-3">
                     <label className="flex items-center gap-2 text-sm font-medium text-fg">
                         <span className="sr-only">Selector de color</span>
                         <input
                             type="color"
                             value={customHexForPicker}
                             onChange={(event) => handleCustomHexChange(event.target.value.toUpperCase())}
-                            className="h-10 w-10 cursor-pointer rounded-lg border border-[var(--border)] bg-transparent p-0.5"
+                            className="h-10 w-10 cursor-pointer rounded-lg border border-(--border) bg-transparent p-0.5"
                         />
                         Código hex
                     </label>
@@ -362,9 +362,9 @@ export function OperatorSiteAppearanceEditor({
                         onBlur={handleCustomHexBlur}
                         placeholder="#0D453C"
                         spellCheck={false}
-                        className="min-w-[7.5rem] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-mono text-fg"
+                        className="form-input min-w-[7.5rem] flex-1 font-mono"
                     />
-                    <span className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border)]" style={{ backgroundColor: customHexForPicker }} aria-hidden />
+                    <span className="h-10 w-10 shrink-0 rounded-lg border border-(--border)" style={{ backgroundColor: customHexForPicker }} aria-hidden />
                 </div>
             ) : null}
         </div>
@@ -387,16 +387,16 @@ export function OperatorSiteAppearanceEditor({
                             : 'Elige cómo organizar tu página. El rubro y los datos se toman de Datos del negocio.'}
                         className="mb-0"
                     />
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-4">
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-semibold text-fg">{selectedLayoutCopy.label}</p>
                                 {rubricLabel && value.layout === recommendedLayout ? (
-                                    <span className="rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[10px] font-semibold text-accent-ink">Recomendado</span>
+                                    <span className="rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-semibold text-accent-ink">Recomendado</span>
                                 ) : value.layout !== recommendedLayout ? (
-                                    <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-fg-muted">Elegido por ti</span>
+                                    <span className="rounded-full bg-(--surface) px-2 py-0.5 text-2xs font-medium text-fg-muted">Elegido por ti</span>
                                 ) : (
-                                    <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-fg-muted">Diseño inicial</span>
+                                    <span className="rounded-full bg-(--surface) px-2 py-0.5 text-2xs font-medium text-fg-muted">Diseño inicial</span>
                                 )}
                             </div>
                             <p className="mt-1 text-xs leading-relaxed text-fg-secondary">{selectedLayoutCopy.description}</p>
@@ -405,7 +405,7 @@ export function OperatorSiteAppearanceEditor({
                             type="button"
                             onClick={() => setShowLayoutOptions((open) => !open)}
                             aria-expanded={showLayoutOptions}
-                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-fg transition-colors hover:bg-[var(--bg-subtle)]"
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-button border border-(--border) bg-(--surface) px-3 text-sm font-medium text-fg transition-colors hover:bg-(--bg-subtle)"
                         >
                             {showLayoutOptions ? 'Cerrar opciones' : 'Cambiar diseño'}
                         </button>
@@ -422,16 +422,16 @@ export function OperatorSiteAppearanceEditor({
                                         aria-pressed={active}
                                         onClick={() => handleSelectLayout(option.id)}
                                         className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${active
-                                            ? 'border-[var(--accent)] bg-[var(--accent-subtle)]/40'
-                                            : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                                            ? 'border-(--accent) bg-(--accent-subtle)/40'
+                                            : 'border-(--border) hover:border-(--accent-border)'}`}
                                     >
-                                        <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${active ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]' : 'border-[var(--border-strong)]'}`}>
+                                        <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${active ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)' : 'border-(--border-strong)'}`}>
                                             {active ? <IconCheck size={11} aria-hidden /> : null}
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="flex flex-wrap items-center gap-2">
                                                 <span className="text-sm font-semibold text-fg">{copy.label}</span>
-                                                {rubricLabel && option.id === recommendedLayout ? <span className="rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[10px] font-semibold text-accent-ink">Recomendado</span> : null}
+                                                {rubricLabel && option.id === recommendedLayout ? <span className="rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-semibold text-accent-ink">Recomendado</span> : null}
                                             </span>
                                             <span className="mt-1 block text-xs leading-relaxed text-fg-secondary">{copy.description}</span>
                                         </span>
@@ -469,8 +469,8 @@ export function OperatorSiteAppearanceEditor({
                             type="button"
                             onClick={() => handleSelectLayout(option.id)}
                             className={`text-left rounded-2xl border p-3 transition-all ${active
-                                ? 'border-[var(--accent)] ring-2 ring-[var(--accent-subtle)]'
-                                : 'border-[var(--border)] hover:border-[var(--accent-border)]'}`}
+                                ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
+                                : 'border-(--border) hover:border-(--accent-border)'}`}
                         >
                             <OperatorSiteLayoutPreview
                                 layout={option.id}
@@ -484,7 +484,7 @@ export function OperatorSiteAppearanceEditor({
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="font-semibold text-sm text-fg">{copy.label}</p>
-                                        {recommended ? <span className="rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[10px] font-semibold text-accent-ink">Recomendado</span> : null}
+                                        {recommended ? <span className="rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-semibold text-accent-ink">Recomendado</span> : null}
                                     </div>
                                     <p className="text-xs text-fg-secondary mt-1 leading-relaxed">{copy.description}</p>
                                     <>
@@ -501,7 +501,7 @@ export function OperatorSiteAppearanceEditor({
 
             {selectedPreviewUrl ? (
                 <PanelCard size="lg" className="overflow-hidden p-0">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--border) px-5 py-4">
                         <div>
                             <p className="text-sm font-semibold text-fg">Vista previa de la página</p>
                             <p className="mt-1 text-xs text-fg-muted">
@@ -510,13 +510,13 @@ export function OperatorSiteAppearanceEditor({
                                     : `Ejemplo visual de ${previewSampleLabel} con datos ficticios. Define tu rubro en Datos del negocio para usarlo como contexto.`}
                             </p>
                         </div>
-                        <div className="flex rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] p-1" aria-label="Tamaño de vista previa">
+                        <div className="flex rounded-full border border-(--border) bg-(--bg-subtle) p-1" aria-label="Tamaño de vista previa">
                             {(['desktop', 'mobile'] as const).map((device) => (
                                 <button
                                     key={device}
                                     type="button"
                                     onClick={() => setPreviewDevice(device)}
-                                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-[var(--surface)] text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
+                                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-(--surface) text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
                                     aria-pressed={previewDevice === device}
                                 >
                                     {device === 'desktop' ? 'Computador' : 'Celular'}
@@ -524,8 +524,8 @@ export function OperatorSiteAppearanceEditor({
                             ))}
                         </div>
                     </div>
-                    <div className={`bg-[var(--bg-subtle)] p-3 sm:p-5 ${previewDevice === 'mobile' ? 'flex justify-center' : ''}`}>
-                        <div className={`overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'}`}>
+                    <div className={`bg-(--bg-subtle) p-3 sm:p-5 ${previewDevice === 'mobile' ? 'flex justify-center' : ''}`}>
+                        <div className={`overflow-hidden rounded-xl border border-(--border) bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'}`}>
                             <iframe
                                 key={`${selectedPreviewUrl}-${previewDevice}`}
                                 title={`Vista previa de ${previewName ?? 'la landing'} en ${previewDevice === 'mobile' ? 'celular' : 'computador'}`}
@@ -546,9 +546,9 @@ export function OperatorSiteAppearanceEditor({
                             className="mb-0"
                         />
                         {accentPaletteContent}
-                        {brandImages ? <div className="space-y-4 border-t border-[var(--border)] pt-5">{brandImages}</div> : null}
+                        {brandImages ? <div className="space-y-4 border-t border-(--border) pt-5">{brandImages}</div> : null}
                     </PanelCard>
-                    <details className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+                    <details className="group rounded-2xl border border-(--border) bg-(--surface) px-4 py-3">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                             <span>
                                 <span className="block text-sm font-semibold text-fg">Personalización avanzada</span>

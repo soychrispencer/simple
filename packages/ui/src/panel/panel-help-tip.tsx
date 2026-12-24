@@ -57,8 +57,7 @@ export function PanelHelpTip({ label, children, align = 'start' }: { label: stri
                 <span
                     id={panelId}
                     role="note"
-                    className={`absolute top-full z-[120] mt-1.5 block w-72 max-w-[calc(100vw-2rem)] rounded-xl border p-3 text-xs font-normal normal-case leading-relaxed tracking-normal shadow-lg ${side === 'end' ? 'right-0' : 'left-0'}`}
-                    style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+                    className={`bg-(--surface) border-(--border) text-(--fg-secondary) absolute top-full z-[120] mt-1.5 block w-72 max-w-[calc(100vw-2rem)] rounded-xl border p-3 text-xs font-normal normal-case leading-relaxed tracking-normal shadow-lg ${side === 'end' ? 'right-0' : 'left-0'}`}
                 >
                     {children}
                 </span>

@@ -27,7 +27,7 @@ describe('PanelConfirmProvider', () => {
         fireEvent.change(screen.getByDisplayValue('1000'), { target: { value: '2500' } });
         fireEvent.click(screen.getByText('Confirmar'));
         await waitFor(() => expect(onResult).toHaveBeenCalledWith('2500'));
-        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('devuelve null al cancelar un dato y false al cancelar una confirmación', async () => {

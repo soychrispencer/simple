@@ -300,7 +300,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
-                <PanelCard size="sm" className="overflow-hidden">
+                <PanelCard size="sm" className="overflow-hidden self-start">
                     {loading ? (
                         <div className="px-4 py-6 text-sm text-(--fg-muted)">
                             Cargando conversaciones...
@@ -356,7 +356,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                     )}
                 </PanelCard>
 
-                <PanelCard size="sm">
+                <PanelCard size="sm" className={!selectedId && !(contextType && contextId) ? 'hidden self-start xl:block' : undefined}>
                     {!selectedId && contextType && contextId ? (
                         <div className="space-y-4">
                             <PanelEmptyState

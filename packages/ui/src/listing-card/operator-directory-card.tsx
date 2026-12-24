@@ -6,7 +6,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { getPanelButtonClassName, getPanelButtonStyle } from '../panel/panel-button.js';
 
 const CARD_SHELL_CLASS =
-    'group/card flex h-full flex-col overflow-hidden rounded-[1.1rem] border border-border bg-surface shadow-sm ring-1 ring-black/[0.03] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--accent)] focus-within:ring-offset-2 dark:ring-white/10';
+    'group/card flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm ring-1 ring-black/[0.03] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-md focus-within:ring-2 focus-within:ring-(--accent) focus-within:ring-offset-2 dark:ring-white/10';
 
 const LOGO_FRAME =
     'flex shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-white/90 bg-accent-soft font-bold text-accent-ink shadow-md';

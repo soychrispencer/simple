@@ -32,7 +32,7 @@ export type BusinessPaymentMethodsMercadoPagoConfig = {
     mode: 'oauth' | 'toggle';
     connected?: boolean;
     integrationsHref?: string | null;
-    /** true cuando la tarjeta OAuth de MercadoPago está justo arriba en la misma vista. */
+    /** true cuando la tarjeta OAuth de Mercado Pago está justo arriba en la misma vista. */
     inlineCard?: boolean;
 };
 
@@ -68,8 +68,8 @@ const DEFAULT_COPY: Required<BusinessPaymentMethodsEditorCopy> = {
     advancePaymentDescription: 'Aplica a cualquier método activo. Tu cliente verá las instrucciones antes de confirmar.',
     advancePaymentInstructionsHint: 'Se muestran al cliente en la pantalla de confirmación.',
     transferDescription: 'El cliente recibirá tus datos para transferirte.',
-    mercadoPagoDescription: 'Cobros online con tarjeta o débito en tu cuenta de MercadoPago. Sin comisión de Simple.',
-    paymentLinkDescription: 'Comparte cualquier link: MercadoPago, Webpay, Flow, etc.',
+    mercadoPagoDescription: 'Cobros online con tarjeta o débito en tu cuenta de Mercado Pago. Sin comisión de Simple.',
+    paymentLinkDescription: 'Comparte cualquier link: Mercado Pago, Webpay, Flow, etc.',
 };
 
 function patchValue(
@@ -114,7 +114,7 @@ export function BusinessPaymentMethodsEditor({
         mercadoPagoDescription:
             copy?.mercadoPagoDescription
             ?? (mercadoPago.mode === 'toggle'
-                ? 'Indica que aceptas MercadoPago. El cobro lo coordinas directamente con tu cliente.'
+                ? 'Indica que aceptas Mercado Pago. El cobro lo coordinas directamente con tu cliente.'
                 : DEFAULT_COPY.mercadoPagoDescription),
     };
     const anyMethodActive = value.acceptsTransfer || value.acceptsMp || value.acceptsPaymentLink;
@@ -346,7 +346,7 @@ export function BusinessPaymentMethodsEditor({
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-sm font-semibold text-(--fg)">
-                                    MercadoPago
+                                    Mercado Pago
                                 </p>
                                 {mercadoPago.mode === 'oauth' && mpConnected ? (
                                     <span
@@ -371,7 +371,7 @@ export function BusinessPaymentMethodsEditor({
                     <PanelSwitch
                         checked={value.acceptsMp}
                         onChange={(next: boolean) => onChange(patchValue(value, { acceptsMp: next }))}
-                        ariaLabel={value.acceptsMp ? 'Dejar de aceptar MercadoPago' : 'Aceptar MercadoPago'}
+                        ariaLabel={value.acceptsMp ? 'Dejar de aceptar Mercado Pago' : 'Aceptar Mercado Pago'}
                     />
                 </div>
 
@@ -390,8 +390,8 @@ export function BusinessPaymentMethodsEditor({
                             </p>
                             <p className="text-xs text-(--fg-muted)">
                                 {mercadoPago.inlineCard
-                                    ? 'Para cobrar con checkout automático en reservas, conecta tu cuenta de MercadoPago en la tarjeta de arriba.'
-                                    : 'Para cobrar con checkout automático en reservas necesitas conectar tu cuenta de MercadoPago.'}
+                                    ? 'Para cobrar con checkout automático en reservas, conecta tu cuenta de Mercado Pago en la tarjeta de arriba.'
+                                    : 'Para cobrar con checkout automático en reservas necesitas conectar tu cuenta de Mercado Pago.'}
                             </p>
                             {!mercadoPago.inlineCard && mercadoPago.integrationsHref ? (
                                 <Link
@@ -411,17 +411,17 @@ export function BusinessPaymentMethodsEditor({
                     <div className="mt-4 pt-4 border-t border-(--border)">
                         <p className="text-xs text-(--fg-muted)">
                             {mercadoPago.inlineCard ? (
-                                'Los cobros van directo a la cuenta de MercadoPago conectada arriba.'
+                                'Los cobros van directo a la cuenta de Mercado Pago conectada arriba.'
                             ) : mercadoPago.integrationsHref ? (
                                 <>
-                                    Los cobros van directo a tu cuenta de MercadoPago. Puedes desconectarla en{' '}
+                                    Los cobros van directo a tu cuenta de Mercado Pago. Puedes desconectarla en{' '}
                                     <Link href={mercadoPago.integrationsHref} className="font-medium text-accent-ink hover:underline">
                                         Integraciones
                                     </Link>
                                     .
                                 </>
                             ) : (
-                                'Los cobros van directo a tu cuenta de MercadoPago.'
+                                'Los cobros van directo a tu cuenta de Mercado Pago.'
                             )}
                         </p>
                     </div>
@@ -431,10 +431,10 @@ export function BusinessPaymentMethodsEditor({
                     <div className="mt-4 pt-4 border-t border-(--border)">
                         <PanelNotice tone="neutral">
                             <p>
-                                Esta app no conecta tu cuenta de MercadoPago. El switch solo indica en tu perfil público que aceptas ese medio; el cobro lo coordinas tú con el cliente.
+                                Esta app no conecta tu cuenta de Mercado Pago. El switch solo indica en tu perfil público que aceptas ese medio; el cobro lo coordinas tú con el cliente.
                             </p>
                             <p className="mt-2">
-                                Si quieres compartir un link de cobro, usa <strong>Link de pago</strong> con tu URL de MercadoPago, Flow u otro procesador.
+                                Si quieres compartir un link de cobro, usa <strong>Link de pago</strong> con tu URL de Mercado Pago, Flow u otro procesador.
                             </p>
                         </PanelNotice>
                     </div>

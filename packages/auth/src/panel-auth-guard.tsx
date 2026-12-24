@@ -58,7 +58,7 @@ export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous 
                     <BrandLogo appId={brandAppId} size="md" className="mb-6" />
                     <span
                         aria-hidden="true"
-                        className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]"
+                        className="h-5 w-5 animate-spin rounded-full border-2 border-(--border) border-t-(--accent)"
                     />
                     <p className="mt-4 text-sm text-(--fg-muted)">
                         Preparando tu espacio…

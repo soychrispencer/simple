@@ -178,7 +178,7 @@ export function BusinessPublicContactCard({
                 ) : null}
                 {showWebsite ? (
                     <PanelField label="Sitio web">
-                        <div className="flex items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                        <div className="flex items-center overflow-hidden rounded-xl border border-(--border)">
                             <span
                                 className="flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
                             >
@@ -189,8 +189,7 @@ export function BusinessPublicContactCard({
                                 value={form.websiteUrl.replace(/^https?:\/\//, '')}
                                 onChange={(event) => onFormChange('websiteUrl', event.target.value ? `https://${event.target.value}` : '')}
                                 placeholder="tuweb.cl"
-                                className="flex-1 bg-transparent px-3 py-2.5 text-sm outline-none"
-                                style={{ color: 'var(--fg)' }}
+                                className="flex-1 bg-transparent px-3 py-2.5 text-sm outline-none text-(--fg)"
                                 disabled={disabled}
                             />
                         </div>
@@ -212,9 +211,9 @@ export function BusinessPublicContactCard({
                                     >
                                         <Icon size={15} />
                                     </div>
-                                    <div className="flex flex-1 items-center overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="form-input flex min-w-0 flex-1 items-center overflow-hidden px-0 focus-within:border-(--field-focus-border)">
                                         <span
-                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-2xs bg-(--bg-muted) text-(--fg-muted) border-r border-(--border)"
+                                            className="shrink-0 whitespace-nowrap pl-3 text-xs text-(--fg-muted)"
                                         >
                                             {info.shortBase}
                                         </span>
@@ -227,20 +226,18 @@ export function BusinessPublicContactCard({
                                                 )),
                                             )}
                                             placeholder={info.placeholder}
-                                            className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
-                                            style={{ color: 'var(--fg)' }}
+                                            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 pr-3 text-sm text-(--fg) outline-none"
                                             disabled={disabled}
                                         />
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => onSocialLinksChange(socialLinks.filter((_, index) => index !== idx))}
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button transition-colors hover:bg-error-subtle hover:text-error"
-                                        style={{ color: 'var(--fg-muted)' }}
+                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-(--fg-muted) transition-colors hover:bg-error-subtle hover:text-error"
                                         aria-label="Eliminar"
                                         disabled={disabled}
                                     >
-                                        <IconX size={13} />
+                                        <IconX size={15} />
                                     </button>
                                 </div>
                             );

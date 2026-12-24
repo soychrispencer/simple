@@ -30,9 +30,8 @@ export function BusinessCatalogServiceModal({
             size="2xl"
             height="tall"
             titleId="catalog-service-modal-title"
-            bodyClassName="px-4 py-4 sm:px-5"
             footer={actions ? (
-                <div className="flex flex-wrap gap-2">{actions}</div>
+                <div className="modal-actions">{actions}</div>
             ) : undefined}
         >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>

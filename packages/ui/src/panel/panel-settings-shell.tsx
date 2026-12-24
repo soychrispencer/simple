@@ -86,7 +86,7 @@ export function PanelSettingsShell({
                                             href={item.href}
                                             scroll={false}
                                             aria-current={active ? 'page' : undefined}
-                                            className="flex h-9 items-center rounded-lg px-3 text-sm transition-colors hover:bg-[var(--bg-subtle)]"
+                                            className="flex h-9 items-center rounded-lg px-3 text-sm transition-colors hover:bg-(--bg-subtle)"
                                             style={{
                                                 background: active ? 'var(--bg-subtle)' : undefined,
                                                 color: active ? 'var(--fg)' : 'var(--fg-secondary)',

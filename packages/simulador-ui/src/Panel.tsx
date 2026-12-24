@@ -26,14 +26,14 @@ export function PanelPrincipal({
 }) {
     return (
         <div className="marketplace-flow-section marketplace-flow-highlight p-5 sm:p-6">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                 {etiqueta}
             </p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-[var(--fg)] sm:text-5xl">
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-(--fg) sm:text-5xl">
                 {valorPrincipal}
             </p>
             {valorSecundario ? (
-                <p className="mt-1 text-sm font-medium tabular-nums text-[var(--fg-muted)]">
+                <p className="mt-1 text-sm font-medium tabular-nums text-(--fg-muted)">
                     {valorSecundario}
                 </p>
             ) : null}
@@ -44,11 +44,11 @@ export function PanelPrincipal({
                 <span className="opacity-80 tabular-nums">{porcentajeSobreRenta}</span>
             </div>
             {desglose && desglose.length > 0 ? (
-                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--fg-muted)] sm:grid-cols-3">
+                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-(--border) pt-3 text-xs text-(--fg-muted) sm:grid-cols-3">
                     {desglose.map((item) => (
                         <div key={item.label} className="flex justify-between gap-2 sm:block">
                             <span>{item.label}</span>
-                            <span className="font-medium tabular-nums text-[var(--fg)]">
+                            <span className="font-medium tabular-nums text-(--fg)">
                                 {item.valor}
                             </span>
                         </div>
@@ -78,17 +78,17 @@ export function TarjetaEscenario({
                 destacada ? 'marketplace-flow-highlight' : ''
             }`}
         >
-            <p className="text-2xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                 {etiqueta}
             </p>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--fg)]">
+            <p className="mt-1 text-lg font-semibold tabular-nums text-(--fg)">
                 {valorPrincipal}
             </p>
             {subEtiqueta ? (
-                <p className="text-2xs text-[var(--fg-muted)]">{subEtiqueta}</p>
+                <p className="text-2xs text-(--fg-muted)">{subEtiqueta}</p>
             ) : null}
             {detalle ? (
-                <p className="mt-2 text-xs tabular-nums text-[var(--fg-muted)]">{detalle}</p>
+                <p className="mt-2 text-xs tabular-nums text-(--fg-muted)">{detalle}</p>
             ) : null}
         </div>
     );
@@ -101,8 +101,7 @@ export function AlertasCompactas({ items }: { items: string[] }) {
             {items.map((item) => (
                 <p
                     key={item}
-                    className="rounded-card border px-3 py-2 text-xs bg-(--color-warning-bg) text-(--color-warning-text)"
-                    style={{ borderColor: 'var(--color-warning-border)' }}
+                    className="rounded-card border px-3 py-2 text-xs bg-(--color-warning-bg) text-(--color-warning-text) border-(--color-warning-border)"
                 >
                     {item}
                 </p>
@@ -123,10 +122,10 @@ export function DatoCompacto({
     return (
         <div className="marketplace-flow-section flex items-baseline justify-between gap-3 px-4 py-3">
             <div>
-                <p className="text-xs text-[var(--fg-muted)]">{label}</p>
-                {hint ? <p className="text-2xs text-[var(--fg-muted)]">{hint}</p> : null}
+                <p className="text-xs text-(--fg-muted)">{label}</p>
+                {hint ? <p className="text-2xs text-(--fg-muted)">{hint}</p> : null}
             </div>
-            <p className="text-lg font-semibold tabular-nums text-[var(--fg)]">{valor}</p>
+            <p className="text-lg font-semibold tabular-nums text-(--fg)">{valor}</p>
         </div>
     );
 }
@@ -145,8 +144,7 @@ export function BotonCTA({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast)"
-            style={{ borderColor: 'var(--accent)' }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast) border-(--accent)"
         >
             {children}
         </button>
@@ -167,7 +165,7 @@ export function BotonSecundario({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-60 text-(--fg)"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg)"
             style={{ background: 'transparent', borderColor: 'var(--border)' }}
         >
             {children}
@@ -176,7 +174,7 @@ export function BotonSecundario({
 }
 
 export function DisclaimerLegal({ texto }: { texto: string }) {
-    return <p className="text-center text-2xs text-[var(--fg-muted)]">{texto}</p>;
+    return <p className="text-center text-2xs text-(--fg-muted)">{texto}</p>;
 }
 
 export function ShellSimulador({
@@ -241,8 +239,8 @@ export function TarjetaRequisitos({
 }) {
     return (
         <details className="marketplace-flow-section p-4 text-sm">
-            <summary className="cursor-pointer font-medium text-[var(--fg)]">{titulo}</summary>
-            <ul className="mt-3 space-y-1.5 text-[var(--fg-muted)]">
+            <summary className="cursor-pointer font-medium text-(--fg)">{titulo}</summary>
+            <ul className="mt-3 space-y-1.5 text-(--fg-muted)">
                 {items.map((req) => (
                     <li key={req}>· {req}</li>
                 ))}

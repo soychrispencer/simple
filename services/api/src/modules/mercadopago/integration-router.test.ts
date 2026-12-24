@@ -94,7 +94,7 @@ describe('Mercado Pago OAuth across the API and panel domains', () => {
         expect(response.headers.get('Set-Cookie')).toBeNull();
         await expect(response.json()).resolves.toMatchObject({
             ok: false,
-            error: 'MercadoPago no está configurado en este entorno.',
+            error: 'Mercado Pago no está configurado en este entorno.',
         });
     });
 

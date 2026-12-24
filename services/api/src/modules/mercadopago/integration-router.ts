@@ -132,7 +132,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             ? (queryProfileId || await getCurrentAccountId(user.id))
             : await getCurrentAccountId(user.id);
         if (!await canManageIntegration(user, vertical, accountId)) {
-            return c.json({ ok: false, error: 'Solo dueños y administradores pueden conectar MercadoPago para este espacio.' }, 403);
+            return c.json({ ok: false, error: 'Solo dueños y administradores pueden conectar Mercado Pago para este espacio.' }, 403);
         }
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, accountId);
         if (!eligible) {
@@ -143,7 +143,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         }
 
         if (!isMercadoPagoOperatorOAuthConfigured()) {
-            return c.json({ ok: false, error: 'MercadoPago no está configurado en este entorno.' }, 503);
+            return c.json({ ok: false, error: 'Mercado Pago no está configurado en este entorno.' }, 503);
         }
 
         if (deps.ensureMercadoPagoOperatorTarget) {
@@ -152,7 +152,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
 
         const hasTarget = await userHasMercadoPagoOperatorTarget(user.id, vertical, accountId);
         if (!hasTarget) {
-            return c.json({ ok: false, error: 'Completa tu perfil antes de conectar MercadoPago.' }, 400);
+            return c.json({ ok: false, error: 'Completa tu perfil antes de conectar Mercado Pago.' }, 400);
         }
 
         const origin = deps.resolveBrowserOrigin(c);
@@ -230,15 +230,15 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         };
 
         if (!attempt) {
-            return redirectWithStatus('error', 'La sesión de conexión con MercadoPago expiró. Intenta nuevamente.');
+            return redirectWithStatus('error', 'La sesión de conexión con Mercado Pago expiró. Intenta nuevamente.');
         }
         consumeIntegrationOAuthCookie(c, MERCADOPAGO_STATE_COOKIE);
         if (providerError) return redirectWithStatus('error', 'Mercado Pago no autorizó la conexión. Intenta nuevamente.');
-        if (!code) return redirectWithStatus('error', 'MercadoPago no devolvió un código de autorización válido.');
+        if (!code) return redirectWithStatus('error', 'Mercado Pago no devolvió un código de autorización válido.');
 
         const user = await deps.authUser(c);
         if (!user || user.id !== attempt.userId) {
-            return redirectWithStatus('error', 'No pudimos validar tu sesión para conectar MercadoPago.');
+            return redirectWithStatus('error', 'No pudimos validar tu sesión para conectar Mercado Pago.');
         }
         if (attempt.accountId && !(deps.getAccountMembershipFromDb
             ? await deps.getAccountMembershipFromDb(user.id, attempt.accountId)
@@ -246,7 +246,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             return redirectWithStatus('error', 'Ya no tienes acceso al espacio desde el que iniciaste la conexión.');
         }
         if (!await canManageIntegration(user, vertical, attempt.accountId)) {
-            return redirectWithStatus('error', 'Solo dueños y administradores pueden conectar MercadoPago para este espacio.');
+            return redirectWithStatus('error', 'Solo dueños y administradores pueden conectar Mercado Pago para este espacio.');
         }
 
         const eligible = await deps.userCanConnectMercadoPago(user, vertical, attempt.accountId);
@@ -265,7 +265,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
                     });
                 }
             }
-            return redirectWithStatus('connected', 'MercadoPago conectado correctamente.');
+            return redirectWithStatus('connected', 'Mercado Pago conectado correctamente.');
         } catch (error) {
             const message = error instanceof MercadoPagoOperatorOAuthError || isSocialIntegrationAccessError(error)
                 ? error.message
@@ -299,7 +299,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             ? (queryProfileId || await getCurrentAccountId(user.id))
             : await getCurrentAccountId(user.id);
         if (!await canManageIntegration(user, vertical, accountId)) {
-            return c.json({ ok: false, error: 'Solo dueños y administradores pueden desconectar MercadoPago para este espacio.' }, 403);
+            return c.json({ ok: false, error: 'Solo dueños y administradores pueden desconectar Mercado Pago para este espacio.' }, 403);
         }
         try {
             await disconnectMercadoPagoOperator(user.id, vertical, accountId);

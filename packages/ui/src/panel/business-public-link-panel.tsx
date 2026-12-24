@@ -338,7 +338,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                     href={previewUrl ?? publicUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-(--button-primary-bg) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
+                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-button bg-(--button-primary-bg) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
                                 >
                                     {previewUrl || !state.isPublished ? 'Vista previa' : 'Ver página'}
                                     <IconExternalLink size={13} aria-hidden />
@@ -460,7 +460,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 type="button"
                                 onClick={() => void handleShare()}
                                 disabled={!publicUrl}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80 disabled:opacity-50"
+                                className="inline-flex items-center justify-center gap-2 rounded-button border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80 disabled:opacity-50"
                             >
                                 <IconShare3 size={15} />
                                 {shared ? 'Compartido' : 'Compartir'}
@@ -470,7 +470,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                     href={publicUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80"
+                                    className="inline-flex items-center justify-center gap-2 rounded-button border border-(--border) px-4 py-2.5 text-sm text-(--fg-secondary) transition-colors hover:opacity-80"
                                 >
                                     <IconExternalLink size={15} />
                                     Ver
@@ -504,7 +504,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 download={`${adapter.qrDownloadName?.(slug || 'publico') ?? `perfil-${slug || 'publico'}`}.png`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-(--border) px-3 py-2 text-xs font-medium text-(--fg-secondary) transition-colors hover:opacity-80"
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-button border border-(--border) px-3 py-2 text-xs font-medium text-(--fg-secondary) transition-colors hover:opacity-80"
                             >
                                 <IconDownload size={14} />
                                 Descargar PNG

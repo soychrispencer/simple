@@ -185,7 +185,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleCopy}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
                             {copied ? <IconCheck size={14} className="text-success" /> : <IconCopy size={14} />}
                             <span>{copied ? 'Copiado' : 'Copiar link'}</span>
@@ -196,7 +196,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleWhatsapp}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
                             <IconBrandWhatsapp size={14} className="text-success" />
                             <span>WhatsApp</span>
@@ -207,7 +207,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             type="button"
                             role="menuitem"
                             onClick={handleInstagram}
-                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-[var(--bg-muted)]"
+                            className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
                             <IconBrandInstagram size={14} className="text-pink-500" />
                             <span>Instagram</span>

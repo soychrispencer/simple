@@ -15,6 +15,8 @@ export type PanelButtonProps = {
     size?: PanelButtonSize;
     variant?: PanelButtonVariant;
     ariaLabel?: string;
+    /** Id del formulario que envía, cuando el botón queda fuera de él (pie de una ventana). */
+    form?: string;
     /** Usar `ariaLabel`: así el compilador avisa en vez de descartarlo en silencio. */
     'aria-label'?: never;
 };
@@ -35,11 +37,13 @@ export function PanelButton(props: PanelButtonProps) {
         size = 'md',
         variant = 'secondary',
         ariaLabel,
+        form,
     } = props;
 
     return (
         <button
             type={type}
+            form={form}
             onClick={onClick}
             disabled={disabled || loading}
             aria-label={ariaLabel}
@@ -66,7 +70,7 @@ export function getPanelButtonClassName(props?: {
         : 'h-10 px-4 text-sm';
 
     return joinClasses(
-        'panel-button inline-flex items-center justify-center gap-2 border font-medium transition-[background,color,border-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+        'panel-button inline-flex items-center justify-center gap-2 border font-medium transition-[background,color,border-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         sizeClass,
         props?.className,
     );
