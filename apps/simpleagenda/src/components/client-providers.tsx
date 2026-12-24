@@ -34,7 +34,10 @@ export function ClientProviders({ children, agendaLaunchMode }: { children: Reac
                 ) : (
                     <>{children}</>
                 )}
-                <AuthModal />
+                <AuthModal
+                    registerSubtitle="Crea tu cuenta gratis y después configuras tus servicios y horarios."
+                    registerPhoneHint="Para avisos de tu agenda. Puedes agregarlo después."
+                />
                 <MarketingAnalytics />
             </AuthProvider>
         </AgendaLaunchModeContext.Provider>

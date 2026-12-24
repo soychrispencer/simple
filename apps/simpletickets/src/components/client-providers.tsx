@@ -17,7 +17,10 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                     <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
                         {children}
                     </div>
-                    <AuthModal allowRegister />
+                    <AuthModal
+                        registerSubtitle="Compra entradas o crea tus eventos con la misma cuenta."
+                        registerPhoneHint="Para avisos de tus eventos. Puedes agregarlo después."
+                    />
                 </ToastProvider>
             </NavigationProvider>
         </AuthProvider>

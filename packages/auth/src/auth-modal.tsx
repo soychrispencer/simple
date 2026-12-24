@@ -27,10 +27,14 @@ type AuthModalProps = {
     registerIntro?: ReactNode;
     canSubmitRegister?: boolean;
     registerDisabledMessage?: string;
-    /** Reemplaza el texto «Acepto los Términos…» del registro (cada app enlaza sus propios documentos). */
-    registerConsent?: ReactNode;
+    /** Documentos que se aceptan al crear la cuenta, después de «los». Por defecto, los de la app. */
+    registerTerms?: ReactNode;
+    /** Edad mínima que se declara al crear la cuenta. */
+    registerMinAge?: number;
     /** Oculta el WhatsApp (+569) del registro: para apps que no lo usan o que no son solo de Chile. */
     hideRegisterPhone?: boolean;
+    /** Para qué sirve el WhatsApp en esta app. */
+    registerPhoneHint?: string;
     /** Reemplaza el texto bajo «Crear tu cuenta». */
     registerSubtitle?: ReactNode;
 };
@@ -136,8 +140,10 @@ export function AuthModal({
     registerIntro,
     canSubmitRegister = true,
     registerDisabledMessage = 'Completa los datos requeridos para crear tu cuenta.',
-    registerConsent,
+    registerTerms,
+    registerMinAge,
     hideRegisterPhone = false,
+    registerPhoneHint = 'Para avisos de tu cuenta. Puedes agregarlo después.',
     registerSubtitle,
 }: AuthModalProps = {}) {
     const { authOpen, authInitialMode, authOpenOptions, closeAuth, currentApp, login, register, logout } = useAuth();
@@ -149,7 +155,6 @@ export function AuthModal({
     const [mode, setMode] = useState<Mode>('login');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
     const [termsAccepted, setTermsAccepted] = useState(false);
@@ -166,7 +171,6 @@ export function AuthModal({
         setMode('login');
         setEmail('');
         setPassword('');
-        setConfirmPassword('');
         setName('');
         setPhone('');
         setTermsAccepted(false);
@@ -389,12 +393,8 @@ export function AuthModal({
             setError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
-        if (password !== confirmPassword) {
-            setError('Las contraseñas no coinciden.');
-            return;
-        }
-        if (!hideRegisterPhone && !/^\+569\d{8}$/.test(normalizedPhone)) {
-            setError('Ingresa tu WhatsApp con formato +569 y 8 dígitos.');
+        if (!hideRegisterPhone && phoneDigits && !normalizedPhone) {
+            setError('Completa los 8 dígitos de tu WhatsApp o deja el campo vacío.');
             return;
         }
         if (!termsAccepted) {
@@ -433,7 +433,6 @@ export function AuthModal({
             setMode('verify-email');
             setEmail('');
             setPassword('');
-            setConfirmPassword('');
             setName('');
             setPhone('');
             setTermsAccepted(false);
@@ -497,6 +496,17 @@ export function AuthModal({
             setSubmitting(false);
         }
     };
+
+    // SimpleSerenatas y los sitios con dominio propio usan los documentos generales de Simple.
+    const legalOrigin = !currentApp || currentApp === 'simpleserenatas' ? 'https://simpleplataforma.app' : '';
+    const terms = registerTerms ?? (
+        <>
+            <a href={`${legalOrigin}/terminos`} target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Términos</a>
+            {' '}y la{' '}
+            <a href={`${legalOrigin}/privacidad`} target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Política de privacidad</a>
+        </>
+    );
+    const ageText = registerMinAge ? `tienes ${registerMinAge} años o más` : '';
 
     return createPortal(
         <div
@@ -606,14 +616,19 @@ export function AuthModal({
                                 {submitting ? 'Ingresando...' : 'Iniciar sesión con correo'}
                             </PanelButton>
                         </form>
-                        <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4 text-sm border-(--border)">
-                            <span className="text-(--fg-muted)">¿No tienes cuenta?</span>
-                            {allowRegister ? (
+                        {allowRegister ? (
+                            <p className="mt-4 text-center text-xs leading-relaxed text-(--fg-muted)">
+                                Si es tu primera vez con Google, creamos tu cuenta: {ageText ? `confirmas que ${ageText} y ` : ''}aceptas los {terms}.
+                            </p>
+                        ) : null}
+                        {allowRegister ? (
+                            <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4 text-sm border-(--border)">
+                                <span className="text-(--fg-muted)">¿No tienes cuenta?</span>
                                 <button onClick={() => { setMode('register'); setError(''); setSuggestGoogleLogin(false); }} className="font-semibold text-(--fg)" disabled={submitting}>
                                     Crear cuenta
                                 </button>
-                            ) : null}
-                        </div>
+                            </div>
+                        ) : null}
                     </>
                 )}
 
@@ -627,7 +642,7 @@ export function AuthModal({
                                 {registerSubtitle
                                     ?? (contextLabel
                                         ? 'Crea tu cuenta para continuar a la contratación. Podrás revisar el plan antes de pagar.'
-                                        : 'Primero creas tu cuenta. Después eliges cómo vas a trabajar y preparamos las herramientas que necesitas.')}
+                                        : 'Gratis y en un minuto. La misma cuenta te sirve en todas las apps de Simple.')}
                             </p>
                         </div>
                         {contextLabel ? <PanelNotice tone="info" className="mb-5">{contextLabel}</PanelNotice> : null}
@@ -637,39 +652,27 @@ export function AuthModal({
                             </PanelNotice>
                         ) : null}
                         {registerIntro ? <div className="mb-5">{registerIntro}</div> : null}
+                        <GoogleLoginButton
+                            disabled={submitting || !canSubmitRegister}
+                            returnTo={continuation ?? getPanelReturnTo(currentApp)}
+                            onError={(message) => setError(message)}
+                        >
+                            <PanelButton variant="primary" className={BTN_CLASS} disabled={submitting || !canSubmitRegister}>
+                                <IconBrandGoogle size={16} /> Registrarme con Google
+                            </PanelButton>
+                        </GoogleLoginButton>
+                        <p className="mt-3 text-center text-xs leading-relaxed text-(--fg-muted)">
+                            Al registrarte con Google {ageText ? `confirmas que ${ageText} y ` : ''}aceptas los {terms}.
+                        </p>
+                        <div className="my-6 flex items-center gap-3">
+                            <div className="h-px flex-1 bg-(--border)" />
+                            <span className="shrink-0 px-1 text-xs text-(--fg-muted)">o con correo</span>
+                            <div className="h-px flex-1 bg-(--border)" />
+                        </div>
                         <form onSubmit={handleRegister} className="grid gap-4" aria-label="Formulario de registro">
                             <Field label="Nombre completo" htmlFor="auth-register-name" icon={<IconUser size={16} />}>
                                 <input id="auth-register-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder="Tu nombre y apellido" required style={INPUT_STYLE} />
                             </Field>
-                            {hideRegisterPhone ? null : (
-                            <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-phone" className={LABEL_CLASS} style={LABEL_STYLE}>
-                                    WhatsApp
-                                </label>
-                                <div className="relative flex items-center">
-                                    <span className="pointer-events-none absolute flex" style={ICON_STYLE}>
-                                        <IconPhone size={16} />
-                                    </span>
-                                    <span className="pointer-events-none absolute text-sm font-medium text-(--fg)" style={{ left: '42px' }}>
-                                        +569
-                                    </span>
-                                    <input
-                                        id="auth-register-phone"
-                                        type="tel"
-                                        inputMode="numeric"
-                                        value={phoneDigits}
-                                        onChange={(e) => handlePhoneChange(e.target.value)}
-                                        className="form-input"
-                                        placeholder="12345678"
-                                        required
-                                        pattern="[0-9]{8}"
-                                        maxLength={8}
-                                        autoComplete="tel"
-                                        style={{ ...INPUT_STYLE, paddingLeft: '84px' }}
-                                    />
-                                </div>
-                            </div>
-                            )}
                             <Field label="Correo electrónico" htmlFor="auth-register-email" icon={<IconMail size={16} />}>
                                 <input id="auth-register-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required style={INPUT_STYLE} />
                             </Field>
@@ -692,20 +695,36 @@ export function AuthModal({
                                     </p>
                                 ) : null}
                             </div>
+                            {hideRegisterPhone ? null : (
                             <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-confirm" className={LABEL_CLASS} style={LABEL_STYLE}>
-                                    Confirmar contraseña
+                                <label htmlFor="auth-register-phone" className={LABEL_CLASS} style={LABEL_STYLE}>
+                                    WhatsApp <span className="font-normal">(opcional)</span>
                                 </label>
-                                <PasswordInput
-                                    id="auth-register-confirm"
-                                    value={confirmPassword}
-                                    onChange={setConfirmPassword}
-                                    autoComplete="new-password"
-                                    minLength={8}
-                                    placeholder="Repite tu contraseña"
-                                    required
-                                />
+                                <div className="relative flex items-center">
+                                    <span className="pointer-events-none absolute flex" style={ICON_STYLE}>
+                                        <IconPhone size={16} />
+                                    </span>
+                                    <span className="pointer-events-none absolute text-sm font-medium text-(--fg)" style={{ left: '42px' }}>
+                                        +569
+                                    </span>
+                                    <input
+                                        id="auth-register-phone"
+                                        type="tel"
+                                        inputMode="numeric"
+                                        value={phoneDigits}
+                                        onChange={(e) => handlePhoneChange(e.target.value)}
+                                        className="form-input"
+                                        placeholder="12345678"
+                                        pattern="[0-9]{8}"
+                                        maxLength={8}
+                                        autoComplete="tel-national"
+                                        aria-describedby={registerPhoneHint ? 'auth-register-phone-hint' : undefined}
+                                        style={{ ...INPUT_STYLE, paddingLeft: '84px' }}
+                                    />
+                                </div>
+                                {registerPhoneHint ? <p id="auth-register-phone-hint" className="text-xs text-(--fg-muted)">{registerPhoneHint}</p> : null}
                             </div>
+                            )}
                             <label className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer text-(--fg-muted)">
                                 <input
                                     type="checkbox"
@@ -715,12 +734,7 @@ export function AuthModal({
                                     required
                                 />
                                 <span>
-                                    {registerConsent ?? (<>
-                                    Acepto los{' '}
-                                    <a href="https://simpleplataforma.app/terminos" target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Términos</a>
-                                    {' '}y la{' '}
-                                    <a href="https://simpleplataforma.app/privacidad" target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Política de privacidad</a>.
-                                    </>)}
+                                    {registerMinAge ? `Tengo ${registerMinAge} años o más y acepto los ` : 'Acepto los '}{terms}.
                                 </span>
                             </label>
                             {recaptchaSiteKey ? (
@@ -729,8 +743,8 @@ export function AuthModal({
                                     Protegido por reCAPTCHA.
                                 </p>
                             ) : null}
-                            <PanelButton type="submit" variant="primary" className={`mt-2 ${BTN_CLASS}`} disabled={submitting || !canSubmitRegister}>
-                                {submitting ? 'Creando...' : 'Crear cuenta'}
+                            <PanelButton type="submit" variant="secondary" className={`mt-2 ${BTN_CLASS}`} disabled={submitting || !canSubmitRegister}>
+                                {submitting ? 'Creando...' : 'Crear cuenta con correo'}
                             </PanelButton>
                         </form>
                         <div className="mt-7 flex items-center justify-center gap-1.5 border-t pt-5 text-sm border-(--border)">

@@ -52,6 +52,9 @@ export function GoogleCallbackPage({ appId, defaultReturnTo = '/', newUsersToPan
             const requested = resolveSafeInternalPath(sessionStorage.getItem('auth.returnTo'), defaultReturnTo);
             const target = result.isNewUser && newUsersToPanel ? resolveNewUserReturnTo(requested) : requested;
             setStatus('success');
+            if (result.isNewUser) {
+                window.dispatchEvent(new CustomEvent('simple:auth-registered', { detail: { appId, method: 'google' } }));
+            }
             redirectTimer = setTimeout(() => {
                 sessionStorage.removeItem('auth.returnTo');
                 window.location.replace(target);
@@ -62,7 +65,7 @@ export function GoogleCallbackPage({ appId, defaultReturnTo = '/', newUsersToPan
             active = false;
             clearTimeout(redirectTimer);
         };
-    }, [defaultReturnTo, newUsersToPanel]);
+    }, [appId, defaultReturnTo, newUsersToPanel]);
 
     return (
         <AuthScreen appId={appId}>
