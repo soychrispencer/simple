@@ -260,7 +260,7 @@ export default function OrganizerSettingsPage() {
                 ) : null}
 
                 <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label htmlFor="tickets-configuracion-nombre-publico" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
                             <input id="tickets-configuracion-nombre-publico"
@@ -293,7 +293,7 @@ export default function OrganizerSettingsPage() {
                         />
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label htmlFor="tickets-configuracion-email-de-soporte" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
                             <input id="tickets-configuracion-email-de-soporte"
@@ -355,7 +355,7 @@ export default function OrganizerSettingsPage() {
                         ) : null}
                     </div>
 
-                    <fieldset className="grid gap-4 sm:grid-cols-2">
+                    <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <legend className="mb-2 text-sm font-semibold text-(--fg)">Mide tu publicidad</legend>
                         <Field label="Pixel de Meta" inputMode="numeric" value={metaPixelId} onChange={setMetaPixelId} placeholder="1234567890" />
                         <Field label="Google Analytics" value={gaMeasurementId} onChange={setGaMeasurementId} placeholder="G-XXXXXXX" />

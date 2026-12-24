@@ -85,7 +85,7 @@ function UnsubscribeContent() {
             {state.unsubscribed
                 ? <IconCircleCheck size={36} className="mx-auto mb-3" style={{ color: 'var(--color-success, #16a34a)' }} />
                 : <IconMailOff size={36} className="mx-auto mb-3 text-(--fg-muted)" />}
-            <h1 className="text-lg font-semibold text-(--fg)">
+            <h1 className="type-page-title text-(--fg)">
                 {state.unsubscribed ? 'Listo, no te llegarán más mensajes automáticos' : `¿Dejar de recibir mensajes de ${state.professionalName}?`}
             </h1>
             <p className="mt-2 text-sm text-(--fg-muted)">

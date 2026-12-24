@@ -120,6 +120,7 @@ function PublicPropertyListingPageContent(props: {
             <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
 
             <PanelPageHeader
+                size="public"
                 title={props.title}
                 description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                 actions={(
@@ -160,7 +161,7 @@ function PublicPropertyListingPageContent(props: {
 
             <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-start">
                 <aside className={`hidden lg:block shrink-0 transition-[width] duration-200 ${filtersCollapsed ? 'w-14' : 'w-72'}`}>
-                    <div className="sticky top-4 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md">
+                    <div className="sticky top-24 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md">
                         <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                             <button
                                 onClick={() => setFiltersCollapsed((prev) => !prev)}

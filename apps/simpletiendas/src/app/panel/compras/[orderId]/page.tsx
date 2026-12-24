@@ -172,11 +172,11 @@ export default function BuyerOrderDetailPage() {
             {nextPendingStore ? (
                 <div className="flex flex-col justify-between gap-3 rounded-2xl border border-(--accent-border) bg-(--accent-soft) p-5 sm:flex-row sm:items-center">
                     <div className="flex items-start gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--accent) text-white">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--button-primary-bg) text-(--accent-contrast)">
                             <IconShoppingBag size={20} />
                         </span>
                         <div className="text-xs">
-                            <p className="text-sm font-extrabold text-(--fg)">
+                            <p className="text-sm font-bold text-(--fg)">
                                 Te {groupsByStore.length === 1 ? 'queda 1 vitrina pendiente' : `quedan ${groupsByStore.length} vitrinas pendientes`} en Mi Bolsa
                             </p>
                             <p className="mt-0.5 text-(--fg-muted)">
@@ -186,7 +186,7 @@ export default function BuyerOrderDetailPage() {
                     </div>
                     <Link
                         href={`/checkout/${nextPendingStore.storeId}`}
-                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-(--accent) px-4 text-xs font-bold text-white shadow-sm hover:opacity-95"
+                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-4 text-xs font-bold text-(--accent-contrast) shadow-sm hover:opacity-95"
                     >
                         Continuar pago en 1 clic <IconArrowRight size={15} />
                     </Link>
@@ -196,7 +196,7 @@ export default function BuyerOrderDetailPage() {
             <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="text-xl font-bold">Pedido {order.orderNumber}</h1>
+                        <h1 className="type-page-title">Pedido {order.orderNumber}</h1>
                         <p className="text-xs text-(--fg-muted)">
                             Tienda:{' '}
                             <Link href={`/tienda/${order.storeSlug}`} className="inline-flex items-center gap-1 font-semibold text-(--accent-ink) hover:underline">
@@ -211,14 +211,14 @@ export default function BuyerOrderDetailPage() {
 
                 {/* Línea de tiempo */}
                 {meta.stepIndex >= 0 ? (
-                    <div className="mt-6 grid grid-cols-5 gap-2 text-center text-[11px]">
+                    <div className="mt-6 grid grid-cols-5 gap-2 text-center text-2xs">
                         {TIMELINE_STEPS.map((label, idx) => {
                             const done = idx <= meta.stepIndex;
                             return (
                                 <div key={label} className="flex flex-col items-center gap-1.5">
                                     <span
                                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                                            done ? 'bg-(--accent) text-white' : 'bg-(--bg-subtle) text-(--fg-muted)'
+                                            done ? 'bg-(--button-primary-bg) text-(--accent-contrast)' : 'bg-(--bg-subtle) text-(--fg-muted)'
                                         }`}
                                     >
                                         {done ? <IconCheck size={13} /> : idx + 1}
@@ -249,7 +249,7 @@ export default function BuyerOrderDetailPage() {
                     <div className="mt-5 rounded-xl border border-(--accent-border) bg-(--accent-soft) p-4">
                         <a
                             href={order.mpCheckoutUrl}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white"
+                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)"
                         >
                             <IconCreditCard size={16} /> Completar pago en Mercado Pago
                         </a>
@@ -261,7 +261,7 @@ export default function BuyerOrderDetailPage() {
                 {order.paymentMethod === 'bank_transfer' && order.bankTransferDetails && order.status !== 'cancelled' ? (
                     <div className="mt-5 space-y-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-4 text-xs">
                         <p className="font-bold text-(--fg)">Datos de transferencia directa a {order.storeName}:</p>
-                        <div className="grid gap-1 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                             <p>Banco: <strong>{order.bankTransferDetails.bankName}</strong></p>
                             <p>Tipo: <strong>{order.bankTransferDetails.accountType}</strong></p>
                             <p>Cuenta: <strong>{order.bankTransferDetails.accountNumber}</strong></p>
@@ -309,7 +309,7 @@ export default function BuyerOrderDetailPage() {
                                 href={order.trackingUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg bg-(--accent) px-3 py-1.5 font-bold text-white hover:opacity-95"
+                                className="inline-flex items-center gap-1 rounded-lg bg-(--button-primary-bg) px-3 py-1.5 font-bold text-(--accent-contrast) hover:opacity-95"
                             >
                                 Seguir envío en {order.courierName || 'courier'} <IconExternalLink size={13} />
                             </a>
@@ -368,7 +368,7 @@ export default function BuyerOrderDetailPage() {
                                 type="button"
                                 onClick={() => setRating(star)}
                                 className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${
-                                    rating >= star ? 'border-amber-400 bg-amber-500/10 text-amber-500' : 'border-(--border)'
+                                    rating >= star ? 'border-warning-border bg-warning-subtle text-warning' : 'border-(--border)'
                                 }`}
                             >
                                 <IconStarFilled size={14} className="inline" /> {star}
@@ -410,7 +410,7 @@ export default function BuyerOrderDetailPage() {
                         <span>Comisión SimpleTiendas</span>
                         <span>$0 (0%)</span>
                     </div>
-                    <div className="flex justify-between text-sm font-extrabold">
+                    <div className="flex justify-between text-sm font-bold">
                         <span>Total</span>
                         <span>{formatClp(order.totalClp)}</span>
                     </div>
@@ -419,7 +419,7 @@ export default function BuyerOrderDetailPage() {
                 <button
                     type="button"
                     onClick={() => setReportOpen((v) => !v)}
-                    className="mt-4 inline-flex items-center gap-1 text-xs text-(--fg-muted) hover:text-red-600"
+                    className="mt-4 inline-flex items-center gap-1 text-xs text-(--fg-muted) hover:text-error"
                 >
                     <IconAlertTriangle size={14} /> Reportar un problema con este pedido
                 </button>
@@ -427,7 +427,7 @@ export default function BuyerOrderDetailPage() {
                 {reportOpen ? (
                     <form onSubmit={handleSendReport} className="mt-3 space-y-2 rounded-xl bg-(--bg-subtle) p-3.5">
                         {reportSent ? (
-                            <p className="font-semibold text-emerald-600">Caso registrado en SimpleAdmin para revisión antifraude.</p>
+                            <p className="font-semibold text-success">Caso registrado en SimpleAdmin para revisión antifraude.</p>
                         ) : (
                             <>
                                 <select aria-label="Motivo del reclamo"

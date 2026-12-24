@@ -1085,7 +1085,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     key={chip.key}
                                     type="button"
                                     onClick={() => removeChip(chip)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-all hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-filter-chip"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-filter-chip"
                                 >
                                     {chip.label}
                                     <IconX size={12} />

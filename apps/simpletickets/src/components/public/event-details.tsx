@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useState } from 'react';
 import { IconCalendar, IconCalendarPlus, IconChevronDown, IconMapPin, IconMessageCircle, IconPlayerPlay, IconStarFilled, IconTicket, IconUsers, IconVideo } from '@tabler/icons-react';
@@ -79,7 +80,7 @@ export function EventDetails({ event }: { event: TicketEventView }) {
         <div className="min-w-0 space-y-6">
             <div className="overflow-hidden rounded-2xl border border-(--border) bg-(--bg-subtle)">
                 {event.coverImageUrl
-                    ? <img src={event.coverImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
+                    ? <MediaImage src={event.coverImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
                     : <div className="flex aspect-[16/9] w-full items-center justify-center text-(--fg-muted)"><IconTicket size={48} stroke={1.4} /></div>}
             </div>
 
@@ -91,13 +92,13 @@ export function EventDetails({ event }: { event: TicketEventView }) {
                     {event.modality !== 'in_person' ? <span className="tk-chip"><IconVideo size={13} />{event.modality === 'online' ? 'En línea' : 'Presencial y en línea'}</span> : null}
                     {settings?.showAttendeeCount && event.ticketsSold > 0 ? <span className="tk-chip tickets-nums"><IconUsers size={13} />{event.ticketsSold} {event.ticketsSold === 1 ? 'asistente' : 'asistentes'}</span> : null}
                 </div>
-                <h1 className="text-3xl font-bold tracking-tight text-balance text-(--fg) sm:text-4xl">{event.title}</h1>
+                <h1 className="type-public-title text-balance text-(--fg)">{event.title}</h1>
                 <div className="flex flex-wrap gap-2">
                     <FavoriteButton slug={event.slug} />
                     <ShareButton title={event.title} />
                     <a className="tk-btn-ghost" href={`/api/public/tickets/events/${encodeURIComponent(event.slug)}/calendar.ics`}><IconCalendarPlus size={15} />Agregar al calendario</a>
                 </div>
-                <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
                     <div className="flex items-start gap-2.5 rounded-xl border border-(--border) bg-(--surface) p-3.5">
                         <IconCalendar size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                         <div>
@@ -128,7 +129,7 @@ export function EventDetails({ event }: { event: TicketEventView }) {
             ) : null}
             {event.description ? <Section title="Sobre el evento"><p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-(--fg-secondary)">{event.description}</p></Section> : null}
             {video ? <Section title="Video"><ClickToLoad src={video} title={`Video de ${event.title}`} label="Reproducir video" icon={<IconPlayerPlay size={20} />} /></Section> : null}
-            {gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((src) => <img key={src} src={src} alt="" loading="lazy" className="aspect-square w-full rounded-xl border border-(--border) object-cover" />)}</div> : null}
+            {gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{gallery.map((src) => <MediaImage key={src} src={src} alt="" loading="lazy" className="aspect-square w-full rounded-xl border border-(--border) object-cover" />)}</div> : null}
             {settings?.program.length ? (
                 <Section title="Programa">
                     <ol className="space-y-4 border-l border-(--border) pl-4">
@@ -166,7 +167,7 @@ export function EventDetails({ event }: { event: TicketEventView }) {
                 <section className="space-y-3 rounded-2xl border border-(--border) bg-(--bg-subtle) p-5">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                         <div className="flex min-w-0 items-center gap-3">
-                            {organizer.logoUrl ? <img src={organizer.logoUrl} alt="" className="h-11 w-11 rounded-xl border border-(--border) object-cover" /> : null}
+                            {organizer.logoUrl ? <MediaImage src={organizer.logoUrl} alt="" className="h-11 w-11 rounded-xl border border-(--border) object-cover" /> : null}
                             <div className="min-w-0">
                                 <p className="text-xs text-(--fg-muted)">Organiza</p>
                                 <p className="truncate text-sm font-semibold text-(--fg)">{organizer.displayName}</p>

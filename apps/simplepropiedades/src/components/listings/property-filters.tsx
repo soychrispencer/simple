@@ -157,7 +157,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
 
     return (
         <div className="w-full">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-(--fg)">Filtros</h3>
                     <div className="flex items-center gap-2">
@@ -176,7 +176,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             aria-label={isExpanded ? 'Contraer filtros' : 'Expandir filtros'}
                         >
                             <IconAdjustmentsHorizontal size={14} />
-                            {isExpanded ? 'Ocultar' : 'Filtros'}
+                            {isExpanded ? 'Ocultar' : 'Mostrar'}
                             <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                         </button>
                     </div>
@@ -190,8 +190,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={isProject ? 'Proyecto o comuna' : 'Comuna, barrio o palabra clave'}
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
 
@@ -247,8 +246,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                                 value={priceFrom}
                                 onChange={(e) => setPriceFrom(e.target.value)}
                                 placeholder="$0"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                         <div className="space-y-1.5">
@@ -260,8 +258,7 @@ export default function PropertyFilters({ section }: PropertyFiltersProps) {
                                 value={priceTo}
                                 onChange={(e) => setPriceTo(e.target.value)}
                                 placeholder="Sin límite"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                     </div>

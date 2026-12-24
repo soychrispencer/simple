@@ -107,7 +107,7 @@ export function SerenataRejectModal({
                     )}
                 </div>
 
-                <div className="mt-5 grid shrink-0 gap-2 border-t border-border pt-5 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 shrink-0 gap-2 border-t border-border pt-5 sm:grid-cols-2">
                     <PanelButton type="button" variant="secondary" className="w-full" disabled={loading} onClick={onClose}>
                         Cancelar
                     </PanelButton>

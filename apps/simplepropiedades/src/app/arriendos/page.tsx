@@ -12,7 +12,7 @@ export default function ArriendosPage() {
             section="rent"
             title="Propiedades en arriendo"
             breadcrumbLabel="Arriendos"
-            description="Catálogo conectado a publicaciones reales activas en SimplePropiedades."
+            description="Casas, departamentos y oficinas en arriendo en todo Chile."
         />
     );
 }

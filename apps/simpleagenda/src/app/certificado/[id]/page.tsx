@@ -162,7 +162,7 @@ export default function CertificatePage() {
                         Esta cita todavía no ocurre. Revisa la fecha antes de entregar el certificado.
                     </p>
                 )}
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <label className="text-xs font-medium text-(--fg-muted)">
                         RUT de quien se atendió
                         <input value={clientRut} onChange={(e) => setClientRut(e.target.value)} placeholder="12.345.678-9" maxLength={14} className="field-input mt-1" />

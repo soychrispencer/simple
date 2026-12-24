@@ -13,7 +13,7 @@ export function OrganizerReviews({ slug }: { slug: string }) {
         <section>
             <h2 className="mb-1 text-lg font-semibold text-(--fg)">Opiniones de asistentes</h2>
             <p className="mb-4 text-xs text-(--fg-muted)">Solo opinan personas que compraron su entrada.</p>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {reviews.map((r) => (
                     <article key={r.id} className="tickets-card space-y-2 p-5">
                         <p className="flex items-center justify-between gap-3 text-sm font-semibold text-(--fg)">{r.authorName}<span className="tickets-nums inline-flex items-center gap-1"><IconStarFilled size={14} className="text-(--accent-ink)" />{r.rating}</span></p>

@@ -256,7 +256,7 @@ export function ProviderGroupView({ refresh }: { refresh: () => Promise<void> })
                         description="Tu mariachi es tu ficha pública en Serenatas: nombre y descripción visibles en el marketplace."
                         className="mb-0"
                     />
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <PanelField label={BUSINESS_PUBLIC_NAME_FIELD.label} required icon={<IconUser size={14} />} className="sm:col-span-2">
                             <FieldInput
                                 value={name}

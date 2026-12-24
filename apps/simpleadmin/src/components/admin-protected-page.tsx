@@ -22,7 +22,7 @@ export function AdminProtectedPage(props: { children: (user: AdminSessionUser) =
 
     if (authLoading) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
+            <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
                 <PanelCard className="w-full max-w-sm text-center">
                     <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-[var(--fg)]" />
                     <p className="text-sm text-(--fg-muted)">Cargando acceso administrativo…</p>
@@ -33,7 +33,7 @@ export function AdminProtectedPage(props: { children: (user: AdminSessionUser) =
 
     if (!user) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
+            <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
                 <PanelCard className="w-full max-w-md text-center">
                     <div className="mb-6 flex justify-center">
                         <BrandLogo appId="simpleadmin" />
@@ -55,7 +55,7 @@ export function AdminProtectedPage(props: { children: (user: AdminSessionUser) =
 
     if (!isAdmin) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4">
+            <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
                 <PanelCard className="w-full max-w-md text-center">
                     <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[var(--fg)]">
                         <IconShieldCheck size={22} stroke={1.8} />

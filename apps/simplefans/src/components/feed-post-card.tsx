@@ -298,7 +298,7 @@ export function FeedPostCard({
                             {post.postType === 'reel' || post.postType === 'video' ? <span className="font-semibold">· Video</span> : null}
                             {post.isPinned ? <span className="font-semibold text-(--accent-ink)">· Fijado</span> : null}
                             {isScheduledFuture && post.scheduledFor ? (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 text-amber-600 px-2 py-0.5 text-[10px] font-bold">
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-warning-subtle text-warning px-2 py-0.5 text-2xs font-bold">
                                     <IconCalendar size={11} /> Programado {new Date(post.scheduledFor).toLocaleDateString('es-CL')}
                                 </span>
                             ) : null}
@@ -340,7 +340,7 @@ export function FeedPostCard({
                                     onClick={() => setMenuOpen(false)}
                                 />
                                 <div className="absolute right-0 mt-1.5 w-60 rounded-2xl border border-(--border) bg-(--surface) p-1.5 shadow-xl z-40 text-xs">
-                                    <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wide text-(--fg-muted)">
+                                    <div className="px-2.5 pt-1.5 pb-1 text-2xs font-bold uppercase tracking-wide text-(--fg-muted)">
                                         Reportar publicación
                                     </div>
                                     {POST_REPORT_REASONS.map((r) => (
@@ -348,7 +348,7 @@ export function FeedPostCard({
                                             key={r.id}
                                             type="button"
                                             onClick={() => void handleReport(r.id)}
-                                            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left font-medium hover:bg-(--bg-subtle) ${r.id === 'minor_safety' ? 'text-rose-500' : ''}`}
+                                            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left font-medium hover:bg-(--bg-subtle) ${r.id === 'minor_safety' ? 'text-error' : ''}`}
                                         >
                                             <IconFlag size={13} className="shrink-0" />
                                             {r.label}
@@ -372,7 +372,7 @@ export function FeedPostCard({
                         <button
                             type="button"
                             onClick={() => setAiInfoOpen(true)}
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-(--fans-ai-subtle) text-(--fans-ai)"
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--fans-ai-subtle) text-(--fans-ai)"
                         >
                             <IconInfoCircle size={12} /> Contenido generado con IA · ver aviso
                         </button>
@@ -388,7 +388,7 @@ export function FeedPostCard({
                             src={post.creator.avatarUrl}
                             name={post.creator.displayName}
                             size="xs"
-                            className="h-6! w-6! border border-white dark:border-slate-900"
+                            className="h-6! w-6! border border-(--surface)"
                         />
                         {post.collaborators.map((col) => (
                             <CreatorAvatar
@@ -396,7 +396,7 @@ export function FeedPostCard({
                                 src={col.avatarUrl}
                                 name={col.displayName}
                                 size="xs"
-                                className="h-6! w-6! border border-white dark:border-slate-900"
+                                className="h-6! w-6! border border-(--surface)"
                             />
                         ))}
                     </div>
@@ -421,7 +421,7 @@ export function FeedPostCard({
             {/* Media Viewport (Carousel / 9:16 Video / 4:5 editorial) */}
             {media ? (
                 <div
-                    className={`relative w-full overflow-hidden bg-slate-950 ${post.postType === 'reel' || post.postType === 'video' ? 'aspect-[4/5] sm:aspect-[9/12]' : 'aspect-[4/5]'}`}
+                    className={`relative w-full overflow-hidden bg-media ${post.postType === 'reel' || post.postType === 'video' ? 'aspect-[4/5] sm:aspect-[9/12]' : 'aspect-[4/5]'}`}
                     onDoubleClick={handleDoubleTapLike}
                 >
                     {media.mediaType === 'video' && post.isUnlocked && activeSrc ? (
@@ -452,14 +452,14 @@ export function FeedPostCard({
                                 playsInline
                                 className="h-full w-full object-cover"
                             />
-                            <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] font-semibold text-white/85 backdrop-blur-sm">
+                            <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-black/50 px-2.5 py-0.5 text-2xs font-semibold text-white/85 backdrop-blur-sm">
                                 {videoHovered ? 'Vista previa silenciosa' : `SimpleFans · ${user ? `UID ${user.id.slice(0, 8)}` : 'Protegido'}`}
                             </span>
                         </div>
                     ) : media.mediaType === 'audio' && post.isUnlocked && activeSrc ? (
                         <div className="h-full w-full flex flex-col items-center justify-center p-6 text-white bg-gradient-to-br from-zinc-900 to-neutral-950">
                             <p className="text-sm font-bold mb-1">Audio exclusivo</p>
-                            <p className="text-[10px] text-white/60 mb-3">
+                            <p className="text-2xs text-white/60 mb-3">
                                 SimpleFans · {user ? `UID ${user.id.slice(0, 8)}` : 'Protegido'}
                             </p>
                             <audio src={activeSrc} controls className="w-full max-w-xs" />
@@ -482,18 +482,18 @@ export function FeedPostCard({
 
                     {heartBurst ? (
                         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center animate-ping">
-                            <IconHeartFilled size={74} className="text-rose-500 drop-shadow-2xl" />
+                            <IconHeartFilled size={74} className="text-live drop-shadow-2xl" />
                         </div>
                     ) : null}
 
                     {/* Free Teaser Slide Pill + Unlock Bar */}
                     {isSlideFreePreview ? (
                         <>
-                            <span className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold text-white shadow">
+                            <span className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-success-solid/90 px-2.5 py-1 text-2xs font-bold text-white shadow">
                                 <IconSparkles size={11} /> Adelanto gratis {slideIdx + 1}/{mediaList.length}
                             </span>
-                            <div className="absolute inset-x-3 bottom-8 z-20 flex items-center justify-between gap-2 rounded-2xl bg-slate-950/75 px-3 py-2 text-white backdrop-blur-md border border-white/15">
-                                <div className="text-[11px] leading-tight">
+                            <div className="absolute inset-x-3 bottom-8 z-20 flex items-center justify-between gap-2 rounded-2xl bg-media/75 px-3 py-2 text-white backdrop-blur-md border border-white/15">
+                                <div className="text-2xs leading-tight">
                                     <span className="font-bold">Foto {slideIdx + 1} liberada · </span>
                                     <span className="text-white/80">
                                         {lockedRemaining === 1 ? 'queda 1 bloqueada' : `quedan ${lockedRemaining} bloqueadas`}
@@ -503,14 +503,14 @@ export function FeedPostCard({
                                     <button
                                         type="button"
                                         onClick={triggerUnlock}
-                                        className="h-7 shrink-0 rounded-full px-3 text-[11px] font-bold shadow bg-(--accent) text-(--accent-contrast)"
+                                        className="h-7 shrink-0 rounded-full px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Desbloquear {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                                     </button>
                                 ) : (
                                     <Link
                                         href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[11px] font-bold shadow bg-(--accent) text-(--accent-contrast)"
+                                        className="inline-flex h-7 shrink-0 items-center rounded-full px-3 text-2xs font-bold shadow bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Unirme para ver todo
                                     </Link>
@@ -522,7 +522,7 @@ export function FeedPostCard({
                     {/* Carousel Navigation */}
                     {mediaList.length > 1 && (post.isUnlocked || hasAnyFreePreview) ? (
                         <>
-                            <span className="absolute top-3 right-3 z-20 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
+                            <span className="absolute top-3 right-3 z-20 rounded-full bg-black/60 px-2.5 py-0.5 text-2xs font-bold text-white backdrop-blur-sm">
                                 {slideIdx + 1} / {mediaList.length}
                             </span>
                             {slideIdx > 0 ? (
@@ -588,7 +588,7 @@ export function FeedPostCard({
                                     <IconLock size={24} />
                                 </div>
                                 {summaryParts.length > 0 ? (
-                                    <span className="mb-2 inline-flex items-center rounded-full bg-black/50 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white/90">
+                                    <span className="mb-2 inline-flex items-center rounded-full bg-black/50 border border-white/15 px-2.5 py-0.5 text-2xs font-bold tracking-wide text-white/90">
                                         {summaryParts.join(' · ')}
                                     </span>
                                 ) : null}
@@ -606,14 +606,14 @@ export function FeedPostCard({
                                     <button
                                         type="button"
                                         onClick={triggerUnlock}
-                                        className="h-10 rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer bg-(--accent) text-(--accent-contrast)"
+                                        className="h-10 rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                                     </button>
                                 ) : (
                                     <Link
                                         href={`/creador/${post.creator.handle}?ver=planes`}
-                                        className="inline-flex h-10 items-center rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
+                                        className="inline-flex h-10 items-center rounded-full px-5 font-bold text-xs sm:text-sm shadow-lg transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         {entryPrice ? `Suscribirme desde ${entryPrice}/mes` : 'Ver planes de suscripción'}
                                     </Link>
@@ -665,7 +665,7 @@ export function FeedPostCard({
                         <button
                             type="button"
                             onClick={() => void handleShare()}
-                            className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition hover:bg-(--bg-subtle)"
+                            className="h-9 min-w-9 px-2 rounded-full inline-flex items-center justify-center gap-1 text-2xs font-semibold transition hover:bg-(--bg-subtle)"
                             style={{ color: copied ? 'var(--accent-ink)' : 'var(--fg-muted)' }}
                             aria-label="Copiar enlace"
                             title="Copiar enlace"
@@ -696,11 +696,11 @@ export function FeedPostCard({
 
                 {goalTarget > 0 && post.goalTitle ? (
                     <div className="rounded-2xl border p-2.5 space-y-1.5 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-2xs">
                             <span className="font-bold flex items-center gap-1 text-(--accent-ink)">
                                 <IconFlame size={13} /> {post.goalTitle}
                             </span>
-                            <span className="font-extrabold">
+                            <span className="font-bold">
                                 {formatApproximateCurrency(goalRaised, post.currency, displayCurrency)} / {formatApproximateCurrency(goalTarget, post.currency, displayCurrency)} ({goalPct}%)
                             </span>
                         </div>
@@ -721,7 +721,7 @@ export function FeedPostCard({
                                         title: post.goalTitle || 'Aporte a meta colectiva',
                                     });
                                 }}
-                                className="h-6 rounded-full px-2.5 text-[10px] font-bold shrink-0 bg-(--accent) text-(--accent-contrast)"
+                                className="h-6 rounded-full px-2.5 text-2xs font-bold shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 Aportar a meta
                             </button>
@@ -765,7 +765,7 @@ export function FeedPostCard({
                                             <span className="relative z-10 truncate pr-2" style={{ color: voted ? 'var(--accent-ink)' : 'var(--fg)' }}>
                                                 {opt.label}
                                             </span>
-                                            <span className="relative z-10 shrink-0 text-[11px] font-bold text-(--fg-muted)">
+                                            <span className="relative z-10 shrink-0 text-2xs font-bold text-(--fg-muted)">
                                                 {totalVotes > 0 ? `${pct}% · ` : ''}{count}
                                             </span>
                                         </button>
@@ -792,14 +792,14 @@ export function FeedPostCard({
                 ) : null}
 
                 {reportNotice ? (
-                    <div className="text-xs font-medium text-emerald-500">{reportNotice}</div>
+                    <div className="text-xs font-medium text-success">{reportNotice}</div>
                 ) : null}
 
                 {commentsOpen ? (
                     <div className="pt-2 border-t space-y-2.5 border-(--border)">
                         {replyTo ? (
                             <div
-                                className="flex items-center justify-between rounded-lg px-2.5 py-1 text-[11px] bg-(--accent-subtle) text-(--accent-ink)"
+                                className="flex items-center justify-between rounded-lg px-2.5 py-1 text-2xs bg-(--accent-subtle) text-(--accent-ink)"
                             >
                                 <span>Respondiendo a <strong>{replyTo.authorName}</strong></span>
                                 <button type="button" onClick={() => setReplyTo(null)} className="font-bold hover:underline">
@@ -818,7 +818,7 @@ export function FeedPostCard({
                             />
                             <button
                                 type="submit"
-                                className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center bg-(--accent) text-(--accent-contrast)"
+                                className="h-9 w-9 shrink-0 rounded-xl flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                 aria-label="Enviar comentario"
                             >
                                 <IconSend size={15} />
@@ -845,7 +845,7 @@ export function FeedPostCard({
                                                     <div className="min-w-0">
                                                         <span className="font-semibold mr-1.5">{cm.authorName}</span>
                                                         <span className="text-(--fg-muted)">{cm.body}</span>
-                                                        <div className="mt-0.5 flex items-center gap-3 text-[10px] text-(--fg-muted)">
+                                                        <div className="mt-0.5 flex items-center gap-3 text-2xs text-(--fg-muted)">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setReplyTo({ id: cm.id, authorName: cm.authorName })}
@@ -858,7 +858,7 @@ export function FeedPostCard({
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleLikeComment(cm.id)}
-                                                        className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold"
+                                                        className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold"
                                                         style={{ color: cm.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
                                                         aria-label="Me gusta comentario"
                                                     >
@@ -869,7 +869,7 @@ export function FeedPostCard({
                                                 {childReplies.length > 0 ? (
                                                     <div className="ml-2 pl-2.5 border-l space-y-1.5 border-(--border)">
                                                         {childReplies.map((rp) => (
-                                                            <div key={rp.id} className="text-[11px] flex items-start justify-between gap-2">
+                                                            <div key={rp.id} className="text-2xs flex items-start justify-between gap-2">
                                                                 <div className="min-w-0">
                                                                     <span className="font-semibold mr-1.5">{rp.authorName}</span>
                                                                     <span className="text-(--fg-muted)">{rp.body}</span>
@@ -877,7 +877,7 @@ export function FeedPostCard({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => void handleLikeComment(rp.id)}
-                                                                    className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold"
+                                                                    className="inline-flex shrink-0 items-center gap-1 text-2xs font-semibold"
                                                                     style={{ color: rp.likedByMe ? '#E11D48' : 'var(--fg-muted)' }}
                                                                     aria-label="Me gusta respuesta"
                                                                 >

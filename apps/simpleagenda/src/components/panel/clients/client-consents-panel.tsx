@@ -203,7 +203,7 @@ export function ClientConsentsPanel({
                                                 : `Creado ${fmt.dateTimeShort(consent.createdAt)}`}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={tone}>
+                                    <span className="shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold" style={tone}>
                                         {STATUS_LABEL[consent.status]}
                                     </span>
                                     <IconChevronDown size={14} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ color: 'var(--fg-muted)' }} />

@@ -93,7 +93,6 @@ export default function PropertyDetailClient({
                 sellerName={item.seller?.name ?? 'Cuenta SimplePropiedades'}
                 sellerBadge={item.seller ? 'En SimplePropiedades' : undefined}
                 profileHref={item.seller?.profileHref}
-                profileLinkLabel="Ver perfil público"
                 avatarUrl={item.seller?.avatarUrl}
             />
             <PublicListingContactCard

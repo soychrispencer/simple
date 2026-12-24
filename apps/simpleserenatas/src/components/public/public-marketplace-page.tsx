@@ -214,7 +214,7 @@ export function PublicMarketplacePage() {
     );
 
     return (
-        <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
+        <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden bg-(--bg) text-(--fg)">
             <SerenatasChromeHeader publicLinks={serenatasPublicNavLinks} />
 
             <main className="flex-1 border-b border-border">
@@ -260,7 +260,7 @@ export function PublicMarketplacePage() {
                     )}
                 >
                     {status.error ? (
-                        <div className="rounded-card border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
+                        <div className="rounded-card border border-warning-border bg-warning-subtle p-4 text-sm text-warning">
                             {status.error}
                         </div>
                     ) : status.loading ? null : items.length > 0 ? (

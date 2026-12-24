@@ -243,7 +243,7 @@ export function FinanzasView({
                             <PanelStatCard key={item.label} label={item.label} value={item.value} icon={item.icon} />
                         ))}
                     </div>
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <PanelCard size="md">
                             <PanelBlockHeader title="Por origen" className="mb-3" />
                             <p className="text-sm text-(--fg-muted)">
@@ -366,7 +366,7 @@ export function FinanzasView({
                                 No hay serenatas con grupo asignado para liquidar.
                             </PanelNotice>
                         ) : (
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 {serenatasForPayout.map((item) => (
                                     <button
                                         key={item.id}

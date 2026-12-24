@@ -7,17 +7,17 @@ export type AdPlaceholderVisual = {
 
 const HOME_PLACEHOLDER: AdPlaceholderVisual = {
     imageUrl: '/hero/home.jpg',
-    label: 'Publicidad',
+    label: 'Espacio publicitario',
 };
 
 const RENT_PLACEHOLDER: AdPlaceholderVisual = {
     imageUrl: '/hero/rent.jpg',
-    label: 'Publicidad',
+    label: 'Espacio publicitario',
 };
 
 const PROJECTS_PLACEHOLDER: AdPlaceholderVisual = {
     imageUrl: '/hero/projects.jpg',
-    label: 'Publicidad',
+    label: 'Espacio publicitario',
 };
 
 const INLINE_PLACEHOLDERS: Record<AdPlacementSection, AdPlaceholderVisual> = {

@@ -750,18 +750,18 @@ function StudioContent() {
                 {!authLoading && !user ? (
                     <div className="rounded-(--radius-card) border p-8 text-center space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                         <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
                         >
                             <IconSparkles size={13} /> Para creadores
                         </span>
-                        <h1 className="text-xl font-bold">Conviértete en creador en SimpleFans</h1>
+                        <h1 className="type-page-title">Conviértete en creador en SimpleFans</h1>
                         <p className="text-xs max-w-md mx-auto leading-relaxed text-(--fg-muted)">
                             Publica contenido, crea tus suscripciones en USD y cobra directo con <strong>0% comisión siempre</strong>. Incluye 14 días de prueba gratis sin pago adelantado al aprobar tu verificación.
                         </p>
                         <button
                             type="button"
                             onClick={() => openAuth('register')}
-                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
+                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Comenzar 14 días de prueba
                         </button>
@@ -804,7 +804,7 @@ function StudioContent() {
                                     </>
                                 )}
                             />
-                            <PanelCard size="sm" className="flex flex-wrap items-center justify-between gap-3">
+                            <PanelCard size="sm" className="mt-4 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 flex-wrap">
                                     {canManageAgency ? (
                                         <Link
@@ -838,7 +838,7 @@ function StudioContent() {
                                             />
                                             <div>
                                                 <div className="text-xs font-bold">{activeProfile.displayName}</div>
-                                                <div className="text-[11px] text-(--fg-muted)">@{activeProfile.handle}</div>
+                                                <div className="text-2xs text-(--fg-muted)">@{activeProfile.handle}</div>
                                             </div>
                                         </div>
                                     )}
@@ -859,11 +859,11 @@ function StudioContent() {
                             <div className="rounded-(--radius-card) border p-6 sm:p-8 space-y-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                 <div className="space-y-2 max-w-2xl">
                                     <span
-                                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
+                                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
                                     >
                                         <IconSparkles size={13} /> Conviértete en creador
                                     </span>
-                                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                                    <h1 className="type-page-title">
                                         Monetiza tu contenido y comunidad con 0% comisión
                                     </h1>
                                     <p className="text-xs sm:text-sm leading-relaxed text-(--fg-muted)">
@@ -874,19 +874,19 @@ function StudioContent() {
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
                                         <div className="text-xs font-bold text-(--accent-ink)">0% comisión siempre</div>
-                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
+                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
                                             Cada venta de suscripciones, packs, aportes o pedidos va directo para ti.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
                                         <div className="text-xs font-bold text-(--accent-ink)">Cobro directo</div>
-                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
+                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
                                             Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
                                         </p>
                                     </div>
                                     <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
                                         <div className="text-xs font-bold text-(--accent-ink)">14 días de prueba gratis</div>
-                                        <p className="text-[11px] leading-relaxed text-(--fg-muted)">
+                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
                                             Diseña tu página y catálogo sin pagar por adelantado hasta aprobar tu verificación.
                                         </p>
                                     </div>
@@ -945,7 +945,7 @@ function StudioContent() {
                                 </div>
                                 <Link
                                     href={activeProfile.billingState?.effectiveStatus === 'pending_verification' ? '/cuenta?tab=verification' : '/cuenta?tab=plan'}
-                                    className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold shrink-0 inline-flex items-center bg-(--accent) text-(--accent-contrast)"
+                                    className="h-8 rounded-(--radius-button) px-3.5 text-xs font-semibold shrink-0 inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     {activeProfile.billingState?.effectiveStatus === 'pending_verification' ? 'Ir a verificación →' : 'Ver planes en Mi cuenta →'}
                                 </Link>
@@ -994,7 +994,7 @@ function StudioContent() {
                                     ))}
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-2.5">
-                                    <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                    <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                         Nombre público
                                         <input
                                             required
@@ -1009,7 +1009,7 @@ function StudioContent() {
                                             style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                         />
                                     </label>
-                                    <label className="grid min-w-0 gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                    <label className="grid min-w-0 gap-1 text-2xs font-semibold text-(--fg-muted)">
                                         Tu @usuario
                                         <span className="flex h-10 min-w-0 items-center rounded-(--radius-button) border px-3 text-xs font-normal bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                             <span className="text-(--fg-muted)">@</span>
@@ -1031,11 +1031,11 @@ function StudioContent() {
                                         </span>
                                     </label>
                                 </div>
-                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                     <span>Titular <span className="font-normal">(opcional)</span></span>
                                     <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Ej: Rutinas de fuerza y nutrición real" className="w-full h-10 rounded-(--radius-button) border px-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
                                 </label>
-                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                     <span>Sobre ti <span className="font-normal">(opcional)</span></span>
                                     <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans qué van a encontrar en tu perfil" className="w-full rounded-xl border p-3 text-xs font-normal" style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }} />
                                 </label>
@@ -1052,7 +1052,7 @@ function StudioContent() {
                                     </div>
                                 ) : null}
 
-                                <p className="text-[11px] leading-relaxed text-(--fg-muted)">
+                                <p className="text-2xs leading-relaxed text-(--fg-muted)">
                                     Precios en dólares (US$). Después de crear tu perfil verificas tu identidad en Mi cuenta (documento y selfie):
                                     al aprobarse puedes publicar, empiezan tus 14 días gratis y apareces en Explorar. Mientras tanto puedes armar tu página y tus precios.
                                 </p>
@@ -1060,7 +1060,7 @@ function StudioContent() {
                                 <button
                                     type="submit"
                                     disabled={creatingProfile}
-                                    className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                    className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     {creatingProfile ? 'Creando tu perfil…' : 'Crear mi perfil'}
                                 </button>
@@ -1074,15 +1074,15 @@ function StudioContent() {
                                     <IconUsers size={16} /> Invitaciones de colaboración pendientes ({overview.pendingCollabInvites.length})
                                 </div>
                                 {overview.pendingCollabInvites.map((inv: any) => (
-                                    <div key={inv.id} className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 bg-white/80 dark:bg-slate-900/70" style={{ borderColor: 'var(--border)' }}>
+                                    <div key={inv.id} className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 bg-(--surface)/80" style={{ borderColor: 'var(--border)' }}>
                                         <div className="text-xs">
                                             <strong>@{inv.authorHandle}</strong> te invitó con <strong>{inv.revenueSharePct}%</strong> de ganancia: &ldquo;{inv.postCaption?.slice(0, 60)}&rdquo;
                                         </div>
                                         <div className="flex gap-2">
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'accepted')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-white bg-emerald-600">
+                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'accepted')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-white bg-success-solid">
                                                 Aceptar
                                             </button>
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'rejected')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-rose-600 border border-rose-500/30">
+                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'rejected')} className="h-8 rounded-(--radius-button) px-3 text-xs font-semibold text-error border border-error-border">
                                                 Rechazar
                                             </button>
                                         </div>
@@ -1219,7 +1219,7 @@ function StudioContent() {
                                                         </button>
                                                     ))}
                                                 </div>
-                                                <div className="flex items-center gap-3 text-[11px] text-(--fg-muted)">
+                                                <div className="flex items-center gap-3 text-2xs text-(--fg-muted)">
                                                     <span><strong>{totalTierSubscribers}</strong> suscriptor{totalTierSubscribers === 1 ? '' : 'es'} activo{totalTierSubscribers === 1 ? '' : 's'}</span>
                                                     <span>·</span>
                                                     <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline text-(--accent-ink)">
@@ -1236,7 +1236,7 @@ function StudioContent() {
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Suscripciones ({overview?.tiers?.length ?? 0})</h3>
-                                                            <p className="text-[11px] truncate text-(--fg-muted)">Planes recurrentes con acceso exclusivo a tu contenido.</p>
+                                                            <p className="text-2xs truncate text-(--fg-muted)">Planes recurrentes con acceso exclusivo a tu contenido.</p>
                                                         </div>
                                                         <button
                                                             type="button"
@@ -1270,7 +1270,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
                                                                                     <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
@@ -1285,7 +1285,7 @@ function StudioContent() {
                                                                                 <select aria-label="Duración del plan"
                                                                                     value={editTierPeriodDays}
                                                                                     onChange={(e) => setEditTierPeriodDays(Number(e.target.value))}
-                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-2xs"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 >
                                                                                     <option value={30}>30 días</option>
@@ -1295,7 +1295,7 @@ function StudioContent() {
                                                                                 <select aria-label="Prueba gratis"
                                                                                     value={editTierTrialDays}
                                                                                     onChange={(e) => setEditTierTrialDays(Number(e.target.value))}
-                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-[11px]"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2 text-2xs"
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 >
                                                                                     <option value={0}>Sin prueba</option>
@@ -1321,7 +1321,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setEditingTierId(null)}
-                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-[11px] font-semibold"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-2xs font-semibold"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Cancelar
@@ -1329,7 +1329,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTierEdit(t.id)}
-                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold bg-(--accent) text-(--accent-contrast)"
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar cambios
                                                                                 </button>
@@ -1342,12 +1342,12 @@ function StudioContent() {
                                                                                     <div className="font-bold truncate flex items-center gap-1.5">
                                                                                         <span className="truncate">{t.name} · {formatApproximateCurrency(t.priceAmount, tierCurr, currency)}</span>
                                                                                         {t.isActive === false ? (
-                                                                                            <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                                                                                            <span className="rounded-full bg-warning-subtle text-warning px-1.5 py-0.5 text-2xs font-bold shrink-0">
                                                                                                 Pausado
                                                                                             </span>
                                                                                         ) : null}
                                                                                     </div>
-                                                                                    <div className="text-[11px] text-(--fg-muted)">
+                                                                                    <div className="text-2xs text-(--fg-muted)">
                                                                                         Cada {t.billingPeriodDays}d{t.trialDays ? ` · ${t.trialDays}d gratis` : ''} · {t.subscribersCount ?? 0} suscriptor(es)
                                                                                     </div>
                                                                                 </div>
@@ -1355,7 +1355,7 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => void handleToggleTierActive(t.id, t.isActive === false)}
-                                                                                        className="h-6 rounded-lg border px-2 text-[10px] font-bold bg-(--surface)"
+                                                                                        className="h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface)"
                                                                                         style={{ borderColor: 'var(--border)', color: t.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
                                                                                     >
                                                                                         {t.isActive === false ? 'Activar' : 'Pausar'}
@@ -1380,19 +1380,19 @@ function StudioContent() {
                                                                                         type="button"
                                                                                         title="Eliminar plan"
                                                                                         onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tiers/${t.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                        className="text-rose-500"
+                                                                                        className="text-error"
                                                                                     >
                                                                                         <IconTrash size={14} />
                                                                                     </button>
                                                                                 </div>
                                                                             </div>
                                                                             {t.description ? (
-                                                                                <p className="text-[11px] text-(--fg-muted)">{t.description}</p>
+                                                                                <p className="text-2xs text-(--fg-muted)">{t.description}</p>
                                                                             ) : null}
                                                                             {perksList.length > 0 ? (
                                                                                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                                                                                     {perksList.map((perk, idx) => (
-                                                                                        <span key={`${t.id}-p-${idx}`} className="rounded-full border px-2 py-0.5 text-[10px] font-medium bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                                                                                        <span key={`${t.id}-p-${idx}`} className="rounded-full border px-2 py-0.5 text-2xs font-medium bg-(--surface) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                                                                             ✓ {perk}
                                                                                         </span>
                                                                                     ))}
@@ -1414,7 +1414,7 @@ function StudioContent() {
                                                             <h3 className="text-sm font-bold flex items-center gap-1.5">
                                                                 <IconPackage size={15} className="text-(--accent-ink)" /> Packs de contenido ({overview?.collections?.length ?? 0})
                                                             </h3>
-                                                            <p className="text-[11px] truncate text-(--fg-muted)">
+                                                            <p className="text-2xs truncate text-(--fg-muted)">
                                                                 Sets completos de fotos, videos o audios para venta única en tu perfil.
                                                             </p>
                                                         </div>
@@ -1451,7 +1451,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
                                                                                     <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
@@ -1473,7 +1473,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setEditingCollectionId(null)}
-                                                                                    className="h-7 rounded-lg border px-2.5 text-[11px] font-semibold"
+                                                                                    className="h-7 rounded-lg border px-2.5 text-2xs font-semibold"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Cancelar
@@ -1481,7 +1481,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveCollectionEdit(col.id)}
-                                                                                    className="h-7 rounded-lg px-3 text-[11px] font-bold bg-(--accent) text-(--accent-contrast)"
+                                                                                    className="h-7 rounded-lg px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar
                                                                                 </button>
@@ -1491,7 +1491,7 @@ function StudioContent() {
                                                                     <div className="flex items-center justify-between gap-2.5">
                                                                         <div className="flex items-center gap-2.5 min-w-0">
                                                                             {col.coverUrl ? (
-                                                                                <img src={col.coverUrl} alt={col.title} className="h-11 w-11 rounded-xl object-cover shrink-0 bg-slate-900" />
+                                                                                <img src={col.coverUrl} alt={col.title} className="h-11 w-11 rounded-xl object-cover shrink-0 bg-media" />
                                                                             ) : (
                                                                                 <div className="h-11 w-11 rounded-xl shrink-0 flex items-center justify-center bg-(--surface) text-(--fg-muted)">
                                                                                     <IconPackage size={16} />
@@ -1501,15 +1501,15 @@ function StudioContent() {
                                                                                 <div className="font-bold truncate flex items-center gap-1.5">
                                                                                     <span className="truncate">{col.title}</span>
                                                                                     {col.isActive === false ? (
-                                                                                        <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                                                                                        <span className="rounded-full bg-warning-subtle text-warning px-1.5 py-0.5 text-2xs font-bold shrink-0">
                                                                                             Pausado
                                                                                         </span>
                                                                                     ) : null}
                                                                                 </div>
-                                                                                <div className="text-[11px] text-(--fg-muted)">
+                                                                                <div className="text-2xs text-(--fg-muted)">
                                                                                     {col.itemsCount} archivos · {formatApproximateCurrency(col.priceAmount, colCurr, currency)}
                                                                                 </div>
-                                                                                <div className="text-[10px] font-semibold text-(--accent-ink)">
+                                                                                <div className="text-2xs font-semibold text-(--accent-ink)">
                                                                                     {col.salesCount ?? 0} vendido(s){rev > 0 ? ` · ${formatApproximateCurrency(rev, colCurr, currency)}` : ''}
                                                                                 </div>
                                                                             </div>
@@ -1518,7 +1518,7 @@ function StudioContent() {
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => void handleToggleCollectionActive(col.id, col.isActive === false)}
-                                                                                className="h-6 rounded-lg border px-2 text-[10px] font-bold bg-(--surface)"
+                                                                                className="h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface)"
                                                                                 style={{ borderColor: 'var(--border)', color: col.isActive === false ? '#10B981' : 'var(--fg-muted)' }}
                                                                             >
                                                                                 {col.isActive === false ? 'Activar' : 'Pausar'}
@@ -1539,7 +1539,7 @@ function StudioContent() {
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/collections/${col.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                className="text-rose-500 p-0.5"
+                                                                                className="text-error p-0.5"
                                                                                 title="Eliminar pack"
                                                                             >
                                                                                 <IconTrash size={14} />
@@ -1559,7 +1559,7 @@ function StudioContent() {
                                                     <div className="flex items-center justify-between gap-3">
                                                         <div className="min-w-0">
                                                             <h3 className="text-sm font-bold">Lista de aportes ({overview?.tipMenu?.length ?? 0})</h3>
-                                                            <p className="text-[11px] truncate text-(--fg-muted)">Detalles rápidos o regalos que tus fans compran al instante.</p>
+                                                            <p className="text-2xs truncate text-(--fg-muted)">Detalles rápidos o regalos que tus fans compran al instante.</p>
                                                         </div>
                                                         <button
                                                             type="button"
@@ -1591,7 +1591,7 @@ function StudioContent() {
                                                                                     style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                                                                                 />
                                                                                 <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-(--fg-muted)">US$</span>
+                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
                                                                                     <input aria-label="Precio en dólares"
                                                                                         type="number"
                                                                                         min={1}
@@ -1613,7 +1613,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setEditingTipId(null)}
-                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-[11px] font-semibold"
+                                                                                    className="h-8 rounded-(--radius-button) border px-2.5 text-2xs font-semibold"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Cancelar
@@ -1621,7 +1621,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => void handleSaveTipEdit(m.id)}
-                                                                                    className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold bg-(--accent) text-(--accent-contrast)"
+                                                                                    className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                                                 >
                                                                                     Guardar
                                                                                 </button>
@@ -1634,7 +1634,7 @@ function StudioContent() {
                                                                                     {m.title} · {formatApproximateCurrency(m.priceAmount, tipCurr, currency)}
                                                                                 </div>
                                                                                 {m.description ? (
-                                                                                    <p className="text-[11px] mt-0.5 text-(--fg-muted)">{m.description}</p>
+                                                                                    <p className="text-2xs mt-0.5 text-(--fg-muted)">{m.description}</p>
                                                                                 ) : null}
                                                                             </div>
                                                                             <div className="flex items-center gap-1.5 shrink-0">
@@ -1655,7 +1655,7 @@ function StudioContent() {
                                                                                     type="button"
                                                                                     title="Eliminar opción"
                                                                                     onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tip-menu/${m.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                    className="text-rose-500"
+                                                                                    className="text-error"
                                                                                 >
                                                                                     <IconTrash size={14} />
                                                                                 </button>
@@ -1677,12 +1677,12 @@ function StudioContent() {
                                                                 <IconCalendar size={15} className="text-(--accent-ink)" /> Sesiones y reservas 1 a 1
                                                             </h3>
                                                             {activeProfile.agendaSlug ? (
-                                                                <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-bold">
+                                                                <span className="rounded-full bg-success-subtle text-success px-2 py-0.5 text-2xs font-bold">
                                                                     Conectado ✓
                                                                 </span>
                                                             ) : null}
                                                         </div>
-                                                        <p className="text-[11px] text-(--fg-muted)">
+                                                        <p className="text-2xs text-(--fg-muted)">
                                                             Opcional: permite que tus fans reserven videollamadas o asesorías 1 a 1 desde tu perfil usando tu agenda conectada.
                                                         </p>
                                                         <div className="flex flex-wrap gap-2">
@@ -1709,7 +1709,7 @@ function StudioContent() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void handleSaveAgendaIntegration()}
-                                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
+                                                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                                             >
                                                                 Guardar
                                                             </button>
@@ -1720,7 +1720,7 @@ function StudioContent() {
                                                                         setAgendaSlugDraft('');
                                                                         void handleSaveAgendaIntegration(null);
                                                                     }}
-                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-rose-500"
+                                                                    className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-error"
                                                                     style={{ borderColor: 'var(--border)' }}
                                                                 >
                                                                     Desconectar
@@ -1743,18 +1743,18 @@ function StudioContent() {
                                             const renderCampaignStatusPill = (opts: { isPaused: boolean; isExpired: boolean; isExhausted: boolean }) => {
                                                 if (opts.isPaused) {
                                                     return (
-                                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-(--surface) text-(--fg-muted) border border-(--border)">
+                                                        <span className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--surface) text-(--fg-muted) border border-(--border)">
                                                             Pausado
                                                         </span>
                                                     );
                                                 }
                                                 if (opts.isExpired) {
-                                                    return <span className="rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 px-2.5 py-0.5 text-[10px] font-bold">Vencido</span>;
+                                                    return <span className="rounded-full bg-error-subtle text-error px-2.5 py-0.5 text-2xs font-bold">Vencido</span>;
                                                 }
                                                 if (opts.isExhausted) {
-                                                    return <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 text-[10px] font-bold">Agotado</span>;
+                                                    return <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">Agotado</span>;
                                                 }
-                                                return <span className="rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-bold">Activo</span>;
+                                                return <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">Activo</span>;
                                             };
 
                                             return (
@@ -1762,15 +1762,15 @@ function StudioContent() {
                                                     {promoList.length > 0 || passList.length > 0 ? (
                                                         <div className="grid grid-cols-3 gap-2.5">
                                                             <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Clics totales</div>
+                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Clics totales</div>
                                                                 <div className="text-base font-bold">{totalClicks}</div>
                                                             </div>
                                                             <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Canjes totales</div>
+                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Canjes totales</div>
                                                                 <div className="text-base font-bold">{totalPromoUses + totalPassUses}</div>
                                                             </div>
                                                             <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                                                                <div className="text-[11px] font-semibold text-(--fg-muted)">Conversión media</div>
+                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Conversión media</div>
                                                                 <div className="text-base font-bold text-(--accent-ink)">{avgConvPct}%</div>
                                                             </div>
                                                         </div>
@@ -1781,7 +1781,7 @@ function StudioContent() {
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div className="min-w-0">
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5"><IconLink size={15} /> Cupones y campañas</h3>
-                                                                <p className="text-[11px] text-(--fg-muted)">Mide clics, tasa de conversión y cupos desde tus redes o anuncios.</p>
+                                                                <p className="text-2xs text-(--fg-muted)">Mide clics, tasa de conversión y cupos desde tus redes o anuncios.</p>
                                                             </div>
                                                             <button
                                                                 type="button"
@@ -1825,7 +1825,7 @@ function StudioContent() {
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                                                                         <span className="font-bold text-sm tracking-tight">{pl.code}</span>
                                                                                         <span
-                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
+                                                                                            className="rounded-full px-2 py-0.5 text-2xs font-bold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
                                                                                         >
                                                                                             {pl.discountPct > 0 ? `-${pl.discountPct}%` : 'Solo link'}
                                                                                         </span>
@@ -1833,7 +1833,7 @@ function StudioContent() {
                                                                                     {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
                                                                                 </div>
 
-                                                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-(--fg-muted)">
+                                                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xs text-(--fg-muted)">
                                                                                     <span className="font-semibold text-(--fg)">{pl.sourceLabel}</span>
                                                                                     {pl.expiresAt ? (
                                                                                         <span className="whitespace-nowrap">
@@ -1842,7 +1842,7 @@ function StudioContent() {
                                                                                     ) : null}
                                                                                 </div>
 
-                                                                                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                                                <div className="flex flex-wrap items-center gap-2 text-2xs">
                                                                                     <span className="rounded-lg border px-2 py-0.5 font-semibold bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                                                                         {clicks} clics
                                                                                     </span>
@@ -1856,7 +1856,7 @@ function StudioContent() {
 
                                                                                 {hasLimit && usedPct !== null ? (
                                                                                     <div className="space-y-1">
-                                                                                        <div className="flex items-center justify-between text-[10px] text-(--fg-muted)">
+                                                                                        <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
                                                                                             <span>Cupos usados: {uses} / {maxUses}</span>
                                                                                             <span>Quedan {remaining}</span>
                                                                                         </div>
@@ -1876,7 +1876,7 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(url);
                                                                                             setNotice(`Link copiado: ?promo=${pl.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--surface)"
                                                                                         style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         <IconCopy size={11} /> Copiar link
@@ -1887,7 +1887,7 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(pl.code);
                                                                                             setNotice(`Código copiado: ${pl.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--surface)"
                                                                                         style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         Código
@@ -1899,14 +1899,14 @@ function StudioContent() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => void handleDeleteCampaignItem('promo', pl.id)}
-                                                                                            className="h-7 rounded-full px-2.5 text-[10px] font-bold bg-rose-600 text-white"
+                                                                                            className="h-7 rounded-full px-2.5 text-2xs font-bold bg-error-solid text-white"
                                                                                         >
                                                                                             Confirmar
                                                                                         </button>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(null)}
-                                                                                            className="h-7 rounded-full border px-2 text-[10px] font-semibold"
+                                                                                            className="h-7 rounded-full border px-2 text-2xs font-semibold"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             Cancelar
@@ -1918,7 +1918,7 @@ function StudioContent() {
                                                                                             type="button"
                                                                                             disabled={isToggling}
                                                                                             onClick={() => void handleToggleCampaignActive('promo', pl.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50 bg-(--surface)"
+                                                                                            className="h-7 rounded-full border px-2.5 text-2xs font-semibold disabled:opacity-50 bg-(--surface)"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             {isPaused ? 'Activar' : 'Pausar'}
@@ -1926,7 +1926,7 @@ function StudioContent() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500 bg-(--surface)"
+                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-error bg-(--surface)"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                             title="Eliminar campaña"
                                                                                         >
@@ -1949,7 +1949,7 @@ function StudioContent() {
                                                                 <h3 className="text-sm font-bold flex items-center gap-1.5">
                                                                     <IconGift size={15} className="text-(--accent-ink)" /> Pases de acceso exclusivo
                                                                 </h3>
-                                                                <p className="text-[11px] text-(--fg-muted)">Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
+                                                                <p className="text-2xs text-(--fg-muted)">Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
                                                             </div>
                                                             <button
                                                                 type="button"
@@ -1990,7 +1990,7 @@ function StudioContent() {
                                                                                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                                                                         <span className="font-bold text-sm tracking-tight">{vp.code}</span>
                                                                                         <span
-                                                                                            className="rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
+                                                                                            className="rounded-full px-2 py-0.5 text-2xs font-bold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
                                                                                         >
                                                                                             {vp.durationHours}h gratis
                                                                                         </span>
@@ -1998,12 +1998,12 @@ function StudioContent() {
                                                                                     {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
                                                                                 </div>
 
-                                                                                <div className="text-[11px] font-medium leading-snug text-(--fg-muted)">
+                                                                                <div className="text-2xs font-medium leading-snug text-(--fg-muted)">
                                                                                     {vp.label}
                                                                                 </div>
 
                                                                                 <div className="space-y-1">
-                                                                                    <div className="flex items-center justify-between text-[10px] text-(--fg-muted)">
+                                                                                    <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
                                                                                         <span>Canjes usados: {used} / {max}</span>
                                                                                         <span>Quedan {remaining}</span>
                                                                                     </div>
@@ -2022,7 +2022,7 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(url);
                                                                                             setNotice(`Link copiado: ?pass=${vp.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--surface)"
                                                                                         style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         <IconCopy size={11} /> Copiar link
@@ -2033,7 +2033,7 @@ function StudioContent() {
                                                                                             void navigator.clipboard?.writeText(vp.code);
                                                                                             setNotice(`Código copiado: ${vp.code}`);
                                                                                         }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 bg-(--surface)"
+                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--surface)"
                                                                                         style={{ borderColor: 'var(--border)' }}
                                                                                     >
                                                                                         Código
@@ -2045,14 +2045,14 @@ function StudioContent() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => void handleDeleteCampaignItem('pass', vp.id)}
-                                                                                            className="h-7 rounded-full px-2.5 text-[10px] font-bold bg-rose-600 text-white"
+                                                                                            className="h-7 rounded-full px-2.5 text-2xs font-bold bg-error-solid text-white"
                                                                                         >
                                                                                             Confirmar
                                                                                         </button>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(null)}
-                                                                                            className="h-7 rounded-full border px-2 text-[10px] font-semibold"
+                                                                                            className="h-7 rounded-full border px-2 text-2xs font-semibold"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             Cancelar
@@ -2064,7 +2064,7 @@ function StudioContent() {
                                                                                             type="button"
                                                                                             disabled={isToggling}
                                                                                             onClick={() => void handleToggleCampaignActive('pass', vp.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-[11px] font-semibold disabled:opacity-50 bg-(--surface)"
+                                                                                            className="h-7 rounded-full border px-2.5 text-2xs font-semibold disabled:opacity-50 bg-(--surface)"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                         >
                                                                                             {isPaused ? 'Activar' : 'Pausar'}
@@ -2072,7 +2072,7 @@ function StudioContent() {
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-rose-500 bg-(--surface)"
+                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-error bg-(--surface)"
                                                                                             style={{ borderColor: 'var(--border)' }}
                                                                                             title="Eliminar pase"
                                                                                         >
@@ -2115,12 +2115,12 @@ function StudioContent() {
                                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                                         <div>
                                                             <h3 className="text-sm font-bold">Pedidos personalizados ({allOrders.length})</h3>
-                                                            <p className="text-[11px] text-(--fg-muted)">
+                                                            <p className="text-2xs text-(--fg-muted)">
                                                                 Contenido a pedido solicitado desde tu perfil · Pago retenido hasta la entrega · 0% comisión.
                                                             </p>
                                                         </div>
                                                         {openOrdersCount > 0 ? (
-                                                            <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-3 py-1 text-[11px] font-bold">
+                                                            <span className="rounded-full bg-warning-subtle text-warning px-3 py-1 text-2xs font-bold">
                                                                 {openOrdersCount} por entregar
                                                             </span>
                                                         ) : null}
@@ -2140,7 +2140,7 @@ function StudioContent() {
                                                                         key={pill.id}
                                                                         type="button"
                                                                         onClick={() => setOrdersFilter(pill.id)}
-                                                                        className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold transition"
+                                                                        className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold transition"
                                                                         style={{
                                                                             borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                                             background: active ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -2185,20 +2185,20 @@ function StudioContent() {
                                                                                 <div className="flex flex-wrap items-center gap-2">
                                                                                     <span className="text-sm font-bold">{req.fanName || 'Fan'}</span>
                                                                                     <span
-                                                                                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold bg-(--accent-subtle) text-(--accent-ink)"
+                                                                                        className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
                                                                                     >
                                                                                         {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
                                                                                     </span>
                                                                                 </div>
-                                                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-(--fg-muted)">
+                                                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-(--fg-muted)">
                                                                                     <span>Pedido el {formatOrderDate(req.createdAt)}</span>
                                                                                     {isOpen ? (
                                                                                         <span
                                                                                             className={`inline-flex items-center gap-1 font-semibold ${
                                                                                                 deadline.tone === 'danger'
-                                                                                                    ? 'text-rose-600 dark:text-rose-400'
+                                                                                                    ? 'text-error'
                                                                                                     : deadline.tone === 'warn'
-                                                                                                        ? 'text-amber-600 dark:text-amber-400'
+                                                                                                        ? 'text-warning'
                                                                                                         : ''
                                                                                             }`}
                                                                                         >
@@ -2208,15 +2208,15 @@ function StudioContent() {
                                                                                 </div>
                                                                             </div>
                                                                             {isOpen ? (
-                                                                                <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2.5 py-1 text-[10px] font-bold">
+                                                                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-1 text-2xs font-bold">
                                                                                     Por entregar · Pago retenido
                                                                                 </span>
                                                                             ) : isDelivered ? (
-                                                                                <span className="rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 text-[10px] font-bold inline-flex items-center gap-1">
+                                                                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-1 text-2xs font-bold inline-flex items-center gap-1">
                                                                                     <IconCheck size={11} /> Entregado
                                                                                 </span>
                                                                             ) : (
-                                                                                <span className="rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 px-2.5 py-1 text-[10px] font-bold">
+                                                                                <span className="rounded-full bg-error-subtle text-error px-2.5 py-1 text-2xs font-bold">
                                                                                     Rechazado · Reembolsado
                                                                                 </span>
                                                                             )}
@@ -2235,7 +2235,7 @@ function StudioContent() {
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => setActiveOrderModal({ mode: 'deliver', request: req })}
-                                                                                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--accent) text-(--accent-contrast)"
+                                                                                        className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--button-primary-bg) text-(--accent-contrast)"
                                                                                     >
                                                                                         <IconGift size={14} /> {draftFile ? 'Continuar entrega' : 'Entregar pedido'}
                                                                                     </button>
@@ -2252,7 +2252,7 @@ function StudioContent() {
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() => setActiveOrderModal({ mode: 'reject', request: req })}
-                                                                                    className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-(--surface)"
+                                                                                    className="h-9 rounded-(--radius-button) border px-3.5 text-xs font-semibold text-error bg-(--surface)"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     Rechazar
@@ -2260,7 +2260,7 @@ function StudioContent() {
                                                                             </div>
                                                                         ) : (
                                                                             <div
-                                                                                className="rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] bg-(--surface)"
+                                                                                className="rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-2xs bg-(--surface)"
                                                                                 style={{ borderColor: 'var(--border)' }}
                                                                             >
                                                                                 <div className="space-y-0.5 min-w-0">
@@ -2277,7 +2277,7 @@ function StudioContent() {
                                                                                     type="button"
                                                                                     disabled={openingOrderChatId === req.id}
                                                                                     onClick={() => void handleOpenOrderChat(req)}
-                                                                                    className="h-7 rounded-full border px-3 text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 bg-(--bg)"
+                                                                                    className="h-7 rounded-full border px-3 text-2xs font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 bg-(--bg)"
                                                                                     style={{ borderColor: 'var(--border)' }}
                                                                                 >
                                                                                     <IconMessage size={12} /> Ver chat
@@ -2352,7 +2352,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateTier} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-nombre" className="text-[11px] font-bold block text-(--fg-muted)">Nombre</label>
+                                        <label htmlFor="fans-studio-nombre" className="text-2xs font-bold block text-(--fg-muted)">Nombre</label>
                                         <input id="fans-studio-nombre"
                                             required
                                             autoFocus
@@ -2364,7 +2364,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
+                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input aria-label="Precio en dólares"
@@ -2381,7 +2381,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-ciclo-de-cobro" className="text-[11px] font-bold block text-(--fg-muted)">Ciclo de cobro</label>
+                                        <label htmlFor="fans-studio-ciclo-de-cobro" className="text-2xs font-bold block text-(--fg-muted)">Ciclo de cobro</label>
                                         <select id="fans-studio-ciclo-de-cobro" value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={30}>Mensual (30 días)</option>
                                             <option value={90}>Trimestral (90 días)</option>
@@ -2389,7 +2389,7 @@ function StudioContent() {
                                         </select>
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-prueba-gratis" className="text-[11px] font-bold block text-(--fg-muted)">Prueba gratis</label>
+                                        <label htmlFor="fans-studio-prueba-gratis" className="text-2xs font-bold block text-(--fg-muted)">Prueba gratis</label>
                                         <select id="fans-studio-prueba-gratis" value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="w-full h-10 rounded-(--radius-button) border px-2.5 text-xs" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}>
                                             <option value={0}>Sin prueba gratis</option>
                                             <option value={3}>3 días gratis</option>
@@ -2398,7 +2398,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="fans-studio-descripcion-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
+                                    <label htmlFor="fans-studio-descripcion-opcional" className="text-2xs font-bold block text-(--fg-muted)">Descripción (opcional)</label>
                                     <input id="fans-studio-descripcion-opcional"
                                         value={tierDesc}
                                         onChange={(e) => setTierDesc(e.target.value)}
@@ -2408,7 +2408,7 @@ function StudioContent() {
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="fans-studio-beneficios-separados-por-coma" className="text-[11px] font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
+                                    <label htmlFor="fans-studio-beneficios-separados-por-coma" className="text-2xs font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
                                     <input id="fans-studio-beneficios-separados-por-coma"
                                         value={tierPerksInput}
                                         onChange={(e) => setTierPerksInput(e.target.value)}
@@ -2421,7 +2421,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Crear suscripción
                                     </button>
                                 </div>
@@ -2432,7 +2432,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateTipMenu} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-titulo-del-aporte" className="text-[11px] font-bold block text-(--fg-muted)">Título del aporte</label>
+                                        <label htmlFor="fans-studio-titulo-del-aporte" className="text-2xs font-bold block text-(--fg-muted)">Título del aporte</label>
                                         <input id="fans-studio-titulo-del-aporte"
                                             required
                                             autoFocus
@@ -2444,7 +2444,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
+                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input aria-label="Precio en dólares"
@@ -2460,7 +2460,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="fans-studio-que-incluye-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
+                                    <label htmlFor="fans-studio-que-incluye-opcional" className="text-2xs font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
                                     <input id="fans-studio-que-incluye-opcional"
                                         value={tipDesc}
                                         onChange={(e) => setTipDesc(e.target.value)}
@@ -2473,7 +2473,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Agregar aporte
                                     </button>
                                 </div>
@@ -2484,7 +2484,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateCollection} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-nombre-del-pack" className="text-[11px] font-bold block text-(--fg-muted)">Nombre del pack</label>
+                                        <label htmlFor="fans-studio-nombre-del-pack" className="text-2xs font-bold block text-(--fg-muted)">Nombre del pack</label>
                                         <input id="fans-studio-nombre-del-pack"
                                             required
                                             autoFocus
@@ -2496,7 +2496,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label className="text-[11px] font-bold block text-(--fg-muted)">Precio (USD)</label>
+                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
                                         <div className="relative">
                                             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
                                             <input aria-label="Precio en dólares"
@@ -2512,7 +2512,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="fans-studio-descripcion-opcional-2" className="text-[11px] font-bold block text-(--fg-muted)">Descripción (opcional)</label>
+                                    <label htmlFor="fans-studio-descripcion-opcional-2" className="text-2xs font-bold block text-(--fg-muted)">Descripción (opcional)</label>
                                     <input id="fans-studio-descripcion-opcional-2"
                                         value={collectionDesc}
                                         onChange={(e) => setCollectionDesc(e.target.value)}
@@ -2523,11 +2523,11 @@ function StudioContent() {
                                 </div>
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-bold text-(--fg-muted)">
+                                        <span className="text-2xs font-bold text-(--fg-muted)">
                                             Archivos incluidos ({collectionVaultIds.length} elegido(s))
                                         </span>
                                         <label
-                                            className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--bg)"
+                                            className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--bg)"
                                             style={{ borderColor: 'var(--accent)' }}
                                         >
                                             <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo…' : 'Subir media'}
@@ -2556,7 +2556,7 @@ function StudioContent() {
                                                         key={vi.id}
                                                         type="button"
                                                         onClick={() => setCollectionVaultIds((prev) => picked ? prev.filter((id) => id !== vi.id) : [...prev, vi.id])}
-                                                        className="rounded-full px-2.5 py-1 text-[11px] font-bold border transition"
+                                                        className="rounded-full px-2.5 py-1 text-2xs font-bold border transition"
                                                         style={{
                                                             borderColor: picked ? 'var(--accent)' : 'var(--border)',
                                                             background: picked ? 'var(--accent-subtle)' : 'var(--surface)',
@@ -2569,7 +2569,7 @@ function StudioContent() {
                                             })}
                                         </div>
                                     ) : (
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Sube una o más fotos/videos con el botón de arriba para armar tu pack.
                                         </p>
                                     )}
@@ -2578,7 +2578,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Publicar pack
                                     </button>
                                 </div>
@@ -2589,7 +2589,7 @@ function StudioContent() {
                             <form onSubmit={handleCreatePromo} className="space-y-3">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-codigo" className="text-[11px] font-bold block text-(--fg-muted)">Código</label>
+                                        <label htmlFor="fans-studio-codigo" className="text-2xs font-bold block text-(--fg-muted)">Código</label>
                                         <input id="fans-studio-codigo"
                                             autoFocus
                                             value={promoCode}
@@ -2600,7 +2600,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-descuento" className="text-[11px] font-bold block text-(--fg-muted)">Descuento (%)</label>
+                                        <label htmlFor="fans-studio-descuento" className="text-2xs font-bold block text-(--fg-muted)">Descuento (%)</label>
                                         <div className="relative">
                                             <input id="fans-studio-descuento"
                                                 type="number"
@@ -2616,7 +2616,7 @@ function StudioContent() {
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label htmlFor="fans-studio-canal-u-origen" className="text-[11px] font-bold block text-(--fg-muted)">Canal u origen</label>
+                                    <label htmlFor="fans-studio-canal-u-origen" className="text-2xs font-bold block text-(--fg-muted)">Canal u origen</label>
                                     <input id="fans-studio-canal-u-origen"
                                         value={promoSource}
                                         onChange={(e) => setPromoSource(e.target.value)}
@@ -2627,7 +2627,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-cupo-maximo" className="text-[11px] font-bold block text-(--fg-muted)">Cupo máximo</label>
+                                        <label htmlFor="fans-studio-cupo-maximo" className="text-2xs font-bold block text-(--fg-muted)">Cupo máximo</label>
                                         <input id="fans-studio-cupo-maximo"
                                             type="number"
                                             min={1}
@@ -2639,7 +2639,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-vigencia" className="text-[11px] font-bold block text-(--fg-muted)">Vigencia</label>
+                                        <label htmlFor="fans-studio-vigencia" className="text-2xs font-bold block text-(--fg-muted)">Vigencia</label>
                                         <select id="fans-studio-vigencia"
                                             value={promoExpiresHours}
                                             onChange={(e) => setPromoExpiresHours(e.target.value)}
@@ -2657,7 +2657,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Crear campaña
                                     </button>
                                 </div>
@@ -2668,7 +2668,7 @@ function StudioContent() {
                             <form onSubmit={handleCreateVipPass} className="space-y-3">
                                 <div className="grid grid-cols-2 gap-2.5">
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-codigo-opcional" className="text-[11px] font-bold block text-(--fg-muted)">Código (opcional)</label>
+                                        <label htmlFor="fans-studio-codigo-opcional" className="text-2xs font-bold block text-(--fg-muted)">Código (opcional)</label>
                                         <input id="fans-studio-codigo-opcional"
                                             autoFocus
                                             value={vipPassCode}
@@ -2679,7 +2679,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-duracion" className="text-[11px] font-bold block text-(--fg-muted)">Duración</label>
+                                        <label htmlFor="fans-studio-duracion" className="text-2xs font-bold block text-(--fg-muted)">Duración</label>
                                         <select id="fans-studio-duracion"
                                             value={vipPassHours}
                                             onChange={(e) => setVipPassHours(Number(e.target.value))}
@@ -2694,7 +2694,7 @@ function StudioContent() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                     <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-etiqueta-visible" className="text-[11px] font-bold block text-(--fg-muted)">Etiqueta visible</label>
+                                        <label htmlFor="fans-studio-etiqueta-visible" className="text-2xs font-bold block text-(--fg-muted)">Etiqueta visible</label>
                                         <input id="fans-studio-etiqueta-visible"
                                             value={vipPassLabel}
                                             onChange={(e) => setVipPassLabel(e.target.value)}
@@ -2704,7 +2704,7 @@ function StudioContent() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-cupos" className="text-[11px] font-bold block text-(--fg-muted)">Cupos</label>
+                                        <label htmlFor="fans-studio-cupos" className="text-2xs font-bold block text-(--fg-muted)">Cupos</label>
                                         <input id="fans-studio-cupos"
                                             type="number"
                                             min={1}
@@ -2720,7 +2720,7 @@ function StudioContent() {
                                     <button type="button" onClick={() => setActiveCreateModal(null)} className="h-10 rounded-(--radius-button) border px-4 text-xs font-semibold" style={{ borderColor: 'var(--border)' }}>
                                         Cancelar
                                     </button>
-                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--accent) text-(--accent-contrast)">
+                                    <button type="submit" className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Crear pase
                                     </button>
                                 </div>
@@ -2755,7 +2755,7 @@ function StudioContent() {
                                     <h3 className="text-base font-bold">
                                         {activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido'}
                                     </h3>
-                                    <p className="text-[11px] text-(--fg-muted)">
+                                    <p className="text-2xs text-(--fg-muted)">
                                         {req.fanName || 'Fan'} · {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)} · Pedido el {formatOrderDate(req.createdAt)}
                                     </p>
                                 </div>
@@ -2771,7 +2771,7 @@ function StudioContent() {
                             </div>
 
                             <div className="rounded-2xl border p-3 text-xs space-y-1 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
-                                <div className="text-[10px] font-bold uppercase tracking-wide text-(--fg-muted)">
+                                <div className="text-2xs font-bold uppercase tracking-wide text-(--fg-muted)">
                                     Lo que pidió el fan
                                 </div>
                                 <p className="leading-relaxed">{req.prompt}</p>
@@ -2781,11 +2781,11 @@ function StudioContent() {
                                 <div className="space-y-3">
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between gap-2">
-                                            <label className="text-[11px] font-bold text-(--fg-muted)">
+                                            <label className="text-2xs font-bold text-(--fg-muted)">
                                                 1. Archivo del pedido
                                             </label>
                                             <label
-                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--accent-subtle)"
+                                                className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--accent-subtle)"
                                                 style={{ borderColor: 'var(--accent)' }}
                                             >
                                                 <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo archivo…' : 'Subir video, foto o audio'}
@@ -2844,7 +2844,7 @@ function StudioContent() {
                                                         />
                                                     ) : (
                                                         <div
-                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-[10px] font-bold uppercase shrink-0 bg-(--surface)"
+                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-2xs font-bold uppercase shrink-0 bg-(--surface)"
                                                             style={{ borderColor: 'var(--border)' }}
                                                         >
                                                             {selectedVaultItem.mediaType || 'FILE'}
@@ -2852,7 +2852,7 @@ function StudioContent() {
                                                     )}
                                                     <div className="min-w-0">
                                                         <div className="text-xs font-bold truncate">{selectedVaultItem.title}</div>
-                                                        <div className="text-[10px] text-(--fg-muted)">
+                                                        <div className="text-2xs text-(--fg-muted)">
                                                             Listo para desbloquear al fan · {selectedVaultItem.mediaType}
                                                         </div>
                                                     </div>
@@ -2863,20 +2863,20 @@ function StudioContent() {
                                                         ...prev,
                                                         [req.id]: { ...draft, vaultItemId: '' },
                                                     }))}
-                                                    className="text-[11px] font-bold shrink-0 text-(--fg-muted)"
+                                                    className="text-2xs font-bold shrink-0 text-(--fg-muted)"
                                                 >
                                                     Quitar
                                                 </button>
                                             </div>
                                         ) : (
-                                            <p className="text-[11px] text-(--fg-muted)">
+                                            <p className="text-2xs text-(--fg-muted)">
                                                 Debes subir o elegir un archivo específico antes de poder confirmar la entrega.
                                             </p>
                                         )}
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-2-nota-de-entrega-para-el-fan-opcional" className="text-[11px] font-bold block text-(--fg-muted)">
+                                        <label htmlFor="fans-studio-2-nota-de-entrega-para-el-fan-opcional" className="text-2xs font-bold block text-(--fg-muted)">
                                             2. Nota de entrega para el fan (opcional)
                                         </label>
                                         <textarea id="fans-studio-2-nota-de-entrega-para-el-fan-opcional"
@@ -2892,7 +2892,7 @@ function StudioContent() {
                                         />
                                     </div>
 
-                                    <div className="rounded-xl border px-3 py-2 text-[11px] bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="rounded-xl border px-3 py-2 text-2xs bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                         Al enviar, este archivo se entregará directamente por chat al fan y el pago retenido pasará a tu saldo disponible.
                                     </div>
 
@@ -2909,7 +2909,7 @@ function StudioContent() {
                                             type="button"
                                             disabled={!draft.vaultItemId || isSubmitting || uploadingOfferMedia}
                                             onClick={() => void handleRespondCustomRequest(req.id, 'deliver')}
-                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-40 bg-(--accent) text-(--accent-contrast)"
+                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold disabled:opacity-40 bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             {isSubmitting ? 'Enviando entrega…' : 'Enviar por chat y liberar pago'}
                                         </button>
@@ -2917,7 +2917,7 @@ function StudioContent() {
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
+                                    <div className="rounded-2xl border border-error-border bg-error-subtle p-3 flex items-start gap-2.5 text-xs text-error">
                                         <IconAlertTriangle size={16} className="shrink-0 mt-0.5" />
                                         <div>
                                             Si rechazas este pedido, se cancelará definitivamente, avisaremos al fan y se reembolsará el pago retenido ({formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}).
@@ -2925,7 +2925,7 @@ function StudioContent() {
                                     </div>
 
                                     <div className="space-y-1">
-                                        <label htmlFor="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f" className="text-[11px] font-bold block text-(--fg-muted)">
+                                        <label htmlFor="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f" className="text-2xs font-bold block text-(--fg-muted)">
                                             Motivo del rechazo (opcional, lo verá el fan)
                                         </label>
                                         <textarea id="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f"
@@ -2954,7 +2954,7 @@ function StudioContent() {
                                             type="button"
                                             disabled={isSubmitting}
                                             onClick={() => void handleRespondCustomRequest(req.id, 'reject')}
-                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-rose-600 text-white disabled:opacity-50"
+                                            className="h-10 rounded-(--radius-button) px-5 text-xs font-semibold bg-error-solid text-white disabled:opacity-50"
                                         >
                                             {isSubmitting ? 'Rechazando…' : 'Confirmar rechazo y reembolsar'}
                                         </button>

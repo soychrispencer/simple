@@ -1,3 +1,4 @@
+import { MediaImage } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { IconStarFilled } from '@tabler/icons-react';
@@ -29,9 +30,9 @@ export default async function OrganizerPublicPage({ params }: Props) {
             <main className="container-app flex-1 space-y-8 py-10">
                 <section className="flex flex-wrap items-start justify-between gap-5 border-b border-(--border) pb-8">
                     <div className="flex min-w-0 items-start gap-4">
-                        {organizer.logoUrl ? <img src={organizer.logoUrl} alt="" className="h-16 w-16 rounded-2xl border border-(--border) object-cover" /> : null}
+                        {organizer.logoUrl ? <MediaImage src={organizer.logoUrl} alt="" className="h-16 w-16 rounded-2xl border border-(--border) object-cover" /> : null}
                         <div className="min-w-0">
-                            <h1 className="tickets-heading">{organizer.displayName}</h1>
+                            <h1 className="type-public-title">{organizer.displayName}</h1>
                             <p className="tickets-nums mt-1.5 flex flex-wrap items-center gap-x-3 text-sm text-(--fg-secondary)">
                                 {organizer.rating ? <span className="inline-flex items-center gap-1"><IconStarFilled size={14} className="text-(--accent-ink)" />{organizer.rating.average.toFixed(1)} ({organizer.rating.count})</span> : null}
                                 {organizer.followers ? <span>{organizer.followers} {organizer.followers === 1 ? 'seguidor' : 'seguidores'}</span> : null}
@@ -44,7 +45,7 @@ export default async function OrganizerPublicPage({ params }: Props) {
                 </section>
                 <section>
                     <h2 className="mb-4 text-lg font-semibold text-(--fg)">Próximos eventos</h2>
-                    {events.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{events.map((e) => <EventCard key={e.id} event={e} />)}</div>
+                    {events.length ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{events.map((e) => <EventCard key={e.id} event={e} />)}</div>
                         : <p className="tickets-card p-8 text-center text-sm text-(--fg-secondary)">No hay fechas publicadas por ahora. Síguelo y te avisamos cuando anuncie una.</p>}
                 </section>
                 {organizer.rating ? <OrganizerReviews slug={slug} /> : null}

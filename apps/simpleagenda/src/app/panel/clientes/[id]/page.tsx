@@ -423,7 +423,7 @@ export default function ClienteFichaPage() {
                     <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                                <h1 className="text-2xl font-bold text-(--fg)">{fullName}</h1>
+                                <h1 className="type-page-title text-(--fg)">{fullName}</h1>
                                 {client.city && <p className="text-xs mt-0.5 text-(--fg-muted)">{client.city}</p>}
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -453,7 +453,7 @@ export default function ClienteFichaPage() {
                                     onClick={() => { setConfirmDelete(true); }}
                                     aria-label={`Eliminar ${vocab.client}`}
                                     title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 text-(--color-error)"
+                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--color-error)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
                                     <IconTrash size={15} />
@@ -546,7 +546,7 @@ export default function ClienteFichaPage() {
                                     </button>
                                 </form>
                                 {availableTags.length === 0 && allTags.length > 0 && (
-                                    <p className="text-[11px] mt-2 text-(--fg-muted)">
+                                    <p className="text-2xs mt-2 text-(--fg-muted)">
                                         Todas tus etiquetas ya están asignadas.
                                     </p>
                                 )}
@@ -556,7 +556,7 @@ export default function ClienteFichaPage() {
                 </div>
             </div>
 
-            <div className={`grid gap-4 mb-6 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+            <div className={`grid grid-cols-1 gap-4 mb-6 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
                 <StatCard label="Sesiones" value={String(completedAppts.length)} />
                 <StatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
                 <StatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
@@ -660,7 +660,7 @@ export default function ClienteFichaPage() {
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="text-sm font-medium text-(--fg)">{cp.name}</p>
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium" style={{ background: statusTone.bg, color: statusTone.fg }}>
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={{ background: statusTone.bg, color: statusTone.fg }}>
                                                         {statusTone.label}
                                                     </span>
                                                 </div>
@@ -889,7 +889,7 @@ export default function ClienteFichaPage() {
                                         onClick={() => void handleDeleteAttachment(att.id)}
                                         disabled={isDeleting}
                                         aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 shrink-0 disabled:opacity-50 text-(--fg-muted)"
+                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border shrink-0 disabled:opacity-50 text-(--fg-muted)"
                                         style={{ borderColor: 'var(--border)' }}
                                     >
                                         {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
@@ -971,19 +971,19 @@ export default function ClienteFichaPage() {
                                     <div className="px-4 pb-4 flex flex-col gap-3 border-t pt-3 border-(--border)">
                                         {appt.sessionNote && (
                                             <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Nota de sesión</p>
+                                                <p className="text-2xs font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Nota de sesión</p>
                                                 <p className="text-sm whitespace-pre-wrap text-(--fg)">{appt.sessionNote}</p>
                                             </div>
                                         )}
                                         {appt.internalNotes && (
                                             <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Notas internas</p>
+                                                <p className="text-2xs font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Notas internas</p>
                                                 <p className="text-sm whitespace-pre-wrap text-(--fg)">{appt.internalNotes}</p>
                                             </div>
                                         )}
                                         {appt.clientNotes && (
                                             <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Notas del {vocab.client}</p>
+                                                <p className="text-2xs font-semibold uppercase tracking-wide mb-1 text-(--fg-muted)">Notas del {vocab.client}</p>
                                                 <p className="text-sm whitespace-pre-wrap text-(--fg)">{appt.clientNotes}</p>
                                             </div>
                                         )}
@@ -1043,7 +1043,7 @@ export default function ClienteFichaPage() {
             {activeTab === 'data' && (
                 <>
                     {[client.rut, client.dateOfBirth, client.gender, client.occupation, client.phone, client.email, client.whatsapp, client.referredBy, client.acquisitionSource, client.healthInsurance, client.advancePayment, client.city].some(Boolean) ? (
-                        <div className="rounded-2xl border p-5 grid sm:grid-cols-2 gap-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
+                        <div className="rounded-2xl border p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             {[
                                 { label: 'Teléfono', value: client.phone },
                                 { label: 'Email', value: client.email },

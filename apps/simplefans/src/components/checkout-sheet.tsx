@@ -661,7 +661,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-(--accent-soft) text-(--accent-ink)"
+                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
                         >
                             <IconShieldCheck className="h-3.5 w-3.5" />
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
@@ -691,12 +691,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         >
                             {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
                         </div>
-                        <h4 className="text-xl font-extrabold tracking-tight">{success.title}</h4>
+                        <h4 className="text-xl font-bold tracking-tight">{success.title}</h4>
                         <p className="text-sm max-w-sm mx-auto text-(--fg-muted)">{success.body}</p>
                         <button
                             type="button"
                             onClick={finishSuccess}
-                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95 bg-(--accent) text-(--accent-contrast)"
+                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
                                 ? 'Volver al Estudio'
@@ -715,7 +715,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </p>
                         <a
                             href={redirectUrl}
-                            className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--accent) text-(--accent-contrast)"
+                            className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Ir a Mercado Pago
                             <IconExternalLink className="h-4 w-4" />
@@ -726,14 +726,14 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         <div className="rounded-2xl border p-4 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-(--fg-muted)">Red de envío</span>
-                                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
+                                <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-semibold text-success">
                                     {usdcOrder.networkLabel}
                                 </span>
                             </div>
 
                             <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3 border-(--border)">
                                 <div>
-                                    <div className="text-[11px] text-(--fg-muted)">Monto exacto a transferir</div>
+                                    <div className="text-2xs text-(--fg-muted)">Monto exacto a transferir</div>
                                     <div className="text-lg font-bold">
                                         {usdcOrder.amountUsd} USDC
                                         <span className="ml-1.5 text-xs font-normal text-(--fg-muted)">
@@ -747,13 +747,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium bg-(--surface)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
-                                    {copiedField === 'amount' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                    {copiedField === 'amount' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                     {copiedField === 'amount' ? 'Copiado' : 'Copiar'}
                                 </button>
                             </div>
 
                             <div className="mt-3 border-t pt-3 border-(--border)">
-                                <div className="text-[11px] text-(--fg-muted)">Billetera de destino (directa)</div>
+                                <div className="text-2xs text-(--fg-muted)">Billetera de destino (directa)</div>
                                 <div className="mt-1 flex items-center gap-2">
                                     <code
                                         className="flex-1 break-all rounded-lg border px-2.5 py-2 text-xs bg-(--surface)"
@@ -767,7 +767,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                         className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium bg-(--surface)"
                                         style={{ borderColor: 'var(--border)' }}
                                     >
-                                        {copiedField === 'wallet' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                        {copiedField === 'wallet' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                         {copiedField === 'wallet' ? 'Copiado' : 'Copiar'}
                                     </button>
                                 </div>
@@ -796,13 +796,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 className="mt-1.5 w-full rounded-xl border px-3 py-2.5 font-mono text-xs"
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                             />
-                            <p className="mt-1 text-[11px] text-(--fg-muted)">
+                            <p className="mt-1 text-2xs text-(--fg-muted)">
                                 Verificamos la transferencia en tiempo real en la red {usdcOrder.networkLabel} antes de activar el acceso.
                             </p>
                         </div>
 
                         {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -824,7 +824,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 type="button"
                                 disabled={submitting}
                                 onClick={handleVerifyUsdc}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
+                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 {submitting ? 'Verificando en blockchain…' : 'Verificar transferencia'}
                                 <IconArrowRight className="h-4 w-4" />
@@ -838,22 +838,22 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 <div>
                                     {manualOrder.local ? (
                                         <>
-                                            <div className="text-[11px] text-(--fg-muted)">Transfiere aprox.</div>
+                                            <div className="text-2xs text-(--fg-muted)">Transfiere aprox.</div>
                                             <div className="text-lg font-bold">
                                                 {formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency)} {manualOrder.local.localCurrency}
                                             </div>
-                                            <div className="text-[11px] text-(--fg-muted)">
+                                            <div className="text-2xs text-(--fg-muted)">
                                                 Equivale a {formatFansMoney(manualOrder.amount, manualOrder.currency)} · tipo de cambio del día
                                             </div>
                                         </>
                                     ) : (
                                         <>
-                                            <div className="text-[11px] text-(--fg-muted)">Monto a pagar</div>
+                                            <div className="text-2xs text-(--fg-muted)">Monto a pagar</div>
                                             <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
                                         </>
                                     )}
                                 </div>
-                                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-(--accent-soft) text-(--accent-ink)">
+                                <span className="rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)">
                                     {manualOrder.providerLabel}
                                 </span>
                             </div>
@@ -878,7 +878,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     aria-label={`Copiar ${label}`}
                                                     className="shrink-0 rounded-md p-1 transition hover:opacity-70"
                                                 >
-                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                                 </button>
                                             </dd>
                                         </div>
@@ -891,7 +891,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     href={manualOrder.paymentLinkUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--accent) text-(--accent-contrast)"
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     Ir al link de pago
                                     <IconExternalLink className="h-4 w-4" />
@@ -909,7 +909,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium bg-(--surface)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
-                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
                                     {copiedField === 'reference' ? 'Copiado' : 'Copiar'}
                                 </button>
                             </div>
@@ -930,12 +930,12 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             />
                         </label>
 
-                        <p className="text-[11px] text-(--fg-muted)">
+                        <p className="text-2xs text-(--fg-muted)">
                             @{creator?.handle ?? 'el creador'} revisa el pago y confirma tu acceso. Te avisamos apenas lo haga.
                         </p>
 
                         {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -958,7 +958,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 type="button"
                                 disabled={submitting || !proofFile}
                                 onClick={handleSubmitProof}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
+                                className="flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 {submitting ? 'Enviando…' : 'Enviar comprobante'}
                                 <IconArrowRight className="h-4 w-4" />
@@ -986,7 +986,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 }
                                             >
                                                 <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
-                                                <div className="text-[10px]" style={{ color: selected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}>
+                                                <div className="text-2xs" style={{ color: selected ? 'var(--accent-ink)' : 'var(--fg-muted)' }}>
                                                     {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
                                                 </div>
                                             </button>
@@ -1090,7 +1090,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                     </button>
                                 </div>
                                 {promoMsg && (
-                                    <p className={`mt-1 text-[11px] font-medium ${appliedPromo ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                    <p className={`mt-1 text-2xs font-medium ${appliedPromo ? 'text-success' : 'text-warning'}`}>
                                         {promoMsg}
                                     </p>
                                 )}
@@ -1110,7 +1110,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                         <IconSparkles className="h-3.5 w-3.5 text-violet-500" />
                                         Perfil IA transparente
                                     </div>
-                                    <p className="mt-0.5 text-[11px] text-(--fg-muted)">
+                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
                                         {creator.aiDisclosureText || 'Confirmo que entiendo que este es un perfil gestionado con inteligencia artificial.'}
                                     </p>
                                 </div>
@@ -1120,7 +1120,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         <div className="mt-4">
                             <div className="text-xs font-medium text-(--fg-muted)">Elige cómo pagar</div>
                             {noMethodAvailable ? (
-                                <div className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
+                                <div className="mt-2 rounded-2xl border border-warning-border bg-warning-subtle p-4 text-xs text-warning">
                                     <div className="font-semibold">Cobro directo aún no disponible</div>
                                     <p className="mt-1">
                                         {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
@@ -1162,7 +1162,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                     </span>
                                                     <div>
                                                         <div className="text-xs font-semibold">{opt.label}</div>
-                                                        <div className="mt-0.5 text-[11px] text-(--fg-muted)">
+                                                        <div className="mt-0.5 text-2xs text-(--fg-muted)">
                                                             {opt.available ? opt.description : opt.unavailableReason || opt.description}
                                                         </div>
                                                         {opt.available && !isPlatformTarget && isPaymentMethodFeeId(opt.id) ? (
@@ -1174,10 +1174,10 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                                 </div>
                                                 {opt.available && opt.confirmation ? (
                                                     <span
-                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold ${
                                                             opt.confirmation === 'automatic'
-                                                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                ? 'bg-success-subtle text-success'
+                                                                : 'bg-warning-subtle text-warning'
                                                         }`}
                                                     >
                                                         {opt.confirmation === 'automatic' ? 'Acceso inmediato' : 'Confirma el creador'}
@@ -1201,13 +1201,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 </span>
                             </div>
                             {target.kind === 'subscription' && effectiveMonths > 1 && (
-                                <div className="mt-1 flex items-center justify-between text-emerald-600">
+                                <div className="mt-1 flex items-center justify-between text-success">
                                     <span>Ahorro por prepagar {effectiveMonths} meses</span>
                                     <span>-{formatFansMoney(target.amount * effectiveMonths - baseAmount, currency)}</span>
                                 </div>
                             )}
                             {appliedPromo && promoDiscounted < baseAmount && (
-                                <div className="mt-1 flex items-center justify-between text-emerald-600">
+                                <div className="mt-1 flex items-center justify-between text-success">
                                     <span>Descuento ({appliedPromo.code})</span>
                                     <span>-{formatFansMoney(baseAmount - promoDiscounted, currency)}</span>
                                 </div>
@@ -1215,7 +1215,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             {!isPlatformTarget && (
                                 <div className="mt-1 flex items-center justify-between text-(--fg-muted)">
                                     <span>Comisión SimpleFans</span>
-                                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <span className="font-semibold text-success">
                                         0% ($0)
                                     </span>
                                 </div>
@@ -1233,13 +1233,13 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                                 if (mpTargetCurrency === 'USD') return null;
                                 const convertedLocal = convertFansAmount(promoDiscounted, 'USD', mpTargetCurrency);
                                 return (
-                                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-(--fg-muted)">
+                                    <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
                                         <span>Cobro en Mercado Pago ({mpTargetCurrency})</span>
                                         <span className="font-semibold">≈ {formatFansMoney(convertedLocal, mpTargetCurrency)}</span>
                                     </div>
                                 );
                             })() : selectedMethod === 'usdc_direct' ? (
-                                <div className="mt-1.5 flex items-center justify-between text-[11px] text-(--fg-muted)">
+                                <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
                                     <span>Transferencia exacta</span>
                                     <span className="font-semibold">{promoDiscounted} USDC (1:1 USD)</span>
                                 </div>
@@ -1247,7 +1247,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                         </div>
 
                         {error && (
-                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
                                 <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span>{error}</span>
                             </div>
@@ -1257,7 +1257,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                             type="button"
                             disabled={submitting || noMethodAvailable || !chosenOption?.available}
                             onClick={handleInitiate}
-                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-(--accent) text-(--accent-contrast)"
+                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             {submitting
                                 ? 'Iniciando cobro…'

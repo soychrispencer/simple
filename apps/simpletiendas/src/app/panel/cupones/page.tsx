@@ -60,7 +60,7 @@ export default function SellerCouponsPage() {
             <PanelCard size="md">
             <form onSubmit={handleCreate} className="space-y-4">
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-                <div className="grid gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                     <input
                         type="text"
                         required
@@ -114,7 +114,7 @@ export default function SellerCouponsPage() {
                                 </span>
                                 <span className="ml-2 text-(--fg-muted)">· {c.usedCount} usos</span>
                             </div>
-                            <button aria-label="Eliminar cupón" type="button" onClick={() => void handleDelete(c.id)} className="text-(--fg-muted) hover:text-red-600">
+                            <button aria-label="Eliminar cupón" type="button" onClick={() => void handleDelete(c.id)} className="text-(--fg-muted) hover:text-error">
                                 <IconTrash size={16} />
                             </button>
                         </div>

@@ -123,7 +123,7 @@ export function PanelIntentSelector({
                     Simple reúne publicaciones, contactos y seguimiento. Elige por dónde partir; puedes combinar las herramientas después.
                 </p>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {options.map((option) => (
                     <Link
                         key={option.key}

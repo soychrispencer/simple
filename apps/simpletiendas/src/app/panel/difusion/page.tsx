@@ -96,7 +96,7 @@ export default function SellerDifusionPage() {
                 description="Comparte tus productos en Instagram, TikTok o WhatsApp e imprime el cartel QR oficial de tu vitrina para ferias, empaques o mostrador."
             />
 
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <PanelCard size="md" className="space-y-4 lg:col-span-7">
                     <div className="flex items-center gap-2">
                         <IconBrandInstagram size={20} className="text-(--accent-ink)" />
@@ -136,7 +136,7 @@ export default function SellerDifusionPage() {
                             href={`https://wa.me/?text=${encodeURIComponent(socialCaption)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-emerald-500/40 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-success-border bg-success-subtle px-3.5 text-xs font-semibold text-success hover:bg-success-subtle"
                         >
                             <IconBrandWhatsapp size={16} /> Enviar por WhatsApp
                         </a>

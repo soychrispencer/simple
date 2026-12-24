@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -70,7 +71,7 @@ export function CartDrawer() {
             <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-(--border) bg-(--surface) shadow-2xl">
                 <div className="flex items-center justify-between border-b border-(--border) px-5 py-4">
                     <div className="flex items-center gap-2.5">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent) text-white">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--button-primary-bg) text-(--accent-contrast)">
                             <IconShoppingBag size={19} />
                         </span>
                         <div>
@@ -102,7 +103,7 @@ export function CartDrawer() {
                         <Link
                             href="/explorar"
                             onClick={closeDrawer}
-                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white hover:opacity-95"
+                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast) hover:opacity-95"
                         >
                             Explorar vitrinas <IconArrowRight size={15} />
                         </Link>
@@ -139,7 +140,7 @@ export function CartDrawer() {
                                                     <IconShieldCheck size={14} className="shrink-0 text-(--accent-ink)" title="Vitrina Verificada" />
                                                 ) : null}
                                             </Link>
-                                            <span className="shrink-0 text-[11px] font-medium text-(--fg-muted)">
+                                            <span className="shrink-0 text-2xs font-medium text-(--fg-muted)">
                                                 Trato directo · 0% comisión
                                             </span>
                                         </div>
@@ -147,9 +148,9 @@ export function CartDrawer() {
                                         {/* Cálculo real de despacho a la comuna elegida */}
                                         {freeOver != null ? (
                                             <div className="border-b border-(--border) bg-(--surface) px-3.5 py-2">
-                                                <div className="mb-1 flex items-center justify-between text-[11px]">
+                                                <div className="mb-1 flex items-center justify-between text-2xs">
                                                     {remainingForFree === 0 ? (
-                                                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                                        <span className="inline-flex items-center gap-1 font-semibold text-success">
                                                             <IconTruck size={13} /> Despacho gratis a {deliveryLocation.communeName}
                                                         </span>
                                                     ) : (
@@ -164,7 +165,7 @@ export function CartDrawer() {
                                                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-(--bg-subtle)">
                                                     <div
                                                         className={`h-full rounded-full transition-all ${
-                                                            remainingForFree === 0 ? 'bg-emerald-500' : 'bg-(--accent)'
+                                                            remainingForFree === 0 ? 'bg-success-solid' : 'bg-(--accent)'
                                                         }`}
                                                         style={{ width: `${freePct}%` }}
                                                     />
@@ -173,7 +174,7 @@ export function CartDrawer() {
                                         ) : null}
 
                                         {savedCoupon ? (
-                                            <div className="flex items-center justify-between border-b border-(--border) bg-(--accent-soft) px-3.5 py-1.5 text-[11px] text-(--accent-ink)">
+                                            <div className="flex items-center justify-between border-b border-(--border) bg-(--accent-soft) px-3.5 py-1.5 text-2xs text-(--accent-ink)">
                                                 <span className="inline-flex items-center gap-1 font-semibold">
                                                     <IconTicket size={13} /> Cupón <strong>{savedCoupon}</strong> listo para aplicar al pagar
                                                 </span>
@@ -189,7 +190,7 @@ export function CartDrawer() {
                                                         className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)"
                                                     >
                                                         {item.imageUrl ? (
-                                                            <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
+                                                            <MediaImage src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
                                                         ) : (
                                                             <div className="flex h-full w-full items-center justify-center text-(--fg-muted)">
                                                                 <IconShoppingBag size={20} />
@@ -205,7 +206,7 @@ export function CartDrawer() {
                                                             {item.title}
                                                         </Link>
                                                         {item.variantTitle ? (
-                                                            <p className="mt-0.5 text-[11px] text-(--fg-muted)">{item.variantTitle}</p>
+                                                            <p className="mt-0.5 text-2xs text-(--fg-muted)">{item.variantTitle}</p>
                                                         ) : null}
                                                         <div className="mt-2 flex items-center justify-between gap-2">
                                                             <div className="inline-flex items-center rounded-lg border border-(--border)">
@@ -235,7 +236,7 @@ export function CartDrawer() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => removeItem(item.key)}
-                                                                    className="text-(--fg-muted) hover:text-red-500"
+                                                                    className="text-(--fg-muted) hover:text-error"
                                                                     aria-label="Quitar producto"
                                                                 >
                                                                     <IconTrash size={14} />
@@ -249,13 +250,13 @@ export function CartDrawer() {
 
                                         <div className="flex items-center justify-between border-t border-(--border) bg-(--bg-subtle)/50 px-3.5 py-2.5">
                                             <div>
-                                                <p className="text-[11px] text-(--fg-muted)">Subtotal directo</p>
-                                                <p className="text-sm font-extrabold text-(--fg)">{formatClp(group.subtotalClp)}</p>
+                                                <p className="text-2xs text-(--fg-muted)">Subtotal directo</p>
+                                                <p className="text-sm font-bold text-(--fg)">{formatClp(group.subtotalClp)}</p>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => handleCheckoutStore(group.storeId)}
-                                                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-(--accent) px-4 text-xs font-semibold text-white transition-opacity hover:opacity-95"
+                                                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-95"
                                             >
                                                 Pagar a esta vitrina <IconArrowRight size={14} />
                                             </button>
@@ -268,7 +269,7 @@ export function CartDrawer() {
                         <div className="border-t border-(--border) bg-(--surface) p-4">
                             <div className="mb-3 flex items-center justify-between">
                                 <span className="text-xs text-(--fg-muted)">Total productos ({totalCount})</span>
-                                <span className="text-lg font-extrabold text-(--fg)">{formatClp(totalSubtotalClp)}</span>
+                                <span className="text-lg font-bold text-(--fg)">{formatClp(totalSubtotalClp)}</span>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <Link
@@ -281,12 +282,12 @@ export function CartDrawer() {
                                 <button
                                     type="button"
                                     onClick={() => handleCheckoutStore(groupsByStore[0]!.storeId)}
-                                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-(--accent) text-xs font-semibold text-white hover:opacity-95"
+                                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-(--button-primary-bg) text-xs font-semibold text-(--accent-contrast) hover:opacity-95"
                                 >
                                     Continuar pago <IconArrowRight size={14} />
                                 </button>
                             </div>
-                            <p className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-(--fg-muted)">
+                            <p className="mt-2.5 flex items-center justify-center gap-1 text-2xs text-(--fg-muted)">
                                 <IconShieldCheck size={13} className="text-(--accent-ink)" />
                                 Sesión verificada obligatoria · 100% directo a cada tienda
                             </p>

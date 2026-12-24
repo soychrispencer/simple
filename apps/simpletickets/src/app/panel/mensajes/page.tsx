@@ -44,7 +44,7 @@ export default function CampaignsPage() {
             <PanelCard>
                 {!events.length ? <Empty>Publica un evento para enviar mensajes.</Empty> : (
                     <form onSubmit={send} className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <SelectField label="Evento" value={form.eventId} onChange={(eventId) => set({ eventId })} options={events.map((e) => ({ value: e.id, label: e.title }))} />
                             <SelectField label="Para quién" value={form.audience} onChange={(v) => set({ audience: v as CreateTicketCampaignInput['audience'] })} options={(['all', 'not_admitted', 'admitted', 'subscribers'] as const).map((value) => ({ value, label: AUDIENCE[value] }))} hint={form.audience === 'subscribers' ? 'Personas de todos tus eventos que aceptaron recibir novedades. Pueden darse de baja en cada correo.' : undefined} />
                         </div>

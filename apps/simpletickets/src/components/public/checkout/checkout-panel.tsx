@@ -116,7 +116,7 @@ export function CheckoutPanel({ checkout }: { checkout: Checkout }) {
         <div>
             <div className="flex items-start justify-between gap-2 border-b border-(--border) pb-3.5">
                 <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-(--fg-muted)">Paso {step === 'select' ? 1 : 2} de 2</p>
+                    <p className="text-2xs font-semibold uppercase tracking-wider text-(--fg-muted)">Paso {step === 'select' ? 1 : 2} de 2</p>
                     <h2 ref={heading} tabIndex={-1} className="mt-0.5 text-lg font-semibold text-(--fg) outline-none">{step === 'select' ? 'Elige tus entradas' : 'Tus datos'}</h2>
                 </div>
                 {step === 'details' ? <button type="button" className="tk-btn-ghost" onClick={() => checkout.setStep('select')}><IconArrowLeft size={14} />Volver</button> : <span className="tk-chip-accent">Sin cargo por servicio</span>}

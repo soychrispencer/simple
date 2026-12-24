@@ -48,11 +48,11 @@ export function AdminOverviewDashboard() {
                 <SkeletonList count={4} />
             ) : data ? (
                 <div className="space-y-6">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
                         <PanelStatCard
                             label="Usuarios totales"
                             value={String(data.stats.usersTotal)}
-                            meta={`${data.stats.usersRealActive} cuentas reales activas`}
+                            meta={data.stats.usersRealActive === 1 ? '1 cuenta activa' : `${data.stats.usersRealActive} cuentas activas`}
                             icon={<IconUsers size={17} />}
                         />
                         <PanelStatCard
@@ -64,13 +64,13 @@ export function AdminOverviewDashboard() {
                         <PanelStatCard
                             label="MRR estimado Agenda"
                             value={`$${(data.stats.estimatedMrrNetClp ?? 0).toLocaleString('es-CL')}`}
-                            meta={`${data.stats.agendaPaidBillingUnits ?? 0} pagas · $${(data.stats.agendaMrrMpNetClp ?? 0).toLocaleString('es-CL')} MP (+ IVA)`}
+                            meta={`${data.stats.agendaPaidBillingUnits ?? 0} de pago · $${(data.stats.agendaMrrMpNetClp ?? 0).toLocaleString('es-CL')} MP (+ IVA)`}
                             icon={<IconCoin size={17} />}
                         />
                         <PanelStatCard
                             label="SimpleAgenda"
                             value={String(data.stats.agendaProfilesTotal)}
-                            meta={`${data.stats.agendaPaidTotal} pagos · ${data.stats.agendaTrialTotal} en prueba`}
+                            meta={`${data.stats.agendaPaidTotal} de pago · ${data.stats.agendaTrialTotal} en prueba`}
                             icon={<IconUserCheck size={17} />}
                         />
                         <PanelStatCard
@@ -81,7 +81,7 @@ export function AdminOverviewDashboard() {
                         />
                     </div>
 
-                    <div className="grid gap-5 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         <PanelCard size="lg" className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-sm font-semibold text-[var(--fg)]">Próximos vencimientos (14 días)</h2>

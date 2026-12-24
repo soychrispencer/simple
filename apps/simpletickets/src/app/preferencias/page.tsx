@@ -23,7 +23,7 @@ function Preferences() {
     };
     return (
         <div className="tickets-card space-y-4 p-6 text-sm text-(--fg-secondary)">
-            <h1 className="text-xl font-semibold text-(--fg)">Novedades por correo</h1>
+            <h1 className="type-page-title text-(--fg)">Novedades por correo</h1>
             {subscribed === false ? <><p role="status">Listo. {email} no recibirá más novedades de este organizador. Las entradas que compres seguirán llegando.</p><button type="button" className="tk-btn-ghost" onClick={() => save(true)}>Volver a recibirlas</button></>
                 : subscribed ? <p role="status">Volverás a recibir novedades en {email}.</p>
                     : <><p>¿Quieres dejar de recibir novedades de este organizador en <strong className="text-(--fg)">{email}</strong>?</p><button type="button" className="tk-btn" onClick={() => save(false)}>Darme de baja</button></>}

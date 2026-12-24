@@ -21,7 +21,7 @@ export function EventSummary({ event }: { event: TicketEventView }) {
 
     return (
         <div className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <PanelCard><p className="text-xs text-(--fg-muted)">Entradas emitidas</p><p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{event.ticketsSold}</p><p className="tk-hint">de {capacity} disponibles</p></PanelCard>
                 <PanelCard><p className="text-xs text-(--fg-muted)">Recaudado</p><p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{formatClp(event.grossSales)}</p><p className="tk-hint">Sin comisión de SimpleTickets</p></PanelCard>
                 <PanelCard><p className="text-xs text-(--fg-muted)">A este ritmo</p>
@@ -71,7 +71,7 @@ function ShareEvent({ event }: { event: TicketEventView }) {
     return (
         <PanelCard className="space-y-4">
             <h2 className="text-sm font-semibold text-(--fg)">Compartir</h2>
-            <div className="grid gap-5 sm:grid-cols-[1fr_auto]">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_auto]">
                 <div className="space-y-4">
                     <SelectField label="Abrir con" value={typeId} onChange={setTypeId} options={[{ value: '', label: 'La página del evento' }, ...event.ticketTypes.map((t) => ({ value: t.id, label: `${t.name} ya elegida` }))]} />
                     <CopyLine label="Enlace" value={direct} onCopy={copy} />

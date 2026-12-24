@@ -1071,7 +1071,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     <IconChevronRight size={16} className="shrink-0 booking-muted" aria-hidden />
                                 </button>
                             ) : null}
-                            <div className="grid gap-6 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                 <div>
                                 <div className="flex items-center justify-between mb-4">
                                     <button type="button" aria-label="Mes anterior" onClick={prevMonth} className="w-8 h-8 rounded-button flex items-center justify-center border hover:bg-(--bg-subtle) transition-colors booking-btn-outline">
@@ -1188,7 +1188,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         <span className="booking-fg min-w-0 text-xs font-medium">
                                             {formatDate(selectedSlot.startsAt, clientTz)}
                                             {showDualTimezone ? (
-                                                <span className="block text-[11px] font-normal booking-muted mt-0.5">
+                                                <span className="block text-2xs font-normal booking-muted mt-0.5">
                                                     {formatTime(selectedSlot.startsAt, professionalTz)} hora del profesional
                                                 </span>
                                             ) : null}
@@ -1253,7 +1253,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                             <IconMail size={11} className="inline mr-1" />Email <span className="font-normal">(recomendado)</span>
                                         </label>
                                         <input id="agenda-booking-email" type="email" autoComplete="email" value={clientEmail} onChange={(e) => { setClientEmail(e.target.value); setInfoError(''); }} placeholder="tu@email.com" className="booking-input" />
-                                        <p className="mt-1.5 text-[11px] leading-relaxed booking-muted">
+                                        <p className="mt-1.5 text-2xs leading-relaxed booking-muted">
                                             Aquí te llega la confirmación y el enlace para cambiar o cancelar tu cita. Si prefieres, deja solo tu teléfono.
                                         </p>
                                     </div>
@@ -1278,7 +1278,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block text-xs font-medium booking-fg">Acepto recibir recordatorios de esta cita por WhatsApp</span>
-                                                    <span className="block text-[11px] leading-relaxed mt-0.5 booking-muted">SimpleAgenda te enviará solo avisos relacionados con tu cita. Responde BAJA cuando quieras dejar de recibirlos.</span>
+                                                    <span className="block text-2xs leading-relaxed mt-0.5 booking-muted">SimpleAgenda te enviará solo avisos relacionados con tu cita. Responde BAJA cuando quieras dejar de recibirlos.</span>
                                                 </span>
                                             </button>
                                         )}
@@ -1410,7 +1410,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                     <IconCheck size={14} className="shrink-0" />
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-xs font-semibold truncate">{appliedPromo.label}</p>
-                                                        <p className="text-[11px] opacity-90">
+                                                        <p className="text-2xs opacity-90">
                                                             {formattedPrice(String(appliedPromo.originalPrice), selectedService.currency)} → <strong>{formattedPrice(String(appliedPromo.finalPrice), selectedService.currency)}</strong>
                                                         </p>
                                                     </div>
@@ -1444,7 +1444,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                                 </div>
                                             )}
                                             {promoError && (
-                                                <p className="flex items-center gap-1 text-[11px] mt-1.5 booking-error">
+                                                <p className="flex items-center gap-1 text-2xs mt-1.5 booking-error">
                                                     <IconAlertCircle size={11} /> {promoError}
                                                 </p>
                                             )}
@@ -1873,7 +1873,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         >
                                             <IconVideo size={16} aria-hidden /> {meetingProviderLabel(confirmedAppt.meetingUrl) === 'Videollamada' ? 'Unirse a la videollamada' : `Unirse a ${meetingProviderLabel(confirmedAppt.meetingUrl)}`}
                                         </a>
-                                        <p className="text-[11px] mt-1.5 booking-muted">
+                                        <p className="text-2xs mt-1.5 booking-muted">
                                             El enlace sirve el día de la cita. También te lo enviamos por correo.
                                         </p>
                                     </div>
@@ -1926,7 +1926,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </button>
                                 )}
                                 {isConfirmed && confirmedAppt && selectedSlot && !isDemo && (
-                                    <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                                    <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
                                             className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">

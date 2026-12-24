@@ -60,7 +60,7 @@ export default function SellerCollectionsPage() {
             <PanelCard size="md">
             <form onSubmit={handleCreate} className="space-y-4">
                 {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <input
                         type="text"
                         required
@@ -95,7 +95,7 @@ export default function SellerCollectionsPage() {
                             <div>
                                 <p className="font-bold text-(--fg)">
                                     {col.name}{' '}
-                                    <span className="ml-1.5 rounded-full bg-(--accent-subtle) px-2 py-0.5 text-[10px] font-bold text-(--accent-ink)">
+                                    <span className="ml-1.5 rounded-full bg-(--accent-subtle) px-2 py-0.5 text-2xs font-bold text-(--accent-ink)">
                                         {col.productCount ?? 0} productos
                                     </span>
                                 </p>
@@ -106,7 +106,7 @@ export default function SellerCollectionsPage() {
                             <button
                                 type="button"
                                 onClick={() => void handleDelete(col.id)}
-                                className="text-(--fg-muted) hover:text-red-600"
+                                className="text-(--fg-muted) hover:text-error"
                                 title="Eliminar colección"
                             >
                                 <IconTrash size={16} />

@@ -103,7 +103,7 @@ export function AgendaPricingPlans() {
                 {annual ? 'El total anual se cobra por adelantado y se renueva cada 12 meses. Los precios son netos + IVA.' : 'Los planes pagados se renuevan según el ciclo elegido. Los precios son netos + IVA.'}
             </p>
 
-            <div className="mt-4 grid items-stretch gap-4 sm:mt-5 lg:grid-cols-3 lg:gap-5">
+            <div className="mt-4 grid grid-cols-1 items-stretch gap-4 sm:mt-5 lg:grid-cols-3 lg:gap-5">
                 {plans.map((plan) => {
                     const isPro = plan.action === 'pro';
                     return (
@@ -114,13 +114,13 @@ export function AgendaPricingPlans() {
                             <div className="agenda-plan-card__heading flex min-h-7 items-center justify-between gap-3">
                                 <h3 className="text-xl font-bold">{plan.name}</h3>
                                 {isPro ? (
-                                    <span className="agenda-plan-featured__badge rounded-full px-2.5 py-1 text-[10px] font-bold">Recomendado</span>
+                                    <span className="agenda-plan-featured__badge rounded-full px-2.5 py-1 text-2xs font-bold">Recomendado</span>
                                 ) : null}
                             </div>
 
                             <div className="agenda-plan-card__price mt-5">
                                 <p className="flex min-h-11 flex-wrap items-baseline gap-x-2 gap-y-1 leading-tight">
-                                    <span className="agenda-numeral text-4xl font-extrabold sm:text-5xl">{plan.price}</span>
+                                    <span className="agenda-numeral text-4xl font-bold sm:text-5xl">{plan.price}</span>
                                     <span className="text-xs font-medium text-[var(--fg-secondary)]">{plan.priceDetail}</span>
                                 </p>
                                 {plan.annualDetail ? (

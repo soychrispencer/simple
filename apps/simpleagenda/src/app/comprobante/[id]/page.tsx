@@ -191,7 +191,7 @@ export default function ComprobantePage() {
                     <p className="mt-2 text-center text-sm font-semibold" style={{ color: '#b91c1c' }}>Esta cita fue cancelada.</p>
                 ) : null}
 
-                <section className="mt-6 grid gap-6 md:grid-cols-2">
+                <section className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div>
                         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: '#64748b' }}>Paciente</h3>
                         <dl>

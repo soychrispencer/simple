@@ -150,7 +150,7 @@ export default function AnalyticsPage() {
                 </Link>
                 <header className="flex items-center justify-between gap-3 mb-2">
                     <div>
-                        <h1 className="text-xl md:text-2xl font-semibold text-(--fg)">
+                        <h1 className="type-page-title text-(--fg)">
                             Estadísticas
                         </h1>
                         <p className="text-sm mt-0.5 text-(--fg-muted)">
@@ -199,7 +199,7 @@ export default function AnalyticsPage() {
             </Link>
             <header className="flex items-center justify-between gap-3 mb-2">
                 <div>
-                    <h1 className="text-xl md:text-2xl font-semibold text-(--fg)">
+                    <h1 className="type-page-title text-(--fg)">
                         Estadísticas
                     </h1>
                     <p className="text-sm mt-0.5 text-(--fg-muted)">
@@ -275,7 +275,7 @@ export default function AnalyticsPage() {
                                             }}
                                         />
                                     </div>
-                                    <span className="text-[10px] truncate text-(--fg-muted)">
+                                    <span className="text-2xs truncate text-(--fg-muted)">
                                         {row.label}
                                     </span>
                                 </div>
@@ -285,7 +285,7 @@ export default function AnalyticsPage() {
                 )}
             </SectionCard>
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <SectionCard title="Servicios más solicitados">
                     {byService.length === 0 ? (
                         <div className="text-sm py-6 text-center text-(--fg-muted)">
@@ -419,7 +419,7 @@ export default function AnalyticsPage() {
                                                                 {r.clientName ?? 'Anónimo'}
                                                             </span>
                                                             {r.submittedAt ? (
-                                                                <span className="text-[11px] text-(--fg-muted)">
+                                                                <span className="text-2xs text-(--fg-muted)">
                                                                     · {fmt.dateMedium(r.submittedAt)}
                                                                 </span>
                                                             ) : null}
@@ -429,7 +429,7 @@ export default function AnalyticsPage() {
                                                                 type="button"
                                                                 disabled={togglingReviewId === r.id}
                                                                 onClick={() => void handleToggleReviewVisibility(r)}
-                                                                className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors shrink-0 disabled:opacity-50"
+                                                                className="text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors shrink-0 disabled:opacity-50"
                                                                 style={{
                                                                     borderColor: r.isPublic ? 'var(--accent)' : 'var(--border)',
                                                                     background: r.isPublic ? 'var(--accent-soft)' : 'transparent',
@@ -443,7 +443,7 @@ export default function AnalyticsPage() {
                                                                         : 'Publicar en web'}
                                                             </button>
                                                         ) : (
-                                                            <span className="text-[11px] text-(--fg-muted)">
+                                                            <span className="text-2xs text-(--fg-muted)">
                                                                 Sin autorización pública
                                                             </span>
                                                         )}

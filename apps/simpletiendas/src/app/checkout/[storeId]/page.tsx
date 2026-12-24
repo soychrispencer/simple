@@ -316,7 +316,7 @@ function CheckoutInner() {
     if (!group) {
         return (
             <div className="mx-auto max-w-2xl py-16 text-center">
-                <h1 className="mb-2 text-xl font-bold">No tienes productos pendientes para esta tienda</h1>
+                <h1 className="type-page-title mb-2">No tienes productos pendientes para esta tienda</h1>
                 <Link href="/explorar" className="text-sm font-semibold text-(--accent-ink) hover:underline">
                     Volver a explorar
                 </Link>
@@ -328,7 +328,7 @@ function CheckoutInner() {
         storeDetail && !storeDetail.mpConnected && !storeDetail.acceptsBankTransfer && !storeDetail.acceptsCashOnPickup;
 
     return (
-        <form onSubmit={handleConfirmOrder} className="grid gap-8 lg:grid-cols-12">
+        <form onSubmit={handleConfirmOrder} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
                 {groupsByStore.length > 1 ? (
                     <div className="rounded-2xl border border-(--accent-border) bg-(--surface) px-5 py-3.5 text-xs text-(--fg)">
@@ -355,7 +355,7 @@ function CheckoutInner() {
                 {/* 1. Método de entrega */}
                 <section className="rounded-2xl border border-(--border) bg-(--surface) p-6">
                     <h2 className="mb-4 text-base font-bold">1. ¿Cómo quieres recibir tu pedido?</h2>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {storeDetail?.shippingConfig.shippingEnabled !== false ? (
                             <button
                                 type="button"
@@ -412,7 +412,7 @@ function CheckoutInner() {
                                 </div>
                             ) : null}
 
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <input
                                     type="text"
                                     required
@@ -430,7 +430,7 @@ function CheckoutInner() {
                                     className="h-10 rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
                                 />
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <select aria-label="Región"
                                     value={regionId}
                                     onChange={(e) => setRegionId(e.target.value)}
@@ -575,7 +575,7 @@ function CheckoutInner() {
                         </div>
 
                         {billingType === 'factura' ? (
-                            <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                                 <input
                                     type="text"
                                     required
@@ -658,7 +658,7 @@ function CheckoutInner() {
                             <span>{formatClp(quote?.subtotalClp ?? group.subtotalClp)}</span>
                         </div>
                         {quote && quote.discountClp > 0 ? (
-                            <div className="flex justify-between text-emerald-600">
+                            <div className="flex justify-between text-success">
                                 <span>Descuento ({quote.couponCode})</span>
                                 <span>-{formatClp(quote.discountClp)}</span>
                             </div>
@@ -671,7 +671,7 @@ function CheckoutInner() {
                             <span>Comisión SimpleTiendas</span>
                             <span className="font-semibold">$0 (0%)</span>
                         </div>
-                        <div className="flex justify-between border-t border-(--border) pt-3 text-base font-extrabold">
+                        <div className="flex justify-between border-t border-(--border) pt-3 text-base font-bold">
                             <span>Total a pagar</span>
                             <span>{formatClp(quote?.totalClp ?? group.subtotalClp)}</span>
                         </div>

@@ -6,24 +6,12 @@ import { PanelButton, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
 import {
     sendAdminBulkEmail,
     sendAdminUserEmail,
-    updateAdminUser,
-    updateAdminUserSubscriptions,
-    type AdminUserRole,
     type AdminUserSnapshot,
-    type AdminUserStatus,
 } from '@/lib/api';
 import { EMAIL_TEMPLATES } from './email-templates';
 import {
-    dateInputToIso,
-    getSubscriptionSummary,
-    PLAN_OPTIONS,
-    PRIMARY_VERTICAL_OPTIONS,
-    ROLE_OPTIONS,
-    STATUS_OPTIONS,
-    SUBSCRIPTION_STATUS_OPTIONS,
     toDateInputValue,
     verticalLabel,
-    type PrimaryVerticalValue,
 } from './user-domain';
 
 type DialogProps = { onClose: () => void; onCompleted: () => void };
@@ -87,7 +75,7 @@ export function EmailUserDialog({ user, userIds, onClose, onCompleted }: DialogP
                 <Field label="Plantilla"><ModernSelect value={templateId} onChange={applyTemplate} options={EMAIL_TEMPLATES.map((template) => ({ value: template.id, label: template.label }))} /></Field>
                 <Field label="Asunto"><input className="form-input" value={subject} onChange={(event) => setSubject(event.target.value)} /></Field>
                 <Field label="Mensaje"><textarea className="form-input min-h-40 resize-y py-2" value={message} onChange={(event) => setMessage(event.target.value)} /></Field>
-                <div className="grid gap-3 sm:grid-cols-[0.8fr_1.2fr]">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[0.8fr_1.2fr]">
                     <Field label="Texto del botón"><input className="form-input" value={actionLabel} onChange={(event) => setActionLabel(event.target.value)} placeholder="Abrir panel" /></Field>
                     <Field label="Enlace"><input className="form-input" value={actionUrl} onChange={(event) => setActionUrl(event.target.value)} placeholder="https://..." /></Field>
                 </div>

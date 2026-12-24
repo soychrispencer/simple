@@ -219,7 +219,7 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 actions={<PanelButton variant="secondary" onClick={() => void loadUsers()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>}
             />
 
-            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(220px,1fr)_190px_175px_185px]">
+            <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(220px,1fr)_190px_175px_185px]">
                 <label className="relative">
                     <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" size={17} />
                     <input
@@ -260,7 +260,7 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 />
             </div>
 
-            <div className="mb-5 grid gap-3 sm:grid-cols-3">
+            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <PanelStatCard label="Usuarios filtrados" value={String(result.summary.total)} meta={vertical === 'all' ? 'En todas las plataformas' : verticalLabel(vertical)} icon={<IconUsers size={17} />} />
                 <PanelStatCard label="Con plataforma" value={String(result.summary.withPlatform)} meta="Acceso activo" icon={<IconUserCheck size={17} />} />
                 <PanelStatCard label="Suscripción activa" value={String(result.summary.withActiveSubscription)} meta={result.summary.suspended ? `${result.summary.suspended} suspendidos` : 'Sin suspendidos'} />
@@ -295,7 +295,7 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
                 ) : result.items.map((user) => {
                     const planBadge = primaryPlanBadge(user);
                     return (
-                        <PanelListRow key={user.id} className="grid gap-3 p-4 md:grid-cols-[36px_minmax(220px,1.2fr)_minmax(150px,0.75fr)_120px_minmax(150px,0.75fr)_110px] md:items-center">
+                        <PanelListRow key={user.id} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[36px_minmax(220px,1.2fr)_minmax(150px,0.75fr)_120px_minmax(150px,0.75fr)_110px] md:items-center">
                             <input type="checkbox" checked={checkedIds.includes(user.id)} onChange={() => toggleChecked(user.id)} aria-label={`Seleccionar ${user.name}`} className="h-4 w-4 accent-[var(--fg)]" />
                             <button type="button" onClick={() => openUserSheet(user.id)} className="flex min-w-0 items-center gap-3 text-left">
                                 <UserAvatar user={user} />

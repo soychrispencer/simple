@@ -318,7 +318,7 @@ export default function HomePage() {
                                             SimpleAutos
                                         </p>
                                     ) : null}
-                                    <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold leading-[1.05] mb-5" style={{ color: contentColor }}>
+                                    <h1 className="type-hero-title mb-5" style={{ color: contentColor }}>
                                         {activeSlide.headline}
                                     </h1>
                                     {activeSlide.sub ? (
@@ -394,7 +394,7 @@ export default function HomePage() {
                                         style={{ background: `linear-gradient(to right, rgba(0,0,0,0.58), rgba(0,0,0,0.24)), url(${placeholder.imageUrl}) center / cover no-repeat` }}
                                     >
                                         <div className="relative z-2 h-full p-4 flex items-start">
-                                            <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white/80">
+                                            <span className="inline-flex w-fit rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
                                                 {placeholder.label}
                                             </span>
                                         </div>
@@ -444,7 +444,7 @@ export default function HomePage() {
             <AutomotiveHubSection />
 
             <section className="container-app section-marketing">
-                <h2 className="text-2xl md:text-3xl font-semibold text-center mb-4 text-(--fg)">¿Por qué Simple?</h2>
+                <h2 className="type-public-title text-center mb-4 text-(--fg)">¿Por qué Simple?</h2>
                 <p className="text-center text-base mb-12 text-(--fg-muted)">La plataforma que simplifica cada paso.</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {FEATURES.map((feature) => (
@@ -459,7 +459,7 @@ export default function HomePage() {
 
             <section className="border-t border-(--border)">
                 <div className="container-app section-marketing text-center">
-                    <h2 className="text-3xl md:text-4xl font-semibold mb-4 text-(--fg)">¿Listo para empezar?</h2>
+                    <h2 className="type-public-title mb-4 text-(--fg)">¿Listo para empezar?</h2>
                     <p className="text-base mb-8 text-(--fg-muted)">Publica gratis o deja que nos encarguemos con venta asistida.</p>
                     <div className="flex items-center justify-center gap-3">
                         <Link href="/panel/publicar" aria-label="Publicar vehículo gratis" className={getPanelButtonClassName({ className: 'h-12 px-8 text-sm' })} style={getPanelButtonStyle('primary')}>Publicar gratis</Link>

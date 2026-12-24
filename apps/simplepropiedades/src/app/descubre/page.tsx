@@ -314,20 +314,20 @@ export default function FeedPage() {
 
                                 <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconClockHour4 size={11} />
                                             {clip.publishedAgo}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconEye size={11} />
                                             {clip.views.toLocaleString('es-CL')}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                             <IconBookmark size={11} />
                                             {clip.saves.toLocaleString('es-CL')}
                                         </span>
                                     </div>
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[11px] text-white backdrop-blur">
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-2xs text-white backdrop-blur">
                                         <IconPlayerPlayFilled size={10} />
                                         {sectionLabel(clip.section)}
                                     </span>
@@ -379,7 +379,7 @@ export default function FeedPage() {
                                                         type="button"
                                                         onClick={(event) => handleFollow(clip, event)}
                                                         disabled={followBusy}
-                                                        className="h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-[10px] font-medium text-white backdrop-blur"
+                                                        className="h-7 shrink-0 rounded-md border border-white/25 px-1.5 text-2xs font-medium text-white backdrop-blur"
                                                         style={{ background: isFollowing ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)' }}
                                                         aria-label={isFollowing ? 'Siguiendo' : 'Seguir'}
                                                     >

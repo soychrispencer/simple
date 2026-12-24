@@ -42,7 +42,7 @@ export default function GiftCardsPage() {
             <PanelSectionTabs items={salesTabs} activeKey="tarjetas" />
             <PanelCard>
                 <form onSubmit={create} className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Field label="Monto" type="number" min={500} required value={form.amount} onChange={(amount) => set({ amount })} hint="Cobra tú el monto si la estás vendiendo." />
                         <Field label="Para (opcional)" value={form.recipientName} onChange={(recipientName) => set({ recipientName })} />
                         <Field label="Correo (opcional)" type="email" value={form.recipientEmail} onChange={(recipientEmail) => set({ recipientEmail })} />

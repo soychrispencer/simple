@@ -313,10 +313,10 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                             </p>
                         </div>
                     </div>
-                    {status?.connected ? <IconCheck className="text-emerald-600" size={22} /> : null}
+                    {status?.connected ? <IconCheck className="text-success" size={22} /> : null}
                 </div>
 
-                <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <StatusTile label="Modo de la cuenta" value={statusValue(status?.accountMode)} />
                     <StatusTile label="Plataforma" value={statusValue(status?.platformType)} />
                     <StatusTile label="WhatsApp Business App" value={statusValue(status?.businessAppConnected)} />
@@ -385,7 +385,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                 </div>
 
                 {logsData ? (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <PanelStatCard label="Total 7 días" value={String(logsData.summary.total7d)} meta="Intentos WhatsApp" />
                         <PanelStatCard label="Enviados (7d)" value={String(logsData.summary.sent7d)} meta="Entregados a Meta" />
                         <PanelStatCard label="Fallidos (7d)" value={String(logsData.summary.failed7d)} meta="Errores de API / plantilla" />
@@ -432,7 +432,7 @@ export function AdminWhatsAppSetup({ user }: { user: AdminSessionUser }) {
                                                     <span className="text-[var(--fg-muted)]">{entry.professionalName || entry.professionalSlug || 'Sin perfil'}</span>
                                                 )}
                                             </td>
-                                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-[var(--fg)]">
+                                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-2xs text-[var(--fg)]">
                                                 {entry.recipient || '—'}
                                             </td>
                                             <td className="whitespace-nowrap px-3 py-2.5 text-[var(--fg-secondary)]">

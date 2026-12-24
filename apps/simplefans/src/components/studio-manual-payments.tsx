@@ -138,7 +138,7 @@ export function ManualPaymentMethodsCard({
                         <div>
                             <div className="text-xs font-bold">Transferencia bancaria</div>
                             <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.bank_transfer} /></div>
-                            <div className="mt-0.5 text-[11px] text-(--fg-muted)">Confirmas tú con el comprobante</div>
+                            <div className="mt-0.5 text-2xs text-(--fg-muted)">Confirmas tú con el comprobante</div>
                         </div>
                     </div>
                     <Toggle checked={acceptsTransfer} onChange={setAcceptsTransfer} label="Recibir transferencias" />
@@ -155,7 +155,7 @@ export function ManualPaymentMethodsCard({
                         <input className={inputClass} style={inputStyle} placeholder="RUT del titular" value={bank.holderRut} onChange={(e) => setBankField('holderRut', e.target.value)} />
                         <input className={inputClass} style={inputStyle} placeholder="Correo del titular" type="email" value={bank.holderEmail} onChange={(e) => setBankField('holderEmail', e.target.value)} />
                         <label className="sm:col-span-2 flex flex-col gap-1">
-                            <span className="text-[11px] font-semibold text-(--fg-muted)">Moneda de la cuenta</span>
+                            <span className="text-2xs font-semibold text-(--fg-muted)">Moneda de la cuenta</span>
                             <select
                                 className={inputClass}
                                 style={inputStyle}
@@ -165,7 +165,7 @@ export function ManualPaymentMethodsCard({
                                 {BANK_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
                             </select>
                         </label>
-                        <p className="sm:col-span-2 text-[11px] text-(--fg-muted)">
+                        <p className="sm:col-span-2 text-2xs text-(--fg-muted)">
                             Tus precios siguen en USD. Si tu cuenta es en otra moneda, al fan le mostramos cuánto transferir
                             en esa moneda según el tipo de cambio del día. Estos datos solo se muestran al fan cuando elige pagar por transferencia.
                         </p>
@@ -181,7 +181,7 @@ export function ManualPaymentMethodsCard({
                         <div>
                             <div className="text-xs font-bold">Link de pago</div>
                             <div className="mt-1"><PaymentFeeBadge fee={PAYMENT_METHOD_FEES.payment_link} /></div>
-                            <div className="mt-0.5 text-[11px] text-(--fg-muted)">Confirmas tú con el comprobante</div>
+                            <div className="mt-0.5 text-2xs text-(--fg-muted)">Confirmas tú con el comprobante</div>
                         </div>
                     </div>
                     <Toggle checked={acceptsLink} onChange={setAcceptsLink} label="Recibir pagos con link" />
@@ -189,7 +189,7 @@ export function ManualPaymentMethodsCard({
                 {acceptsLink ? (
                     <div className="space-y-1.5">
                         <input className={inputClass} style={inputStyle} placeholder="https://… tu link de pago" type="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
-                        <p className="text-[11px] text-(--fg-muted)">
+                        <p className="text-2xs text-(--fg-muted)">
                             Usa un proveedor que acepte tu tipo de contenido: tú respondes por las reglas de tu medio de pago.
                         </p>
                     </div>
@@ -200,7 +200,7 @@ export function ManualPaymentMethodsCard({
             <div className="flex items-center justify-between gap-3 border-t pt-4 border-(--border)">
                 <div>
                     <div className="text-xs font-bold">Planes prepagados</div>
-                    <div className="text-[11px] text-(--fg-muted)">
+                    <div className="text-2xs text-(--fg-muted)">
                         Tus fans pueden pagar {FANS_PREPAID_OPTIONS.filter((o) => o.months > 1).map((o) => `${o.months} meses (−${o.discountPct}%)`).join(', ')} y renovar menos veces.
                     </div>
                 </div>
@@ -211,7 +211,7 @@ export function ManualPaymentMethodsCard({
             <div className="flex items-center justify-between gap-3 border-t pt-4 border-(--border)">
                 <div>
                     <div className="text-xs font-bold">Acceso inmediato al subir comprobante</div>
-                    <div className="text-[11px] text-(--fg-muted)">
+                    <div className="text-2xs text-(--fg-muted)">
                         El fan entra a tu contenido apenas sube su comprobante de suscripción. Si después rechazas el pago,
                         el acceso se le retira solo. Sin confirmar, el acceso provisional dura 7 días.
                     </div>
@@ -223,7 +223,7 @@ export function ManualPaymentMethodsCard({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
             >
                 {saving ? 'Guardando…' : 'Guardar medios de cobro'}
             </button>
@@ -320,7 +320,7 @@ export function PendingManualPaymentsCard({
                     Pagos por confirmar
                 </h3>
                 {pending.length > 0 ? (
-                    <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 text-[11px] font-bold">
+                    <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
                         {pending.length} pendiente{pending.length === 1 ? '' : 's'}
                     </span>
                 ) : null}
@@ -328,7 +328,7 @@ export function PendingManualPaymentsCard({
 
             {pending.length > 1 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 bg-(--bg)">
-                    <label className="inline-flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-2xs font-semibold cursor-pointer">
                         <input
                             type="checkbox"
                             checked={selected.size === pending.length}
@@ -340,7 +340,7 @@ export function PendingManualPaymentsCard({
                         type="button"
                         disabled={selected.size === 0 || bulkBusy}
                         onClick={approveSelected}
-                        className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--accent) text-(--accent-contrast)"
+                        className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 bg-(--button-primary-bg) text-(--accent-contrast)"
                     >
                         <IconCheck size={14} />
                         {bulkBusy ? 'Confirmando…' : `Confirmar seleccionados (${selected.size})`}
@@ -367,12 +367,12 @@ export function PendingManualPaymentsCard({
                                     ) : null}
                                     <div className="min-w-0">
                                     <div className="text-xs font-bold truncate">{o.payerName}</div>
-                                    <div className="text-[11px] text-(--fg-muted)">
+                                    <div className="text-2xs text-(--fg-muted)">
                                         {o.title}{o.prepaidMonths > 1 ? ` · ${o.prepaidMonths} meses` : ''} · {o.providerLabel}
                                     </div>
-                                    <div className="text-[11px] font-mono mt-0.5 text-(--fg-muted)">Ref. {o.reference}</div>
+                                    <div className="text-2xs font-mono mt-0.5 text-(--fg-muted)">Ref. {o.reference}</div>
                                     {o.provisionalUntil ? (
-                                        <div className="mt-1 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                                        <div className="mt-1 inline-flex rounded-full bg-sky-500/15 px-2 py-0.5 text-2xs font-bold text-sky-600 dark:text-sky-400">
                                             Acceso provisional hasta {new Date(o.provisionalUntil).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}
                                         </div>
                                     ) : null}
@@ -381,7 +381,7 @@ export function PendingManualPaymentsCard({
                                 <div className="text-right">
                                     <div className="text-sm font-bold">{money(o)}</div>
                                     {o.local ? (
-                                        <div className="text-[11px] text-(--fg-muted)">
+                                        <div className="text-2xs text-(--fg-muted)">
                                             ≈ {formatFansMoney(o.local.localAmount, o.local.localCurrency)} {o.local.localCurrency}
                                         </div>
                                     ) : null}
@@ -393,7 +393,7 @@ export function PendingManualPaymentsCard({
                                     <button
                                         type="button"
                                         onClick={() => setProofOpenId(proofOpenId === o.id ? null : o.id)}
-                                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-(--accent-ink)"
+                                        className="inline-flex items-center gap-1.5 text-2xs font-bold text-(--accent-ink)"
                                     >
                                         <IconPhoto size={14} />
                                         {proofOpenId === o.id ? 'Ocultar comprobante' : 'Ver comprobante'}
@@ -408,7 +408,7 @@ export function PendingManualPaymentsCard({
                                     ) : null}
                                 </div>
                             ) : (
-                                <div className="inline-flex items-center gap-1.5 text-[11px] text-(--fg-muted)">
+                                <div className="inline-flex items-center gap-1.5 text-2xs text-(--fg-muted)">
                                     <IconClockHour4 size={14} />
                                     El fan aún no sube su comprobante. Puedes confirmar si ya ves el pago en tu cuenta.
                                 </div>
@@ -429,7 +429,7 @@ export function PendingManualPaymentsCard({
                                             type="button"
                                             disabled={busyId === o.id}
                                             onClick={() => review(o.id, 'reject')}
-                                            className="h-9 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold bg-rose-500 text-white disabled:opacity-50"
+                                            className="h-9 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold bg-error-solid text-white disabled:opacity-50"
                                         >
                                             Rechazar pago
                                         </button>
@@ -449,7 +449,7 @@ export function PendingManualPaymentsCard({
                                         type="button"
                                         disabled={busyId === o.id}
                                         onClick={() => review(o.id, 'approve')}
-                                        className="h-10 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                        className="h-10 flex-1 rounded-(--radius-button) px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCheck size={15} />
                                         {busyId === o.id ? 'Confirmando…' : 'Confirmar pago'}
@@ -473,11 +473,11 @@ export function PendingManualPaymentsCard({
 
             {reviewed.length > 0 ? (
                 <div className="border-t pt-3 space-y-1.5 border-(--border)">
-                    <div className="text-[11px] font-bold text-(--fg-muted)">Revisados recientemente</div>
+                    <div className="text-2xs font-bold text-(--fg-muted)">Revisados recientemente</div>
                     {reviewed.map((o) => (
-                        <div key={o.id} className="flex items-center justify-between gap-2 text-[11px]">
+                        <div key={o.id} className="flex items-center justify-between gap-2 text-2xs">
                             <span className="truncate">{o.payerName} · {money(o)}</span>
-                            <span className={o.status === 'approved' ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-rose-500 font-bold'}>
+                            <span className={o.status === 'approved' ? 'text-success font-bold' : 'text-error font-bold'}>
                                 {o.status === 'approved' ? 'Confirmado' : 'Rechazado'}
                             </span>
                         </div>

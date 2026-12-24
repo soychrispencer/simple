@@ -175,10 +175,10 @@ function CancelPage() {
 
     if (!appointmentId) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6">
+            <div className="min-h-dvh flex items-center justify-center p-6">
                 <div className="text-center max-w-sm">
                     <IconAlertCircle size={48} className="mx-auto mb-4 text-(--color-error)" aria-hidden="true" />
-                    <h1 className="text-xl font-bold mb-2">Enlace inválido</h1>
+                    <h1 className="type-page-title mb-2">Enlace inválido</h1>
                     <p className="text-sm text-[var(--fg-muted)]">El enlace de cancelación no es válido. Por favor contacta al profesional.</p>
                 </div>
             </div>
@@ -187,18 +187,18 @@ function CancelPage() {
 
     if (state === 'rescheduling') {
         return (
-            <main className="min-h-screen bg-(--bg) flex items-center justify-center p-4 sm:p-6">
+            <main className="min-h-dvh bg-(--bg) flex items-center justify-center p-4 sm:p-6">
                 <div className="w-full max-w-md rounded-2xl border border-(--border) bg-(--surface) p-6 sm:p-8">
                     {rescheduledAt ? (
                         <>
                             <IconCheck size={32} aria-hidden="true" className="mb-3 text-(--color-success)" />
-                            <h1 className="mb-2 text-xl font-bold">Cita reprogramada</h1>
+                            <h1 className="type-page-title mb-2">Cita reprogramada</h1>
                             <p className="text-sm text-(--fg-muted)">{formatSlot(rescheduledAt)}</p>
                             <a href={`/${encodeURIComponent(slug)}`} className="mt-4 inline-block text-sm font-semibold underline">Volver al perfil</a>
                         </>
                     ) : (
                         <>
-                            <h1 className="mb-2 text-xl font-bold">Elige otro horario</h1>
+                            <h1 className="type-page-title mb-2">Elige otro horario</h1>
                             <p className="mb-5 text-sm text-(--fg-muted)">Tu cita conserva su horario hasta que confirmes el cambio.</p>
                             {availability?.startsAt && (
                                 <p className="mb-5 rounded-xl bg-(--bg-subtle) p-3 text-sm">
@@ -247,12 +247,12 @@ function CancelPage() {
 
     if (state === 'done') {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6">
+            <div className="min-h-dvh flex items-center justify-center p-6">
                 <div className="text-center max-w-sm">
                     <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-card bg-(--color-success-subtle) text-(--color-success)">
                         <IconCheck size={32} aria-hidden="true" />
                     </div>
-                    <h1 className="text-xl font-bold mb-2">Cita cancelada</h1>
+                    <h1 className="type-page-title mb-2">Cita cancelada</h1>
                     <p className="text-sm text-[var(--fg-muted)]">Tu cita ha sido cancelada correctamente. Si tenías un correo de confirmación, ya no aplica.</p>
                     {slug && (
                         <a
@@ -268,12 +268,12 @@ function CancelPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-(--bg)">
+        <div className="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-(--bg)">
             <div className="w-full max-w-md rounded-2xl border p-6 sm:p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 mx-auto bg-(--bg-subtle)">
                     <IconCalendarEvent size={28} className="text-(--fg)" aria-hidden="true" />
                 </div>
-                <h1 className="text-xl font-bold text-center mb-1 text-(--fg)">Tu cita</h1>
+                <h1 className="type-page-title text-center mb-1 text-(--fg)">Tu cita</h1>
                 <p className="text-sm text-center mb-5 text-(--fg-muted)">
                     Puedes cambiarla a otra fecha o cancelarla.
                 </p>
@@ -565,7 +565,7 @@ function CancelPage() {
 export default function CancelPageWrapper() {
     return (
         <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
+            <div className="min-h-dvh flex items-center justify-center">
                 <IconLoader2 size={32} className="animate-spin text-[var(--fg-faint)]" />
             </div>
         }>

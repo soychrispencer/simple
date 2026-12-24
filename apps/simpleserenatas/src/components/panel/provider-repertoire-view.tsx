@@ -305,7 +305,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                             {scoreLoading ? (
                                                 <p className="py-2 text-sm text-fg-muted">Cargando archivos…</p>
                                             ) : (
-                                                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                                     {COMMON_INSTRUMENTS.map((instrument) => {
                                                         const existing = scores.find((score) => score.instrument === instrument);
                                                         return (

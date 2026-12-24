@@ -30,6 +30,14 @@ const OPERATOR_PANEL_DESCRIPTIONS: Record<string, string> = {
     workshop: 'Presenta tus servicios automotrices y atiende las consultas desde el panel.',
 };
 
+const LISTING_STATUS_TEXT: Record<string, string> = {
+    active: 'activa',
+    paused: 'pausada',
+    draft: 'en borrador',
+    sold: 'cerrada',
+    archived: 'archivada',
+};
+
 export default function PanelHomePage() {
     const [items, setItems] = useState<PanelListing[]>([]);
     const [loading, setLoading] = useState(true);
@@ -89,9 +97,9 @@ export default function PanelHomePage() {
         const totalLeads = items.reduce((sum, item) => sum + item.leads, 0);
         return [
             { label: 'Publicaciones', value: String(items.length), sub: `${activeItems.length} activas o pausadas` },
-            { label: 'Visitas', value: totalViews.toLocaleString('es-CL'), sub: 'Datos reales del panel' },
-            { label: 'Favoritos', value: totalFavs.toLocaleString('es-CL'), sub: 'Guardados acumulados' },
-            { label: 'Contactos', value: totalLeads.toLocaleString('es-CL'), sub: 'Leads acumulados' },
+            { label: 'Visitas', value: totalViews.toLocaleString('es-CL'), sub: 'A tus publicaciones' },
+            { label: 'Favoritos', value: totalFavs.toLocaleString('es-CL'), sub: 'Vehículos guardados' },
+            { label: 'Contactos', value: totalLeads.toLocaleString('es-CL'), sub: 'Consultas recibidas' },
         ];
     }, [activeItems.length, items]);
 
@@ -127,7 +135,15 @@ export default function PanelHomePage() {
 
     return (
         <div className="container-app panel-page py-4 lg:py-8">
-            <PanelPageHeader title={panelTitle} description={panelDescription} />
+            <PanelPageHeader
+                title={panelTitle}
+                description={panelDescription}
+                actions={workspaceReady && isCompany && workspaceState?.canManage ? (
+                    <Link href="/panel/equipo">
+                        <PanelButton type="button" variant="secondary" size="sm">Gestionar equipo</PanelButton>
+                    </Link>
+                ) : undefined}
+            />
 
             <div className="grid gap-4">
                 <PanelIntentSelector
@@ -137,19 +153,13 @@ export default function PanelHomePage() {
                 />
                 {workspaceReady ? (
                     <>
-                        {isCompany && workspaceState?.canManage ? (
-                            <Link href="/panel/equipo" className="inline-flex items-center justify-end gap-1 text-sm font-medium text-(--accent-ink)">
-                                Gestionar equipo <IconChevronRight size={14} />
-                            </Link>
-                        ) : null}
-
                         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                             {stats.map((item) => (
                                 <PanelStatCard key={item.label} label={item.label} value={item.value} meta={item.sub} />
                             ))}
                         </div>
 
-                        <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                             <Link href="/panel/publicaciones?tab=products" className="block lg:col-span-2">
                                 <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
                                     <div className="flex items-center gap-3">
@@ -229,7 +239,7 @@ export default function PanelHomePage() {
                                                     <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-(--fg-muted)" />
                                                     <div>
                                                         <p className="text-sm text-(--fg-secondary)">
-                                                            {item.title} quedó con estado <strong>{item.status}</strong>.
+                                                            {item.title} quedó <strong>{LISTING_STATUS_TEXT[item.status] ?? item.status}</strong>.
                                                         </p>
                                                         <p className="text-xs text-(--fg-muted)">{fmtTimeAgo(item.updatedAt)}</p>
                                                     </div>

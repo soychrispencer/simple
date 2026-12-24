@@ -132,7 +132,7 @@ export function TicketPass({ ticket, event, qrReleaseAt, pdfUrl, certificateUrl,
                 {hasQr ? (
                     <div className="mx-auto shrink-0 rounded-xl border border-(--border) bg-white p-3 sm:mx-0">
                         <LiveQr ticket={ticket} className="h-44 w-44" />
-                        {ticket.dynamicKey ? <p className="mt-1.5 flex max-w-44 items-center gap-1 text-[11px] text-black/60"><IconRefresh size={12} className="shrink-0" />Cambia solo: una captura no sirve</p> : null}
+                        {ticket.dynamicKey ? <p className="mt-1.5 flex max-w-44 items-center gap-1 text-2xs text-black/60"><IconRefresh size={12} className="shrink-0" />Cambia solo: una captura no sirve</p> : null}
                     </div>
                 ) : qrReleaseAt && owned && status === 'valid' && !ticket.resale ? (
                     <div className="tk-panel mx-auto max-w-52 shrink-0 text-center text-xs text-(--fg-secondary) sm:mx-0">Tu código QR aparecerá aquí el {formatShortDate(qrReleaseAt, event.timezone)}. Te avisaremos por correo.</div>
@@ -145,7 +145,7 @@ export function TicketPass({ ticket, event, qrReleaseAt, pdfUrl, certificateUrl,
 
 export function EventStrip({ event }: { event: TicketOrderPublicView['event'] }) {
     return (
-        <div className="grid gap-1 text-sm text-(--fg-secondary) sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-1 text-sm text-(--fg-secondary) sm:grid-cols-2">
             <p>{formatEventDate(event.startsAt, event.timezone)}</p>
             <p>{event.venueName}{event.venueAddress ? `, ${event.venueAddress}` : ''}</p>
         </div>

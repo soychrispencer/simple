@@ -78,7 +78,7 @@ export default function OrganizerAttendeesPage() {
                 ) : null}
             />
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <PanelSelect
                     value={selectedEventId}
                     onChange={(e) => setSelectedEventId(e.target.value)}
@@ -131,20 +131,20 @@ export default function OrganizerAttendeesPage() {
                                         <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">{att.code}</td>
                                         <td className="px-4 py-3">
                                             <div className="text-xs font-medium text-(--fg)">{att.attendeeName}</div>
-                                            <div className="text-[11px] text-(--fg-muted)">{att.attendeeEmail}</div>
+                                            <div className="text-2xs text-(--fg-muted)">{att.attendeeEmail}</div>
                                         </td>
-                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}{att.seatLabel ? ` · ${att.seatLabel}` : ''}{att.answers?.map((a) => <span key={a.label} className="block text-[11px] text-(--fg-muted)">{a.label}: {a.value}</span>)}</td>
+                                        <td className="px-4 py-3 text-xs text-(--fg-secondary)">{att.ticketTypeName}{att.seatLabel ? ` · ${att.seatLabel}` : ''}{att.answers?.map((a) => <span key={a.label} className="block text-2xs text-(--fg-muted)">{a.label}: {a.value}</span>)}</td>
                                         <td className="px-4 py-3 text-xs">
                                             {att.status === 'admitted' ? (
-                                                <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-success-text)">
+                                                <span className="rounded-full bg-(--color-success-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-success-text)">
                                                     Ingresada {att.checkedInAt ? `· ${formatShortDate(att.checkedInAt)}` : ''}
                                                 </span>
                                             ) : att.status === 'void' ? (
-                                                <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-error-text)">
+                                                <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-error-text)">
                                                     Anulada
                                                 </span>
                                             ) : (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary)">
                                                     Válida
                                                 </span>
                                             )}

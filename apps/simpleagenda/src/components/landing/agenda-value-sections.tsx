@@ -82,7 +82,7 @@ const AD_STEPS = ['Elige Meta, Google o ambos', 'Escribimos el anuncio por ti', 
 export function AgendaAdsSection() {
     return (
         <section id="publicidad" className="agenda-content-band scroll-mt-24">
-            <div className="container-app grid items-center gap-10 md:grid-cols-[1.25fr_1fr]">
+            <div className="container-app grid grid-cols-1 items-center gap-10 md:grid-cols-[1.25fr_1fr]">
                 <div>
                     <p className="agenda-eyebrow mb-3">Publicidad</p>
                     <h2 className="agenda-heading">

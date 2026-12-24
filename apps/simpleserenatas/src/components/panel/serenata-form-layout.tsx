@@ -44,7 +44,7 @@ export function SerenataFormStepIndicator<T extends number>({
                         }`}
                     >
                         <span
-                            className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                            className={`flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold ${
                                 active ? 'bg-accent text-(--button-primary-color)' : 'bg-bg-subtle text-fg-muted'
                             }`}
                         >

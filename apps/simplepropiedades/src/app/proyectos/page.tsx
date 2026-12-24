@@ -12,7 +12,7 @@ export default function ProyectosPage() {
             section="project"
             title="Proyectos inmobiliarios"
             breadcrumbLabel="Proyectos"
-            description="Catálogo conectado a publicaciones reales activas en SimplePropiedades."
+            description="Proyectos inmobiliarios en verde, en blanco y con entrega inmediata."
         />
     );
 }

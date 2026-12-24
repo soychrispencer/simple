@@ -98,7 +98,7 @@ export function CaptureConversationDialog({ onClose, onCapture }: {
                 </div>
             )}
         >
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
                 <Field label="Canal donde llegó" className="sm:col-span-2"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal donde llegó la respuesta" /></Field>
                 {channel === 'email' ? (
                     <Field label="Correo del contacto"><input className="form-input" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nombre@empresa.cl" type="email" autoComplete="email" /></Field>

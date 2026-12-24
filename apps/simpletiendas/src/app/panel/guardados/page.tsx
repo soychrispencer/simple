@@ -34,7 +34,7 @@ export default function BuyerFavoritesPage() {
             />
 
             {droppedCount > 0 ? (
-                <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <div className="flex items-center gap-2 rounded-2xl border border-success-border bg-success-subtle px-4 py-3 text-xs font-bold text-success">
                     <IconTrendingDown size={17} />
                     <span>
                         ¡Buenas noticias! {droppedCount === 1 ? '1 producto guardado bajó' : `${droppedCount} productos guardados bajaron`} de precio desde que {droppedCount === 1 ? 'lo agregaste' : 'los agregaste'}.
@@ -59,7 +59,7 @@ export default function BuyerFavoritesPage() {
                         return (
                             <div key={product.id} className="flex flex-col gap-1.5">
                                 {priceDropClp > 0 ? (
-                                    <div className="inline-flex items-center gap-1 self-start rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                                    <div className="inline-flex items-center gap-1 self-start rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-bold text-success">
                                         <IconTrendingDown size={13} /> ¡Bajó {formatClp(priceDropClp)} desde que lo guardaste!
                                     </div>
                                 ) : null}

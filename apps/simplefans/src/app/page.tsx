@@ -339,7 +339,7 @@ function SimpleFansFeedContent() {
 
     if (authLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center text-sm bg-(--bg) text-(--fg-muted)">
+            <div className="min-h-dvh flex items-center justify-center text-sm bg-(--bg) text-(--fg-muted)">
                 Cargando SimpleFans…
             </div>
         );
@@ -371,7 +371,7 @@ function SimpleFansFeedContent() {
                         style={{ borderColor: '#10B981', background: 'rgba(16,185,129,0.1)' }}
                     >
                         <div>
-                            <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                            <div className="font-bold text-success">
                                 Descuento disponible: {formatApproximateCurrency(upsellOffer.creditApplied, upsellOffer.currency, currency)} a favor
                             </div>
                             <div className="text-(--fg-muted)">
@@ -395,7 +395,7 @@ function SimpleFansFeedContent() {
                                     });
                                     setUpsellOffer(null);
                                 }}
-                                className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-emerald-600"
+                                className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-success-solid"
                             >
                                 Aprovechar descuento
                             </button>
@@ -403,7 +403,7 @@ function SimpleFansFeedContent() {
                             <button
                                 type="button"
                                 onClick={() => setUpsellOffer(null)}
-                                className="text-[11px] font-semibold"
+                                className="text-2xs font-semibold"
                             >
                                 Cerrar
                             </button>
@@ -423,13 +423,13 @@ function SimpleFansFeedContent() {
                                 <div className="relative h-16 w-16 rounded-full p-[2.5px] transition group-active:scale-95 bg-(--border)">
                                     <CreatorAvatar src={creatorQuick.avatarUrl} name={creatorQuick.displayName} size="lg" className="h-full! w-full!" />
                                     <span
-                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center bg-(--accent) text-(--accent-contrast)"
+                                        className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                         style={{ borderColor: 'var(--surface)' }}
                                     >
                                         <IconPlus size={12} strokeWidth={3} />
                                     </span>
                                 </div>
-                                <span className="text-[11px] font-medium pt-0.5">Tu historia</span>
+                                <span className="text-2xs font-medium pt-0.5">Tu historia</span>
                             </button>
                         ) : null}
                         {stories.map((st) => {
@@ -454,18 +454,18 @@ function SimpleFansFeedContent() {
                                                         : 'linear-gradient(135deg, #0284C7, #10B981)',
                                         }}
                                     >
-                                        <div className="h-full w-full rounded-full overflow-hidden border-2 border-white dark:border-slate-900 bg-slate-900">
+                                        <div className="h-full w-full rounded-full overflow-hidden border-2 border-(--surface) bg-media">
                                             {st.creator.avatarUrl ? (
                                                 <img src={st.creator.avatarUrl} alt={st.creator.displayName} className="h-full w-full object-cover" />
                                             ) : null}
                                         </div>
                                         {isLiveNow ? (
-                                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-600 px-2 py-[1px] text-[8px] font-extrabold text-white border border-white dark:border-slate-900">
+                                            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-error-solid px-2 py-[1px] text-2xs font-bold text-white border border-(--surface)">
                                                 EN VIVO
                                             </span>
                                         ) : null}
                                     </div>
-                                    <span className="text-[11px] font-medium max-w-[68px] truncate pt-0.5">
+                                    <span className="text-2xs font-medium max-w-[68px] truncate pt-0.5">
                                         @{st.creator.handle}
                                     </span>
                                 </button>
@@ -537,7 +537,7 @@ function SimpleFansFeedContent() {
                                         <IconAdjustmentsHorizontal size={18} />
                                         {activeFilterCount > 0 ? (
                                             <span
-                                                className="absolute top-1 right-1 h-3.5 min-w-[14px] px-0.5 rounded-full text-[9px] font-bold inline-flex items-center justify-center bg-(--accent) text-(--accent-contrast)"
+                                                className="absolute top-1 right-1 h-3.5 min-w-[14px] px-0.5 rounded-full text-2xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 {activeFilterCount}
                                             </span>
@@ -588,7 +588,7 @@ function SimpleFansFeedContent() {
                                                 key={f.id}
                                                 type="button"
                                                 onClick={() => setKindFilter(f.id)}
-                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                                 style={{
                                                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                     background: active ? 'var(--accent-subtle)' : 'transparent',
@@ -603,7 +603,7 @@ function SimpleFansFeedContent() {
                                         <button
                                             type="button"
                                             onClick={() => setActiveTag('')}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold bg-(--accent) text-(--accent-contrast)"
+                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             #{activeTag} <IconX size={12} />
                                         </button>
@@ -615,7 +615,7 @@ function SimpleFansFeedContent() {
                                         <button
                                             type="button"
                                             onClick={() => setOnlyVideoPosts((v) => !v)}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                             style={{
                                                 borderColor: onlyVideoPosts ? 'var(--accent)' : 'var(--border)',
                                                 background: onlyVideoPosts ? 'var(--accent-subtle)' : 'transparent',
@@ -641,7 +641,7 @@ function SimpleFansFeedContent() {
                                                 }
                                                 setLaneFilter(l.id);
                                             }}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition"
+                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition"
                                             style={{
                                                 background: laneFilter === l.id ? 'var(--fans-adult-subtle)' : 'transparent',
                                                 color: laneFilter === l.id ? 'var(--fans-adult)' : 'var(--fg-muted)',
@@ -671,7 +671,7 @@ function SimpleFansFeedContent() {
                                             key={cat.id}
                                             type="button"
                                             onClick={() => setExploreCategory(cat.id)}
-                                            className="h-7 shrink-0 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                            className="h-7 shrink-0 rounded-full px-2.5 text-2xs font-semibold border transition"
                                             style={{
                                                 borderColor: exploreCategory === cat.id ? 'var(--accent)' : 'var(--border)',
                                                 background: exploreCategory === cat.id ? 'var(--accent-subtle)' : 'transparent',
@@ -684,7 +684,7 @@ function SimpleFansFeedContent() {
                                 </div>
                                 <Link
                                     href="/explorar"
-                                    className="h-7 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center shrink-0 text-(--accent-ink) bg-(--bg)"
+                                    className="h-7 px-2.5 rounded-full border text-2xs font-bold inline-flex items-center shrink-0 text-(--accent-ink) bg-(--bg)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
                                     Explorar →
@@ -745,7 +745,7 @@ function SimpleFansFeedContent() {
                                     Sigue a algunos creadores y aquí verás lo que publican. ¿Creas contenido? Abre tu perfil en un minuto.
                                 </p>
                                 <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                                    <Link href="/explorar" className="h-9 rounded-full px-4 text-xs font-semibold inline-flex items-center bg-(--accent) text-(--accent-contrast)">
+                                    <Link href="/explorar" className="h-9 rounded-full px-4 text-xs font-semibold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)">
                                         Explorar creadores
                                     </Link>
                                     <Link href="/studio" className="h-9 rounded-full border border-(--border) px-4 text-xs font-semibold inline-flex items-center">
@@ -814,9 +814,9 @@ function SimpleFansFeedContent() {
                             <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" /> En vivo ahora
+                                        <span className="h-2 w-2 rounded-full bg-live animate-pulse" /> En vivo ahora
                                     </h2>
-                                    <Link href="/live" className="text-[11px] font-bold hover:underline text-(--accent-ink)">
+                                    <Link href="/live" className="text-2xs font-bold hover:underline text-(--accent-ink)">
                                         Ver salas →
                                     </Link>
                                 </div>
@@ -834,14 +834,14 @@ function SimpleFansFeedContent() {
                                                 style={{ borderColor: 'var(--border)' }}
                                             >
                                                 <div className="flex items-center gap-2">
-                                                    <div className="h-9 w-9 rounded-full overflow-hidden bg-slate-900 shrink-0 ring-2 ring-rose-500">
+                                                    <div className="h-9 w-9 rounded-full overflow-hidden bg-media shrink-0 ring-2 ring-live">
                                                         {room.hostAvatarUrl ? (
                                                             <img src={room.hostAvatarUrl} alt={room.hostDisplayName} className="h-full w-full object-cover" />
                                                         ) : null}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <div className="text-xs font-bold truncate">{room.title}</div>
-                                                        <div className="text-[11px] truncate text-(--fg-muted)">
+                                                        <div className="text-2xs truncate text-(--fg-muted)">
                                                             @{room.hostHandle} · {room.viewersCount} viendo
                                                         </div>
                                                     </div>
@@ -856,7 +856,7 @@ function SimpleFansFeedContent() {
                                 <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Tus suscripciones</h2>
-                                        <Link href="/actividad?section=subs" className="text-[11px] font-bold hover:underline text-(--accent-ink)">
+                                        <Link href="/actividad?section=subs" className="text-2xs font-bold hover:underline text-(--accent-ink)">
                                             Ver todas →
                                         </Link>
                                     </div>
@@ -869,14 +869,14 @@ function SimpleFansFeedContent() {
                                                     <CreatorAvatar src={sub.creator?.avatarUrl} name={sub.creator?.displayName} size="sm" className="h-9 w-9" />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="text-xs font-bold truncate group-hover:underline">{sub.creator?.displayName ?? `@${sub.creator?.handle}`}</div>
-                                                        <div className={`text-[11px] truncate ${soon ? 'font-bold text-amber-500' : ''}`} style={soon ? undefined : { color: 'var(--fg-muted)' }}>
+                                                        <div className={`text-2xs truncate ${soon ? 'font-bold text-warning' : ''}`} style={soon ? undefined : { color: 'var(--fg-muted)' }}>
                                                             {sub.autoRenew
                                                                 ? `Se renueva en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`
                                                                 : `Vence en ${daysLeft} día${daysLeft === 1 ? '' : 's'}`}
                                                         </div>
                                                     </div>
                                                     {soon ? (
-                                                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent) text-(--accent-contrast)">
+                                                        <span className="shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)">
                                                             Renovar
                                                         </span>
                                                     ) : null}
@@ -891,7 +891,7 @@ function SimpleFansFeedContent() {
                                 <div className="rounded-3xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h2 className="text-xs font-bold uppercase tracking-wider">Creadores sugeridos</h2>
-                                        <Link href="/explorar" className="text-[11px] font-bold hover:underline text-(--accent-ink)">
+                                        <Link href="/explorar" className="text-2xs font-bold hover:underline text-(--accent-ink)">
                                             Explorar →
                                         </Link>
                                     </div>
@@ -908,7 +908,7 @@ function SimpleFansFeedContent() {
                                                     />
                                                     <div className="min-w-0">
                                                         <div className="text-xs font-bold truncate group-hover:underline">{cr.displayName}</div>
-                                                        <div className="text-[11px] truncate text-(--fg-muted)">
+                                                        <div className="text-2xs truncate text-(--fg-muted)">
                                                             @{cr.handle}
                                                             {typeof cr.minPriceAmount === 'number'
                                                                 ? ` · ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}`
@@ -919,7 +919,7 @@ function SimpleFansFeedContent() {
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleFollowRecommended(cr.id)}
-                                                    className="h-7 shrink-0 rounded-full border px-2.5 text-[11px] font-bold transition"
+                                                    className="h-7 shrink-0 rounded-full border px-2.5 text-2xs font-bold transition"
                                                     style={{
                                                         borderColor: cr.followingByMe ? 'var(--border)' : 'var(--accent)',
                                                         background: cr.followingByMe ? 'transparent' : 'var(--accent-subtle)',
@@ -947,7 +947,7 @@ function SimpleFansFeedContent() {
                                     <button
                                         type="button"
                                         onClick={() => openAuth('register')}
-                                        className="w-full h-9 rounded-xl text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--accent) text-(--accent-contrast)"
+                                        className="w-full h-9 rounded-xl text-xs font-bold transition hover:opacity-90 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Crear cuenta gratis
                                     </button>
@@ -1040,7 +1040,7 @@ function SimpleFansFeedContent() {
                                         {liveRooms.some((r) => r.hostHandle === activeStory.creator.handle || r.coHostHandle === activeStory.creator.handle) ? (
                                             <Link
                                                 href="/live"
-                                                className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white"
+                                                className="inline-flex items-center gap-1 rounded-full bg-error-solid px-2.5 py-0.5 text-2xs font-bold text-white"
                                             >
                                                 <IconLivePhoto size={11} /> Entrar al vivo →
                                             </Link>
@@ -1072,7 +1072,7 @@ function SimpleFansFeedContent() {
                             {/* Center Layer: Text-only Create Mode + Prev/Next Tap Arrows */}
                             <div className="relative z-10 flex-1 flex items-center justify-center px-6">
                                 {!hasMedia && activeStory.caption ? (
-                                    <p className="text-xl font-extrabold leading-snug text-center drop-shadow-sm whitespace-pre-line">
+                                    <p className="text-xl font-bold leading-snug text-center drop-shadow-sm whitespace-pre-line">
                                         {activeStory.caption}
                                     </p>
                                 ) : null}
@@ -1131,7 +1131,7 @@ function SimpleFansFeedContent() {
                                                             }}
                                                         />
                                                         <span className="relative z-10 truncate pr-2">{opt.label}</span>
-                                                        <span className="relative z-10 shrink-0 text-[11px] font-bold">
+                                                        <span className="relative z-10 shrink-0 text-2xs font-bold">
                                                             {pollTotal > 0 ? `${pct}% · ` : ''}{count}
                                                         </span>
                                                     </button>
@@ -1170,7 +1170,7 @@ function SimpleFansFeedContent() {
                                                 title: `Propina en historia @${storyCreator.handle}`,
                                             });
                                         }}
-                                        className="h-9 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1 bg-(--accent) text-(--accent-contrast)"
+                                        className="h-9 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         <IconCoin size={14} /> Aporte
                                     </button>
@@ -1244,7 +1244,7 @@ function SuggestedCreatorsRail({
     return (
         <section className={`space-y-2.5 ${className}`} aria-label={title}>
             <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-extrabold tracking-tight">{title}</h2>
+                <h2 className="text-sm font-bold tracking-tight">{title}</h2>
                 <Link href="/explorar" className="text-xs font-bold hover:underline text-(--accent-ink)">
                     Ver todos
                 </Link>
@@ -1270,7 +1270,7 @@ function SuggestedCreatorsRail({
                                     <CreatorAvatar src={cr.avatarUrl} name={cr.displayName} size="md" isAi={cr.isAiProfile} />
                                 </div>
                                 <div className="mt-1 w-full text-xs font-bold truncate">{cr.displayName}</div>
-                                <div className="w-full text-[11px] truncate text-(--fg-muted)">
+                                <div className="w-full text-2xs truncate text-(--fg-muted)">
                                     {typeof cr.minPriceAmount === 'number'
                                         ? `desde ${formatApproximateCurrency(cr.minPriceAmount, cr.currency, currency)}`
                                         : `@${cr.handle}`}
@@ -1281,7 +1281,7 @@ function SuggestedCreatorsRail({
                             <button
                                 type="button"
                                 onClick={() => onFollow(cr.id)}
-                                className="w-full h-8 rounded-full text-[11px] font-bold transition active:scale-95"
+                                className="w-full h-8 rounded-full text-2xs font-bold transition active:scale-95"
                                 style={cr.followingByMe
                                     ? { background: 'transparent', color: 'var(--fg-muted)', border: '1px solid var(--border)' }
                                     : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}

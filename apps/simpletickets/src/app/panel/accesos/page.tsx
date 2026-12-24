@@ -127,7 +127,7 @@ export default function DoorPage() {
             {!door.online ? <p className="tk-panel text-sm text-(--fg-secondary)">{door.copyAt ? `Puedes seguir escaneando con la lista guardada (${formatShortDate(door.copyAt)}). Al volver la conexión se envía todo. Mientras tanto usa un solo equipo: dos teléfonos sin conexión no saben lo que hizo el otro.` : 'Este teléfono todavía no tiene la lista del evento. Conéctate un momento para descargarla.'}</p> : null}
             {door.conflicts.length ? <div role="alert" className="tk-error justify-between"><div><p className="font-semibold">Revisa estos ingresos hechos sin conexión</p>{door.conflicts.map((c, i) => <p key={i}>{c}</p>)}</div><button type="button" aria-label="Cerrar aviso" onClick={door.clearConflicts}><IconX size={16} /></button></div> : null}
 
-            <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
                 <PanelCard className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex gap-2">{modes.length > 1 ? modes.map((m) => <button key={m.value} type="button" aria-pressed={mode === m.value} className="tk-btn-ghost" onClick={() => { setMode(m.value); setLast(null); setWallet(null); }}>{m.label}</button>) : null}</div>
@@ -192,7 +192,7 @@ function ScanResult({ scan, eventId, onView }: { scan: DoorScan; eventId: string
     }
     return (
         <div>
-            <div role="alert" className={`flex items-start gap-3 rounded-2xl p-5 text-white ${ok ? 'bg-emerald-700' : warn ? 'bg-amber-700' : 'bg-rose-700'}`}>
+            <div role="alert" className={`flex items-start gap-3 rounded-2xl p-5 text-white ${ok ? 'bg-success-solid' : warn ? 'bg-warning-solid' : 'bg-error-solid'}`}>
                 {ok ? <IconCheck size={30} stroke={2.5} /> : warn ? <IconAlertTriangle size={30} /> : <IconX size={30} />}
                 <div className="min-w-0"><p className="text-xl font-bold">{text.title}</p>
                     {view.ticket ? <p className="mt-1 text-sm">{view.ticket.attendeeName ?? 'Asistente'} · {view.ticket.ticketTypeName}{view.ticket.seatLabel ? ` · ${view.ticket.seatLabel}` : ''}</p> : null}

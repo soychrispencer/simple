@@ -250,7 +250,7 @@ export default function OrganizerPromotionsPage() {
                                 <IconUsers size={16} className="text-(--accent)" />
                                 <span>Nuevo promotor / enlace de venta</span>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
                                     <label htmlFor="tickets-promociones-evento" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Evento *</label>
                                     <select id="tickets-promociones-evento"
@@ -297,7 +297,7 @@ export default function OrganizerPromotionsPage() {
                                     />
                                 </div>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
                                     <label htmlFor="tickets-promociones-comision-acordada-informativa" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Comisión acordada (informativa)</label>
                                     <select id="tickets-promociones-comision-acordada-informativa"
@@ -364,7 +364,7 @@ export default function OrganizerPromotionsPage() {
                                                 <td className="px-4 py-3 text-xs text-(--fg-secondary)">{p.eventTitle}</td>
                                                 <td className="px-4 py-3 text-xs">
                                                     <strong>{p.ticketsSold}</strong> entradas · {formatClp(p.revenueGenerated)}
-                                                    <span className="block text-[11px] text-(--fg-muted)">{p.ordersCount} órdenes pagadas</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">{p.ordersCount} órdenes pagadas</span>
                                                 </td>
                                                 <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
                                                     {formatClp(p.estimatedCommission)}
@@ -411,7 +411,7 @@ export default function OrganizerPromotionsPage() {
                         <span>Nuevo código promocional o de invitación</span>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <label htmlFor="tickets-promociones-codigo" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Código *</label>
                             <input id="tickets-promociones-codigo"
@@ -466,7 +466,7 @@ export default function OrganizerPromotionsPage() {
                         </div>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <label htmlFor="tickets-promociones-limite-de-usos" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Límite de usos</label>
                             <input id="tickets-promociones-limite-de-usos"
@@ -582,7 +582,7 @@ export default function OrganizerPromotionsPage() {
                                                 ? `${coupon.discountValue}% de descuento`
                                                 : `${formatClp(coupon.discountValue)} de descuento`}
                                             {coupon.minOrderAmount > 0 ? (
-                                                <span className="block text-[11px] text-(--fg-muted)">
+                                                <span className="block text-2xs text-(--fg-muted)">
                                                     Mínimo {formatClp(coupon.minOrderAmount)}
                                                 </span>
                                             ) : null}
@@ -590,7 +590,7 @@ export default function OrganizerPromotionsPage() {
                                         <td className="px-4 py-3 text-xs text-(--fg-secondary)">
                                             {coupon.eventTitle ?? 'Todos los eventos'}
                                             {coupon.endsAt ? (
-                                                <span className="block text-[11px] text-(--fg-muted)">
+                                                <span className="block text-2xs text-(--fg-muted)">
                                                     Vence {formatShortDate(coupon.endsAt)}
                                                 </span>
                                             ) : null}

@@ -71,7 +71,7 @@ export function SerenataRequestModalGuest({
                     Iniciar sesión
                 </PanelButton>
                 <PanelButton className="w-full" variant="secondary" onClick={openRegister}>
-                    Registrarse
+                    Crear cuenta
                 </PanelButton>
             </div>
         </div>

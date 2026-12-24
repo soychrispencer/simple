@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { IconArrowRight, IconShieldCheck, IconShoppingBag, IconTrash } from '@tabler/icons-react';
@@ -31,7 +32,7 @@ export default function CarritoPage() {
             <Header />
             <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
                 <div className="mb-6">
-                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Tu bolsa de compra</h1>
+                    <h1 className="type-public-title">Tu bolsa de compra</h1>
                     <p className="mt-1 text-xs text-(--fg-muted) sm:text-sm">
                         Agrupamos tu bolsa por tienda porque pagas 100% directo a cada vendedor, sin comisiones de plataforma.
                     </p>
@@ -46,7 +47,7 @@ export default function CarritoPage() {
                         <p className="mb-5 text-sm text-(--fg-muted)">Explora productos nuevos y usados de tiendas verificadas en Chile.</p>
                         <Link
                             href="/explorar"
-                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--accent) px-5 text-sm font-semibold text-white"
+                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast)"
                         >
                             Explorar productos <IconArrowRight size={16} />
                         </Link>
@@ -73,7 +74,7 @@ export default function CarritoPage() {
                                         <div key={item.key} className="flex items-center gap-4 py-4">
                                             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
                                                 {item.imageUrl ? (
-                                                    <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
+                                                    <MediaImage src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
                                                 ) : null}
                                             </div>
                                             <div className="min-w-0 flex-1">
@@ -108,7 +109,7 @@ export default function CarritoPage() {
                                                 type="button"
                                                 onClick={() => removeItem(item.key)}
                                                 title="Quitar"
-                                                className="p-1.5 text-(--fg-muted) hover:text-red-600"
+                                                className="p-1.5 text-(--fg-muted) hover:text-error"
                                             >
                                                 <IconTrash size={16} />
                                             </button>
@@ -119,12 +120,12 @@ export default function CarritoPage() {
                                 <div className="flex flex-col items-stretch justify-between gap-3 border-t border-(--border) bg-(--bg-subtle)/50 px-5 py-4 sm:flex-row sm:items-center">
                                     <div>
                                         <p className="text-xs text-(--fg-muted)">Subtotal productos (0% comisión Simple):</p>
-                                        <p className="text-lg font-extrabold">{formatClp(group.subtotalClp)}</p>
+                                        <p className="text-lg font-bold">{formatClp(group.subtotalClp)}</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => handleProceedToCheckout(group.storeId)}
-                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-(--accent) px-6 text-sm font-semibold text-white hover:opacity-95"
+                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-(--button-primary-bg) px-6 text-sm font-semibold text-(--accent-contrast) hover:opacity-95"
                                     >
                                         <span>Continuar compra en {group.storeName}</span>
                                         <IconArrowRight size={16} />

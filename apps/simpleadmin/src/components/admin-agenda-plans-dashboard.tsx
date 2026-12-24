@@ -147,10 +147,10 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             />
 
             <PanelNotice tone="info" className="mb-5">
-                Cada cuenta nueva recibe 14 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro (\$14.990 + IVA, 50 WhatsApps/mes) y Negocios (\$34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
+                Cada cuenta nueva recibe 14 días de prueba Pro sin tarjeta ni cobro automático. Al terminar, pasa a Gratis; Pro ($14.990 + IVA, 50 WhatsApps/mes) y Negocios ($34.990 + IVA, 3 profesionales y 120 WhatsApps/mes) se activan por suscripción o desde la ficha del usuario.
             </PanelNotice>
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <PanelStatCard label="Cuentas Agenda" value={String(summary.total)} meta="Perfiles registrados" icon={<IconUsers size={17} />} />
                 <PanelStatCard label="Pruebas Pro" value={String(summary.trial)} meta="Acceso 14 días" icon={<IconCreditCard size={17} />} />
                 <PanelStatCard label="Pro activos" value={String(summary.pro)} meta={formatAgendaProMonthlyPrice()} />
@@ -172,7 +172,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                 </PanelNotice>
             ) : null}
 
-            <div className="mb-8 grid gap-4 lg:grid-cols-3">
+            <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
                 {VISIBLE_CATALOG_PLANS.map((plan) => (
                     <PanelCard key={plan.id} className="flex flex-col p-5">
                         <div className="flex items-start justify-between gap-3">
@@ -191,11 +191,12 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </div>
 
             <PanelPageHeader
+                as="h2"
                 title="Cuentas y planes actuales"
                 description="Filtra por cuenta o estado y abre directo la ficha para ajustar plan, fecha o créditos extra de WhatsApp."
             />
 
-            <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(220px,1fr)_240px]">
+            <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(220px,1fr)_240px]">
                 <label className="relative">
                     <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" size={17} />
                     <input
@@ -224,7 +225,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                 ) : filtered.map((item) => {
                     const orphan = isOrphanProfile(item);
                     return (
-                    <PanelListRow key={item.profileId} className="grid gap-3 p-4 md:grid-cols-[minmax(220px,1.2fr)_130px_150px_130px_150px] md:items-center">
+                    <PanelListRow key={item.profileId} className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(220px,1.2fr)_130px_150px_130px_150px] md:items-center">
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="truncate text-sm font-semibold text-[var(--fg)]">{item.displayName || item.userName}</p>
@@ -234,7 +235,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                                 {item.userEmail || 'Cuenta eliminada'} · /{item.slug}
                             </p>
                             {item.whatsappExtraCredits ? (
-                                <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-secondary)]">+{item.whatsappExtraCredits} WA extra</p>
+                                <p className="mt-0.5 text-2xs font-medium text-[var(--fg-secondary)]">+{item.whatsappExtraCredits} WA extra</p>
                             ) : null}
                         </div>
                         <p className="text-sm text-[var(--fg-secondary)]">{planNameLabel(item)}</p>

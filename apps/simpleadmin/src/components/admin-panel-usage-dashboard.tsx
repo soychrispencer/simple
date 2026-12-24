@@ -90,7 +90,7 @@ export function AdminPanelUsageDashboard() {
             {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
 
             {data ? (
-                <div className="mb-6 grid gap-3 sm:grid-cols-3">
+                <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <PanelStatCard label="Personas que usaron el panel" value={String(data.totals.users)} meta={`Desde el ${data.since}`} icon={<IconUsers size={17} />} />
                     <PanelStatCard label="Secciones abiertas" value={String(data.totals.views)} meta="Visitas en total" icon={<IconChartBar size={17} />} />
                     <PanelStatCard label="Día con más personas" value={String(peak)} meta="Personas distintas en un día" />

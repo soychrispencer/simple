@@ -172,7 +172,7 @@ export function SongCatalogTagPicker({
                     <IconPlus size={18} />
                 </button>
             </div>
-            <p className="mt-1 text-[11px] text-fg-muted">
+            <p className="mt-1 text-2xs text-fg-muted">
                 Busca en el banco y agrégalas con Enter o +. Límite por tanda: {MAX_TAGS}.
             </p>
 

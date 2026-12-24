@@ -114,21 +114,21 @@ export default function OrganizerSalesPage() {
             <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
 
             {data ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <PanelCard className="p-4">
                         <p className="text-xs text-(--fg-muted)">Ventas brutas</p>
                         <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.paidGross)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</p>
+                        <p className="text-2xs text-(--fg-muted)">{data.summary.paidOrders} órdenes · {data.summary.paidTickets} entradas</p>
                     </PanelCard>
                     <PanelCard className="p-4">
                         <p className="text-xs text-(--fg-muted)">Comisión SimpleTickets</p>
                         <p className="mt-1 text-xl font-semibold text-(--accent)">$0</p>
-                        <p className="text-[11px] text-(--fg-muted)">0% por venta</p>
+                        <p className="text-2xs text-(--fg-muted)">0% por venta</p>
                     </PanelCard>
                     <PanelCard className="p-4">
                         <p className="text-xs text-(--fg-muted)">Comisión pasarela (MP)</p>
                         <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.providerFees)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">
+                        <p className="text-2xs text-(--fg-muted)">
                             {data.summary.unknownProviderFeeOrders > 0
                                 ? `${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')} sin costo de Mercado Pago informado`
                                 : 'Informada por Mercado Pago'}
@@ -137,7 +137,7 @@ export default function OrganizerSalesPage() {
                     <PanelCard className="p-4">
                         <p className="text-xs text-(--fg-muted)">Neto organizador</p>
                         <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(data.summary.netCollected)}</p>
-                        <p className="text-[11px] text-(--fg-muted)">Reembolsado: {formatClp(data.summary.refundedTotal)}</p>
+                        <p className="text-2xs text-(--fg-muted)">Reembolsado: {formatClp(data.summary.refundedTotal)}</p>
                     </PanelCard>
                 </div>
             ) : null}
@@ -193,14 +193,14 @@ export default function OrganizerSalesPage() {
                                     <tr key={order.publicId} className="hover:bg-(--bg-subtle)/50">
                                         <td className="px-4 py-3 font-mono text-xs font-semibold text-(--fg)">
                                             {order.publicId}
-                                            <div className="font-sans font-normal text-[11px] text-(--fg-muted)">
+                                            <div className="font-sans font-normal text-2xs text-(--fg-muted)">
                                                 {formatShortDate(order.createdAt)}
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-xs text-(--fg)">{order.event.title}</td>
                                         <td className="px-4 py-3">
                                             <div className="text-xs font-medium text-(--fg)">{order.buyerName}</div>
-                                            <div className="text-[11px] text-(--fg-muted)">{order.buyerEmail}</div>
+                                            <div className="text-2xs text-(--fg-muted)">{order.buyerEmail}</div>
                                         </td>
                                         <td className="px-4 py-3 text-xs text-(--fg)">{order.ticketCount}</td>
                                         <td className="px-4 py-3 text-xs font-semibold text-(--fg)">
@@ -208,11 +208,11 @@ export default function OrganizerSalesPage() {
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[11px] font-medium text-(--fg-secondary)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-medium text-(--fg-secondary)">
                                                     {orderStatusLabel(order.status)}
                                                 </span>
                                                 {order.paymentMethod === 'bank_transfer' ? (
-                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[10px] font-semibold text-(--accent-ink)">
+                                                    <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-semibold text-(--accent-ink)">
                                                         Transferencia
                                                     </span>
                                                 ) : null}
@@ -334,7 +334,7 @@ export default function OrganizerSalesPage() {
                                 {selectedOrder.deliveries.length > 0 ? (
                                     <div>
                                         <p className="mb-2 text-xs font-semibold text-(--fg-muted)">Historial de correos</p>
-                                        <div className="space-y-1 text-[11px] text-(--fg-secondary)">
+                                        <div className="space-y-1 text-2xs text-(--fg-secondary)">
                                             {selectedOrder.deliveries.map((del) => (
                                                 <div key={del.id} className="flex justify-between rounded-lg bg-(--bg-subtle) px-3 py-1.5">
                                                     <span>{DELIVERY[del.reason] ?? 'Entradas'} para {del.recipient}</span>

@@ -38,7 +38,7 @@ export function MusicianSerenatasView({ serenatas }: { serenatas: Serenata[] }) 
                 </p>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-5">
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-5">
                 <ClientMetric label="Asignadas" value={serenatas.length} />
                 <ClientMetric label="Confirmadas" value={scheduledCount} />
                 <ClientMetric label="Completadas" value={completedCount} />

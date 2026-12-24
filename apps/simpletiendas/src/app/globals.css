@@ -6,6 +6,7 @@
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 
 body.simpletiendas-root :is(h1, h2, h3) {
     font-family: var(--font-display, var(--font-sans));
@@ -29,6 +30,7 @@ body.simpletiendas-root :is(h1, h2, h3) {
         --accent-contrast: #ffffff;
         --accent-surface: #7859FF;
         --accent-surface-fg: #ffffff;
+        --panel-stat-accent-value: #ffffff;
         --signal: #2DD4BF;
         --signal-hover: #14B8A6;
         --signal-ink: #0F766E;
@@ -50,7 +52,7 @@ body.simpletiendas-root :is(h1, h2, h3) {
         --bg-elevated: #17171B;
         --surface: #151519;
         --surface-hover: #222226;
-        --accent: #937AFF;
+        --accent: #7859FF;
         --accent-ink: #B4A3FF;
         --accent-subtle: rgba(147, 122, 255, 0.14);
         --accent-soft: rgba(147, 122, 255, 0.08);
@@ -58,6 +60,7 @@ body.simpletiendas-root :is(h1, h2, h3) {
         --accent-contrast: #ffffff;
         --accent-surface: #7859FF;
         --accent-surface-fg: #ffffff;
+        --panel-stat-accent-value: #ffffff;
         --signal: #2DD4BF;
         --signal-hover: #5EEAD4;
         --signal-ink: #5EEAD4;
@@ -70,31 +73,3 @@ body.simpletiendas-root :is(h1, h2, h3) {
     }
 }
 
-@layer components {
-    .marketplace-header {
-        background-color: color-mix(in srgb, var(--bg) 96%, transparent);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-
-    .marketplace-header--scrolled {
-        background-color: var(--bg) !important;
-    }
-
-    select.form-input:not([multiple]):not([size]),
-    select.form-select:not([multiple]):not([size]) {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        -moz-appearance: none !important;
-        padding-right: 2.25rem !important;
-    }
-}
-
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}

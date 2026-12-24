@@ -68,10 +68,10 @@ export default function GestionInmobiliariaPage() {
         <div className="flex flex-col">
             <section className="bg-(--bg)">
                 <div className="container-app py-10 sm:py-12">
-                    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]">
+                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]">
                         <div className="max-w-xl">
                             <p className="mb-2 text-sm font-medium text-(--fg-muted)">Servicio para propietarios</p>
-                            <h1 className="mb-3 text-3xl font-semibold tracking-tight sm:text-4xl text-(--fg)">
+                            <h1 className="type-public-title mb-3 text-(--fg)">
                                 Delega tu {serviceKind === 'arriendo' ? 'arriendo' : 'venta'}
                             </h1>
                             <p className="text-sm sm:text-base text-(--fg-secondary)">
@@ -128,7 +128,7 @@ export default function GestionInmobiliariaPage() {
 
                             <PanelCard size="md">
                                 <PanelBlockHeader title="Proceso" className="mb-4" />
-                                <div className="grid gap-3 sm:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                     {[
                                         { title: '1. Solicitud', desc: 'Nos cuentas de la propiedad.' },
                                         { title: '2. Publicación', desc: 'Activamos la gestión.' },

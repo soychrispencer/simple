@@ -131,7 +131,7 @@ function OrderContent() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p className="font-mono text-xs text-(--fg-muted)">{order.publicId}</p>
-                        <h1 className="mt-1 text-2xl font-semibold text-balance text-(--fg)">{order.event.title}</h1>
+                        <h1 className="type-page-title mt-1 text-balance text-(--fg)">{order.event.title}</h1>
                     </div>
                     <span className={active ? 'tk-chip-accent' : 'tk-chip'}>{order.event.cancelled ? 'Evento cancelado' : order.status === 'paid' && !order.total && !order.giftCardAmount ? 'Confirmada' : orderStatusLabel(order.status)}</span>
                 </div>

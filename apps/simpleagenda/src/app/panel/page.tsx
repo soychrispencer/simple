@@ -117,7 +117,7 @@ export default function PanelHomePage() {
         void load();
     }, [load]);
 
-    const greeting = profile?.displayName ? `Hola, ${profile.displayName.split(' ')[0]}` : null;
+    const greeting = profile?.displayName ? `Hola, ${profile.displayName.replace(/^(dra?|prof|psic|lic|sra?)\.?\s+/i, '').split(' ')[0]}` : null;
     const activeTimezone = profile?.timezone || fmt.timezone;
     const dateLabel = fmtTodayLabel(activeTimezone);
     const hasProAccess = profile ? hasAgendaFullAccess(profile) : false;
@@ -268,7 +268,7 @@ export default function PanelHomePage() {
                         title="Copia tu enlace público para compartir con tus pacientes"
                         className="agenda-panel-btn-outline inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) px-3 text-xs font-medium hover:bg-(--bg-subtle)"
                     >
-                        {copiedLink ? <IconCheck size={14} className="text-emerald-600 dark:text-emerald-400" /> : <IconCopy size={14} />}
+                        {copiedLink ? <IconCheck size={14} className="text-success" /> : <IconCopy size={14} />}
                         {copiedLink ? 'Link de reservas copiado' : 'Copiar link de reservas'}
                     </button>
                 ) : null}
@@ -277,7 +277,7 @@ export default function PanelHomePage() {
             {!loadError && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
 
             {loadError && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <span>No se pudo cargar el resumen: {loadError}</span>
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -301,7 +301,7 @@ export default function PanelHomePage() {
                     )}
 
                     {actionError && (
-                        <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-800 dark:text-red-100">{actionError}</p>
+                        <p role="alert" className="rounded-xl border border-error-border bg-error-subtle px-4 py-2.5 text-sm text-error">{actionError}</p>
                     )}
 
                     {!loading && profile?.requiresAdvancePayment && !hasAdvancePaymentMethod(profile) && (
@@ -316,7 +316,7 @@ export default function PanelHomePage() {
                     )}
 
                     {/* Layout mesa de trabajo: izquierda "Ahora y hoy", derecha "Pendientes + Pulso del mes" */}
-                    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
                         <div className="grid gap-4 lg:col-span-2 min-w-0">
                     {/* Ahora y hoy */}
                     <section className="agenda-home-surface min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-today">
@@ -347,7 +347,7 @@ export default function PanelHomePage() {
                                                 </div>
                                                 <Link href={`/panel/agenda?appt=${appt.id}`} className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-semibold agenda-home-fg flex items-center gap-1">
-                                                        {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                        {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-success" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
                                                         <span className="truncate">{appt.clientName || 'Cita'}</span>
                                                     </p>
                                                     <p className="truncate text-xs agenda-home-muted flex items-center gap-1">
@@ -373,18 +373,18 @@ export default function PanelHomePage() {
                                             style={{ borderColor: 'var(--accent)', background: 'color-mix(in srgb, var(--accent-soft) 45%, var(--surface))' }}
                                         >
                                             <Link href={`/panel/agenda?appt=${nextTodayAppt.id}`} className="min-w-0 flex-1">
-                                                <p className="text-[11px] font-semibold uppercase tracking-wide agenda-home-accent">
+                                                <p className="text-2xs font-semibold uppercase tracking-wide agenda-home-accent">
                                                     {isNow ? 'En curso ahora' : 'Próxima cita'} · {timeLabel(nextTodayAppt.startsAt)}
                                                 </p>
                                                 <p className="mt-0.5 truncate text-base font-bold agenda-home-fg flex items-center gap-1.5">
-                                                    {nextTodayAppt.clientConfirmedAt && <IconCheck size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                    {nextTodayAppt.clientConfirmedAt && <IconCheck size={15} className="shrink-0 text-success" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
                                                     <span className="truncate">{nextTodayAppt.clientName || 'Cita'}</span>
                                                 </p>
                                                 <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs agenda-home-muted">
                                                     {nextTodayAppt.modality === 'online' ? <IconVideo size={13} aria-hidden /> : nextTodayAppt.modality === 'presential' ? <IconMapPin size={13} aria-hidden /> : null}
                                                     <span>{[nextTodayAppt.service?.name, statusChip[nextTodayAppt.status] ?? nextTodayAppt.status].filter(Boolean).join(' · ')}</span>
                                                     {payChip && (
-                                                        <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
+                                                        <span className="rounded px-1.5 py-0.5 text-2xs font-semibold" style={{ background: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: nextTodayAppt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
                                                             {payChip}
                                                         </span>
                                                     )}
@@ -429,14 +429,14 @@ export default function PanelHomePage() {
                                                     <span className="w-12 shrink-0 text-sm font-bold tabular-nums agenda-home-fg">{timeLabel(appt.startsAt)}</span>
                                                     <Link href={`/panel/agenda?appt=${appt.id}`} className="min-w-0 flex-1">
                                                         <p className="truncate text-sm font-semibold agenda-home-fg flex items-center gap-1">
-                                                            {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
+                                                            {appt.clientConfirmedAt && <IconCheck size={13} className="shrink-0 text-success" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
                                                             <span className="truncate">{appt.clientName || 'Cita'}</span>
                                                         </p>
                                                         <p className="truncate text-xs agenda-home-muted flex items-center gap-1">
                                                             {appt.modality === 'online' ? <IconVideo size={12} aria-hidden /> : appt.modality === 'presential' ? <IconMapPin size={12} aria-hidden /> : null}
                                                             <span className="truncate">{[appt.service?.name, statusChip[appt.status] ?? appt.status].filter(Boolean).join(' · ')}</span>
                                                             {payChip && (
-                                                                <span className="ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold" style={{ background: appt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: appt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
+                                                                <span className="ml-1 shrink-0 rounded px-1.5 py-0.5 text-2xs font-semibold" style={{ background: appt.paymentStatus === 'paid' ? 'var(--accent-soft)' : 'var(--color-warning-subtle)', color: appt.paymentStatus === 'paid' ? 'var(--accent-ink)' : 'var(--color-warning)' }}>
                                                                     {payChip}
                                                                 </span>
                                                             )}
@@ -474,7 +474,7 @@ export default function PanelHomePage() {
                         <section className="agenda-home-surface min-w-0 rounded-2xl border p-4" aria-labelledby="home-attention">
                             <h2 id="home-attention" className="mb-1 flex items-center gap-2 text-sm font-semibold agenda-home-fg">
                                 Pendientes
-                                <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-[11px] font-bold text-(--accent-ink)">{attention.length}</span>
+                                <span className="rounded-full bg-(--accent-soft) px-2 py-0.5 text-2xs font-bold text-(--accent-ink)">{attention.length}</span>
                             </h2>
                             <ul>
                                 {attention.slice(0, 3).map((item) => {
@@ -486,12 +486,12 @@ export default function PanelHomePage() {
                                             </span>
                                             <Link href={item.href} className="min-w-0 flex-1">
                                                 <p className="truncate text-xs font-semibold agenda-home-fg">{item.title}</p>
-                                                <p className="truncate text-[11px] agenda-home-muted">{item.detail}</p>
+                                                <p className="truncate text-2xs agenda-home-muted">{item.detail}</p>
                                             </Link>
                                             <button
                                                 type="button"
                                                 onClick={() => runAction(item.action)}
-                                                className="agenda-panel-btn-accent inline-flex h-8 shrink-0 items-center gap-1 rounded-button px-2.5 text-[11px] font-semibold"
+                                                className="agenda-panel-btn-accent inline-flex h-8 shrink-0 items-center gap-1 rounded-button px-2.5 text-2xs font-semibold"
                                             >
                                                 {item.actionLabel}
                                             </button>
@@ -500,7 +500,7 @@ export default function PanelHomePage() {
                                 })}
                             </ul>
                             {attention.length > 3 && (
-                                <Link href="/panel/agenda" className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold agenda-home-accent">
+                                <Link href="/panel/agenda" className="mt-1 inline-flex items-center gap-1 text-2xs font-semibold agenda-home-accent">
                                     Ver los {attention.length} pendientes <IconChevronRight size={13} aria-hidden />
                                 </Link>
                             )}
@@ -517,23 +517,23 @@ export default function PanelHomePage() {
                         </div>
                         <dl className="grid grid-cols-2 gap-2.5">
                             <div className="rounded-xl border border-(--border) p-2.5">
-                                <dt className="text-[11px] agenda-home-muted">Citas</dt>
+                                <dt className="text-2xs agenda-home-muted">Citas</dt>
                                 <dd className="text-xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.thisMonthAppointments ?? 0)}</dd>
                             </div>
                             <div className="rounded-xl border border-(--border) p-2.5">
-                                <dt className="text-[11px] agenda-home-muted">{vocab.Clients}</dt>
+                                <dt className="text-2xs agenda-home-muted">{vocab.Clients}</dt>
                                 <dd className="text-xl font-bold tracking-tight agenda-home-fg">{loading ? '—' : (stats?.activeClients ?? 0)}</dd>
                             </div>
                             {hasProAccess && (
                                 <>
                                     <div className="col-span-2 rounded-xl border border-(--border) p-3">
-                                        <dt className="text-[11px] agenda-home-muted">Ingresos</dt>
+                                        <dt className="text-2xs agenda-home-muted">Ingresos</dt>
                                         <dd className="text-2xl font-bold tracking-tight agenda-home-fg break-words">{loading ? '—' : formatClp(stats?.thisMonthRevenue ?? 0)}</dd>
                                         <dd className="mt-1"><RevenueTrend current={stats?.thisMonthRevenue ?? 0} prev={stats?.lastMonthRevenue ?? 0} loading={loading} /></dd>
                                     </div>
                                     {(stats?.pendingPayments ?? 0) > 0 && (
                                         <Link href="/panel/cobros" className="col-span-2 rounded-xl border border-(--color-warning-border) bg-(--color-warning-subtle) p-3 transition-opacity hover:opacity-90">
-                                            <dt className="text-[11px] font-medium agenda-home-muted flex items-center justify-between gap-1">
+                                            <dt className="text-2xs font-medium agenda-home-muted flex items-center justify-between gap-1">
                                                 <span>Por cobrar</span>
                                                 <IconChevronRight size={14} className="agenda-home-accent" aria-hidden />
                                             </dt>

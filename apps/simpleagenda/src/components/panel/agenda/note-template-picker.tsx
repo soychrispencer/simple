@@ -176,7 +176,7 @@ export function NoteTemplatePicker({
                         <>
                             {custom.length > 0 && (
                                 <div className="mb-1">
-                                    <p className="px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-(--fg-muted)">Tus plantillas</p>
+                                    <p className="px-2 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">Tus plantillas</p>
                                     {custom.map((item) => (
                                         <div key={item.id} className="group flex items-center rounded-lg hover:bg-(--bg-subtle)">
                                             <button type="button" onClick={() => apply(item.body)} className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm agenda-panel-fg">
@@ -200,7 +200,7 @@ export function NoteTemplatePicker({
                                 return (
                                     <div key={item.id}>
                                         {showHeader && (
-                                            <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                                            <p className="px-2 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                                                 {NOTE_TEMPLATE_GROUP_LABELS[item.group]}
                                                 {item.group === rubroGroup ? ' · tu rubro' : ''}
                                             </p>

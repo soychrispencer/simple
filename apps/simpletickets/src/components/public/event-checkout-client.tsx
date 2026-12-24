@@ -32,7 +32,7 @@ export function EventCheckoutClient({ event: initialEvent, params, embedded = fa
     return (
         <div className="container-app py-8 pb-28 lg:py-12">
             {pixels}
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
                 <EventDetails event={event} />
                 <div ref={box} className="scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
                     <div className="tickets-card p-5 shadow-sm sm:p-6"><CheckoutPanel checkout={checkout} /></div>

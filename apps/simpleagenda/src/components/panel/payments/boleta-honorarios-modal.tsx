@@ -37,7 +37,7 @@ function CopyRow({ label, value, hint }: { label: string; value: string | null; 
     return (
         <div className="flex items-center gap-3 py-2.5 border-b border-(--border)">
             <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-(--fg-muted)">{label}</p>
+                <p className="text-2xs font-medium uppercase tracking-wide text-(--fg-muted)">{label}</p>
                 <p className="text-sm break-words" style={{ color: value ? 'var(--fg)' : 'var(--fg-muted)' }}>{value || '—'}</p>
                 {hint ? <p className="text-xs mt-0.5 text-(--fg-muted)">{hint}</p> : null}
             </div>
@@ -210,15 +210,15 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                     <div className="rounded-xl border p-3 bg-(--bg-subtle)" style={{ borderColor: 'var(--border)' }}>
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div>
-                                <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Bruto</p>
+                                <p className="text-2xs uppercase tracking-wide text-(--fg-muted)">Bruto</p>
                                 <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.gross)}</p>
                             </div>
                             <div>
-                                <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Retención {formatRetentionRate(rate)}</p>
+                                <p className="text-2xs uppercase tracking-wide text-(--fg-muted)">Retención {formatRetentionRate(rate)}</p>
                                 <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.retention)}</p>
                             </div>
                             <div>
-                                <p className="text-[11px] uppercase tracking-wide text-(--fg-muted)">Líquido</p>
+                                <p className="text-2xs uppercase tracking-wide text-(--fg-muted)">Líquido</p>
                                 <p className="text-sm font-semibold text-(--fg)">{formatClp(amounts.net)}</p>
                             </div>
                         </div>

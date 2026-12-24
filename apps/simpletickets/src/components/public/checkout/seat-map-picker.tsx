@@ -68,20 +68,20 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
             </div>
             {message ? <p role="status" className="tk-hint">{message}</p> : null}
 
-            <div className="rounded-lg border border-dashed border-(--border) bg-(--surface) py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
+            <div className="rounded-lg border border-dashed border-(--border) bg-(--surface) py-1.5 text-center text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
                 {map.stageLabel || 'Escenario'}
             </div>
             <div className="max-h-96 space-y-4 overflow-auto pb-1">
                 {sections.map((section) => (
                     <div key={section.id} className="w-max min-w-full space-y-1.5">
-                        <p className="sticky left-0 flex items-center gap-1.5 text-[11px] font-semibold text-(--fg-secondary)">
+                        <p className="sticky left-0 flex items-center gap-1.5 text-2xs font-semibold text-(--fg-secondary)">
                             <svg viewBox="0 0 10 10" aria-hidden className="h-2.5 w-2.5"><circle cx="5" cy="5" r="5" fill={section.color || 'currentColor'} /></svg>
                             {section.name}{section.price != null ? ` · ${section.price ? formatClp(section.price) : 'Gratis'}` : ''}
                             <span className="font-normal text-(--fg-muted)">({section.open} libres)</span>
                         </p>
                         {section.rows.map((row) => (
                             <div key={row.label} className="flex items-center justify-center gap-1">
-                                <span className="w-5 shrink-0 text-center text-[10px] text-(--fg-muted)">{row.label}</span>
+                                <span className="w-5 shrink-0 text-center text-2xs text-(--fg-muted)">{row.label}</span>
                                 {row.seats.map((seat) => {
                                     const selected = seatIds.includes(seat.id);
                                     const taken = seat.status !== 'available';
@@ -89,8 +89,8 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
                                         <button key={seat.id} type="button" disabled={taken} aria-pressed={selected}
                                             aria-label={`${seat.label}${taken ? ', ocupada' : ''}`} title={seat.label}
                                             onClick={() => selectSeats(selected ? seatIds.filter((id) => id !== seat.id) : [...seatIds, seat.id])}
-                                            className={`tickets-nums shrink-0 rounded-t-lg rounded-b text-[10px] font-semibold transition ${large ? 'h-10 w-10' : 'h-7 w-7'} ${
-                                                selected ? 'bg-(--accent) text-(--accent-contrast)'
+                                            className={`tickets-nums shrink-0 rounded-t-lg rounded-b text-2xs font-semibold transition ${large ? 'h-10 w-10' : 'h-8 w-8 sm:h-7 sm:w-7'} ${
+                                                selected ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
                                                     : taken ? 'cursor-not-allowed bg-(--border) text-(--fg-muted) opacity-50'
                                                         : 'border border-(--border) bg-(--surface) text-(--fg) hover:border-(--accent)'}`}>
                                             {seat.seatNumber}

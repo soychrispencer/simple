@@ -109,7 +109,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                     />
                     {kind === 'appointments' ? <span className="text-sm agenda-home-muted">citas</span> : null}
                 </div>
-                {error ? <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p> : null}
+                {error ? <p role="alert" className="text-xs text-error">{error}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
                     <button type="submit" disabled={saving} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-3 disabled:opacity-60 justify-center h-9 rounded-button text-sm font-medium">
                         {saving ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconCheck size={13} aria-hidden />}

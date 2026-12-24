@@ -22,6 +22,14 @@ import {
 const WORKSPACE_SETUP_DISMISSED_PREFIX = 'simplepropiedades:workspace-setup-dismissed-session';
 const WORKSPACE_INTENT_DISMISSED_PREFIX = 'simplepropiedades-panel-intent-dismissed-v1';
 
+const LISTING_STATUS_TEXT: Record<string, string> = {
+    active: 'activa',
+    paused: 'pausada',
+    draft: 'en borrador',
+    sold: 'cerrada',
+    archived: 'archivada',
+};
+
 export default function PanelHomePage() {
     const [items, setItems] = useState<PanelListing[]>([]);
     const [loading, setLoading] = useState(true);
@@ -168,7 +176,7 @@ export default function PanelHomePage() {
                             ))}
                         </div>
 
-                        <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                             <Link href="/panel/publicaciones?tab=products" className="block lg:col-span-2">
                                 <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
                                     <div className="flex items-center gap-3">
@@ -252,7 +260,7 @@ export default function PanelHomePage() {
                                                     <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-(--fg-muted)" />
                                                     <div>
                                                         <p className="text-sm text-(--fg-secondary)">
-                                                            {item.title} quedó con estado <strong>{item.status}</strong>.
+                                                            {item.title} quedó <strong>{LISTING_STATUS_TEXT[item.status] ?? item.status}</strong>.
                                                         </p>
                                                         <p className="text-xs text-(--fg-muted)">{fmtTimeAgo(item.updatedAt)}</p>
                                                     </div>

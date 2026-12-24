@@ -366,7 +366,7 @@ export function SerenataForm({
                     />
                 </PanelField>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
                         min={todayKey()}
@@ -448,7 +448,7 @@ export function SerenataForm({
                             </span>
                         </div>
                         {pricingExpanded ? (
-                            <div className="grid gap-2 rounded-lg border border-border bg-bg-subtle/50 p-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-bg-subtle/50 p-3 sm:grid-cols-2">
                                 <PanelField label="Duración (min)">
                                     <FieldInput
                                         type="number"

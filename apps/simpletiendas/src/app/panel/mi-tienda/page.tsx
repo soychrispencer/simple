@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import { useEffect, useMemo, useState } from 'react';
 import { IconCreditCard, IconLock, IconPhotoPlus, IconShieldCheck } from '@tabler/icons-react';
 import type { TiendaBankTransferDetails, TiendaShippingConfig } from '@simple/types';
@@ -171,10 +172,10 @@ export default function ConfigurarMiTiendaPage() {
 
             {/* 1. Identidad de Vitrina */}
             <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
-                <h1 className="text-lg font-bold">1. Identidad de tu tienda</h1>
+                <h2 className="text-lg font-bold">1. Identidad de tu tienda</h2>
                 <div className="flex items-center gap-4">
                     <div className="h-16 w-16 overflow-hidden rounded-2xl border border-(--border) bg-(--bg-subtle)">
-                        {logoUrl ? <img src={logoUrl} alt="" className="h-full w-full object-cover" /> : null}
+                        {logoUrl ? <MediaImage src={logoUrl} alt="" className="h-full w-full object-cover" /> : null}
                     </div>
                     <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-(--border) px-3.5 py-2 text-xs font-semibold hover:border-(--accent)">
                         <IconPhotoPlus size={16} /> Subir logo
@@ -182,7 +183,7 @@ export default function ConfigurarMiTiendaPage() {
                     </label>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label htmlFor="tiendas-mi-tienda-nombre-de-tu-tienda" className="mb-1 block text-xs font-semibold">Nombre de tu tienda</label>
                         <input id="tiendas-mi-tienda-nombre-de-tu-tienda"
@@ -266,7 +267,7 @@ export default function ConfigurarMiTiendaPage() {
                     ) : (
                         <a
                             href={buildMercadoPagoConnectUrl('tiendas', typeof window !== 'undefined' ? window.location.href : '/panel/mi-tienda')}
-                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-(--accent) px-4 text-xs font-semibold text-white"
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-(--button-primary-bg) px-4 text-xs font-semibold text-(--accent-contrast)"
                         >
                             Conectar Mercado Pago
                         </a>
@@ -287,18 +288,18 @@ export default function ConfigurarMiTiendaPage() {
                             Aceptar transferencia bancaria electrónica
                         </label>
                         {isVerified ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-bold text-success">
                                 <IconShieldCheck size={13} /> Habilitado por RUT Verificado
                             </span>
                         ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-warning-subtle px-2.5 py-0.5 text-2xs font-bold text-warning">
                                 <IconLock size={13} /> Requiere Tienda Verificada
                             </span>
                         )}
                     </div>
 
                     {!isVerified ? (
-                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+                        <div className="rounded-xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning">
                             <p className="font-bold">Protección Antifraude Simple</p>
                             <p className="mt-0.5 leading-relaxed opacity-90">
                                 Para erradicar estafas por transferencia, este medio de cobro directo solo se activa cuando tu RUT está verificado (sección 4). Mientras tanto, puedes vender hoy mismo con <strong>Mercado Pago OAuth</strong> o <strong>pago presencial en retiro</strong>.
@@ -307,7 +308,7 @@ export default function ConfigurarMiTiendaPage() {
                     ) : null}
 
                     {isVerified && acceptsBankTransfer ? (
-                        <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
                             <input
                                 type="text"
                                 value={bankDetails.bankName}
@@ -361,7 +362,7 @@ export default function ConfigurarMiTiendaPage() {
             {/* 3. Reglas simples de entrega */}
             <section className="space-y-4 rounded-2xl border border-(--border) bg-(--surface) p-6">
                 <h2 className="text-lg font-bold">3. Despacho y retiro en tienda</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label className="flex items-center gap-2 text-xs font-semibold">
                         <input
                             type="checkbox"
@@ -443,7 +444,7 @@ export default function ConfigurarMiTiendaPage() {
                 <p className="text-xs text-(--fg-muted)">
                     Valida tu RUT y nombre legal o razón social para mostrar el sello oficial de confianza en todas tus publicaciones.
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <input
                         type="text"
                         value={taxId}

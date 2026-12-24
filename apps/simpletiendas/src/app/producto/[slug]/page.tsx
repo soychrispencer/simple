@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -239,9 +240,9 @@ export default function ProductDetailPage() {
                 <Header />
                 <main className="flex-1 bg-(--bg-canvas) py-16">
                     <div className="mx-auto max-w-xl rounded-3xl border border-(--border) bg-(--surface) p-10 text-center">
-                        <h1 className="mb-2 text-2xl font-bold">Publicación no disponible</h1>
+                        <h1 className="type-page-title mb-2">Publicación no disponible</h1>
                         <p className="mb-6 text-sm text-(--fg-muted)">Puede haber sido pausada o agotada por la tienda.</p>
-                        <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-sm font-semibold text-white">
+                        <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast)">
                             Volver al catálogo
                         </Link>
                     </div>
@@ -350,7 +351,7 @@ export default function ProductDetailPage() {
                         <button
                             type="button"
                             onClick={() => setReportOpen((v) => !v)}
-                            className="inline-flex items-center gap-1 text-[11px] hover:text-red-500"
+                            className="inline-flex items-center gap-1 text-2xs hover:text-error"
                         >
                             <IconAlertTriangle size={13} /> Reportar publicación
                         </button>
@@ -362,7 +363,7 @@ export default function ProductDetailPage() {
                             className="mb-4 rounded-2xl border border-(--border) bg-(--surface) p-4 text-xs"
                         >
                             {reportSent ? (
-                                <p className="font-semibold text-emerald-600">
+                                <p className="font-semibold text-success">
                                     Reporte registrado en la consola antifraude de SimpleAdmin.
                                 </p>
                             ) : (
@@ -393,7 +394,7 @@ export default function ProductDetailPage() {
 
                     {/* FICHA EDITORIAL 3 ZONAS SIMPLETIENDAS */}
                     <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 shadow-2xs sm:p-6 lg:p-7">
-                        <div className="grid gap-7 lg:grid-cols-12">
+                        <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
                             {/* ZONA 1 (5 cols): Galería Fotográfica */}
                             <div className="flex flex-col-reverse gap-3 sm:flex-row lg:col-span-5">
                                 {images.length > 1 ? (
@@ -408,15 +409,15 @@ export default function ProductDetailPage() {
                                                     idx === selectedImageIdx ? 'border-(--accent)' : 'border-(--border)'
                                                 }`}
                                             >
-                                                <img src={imgUrl} alt="" className="h-full w-full rounded-lg object-cover" />
+                                                <MediaImage src={imgUrl} alt="" className="h-full w-full rounded-lg object-cover" />
                                             </button>
                                         ))}
                                     </div>
                                 ) : null}
 
-                                <div className="relative aspect-square flex-1 overflow-hidden rounded-2xl border border-(--border)/70 bg-[#F7F7FA] dark:bg-[#1A1A20]">
+                                <div className="relative aspect-square flex-1 overflow-hidden rounded-2xl border border-(--border)/70 bg-(--bg-subtle)">
                                     {images[selectedImageIdx] ? (
-                                        <img
+                                        <MediaImage
                                             src={images[selectedImageIdx]}
                                             alt={product.title}
                                             className="h-full w-full object-contain transition-transform duration-300 hover:scale-[1.03]"
@@ -429,7 +430,7 @@ export default function ProductDetailPage() {
                                     )}
 
                                     {hasDiscount ? (
-                                        <span className="absolute top-3 left-3 rounded-full bg-(--accent) px-3 py-1 text-xs font-extrabold text-white shadow-xs">
+                                        <span className="absolute top-3 left-3 rounded-full bg-(--button-primary-bg) px-3 py-1 text-xs font-bold text-(--accent-contrast) shadow-xs">
                                             -{discountPct}% · Ahorras {formatClp(savingsClp)}
                                         </span>
                                     ) : null}
@@ -465,14 +466,14 @@ export default function ProductDetailPage() {
                                     {product.store.isVerified ? <IconShieldCheck size={14} /> : null}
                                 </Link>
 
-                                <h1 className="mt-1.5 text-xl leading-snug font-extrabold text-(--fg) sm:text-2xl">
+                                <h1 className="type-page-title mt-1.5 text-(--fg)">
                                     {product.title}
                                 </h1>
 
                                 {product.store.ratingCount > 0 ? (
                                     <div className="mt-2 flex items-center gap-1.5 text-xs">
                                         <span className="inline-flex items-center gap-1 font-bold text-(--fg)">
-                                            <IconStarFilled size={13} className="text-amber-500" />
+                                            <IconStarFilled size={13} className="text-rating" />
                                             {product.store.ratingAvg.toFixed(1)}
                                         </span>
                                         <span className="text-(--fg-muted)">
@@ -489,23 +490,23 @@ export default function ProductDetailPage() {
                                         </p>
                                     ) : null}
                                     <div className="flex flex-wrap items-baseline gap-2">
-                                        <span className="text-3xl font-extrabold tracking-tight text-(--fg)">
+                                        <span className="text-3xl font-bold tracking-tight text-(--fg)">
                                             {formatClp(effectivePrice)}
                                         </span>
-                                        <span className="rounded-lg bg-(--accent-subtle) px-2 py-0.5 text-xs font-extrabold text-(--accent-ink)">
+                                        <span className="rounded-lg bg-(--accent-subtle) px-2 py-0.5 text-xs font-bold text-(--accent-ink)">
                                             Precio directo · 0% comisión
                                         </span>
                                     </div>
 
                                     {/* Desglose real único de SimpleTiendas */}
-                                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-(--border)/70 pt-2.5 text-[11px]">
+                                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-(--border)/70 pt-2.5 text-2xs">
                                         <div>
                                             <span className="block text-(--fg-muted)">Recibe {product.store.displayName}</span>
                                             <strong className="text-(--fg)">{formatClp(effectivePrice)} (100%)</strong>
                                         </div>
                                         <div>
                                             <span className="block text-(--fg-muted)">Comisión SimpleTiendas</span>
-                                            <strong className="text-emerald-600 dark:text-emerald-400">$0 CLP (0%)</strong>
+                                            <strong className="text-success">$0 CLP (0%)</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -522,7 +523,7 @@ export default function ProductDetailPage() {
                                                     onClick={() => saveCouponForStore(product.store.id, cp.code)}
                                                     className={`flex w-full items-center justify-between rounded-xl border border-dashed px-3.5 py-2 text-left text-xs transition-colors ${
                                                         active
-                                                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                                            ? 'border-success-border bg-success-subtle text-success'
                                                             : 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink) hover:bg-(--accent-subtle)'
                                                     }`}
                                                 >
@@ -536,7 +537,7 @@ export default function ProductDetailPage() {
                                                             {cp.minOrderClp > 0 ? ` (desde ${formatClp(cp.minOrderClp)})` : ''}
                                                         </span>
                                                     </span>
-                                                    <span className="inline-flex items-center gap-1 font-extrabold">
+                                                    <span className="inline-flex items-center gap-1 font-bold">
                                                         {active ? (
                                                             <>
                                                                 <IconCheck size={13} /> Listo en tu pago
@@ -624,7 +625,7 @@ export default function ProductDetailPage() {
                                                                         }`}
                                                                     >
                                                                         {thumbUrl ? (
-                                                                            <img
+                                                                            <MediaImage
                                                                                 src={thumbUrl}
                                                                                 alt={value}
                                                                                 className="h-7 w-7 rounded-lg border border-(--border) object-cover"
@@ -669,7 +670,7 @@ export default function ProductDetailPage() {
                                             </div>
                                         )}
                                         {selectedVariant ? (
-                                            <p className="text-[11px] text-(--fg-muted)">
+                                            <p className="text-2xs text-(--fg-muted)">
                                                 Seleccionado: <strong className="text-(--fg)">{selectedVariant.title}</strong> ·{' '}
                                                 {selectedVariant.stock > 0
                                                     ? `${selectedVariant.stock} unidades disponibles`
@@ -682,7 +683,7 @@ export default function ProductDetailPage() {
                                 {/* Medios de pago reales de la tienda */}
                                 {activePaymentBadges.length > 0 ? (
                                     <div className="mt-5">
-                                        <p className="mb-2 text-[11px] font-extrabold tracking-wider text-(--fg-muted) uppercase">
+                                        <p className="mb-2 text-2xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                             Medios de pago activos en esta vitrina
                                         </p>
                                         <div className="flex flex-wrap gap-1.5">
@@ -715,14 +716,14 @@ export default function ProductDetailPage() {
                                                 <div>
                                                     <p className="font-bold text-(--fg)">
                                                         {computedShippingCostClp === 0 ? (
-                                                            <span className="text-emerald-600 dark:text-emerald-400">
+                                                            <span className="text-success">
                                                                 Despacho gratis a {deliveryLocation.communeName}
                                                             </span>
                                                         ) : (
                                                             `Despacho a ${deliveryLocation.communeName}: ${formatClp(computedShippingCostClp)}`
                                                         )}
                                                     </p>
-                                                    <p className="mt-0.5 text-[11px] text-(--fg-muted)">
+                                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
                                                         {isSameRegion ? 'Tarifa local' : `Tarifa regional (${deliveryLocation.regionName})`} ·{' '}
                                                         {shipping.estimatedDaysLabel || '24 a 48 hrs hábiles'}
                                                         {computedShippingCostClp > 0 && shipping.freeShippingOverClp != null
@@ -738,7 +739,7 @@ export default function ProductDetailPage() {
                                                 <IconMapPin size={18} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                                 <div>
                                                     <p className="font-bold text-(--fg)">Retiro presencial sin costo</p>
-                                                    <p className="mt-0.5 text-[11px] text-(--fg-muted)">
+                                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
                                                         {shipping.pickupCommuneName || product.store.communeName || 'Santiago'}
                                                     </p>
                                                 </div>
@@ -780,7 +781,7 @@ export default function ProductDetailPage() {
                                             type="button"
                                             disabled={effectiveStock <= 0}
                                             onClick={handleBuyNow}
-                                            className="flex h-11 w-full items-center justify-center rounded-2xl bg-(--accent) px-4 text-sm font-extrabold text-white shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
+                                            className="flex h-11 w-full items-center justify-center rounded-2xl bg-(--button-primary-bg) px-4 text-sm font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
                                         >
                                             Comprar directo ahora
                                         </button>
@@ -795,7 +796,7 @@ export default function ProductDetailPage() {
                                         </button>
                                     </div>
 
-                                    <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-4 text-(--fg-muted)">
+                                    <p className="mt-3 flex items-start gap-1.5 text-2xs leading-4 text-(--fg-muted)">
                                         <IconShieldCheck size={15} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                                         <span>
                                             Requiere <strong>Cuenta Simple verificada</strong> para proteger comprador y tienda contra estafas.
@@ -806,27 +807,27 @@ export default function ProductDetailPage() {
                                 {/* PASAPORTE DE CONFIANZA SIMPLE (100% métricas reales de PostgreSQL) */}
                                 <div className="rounded-2xl border border-(--accent-border) bg-(--surface) p-4">
                                     <div className="mb-3 flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wider text-(--accent-ink) uppercase">
+                                        <span className="inline-flex items-center gap-1 text-2xs font-bold tracking-wider text-(--accent-ink) uppercase">
                                             <IconShieldCheck size={14} /> Pasaporte de Confianza
                                         </span>
                                         {product.store.isVerified ? (
-                                            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
+                                            <span className="rounded-full bg-success-subtle px-2 py-0.5 text-2xs font-bold text-success">
                                                 Verificada
                                             </span>
                                         ) : null}
                                     </div>
 
                                     <div className="flex items-center gap-2.5">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--border) bg-(--accent-subtle) text-xs font-extrabold text-(--accent-ink)">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--border) bg-(--accent-subtle) text-xs font-bold text-(--accent-ink)">
                                             {product.store.logoUrl ? (
-                                                <img src={product.store.logoUrl} alt="" className="h-full w-full object-cover" />
+                                                <MediaImage src={product.store.logoUrl} alt="" className="h-full w-full object-cover" />
                                             ) : (
                                                 <IconBuildingStore size={18} />
                                             )}
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-extrabold text-(--fg)">{product.store.displayName}</p>
-                                            <p className="truncate text-[11px] text-(--fg-muted)">
+                                            <p className="truncate text-sm font-bold text-(--fg)">{product.store.displayName}</p>
+                                            <p className="truncate text-2xs text-(--fg-muted)">
                                                 {product.store.communeName || 'Chile'}
                                                 {storeDetail.verifiedTaxIdMasked ? ` · RUT ${storeDetail.verifiedTaxIdMasked}` : ''}
                                             </p>
@@ -836,11 +837,11 @@ export default function ProductDetailPage() {
                                     <dl className="mt-3.5 space-y-2 border-t border-(--border)/70 pt-3 text-xs">
                                         <div className="flex items-center justify-between">
                                             <dt className="text-(--fg-muted)">Pedidos entregados</dt>
-                                            <dd className="font-extrabold text-(--fg)">{storeDetail.completedOrdersCount}</dd>
+                                            <dd className="font-bold text-(--fg)">{storeDetail.completedOrdersCount}</dd>
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <dt className="text-(--fg-muted)">Consultas respondidas</dt>
-                                            <dd className="font-extrabold text-(--fg)">
+                                            <dd className="font-bold text-(--fg)">
                                                 {storeDetail.responseRatePct != null
                                                     ? `${storeDetail.responseRatePct}%`
                                                     : 'Sin consultas aún'}
@@ -848,8 +849,8 @@ export default function ProductDetailPage() {
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <dt className="text-(--fg-muted)">Calificación verificada</dt>
-                                            <dd className="inline-flex items-center gap-1 font-extrabold text-(--fg)">
-                                                <IconStarFilled size={12} className="text-amber-500" />
+                                            <dd className="inline-flex items-center gap-1 font-bold text-(--fg)">
+                                                <IconStarFilled size={12} className="text-rating" />
                                                 {product.store.ratingCount > 0
                                                     ? `${product.store.ratingAvg.toFixed(1)} (${product.store.ratingCount})`
                                                     : 'Nueva'}
@@ -872,7 +873,7 @@ export default function ProductDetailPage() {
                     {product.storeProducts?.length ? (
                         <section className="mt-7">
                             <div className="mb-3.5 flex items-center justify-between">
-                                <h2 className="text-lg font-extrabold text-(--fg)">
+                                <h2 className="text-lg font-bold text-(--fg)">
                                     Más productos de {product.store.displayName}
                                 </h2>
                                 <Link
@@ -891,10 +892,10 @@ export default function ProductDetailPage() {
                     ) : null}
 
                     {/* FICHA TÉCNICA + DESCRIPCIÓN + CONSULTAS DIRECTAS + RESEÑAS VERIFICADAS */}
-                    <div className="mt-8 grid gap-7 lg:grid-cols-12">
+                    <div className="mt-8 grid grid-cols-1 gap-7 lg:grid-cols-12">
                         <div className="space-y-6 lg:col-span-8">
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-5 sm:p-6">
-                                <h2 className="mb-4 text-lg font-extrabold text-(--fg)">Especificaciones y detalle</h2>
+                                <h2 className="mb-4 text-lg font-bold text-(--fg)">Especificaciones y detalle</h2>
                                 <div className="overflow-hidden rounded-2xl border border-(--border)">
                                     <table className="w-full text-left text-xs">
                                         <tbody className="divide-y divide-(--border)">
@@ -922,7 +923,7 @@ export default function ProductDetailPage() {
                                     </table>
                                 </div>
 
-                                <h3 className="mt-6 mb-2 text-base font-extrabold text-(--fg)">Descripción de la tienda</h3>
+                                <h3 className="mt-6 mb-2 text-base font-bold text-(--fg)">Descripción de la tienda</h3>
                                 <p className="whitespace-pre-line text-sm leading-6 text-(--fg-muted)">
                                     {product.description || 'Producto con stock en línea y despacho directo de la tienda.'}
                                 </p>
@@ -930,7 +931,7 @@ export default function ProductDetailPage() {
 
                             {/* Consultas directas a la tienda */}
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-5 sm:p-6">
-                                <h2 className="mb-1.5 flex items-center gap-2 text-lg font-extrabold text-(--fg)">
+                                <h2 className="mb-1.5 flex items-center gap-2 text-lg font-bold text-(--fg)">
                                     <IconMessageQuestion size={21} className="text-(--accent-ink)" />
                                     Consultas directas a {product.store.displayName}
                                 </h2>
@@ -969,7 +970,7 @@ export default function ProductDetailPage() {
                                     <div className="space-y-4">
                                         {product.questions.map((q) => (
                                             <div key={q.id} className="border-b border-(--border) pb-3.5 last:border-b-0 last:pb-0">
-                                                <div className="flex items-center justify-between text-[11px] text-(--fg-muted)">
+                                                <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
                                                     <span>{q.authorName}</span>
                                                     <span>{new Date(q.createdAt).toLocaleDateString('es-CL')}</span>
                                                 </div>
@@ -993,13 +994,13 @@ export default function ProductDetailPage() {
                         {/* Evaluaciones reales verificadas */}
                         <div className="lg:col-span-4">
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-5 sm:p-6">
-                                <h2 className="mb-3 text-lg font-extrabold text-(--fg)">Reseñas verificadas</h2>
+                                <h2 className="mb-3 text-lg font-bold text-(--fg)">Reseñas verificadas</h2>
                                 <div className="mb-4 flex items-center gap-3 rounded-2xl bg-(--bg-subtle) p-3.5">
-                                    <span className="text-4xl font-extrabold text-(--accent-ink)">
+                                    <span className="text-4xl font-bold text-(--accent-ink)">
                                         {product.store.ratingCount > 0 ? product.store.ratingAvg.toFixed(1) : '—'}
                                     </span>
                                     <div>
-                                        <div className="flex items-center text-amber-500">
+                                        <div className="flex items-center text-warning">
                                             {[1, 2, 3, 4, 5].map((s) => (
                                                 <IconStarFilled key={s} size={15} />
                                             ))}
@@ -1016,7 +1017,7 @@ export default function ProductDetailPage() {
                                             <div key={rev.id} className="border-b border-(--border) pb-3 last:border-b-0 last:pb-0">
                                                 <div className="mb-1 flex items-center justify-between text-xs">
                                                     <span className="font-bold text-(--fg)">{rev.buyerName} · Entrega confirmada</span>
-                                                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-500">
+                                                    <span className="inline-flex items-center gap-0.5 font-bold text-warning">
                                                         <IconStarFilled size={12} /> {rev.rating}.0
                                                     </span>
                                                 </div>
@@ -1024,7 +1025,7 @@ export default function ProductDetailPage() {
                                                     {rev.comment || 'Compra directa verificada.'}
                                                 </p>
                                                 {rev.sellerReply ? (
-                                                    <p className="mt-1.5 border-l-2 border-(--accent) pl-2.5 text-[11px] text-(--fg-muted)">
+                                                    <p className="mt-1.5 border-l-2 border-(--accent) pl-2.5 text-2xs text-(--fg-muted)">
                                                         <strong className="text-(--fg)">Respuesta de la vitrina:</strong> {rev.sellerReply}
                                                     </p>
                                                 ) : null}
@@ -1043,7 +1044,7 @@ export default function ProductDetailPage() {
                     {/* ALTERNATIVAS DIRECTAS DEL MISMO RUBRO */}
                     {product.relatedProducts?.length ? (
                         <section className="mt-8">
-                            <h2 className="mb-3.5 text-lg font-extrabold text-(--fg)">
+                            <h2 className="mb-3.5 text-lg font-bold text-(--fg)">
                                 Alternativas directas en {product.categoryName || 'este rubro'}
                             </h2>
                             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

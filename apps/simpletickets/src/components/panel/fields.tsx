@@ -59,7 +59,7 @@ export function Toggle({ label, hint, checked, onChange, children }: { label: st
                 <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
                 <span aria-hidden className="relative mt-0.5 h-6 w-10 shrink-0 rounded-full bg-(--border-strong) transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-(--accent) peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--accent)" />
             </label>
-            {checked && children ? <div className="mt-3 grid gap-3 sm:grid-cols-2">{children}</div> : null}
+            {checked && children ? <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div> : null}
         </div>
     );
 }

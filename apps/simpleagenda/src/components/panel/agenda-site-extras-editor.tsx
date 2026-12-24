@@ -92,7 +92,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled, bare }: Edito
                 />
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <PanelField
                     label="Años de experiencia (opcional)"
                     icon={<IconSchool size={14} />}
@@ -136,7 +136,7 @@ export function AgendaCredentialsCard({ value, onChange, disabled, bare }: Edito
                 ) : (
                     <ul className="mb-3 grid gap-3">
                         {education.map((item, index) => (
-                            <li key={index} className="grid gap-2 rounded-2xl border border-(--border) bg-(--bg-subtle)/40 p-3 sm:grid-cols-[1.4fr_1.2fr_0.5fr_auto] sm:items-center">
+                            <li key={index} className="grid grid-cols-1 gap-2 rounded-2xl border border-(--border) bg-(--bg-subtle)/40 p-3 sm:grid-cols-[1.4fr_1.2fr_0.5fr_auto] sm:items-center">
                                 <input
                                     type="text"
                                     className="form-input"
@@ -274,7 +274,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
             )}
 
             {gallery.length > 0 ? (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {gallery.map((item, index) => {
                         const src = resolveAppMediaUrl(item.url) ?? item.url;
                         return (
@@ -294,7 +294,7 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                                         </button>
                                     </div>
                                     {index === 0 ? (
-                                        <span className="absolute left-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-[11px] font-semibold text-white">Principal</span>
+                                        <span className="absolute left-2 top-2 rounded-lg bg-black/55 px-2 py-1 text-2xs font-semibold text-white">Principal</span>
                                     ) : null}
                                 </div>
                                 <input

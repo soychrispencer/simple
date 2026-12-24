@@ -61,7 +61,7 @@ export default function NpsPublicPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <IconLoader2 size={28} className="animate-spin text-(--fg-muted)" />
             </div>
         );
@@ -69,10 +69,10 @@ export default function NpsPublicPage() {
 
     if (!context) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
                     <IconAlertCircle size={44} className="mx-auto mb-4 text-(--color-error)" />
-                    <h1 className="text-xl font-semibold mb-2 text-(--fg)">Enlace inválido</h1>
+                    <h1 className="type-page-title mb-2 text-(--fg)">Enlace inválido</h1>
                     <p className="text-sm text-(--fg-muted)">
                         El enlace de la encuesta no es válido o ha expirado.
                     </p>
@@ -86,14 +86,14 @@ export default function NpsPublicPage() {
         const submittedStars = stars ?? (typeof context.response?.score === 'number' ? Math.round(context.response.score / 2) : null);
         const googleReviewUrl = submittedStars === 5 ? context.professional?.googleReviewUrl ?? null : null;
         return (
-            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
                     <div
                         className="mx-auto mb-4 flex size-16 items-center justify-center rounded-card bg-(--accent-soft) text-(--accent-ink)"
                     >
                         <IconCheck size={32} aria-hidden="true" />
                     </div>
-                    <h1 className="text-xl font-semibold mb-2 text-(--fg)">¡Gracias por tu opinión!</h1>
+                    <h1 className="type-page-title mb-2 text-(--fg)">¡Gracias por tu opinión!</h1>
                     <p className="text-sm text-(--fg-muted)">
                         Tu respuesta nos ayuda a mejorar la experiencia.
                     </p>
@@ -130,7 +130,7 @@ export default function NpsPublicPage() {
     const appt = context.appointment;
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 md:p-6 bg-(--bg)">
+        <div className="min-h-dvh flex items-center justify-center p-4 md:p-6 bg-(--bg)">
             <div
                 className="w-full max-w-lg rounded-2xl border p-6 md:p-8 bg-(--surface)"
                 style={{ borderColor: 'var(--border)' }}
@@ -159,7 +159,7 @@ export default function NpsPublicPage() {
                     </div>
                 </div>
 
-                <h1 className="text-lg md:text-xl font-semibold mb-2 text-(--fg)">
+                <h1 className="type-page-title mb-2 text-(--fg)">
                     ¿Cómo calificarías tu atención{prof?.displayName ? ` con ${prof.displayName}` : ''}?
                 </h1>
                 <p className="text-sm mb-6 text-(--fg-muted)">

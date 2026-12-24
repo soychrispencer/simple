@@ -228,7 +228,7 @@ function PublicVehicleListingPageContent(props: {
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight md:text-[3rem] md:leading-[1.05] text-(--fg)">{props.title}</h1>
+                            <h1 className="type-public-title text-(--fg)">{props.title}</h1>
                             <p className="mt-1 text-sm text-(--fg-muted)">
                                 {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                             </p>
@@ -240,6 +240,7 @@ function PublicVehicleListingPageContent(props: {
                 <>
                     <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
                     <PanelPageHeader
+                        size="public"
                         title={props.title}
                         description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} resultados`}
                         actions={headerActions}
@@ -263,10 +264,9 @@ function PublicVehicleListingPageContent(props: {
                                         type="button"
                                         aria-pressed={selected}
                                         onClick={() => selectFeedSection(option.value)}
-                                        className="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors"
-                                        style={selected
-                                            ? { borderColor: 'var(--accent)', background: 'var(--accent)', color: 'var(--accent-contrast)' }
-                                            : { borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg-secondary)' }}
+                                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${selected
+                                            ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--accent-contrast)'
+                                            : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                     >
                                         {option.label}
                                     </button>
@@ -296,7 +296,7 @@ function PublicVehicleListingPageContent(props: {
                 {viewMode !== 'feed' ? (
                     <aside className={`hidden lg:block shrink-0 transition-[width] duration-200 ${filtersCollapsed ? 'w-14' : 'w-72'}`}>
                         <div
-                            className="sticky top-4 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md"
+                            className="sticky top-24 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md"
                         >
                             <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
                                 <button

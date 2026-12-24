@@ -269,7 +269,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                         </PanelButton>
                                     </form>
                                     {!state.customDomain ? (
-                                        <p className="text-[11px] text-fg-muted">
+                                        <p className="text-2xs text-fg-muted">
                                             Recomendado: usa un subdominio como <span className="font-medium text-fg-secondary">reservas.tunegocio.cl</span> para no afectar tu correo ni tu web actual.
                                         </p>
                                     ) : null}
@@ -314,7 +314,7 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                                 </button>
                                             </div>
                                         </div>
-                                        <p className="text-[11px] text-fg-muted">
+                                        <p className="text-2xs text-fg-muted">
                                             Copia este registro en tu proveedor de dominio y pulsa Verificar DNS (tarda 5–30 min).
                                         </p>
                                     </div>

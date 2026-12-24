@@ -84,13 +84,13 @@ export function AdminConversationsDashboard() {
                 )}
             />
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <PanelStatCard label="Sin responder" value={String(summary.pendingCount)} meta="Pendientes" icon={<IconMessageCircle size={18} />} />
                 <PanelStatCard label="Más de 24 horas" value={String(summary.overdueCount)} meta="Prioridad" icon={<IconAlertTriangle size={18} />} />
                 <PanelStatCard label="Respondidas" value={String(summary.doneCount)} meta="Historial" icon={<IconCheck size={18} />} />
             </div>
 
-            <div className="grid w-full gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 w-full gap-3 sm:grid-cols-2">
                 <div className="w-full max-w-xs"><ModernSelect value={vertical} onChange={setVertical} options={VERTICAL_FILTER_OPTIONS} ariaLabel="Filtrar por servicio" /></div>
                 <div className="w-full max-w-xs"><ModernSelect value={status} onChange={(value) => setStatus(value as ConversationStatusFilter)} options={STATUS_OPTIONS} ariaLabel="Filtrar conversaciones" /></div>
             </div>
@@ -107,14 +107,14 @@ export function AdminConversationsDashboard() {
                     <PanelListRow className="p-5"><PanelEmptyState title="Sin conversaciones" description="No hay contactos para este filtro." /></PanelListRow>
                 ) : items.map((item) => (
                     <Fragment key={item.threadId}>
-                        <PanelListRow className="grid gap-3 p-4 md:grid-cols-[minmax(160px,1fr)_minmax(200px,1.4fr)_90px_minmax(180px,220px)] md:items-center">
+                        <PanelListRow className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(160px,1fr)_minmax(200px,1.4fr)_90px_minmax(180px,220px)] md:items-center">
                             <div className="min-w-0">
                                 <p className="break-words text-sm font-medium text-[var(--fg)]">{item.name || item.email || item.phone || item.threadId}{item.company ? ` · ${item.company}` : ''}</p>
                                 <p className="mt-0.5 break-words text-xs text-[var(--fg-muted)]">{item.email ? <a className="break-all underline underline-offset-2" href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a> : item.phone || 'Sin teléfono'}</p>
                                 {(item.email || item.phone) ? (
                                     <Link
                                         href={`/cuentas?q=${encodeURIComponent(item.email || item.phone || '')}`}
-                                        className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
+                                        className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 text-2xs font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
                                     >
                                         <IconUserSearch size={12} /> Abrir en Usuarios
                                     </Link>
@@ -140,7 +140,7 @@ export function AdminConversationsDashboard() {
                                     {item.activities.map((activity) => (
                                         <li key={activity.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
-                                                <span className={`font-semibold uppercase tracking-wide ${activity.direction === 'outbound' ? 'text-[var(--accent-ink)]' : activity.direction === 'inbound' ? 'text-emerald-600' : ''}`}>
+                                                <span className={`font-semibold uppercase tracking-wide ${activity.direction === 'outbound' ? 'text-[var(--accent-ink)]' : activity.direction === 'inbound' ? 'text-success' : ''}`}>
                                                     {activity.direction === 'outbound' ? 'Enviado' : activity.direction === 'inbound' ? 'Recibido' : 'Gestión'}
                                                 </span>
                                                 <span>{activity.channel ? CHANNEL_LABELS[activity.channel] || activity.channel : ''}</span>

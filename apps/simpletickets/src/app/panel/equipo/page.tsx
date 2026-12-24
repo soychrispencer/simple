@@ -101,7 +101,7 @@ export default function OrganizerTeamPage() {
                         <IconUserPlus size={16} className="text-(--accent)" />
                         <span>Asignar colaborador</span>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div>
                             <label htmlFor="tickets-equipo-correo-de-cuenta-simple" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Correo de cuenta Simple *</label>
                             <input id="tickets-equipo-correo-de-cuenta-simple"

@@ -306,7 +306,7 @@ export default function ClientesPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-center justify-between gap-3 mb-5 lg:mb-6">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold agenda-panel-fg">{vocab.Clients}</h1>
+                    <h1 className="type-page-title agenda-panel-fg">{vocab.Clients}</h1>
                     <p className="text-sm mt-0.5 agenda-panel-muted">
                         {clients.length} {clients.length !== 1 ? vocab.clients : vocab.client}
                     </p>
@@ -378,7 +378,7 @@ export default function ClientesPage() {
                                 }}
                             >
                                 {label}
-                                <span className="text-[10px] opacity-70">{filterCounts[key]}</span>
+                                <span className="text-2xs opacity-70">{filterCounts[key]}</span>
                             </button>
                         );
                     })}
@@ -401,7 +401,7 @@ export default function ClientesPage() {
                             >
                                 <IconTag size={10} />
                                 {t.name}
-                                <span className="text-[10px] opacity-70">{count}</span>
+                                <span className="text-2xs opacity-70">{count}</span>
                             </button>
                         );
                     })}
@@ -463,7 +463,7 @@ export default function ClientesPage() {
 
             {/* List */}
             {loadError ? (
-                <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <p>No se pudieron cargar los {vocab.clients}: {loadError}</p>
                     <button type="button" className="mt-2 font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -519,7 +519,7 @@ export default function ClientesPage() {
                                             return (
                                                 <span
                                                     key={tid}
-                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-2xs font-medium"
                                                     style={{
                                                         background: t.color ? `${t.color}22` : 'var(--accent-soft)',
                                                         color: t.color ?? 'var(--accent-ink)',
@@ -530,7 +530,7 @@ export default function ClientesPage() {
                                             );
                                         })}
                                         {(client.tagIds?.length ?? 0) > 2 && (
-                                            <span className="text-[10px] text-(--fg-muted)">
+                                            <span className="text-2xs text-(--fg-muted)">
                                                 +{(client.tagIds!.length) - 2}
                                             </span>
                                         )}
@@ -550,7 +550,7 @@ export default function ClientesPage() {
                                             className="inline-flex items-center gap-1.5 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium"
                                             style={{ borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
                                         >
-                                            <IconBrandWhatsapp size={14} className="text-(--brand-whatsapp)" aria-hidden />
+                                            <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" aria-hidden />
                                             Escribir
                                         </a>
                                     ) : (
@@ -678,7 +678,7 @@ function ContactMenu({ client }: { client: AgendaClient }) {
                             onClick={() => setOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-(--bg-subtle) transition-colors text-(--fg-secondary)"
                         >
-                            <IconBrandWhatsapp size={13} className="text-(--brand-whatsapp)" />
+                            <IconBrandWhatsapp size={13} className="text-(--whatsapp-ink)" />
                             WhatsApp
                         </a>
                     )}

@@ -22,7 +22,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                     </PostRegistrationRoleWizardGate>
                 ) : (
                     <PostRegistrationRoleWizardGate vertical="autos" enabled={!isInvitationRoute}>
-                        <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
+                        <div className="flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
                             <div className="shrink-0">
                                 <Header />
                             </div>

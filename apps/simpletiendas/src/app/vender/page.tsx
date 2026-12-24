@@ -63,7 +63,7 @@ export default function VenderEnSimpleTiendasPage() {
                         <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3.5 py-1 text-xs font-bold text-(--accent-ink)">
                             <IconSparkles size={14} /> Para tiendas, marcas y emprendedores en Chile
                         </span>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-(--fg) sm:text-5xl">
+                        <h1 className="type-hero-title text-(--fg)">
                             Vende en un marketplace real con{' '}
                             <span className="text-(--accent-ink)">0% comisión por venta</span>
                         </h1>
@@ -74,7 +74,7 @@ export default function VenderEnSimpleTiendasPage() {
                             <Link
                                 href="/panel/publicar"
                                 onClick={() => trackSellerLead('vender_hero')}
-                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-(--accent) px-6 text-sm font-bold text-white hover:opacity-95"
+                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-(--button-primary-bg) px-6 text-sm font-bold text-(--accent-contrast) hover:opacity-95"
                             >
                                 <IconBuildingStore size={18} /> Crear mi tienda gratis
                             </Link>
@@ -94,11 +94,11 @@ export default function VenderEnSimpleTiendasPage() {
                                 <label htmlFor="sales-slider" className="text-xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                     Ventas mensuales estimadas:
                                 </label>
-                                <p className="text-3xl font-extrabold text-(--fg)">{formatClp(monthlySalesClp)}</p>
+                                <p className="text-3xl font-bold text-(--fg)">{formatClp(monthlySalesClp)}</p>
                             </div>
                             <div className="rounded-xl bg-(--accent-subtle) px-5 py-3 text-right">
                                 <p className="text-xs font-semibold text-(--accent-ink)">Ahorro neto frente a 16% de comisión:</p>
-                                <p className="text-2xl font-extrabold text-(--accent-ink)">{formatClp(netSavingsVsPro)} / mes</p>
+                                <p className="text-2xl font-bold text-(--accent-ink)">{formatClp(netSavingsVsPro)} / mes</p>
                             </div>
                         </div>
                         <input
@@ -119,7 +119,7 @@ export default function VenderEnSimpleTiendasPage() {
                     </div>
 
                     {/* Planes */}
-                    <div className="mt-10 grid gap-5 md:grid-cols-3">
+                    <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
                         {PLANS.map((plan) => (
                             <div
                                 key={plan.id}
@@ -130,16 +130,16 @@ export default function VenderEnSimpleTiendasPage() {
                                 }`}
                             >
                                 <div className="mb-2 flex items-center justify-between">
-                                    <h2 className="text-lg font-extrabold">{plan.name}</h2>
+                                    <h2 className="text-lg font-bold">{plan.name}</h2>
                                     {plan.recommended ? (
-                                        <span className="rounded-full bg-(--accent) px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                        <span className="rounded-full bg-(--button-primary-bg) px-2.5 py-0.5 text-2xs font-bold text-(--accent-contrast)">
                                             Más elegido
                                         </span>
                                     ) : null}
                                 </div>
                                 <p className="mb-4 text-xs text-(--fg-muted)">{plan.subtitle}</p>
                                 <div className="mb-5 flex items-baseline gap-1">
-                                    <span className="text-3xl font-extrabold">{formatClp(plan.price)}</span>
+                                    <span className="text-3xl font-bold">{formatClp(plan.price)}</span>
                                     <span className="text-xs text-(--fg-muted)">/ mes · 0% comisión</span>
                                 </div>
                                 <ul className="mb-6 flex-1 space-y-2.5 text-xs text-(--fg)">
@@ -154,7 +154,7 @@ export default function VenderEnSimpleTiendasPage() {
                                     href={plan.id === 'free' ? '/panel/publicar' : '/panel/planes'}
                                     className={`inline-flex h-10 items-center justify-center rounded-xl text-sm font-bold transition-colors ${
                                         plan.recommended
-                                            ? 'bg-(--accent) text-white hover:opacity-95'
+                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast) hover:opacity-95'
                                             : 'border border-(--border) bg-(--bg-subtle) text-(--fg) hover:border-(--accent)'
                                     }`}
                                 >

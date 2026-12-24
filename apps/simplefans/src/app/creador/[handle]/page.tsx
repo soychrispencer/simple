@@ -345,6 +345,8 @@ function CreatorProfileContent() {
     const themedStyle = themeAccent
         ? ({
             '--accent': themeAccent,
+            '--button-primary-bg': themeAccent,
+            '--button-primary-border': themeAccent,
             '--accent-contrast': '#ffffff',
         } as React.CSSProperties)
         : undefined;
@@ -373,7 +375,7 @@ function CreatorProfileContent() {
                         style={{ borderColor: '#10B981', background: 'rgba(16,185,129,0.1)' }}
                     >
                         <div>
-                            <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                            <div className="font-bold text-success">
                                 Descuento por desbloqueo: {formatFansMoney(upsellOffer.creditApplied, upsellOffer.currency)} a favor
                             </div>
                             <div className="text-(--fg-muted)">
@@ -397,7 +399,7 @@ function CreatorProfileContent() {
                                 });
                                 setUpsellOffer(null);
                             }}
-                            className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-emerald-600"
+                            className="h-8 rounded-full px-3.5 text-xs font-bold text-white bg-success-solid"
                         >
                             Aprovechar descuento
                         </button>
@@ -408,7 +410,7 @@ function CreatorProfileContent() {
                     <CreatorProfileSkeleton />
                 ) : !creator ? (
                     <div className="rounded-3xl border p-8 text-center bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                        <h1 className="font-bold text-lg mb-1">Perfil @{handle} no encontrado</h1>
+                        <h1 className="type-page-title mb-1">Perfil @{handle} no encontrado</h1>
                         <p className="text-xs text-(--fg-muted)">Verifica el usuario o vuelve al directorio.</p>
                     </div>
                 ) : (
@@ -452,7 +454,7 @@ function CreatorProfileContent() {
                                     </>
                                 ) : null}
                                 {creator.customDomain ? (
-                                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-2xs font-medium text-white backdrop-blur-sm">
                                         <IconWorld size={12} /> {creator.customDomain}
                                     </span>
                                 ) : null}
@@ -488,7 +490,7 @@ function CreatorProfileContent() {
                                             // Quien ve su propio perfil no puede seguirse ni suscribirse a sí mismo.
                                             <Link
                                                 href="/studio?tab=page"
-                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--accent) text-(--accent-contrast)"
+                                                className="h-10 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 Editar mi página
                                             </Link>
@@ -497,7 +499,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={handleSubscribeCta}
-                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--accent) text-(--accent-contrast)"
+                                                className="hidden sm:inline-flex h-10 rounded-full px-4 text-xs font-bold items-center gap-1.5 shadow-sm whitespace-nowrap bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 {customCtaLabel}
                                                 {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
@@ -544,7 +546,7 @@ function CreatorProfileContent() {
                                                             setOverflowMenuOpen(false);
                                                             setReportModalOpen(true);
                                                         }}
-                                                        className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium text-rose-500 hover:bg-rose-500/10"
+                                                        className="w-full flex items-center gap-2 rounded-xl px-2.5 py-2 font-medium text-error hover:bg-error-subtle"
                                                     >
                                                         <IconFlag size={14} /> Reportar perfil
                                                     </button>
@@ -568,7 +570,7 @@ function CreatorProfileContent() {
 
                                 <div className={`space-y-1.5 ${themeLayout === 'minimal' ? 'flex flex-col items-center' : ''}`}>
                                     <div className={`flex items-center gap-2 flex-wrap ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
-                                        <h1 className="text-xl font-extrabold">{creator.displayName}</h1>
+                                        <h1 className="type-page-title">{creator.displayName}</h1>
                                         <CreatorTrustMarks
                                             creatorKind={creator.creatorKind}
                                             verificationStatus={creator.verificationStatus}
@@ -586,13 +588,13 @@ function CreatorProfileContent() {
                                             </>
                                         ) : null}
                                         {creator.customDomain ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-bold text-(--accent-ink)">
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-bold text-(--accent-ink)">
                                                 <IconWorld size={11} /> {creator.customDomain} {creator.customDomainVerified ? '✓' : ''}
                                             </span>
                                         ) : null}
                                     </div>
                                     {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 || (creator.activity?.postsLast30d ?? 0) >= 3 ? (
-                                        <div className={`flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
+                                        <div className={`flex flex-wrap items-center gap-1.5 text-2xs font-semibold ${themeLayout === 'minimal' ? 'justify-center' : ''}`}>
                                             {(creator.activity?.newSubscribersLast7d ?? 0) >= 2 ? (
                                                 <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 bg-(--accent-subtle) text-(--accent-ink)">
                                                     <IconTrendingUp size={12} /> {creator.activity!.newSubscribersLast7d} se unieron esta semana
@@ -626,7 +628,7 @@ function CreatorProfileContent() {
                                                                 href={lnk.url}
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-[11px] font-semibold hover:opacity-80 transition"
+                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-2xs font-semibold hover:opacity-80 transition"
                                                             >
                                                                 <SocialPlatformIcon
                                                                     platform={lnk.label}
@@ -647,7 +649,7 @@ function CreatorProfileContent() {
                                                                 href={lnk.url}
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-[11px] font-semibold hover:opacity-80 transition"
+                                                                className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--bg) px-3 py-1 text-2xs font-semibold hover:opacity-80 transition"
                                                             >
                                                                 <IconExternalLink size={12} className="text-(--accent-ink)" />
                                                                 <span>{lnk.label}</span>
@@ -664,7 +666,7 @@ function CreatorProfileContent() {
                                             ref={heroCtaRef}
                                             type="button"
                                             onClick={handleSubscribeCta}
-                                            className="sm:hidden mt-1 h-11 w-full rounded-full px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm bg-(--accent) text-(--accent-contrast)"
+                                            className="sm:hidden mt-1 h-11 w-full rounded-full px-4 text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-sm bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             {customCtaLabel}
                                             {ctaPriceLabel ? <span className="font-semibold opacity-85">· {ctaPriceLabel}</span> : null}
@@ -676,7 +678,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setActiveSection('tiers')}
-                                                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-3 py-1 text-[11px] font-bold"
+                                                className="inline-flex items-center gap-1.5 rounded-full bg-success-subtle text-success px-3 py-1 text-2xs font-bold"
                                             >
                                                 <IconSparkles size={13} /> Incluye prueba gratis de {Math.max(...tiers.map((t) => t.trialDays ?? 0))} días · Ver planes →
                                             </button>
@@ -721,7 +723,7 @@ function CreatorProfileContent() {
                                     type="button"
                                     disabled={redeemingPass}
                                     onClick={() => void handleRedeemVipPass(passCode)}
-                                    className="h-8 rounded-full px-4 text-xs font-bold bg-(--accent) text-(--accent-contrast)"
+                                    className="h-8 rounded-full px-4 text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     {redeemingPass ? 'Activando…' : 'Activar acceso exclusivo'}
                                 </button>
@@ -737,7 +739,7 @@ function CreatorProfileContent() {
                                     Cupón activo <strong>?promo={promoOffer.code}</strong> · {promoOffer.discountPct}% de descuento ({promoOffer.sourceLabel})
                                     {promoOffer.remainingUses !== null && promoOffer.remainingUses !== undefined ? ` · Quedan ${promoOffer.remainingUses} cupos` : ''}
                                 </span>
-                                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold">-{promoOffer.discountPct}%</span>
+                                <span className="rounded-full bg-success-subtle px-2 py-0.5 text-2xs font-bold">-{promoOffer.discountPct}%</span>
                             </div>
                         ) : null}
 
@@ -751,7 +753,7 @@ function CreatorProfileContent() {
                                         <h2 className="text-sm font-bold flex items-center gap-1.5">
                                             <IconCalendar size={16} className="text-(--accent-ink)" /> Reserva una sesión 1 a 1
                                         </h2>
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Videollamada o asesoría directa con {agendaIntegration.displayName} con horarios reales.
                                         </p>
                                     </div>
@@ -759,7 +761,7 @@ function CreatorProfileContent() {
                                         href={agendaIntegration.bookingUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="h-8 rounded-full px-3.5 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 bg-(--accent) text-(--accent-contrast)"
+                                        className="h-8 rounded-full px-3.5 text-2xs font-bold inline-flex items-center gap-1 shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Ver disponibilidad <IconExternalLink size={12} />
                                     </a>
@@ -775,11 +777,11 @@ function CreatorProfileContent() {
                                         >
                                             <div className="min-w-0">
                                                 <div className="text-xs font-bold leading-snug line-clamp-2">{svc.name}</div>
-                                                <div className="text-[11px] text-(--fg-muted)">
+                                                <div className="text-2xs text-(--fg-muted)">
                                                     {svc.durationMinutes} min · {svc.isOnline ? 'Online' : 'Presencial'}
                                                 </div>
                                             </div>
-                                            <span className="text-xs font-extrabold shrink-0 text-(--accent-ink)">
+                                            <span className="text-xs font-bold shrink-0 text-(--accent-ink)">
                                                 {formatFansMoney(svc.price, (svc.currency as FansCurrencyCode) || currency)}
                                             </span>
                                         </a>
@@ -818,7 +820,7 @@ function CreatorProfileContent() {
                                     >
                                         {t.label}
                                         {t.count > 0 ? (
-                                            <span className="text-[10px] font-semibold opacity-70 tabular-nums">{t.count}</span>
+                                            <span className="text-2xs font-semibold opacity-70 tabular-nums">{t.count}</span>
                                         ) : null}
                                     </button>
                                 ))}
@@ -837,7 +839,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setPostsView('list')}
-                                                className="h-7 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                                                className="h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1"
                                                 style={{
                                                     background: postsView === 'list' ? 'var(--accent-subtle)' : 'transparent',
                                                     color: postsView === 'list' ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -848,7 +850,7 @@ function CreatorProfileContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setPostsView('grid')}
-                                                className="h-7 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1"
+                                                className="h-7 px-2.5 rounded-lg text-2xs font-bold inline-flex items-center gap-1"
                                                 style={{
                                                     background: postsView === 'grid' ? 'var(--accent-subtle)' : 'transparent',
                                                     color: postsView === 'grid' ? 'var(--accent-ink)' : 'var(--fg-muted)',
@@ -907,7 +909,7 @@ function CreatorProfileContent() {
                                                         }
                                                         setPreviewPost(post);
                                                     }}
-                                                    className="relative aspect-square rounded-xl overflow-hidden border bg-slate-900 group text-left"
+                                                    className="relative aspect-square rounded-xl overflow-hidden border bg-media group text-left"
                                                     style={{ borderColor: 'var(--border)' }}
                                                 >
                                                     {thumb ? (
@@ -917,24 +919,24 @@ function CreatorProfileContent() {
                                                             className={`h-full w-full object-cover transition group-hover:scale-105 ${!canSeeThumb ? 'blur-md scale-105 opacity-75' : ''}`}
                                                         />
                                                     ) : (
-                                                        <div className="h-full w-full flex items-center justify-center p-2 text-[10px] text-white/75 line-clamp-3">
+                                                        <div className="h-full w-full flex items-center justify-center p-2 text-2xs text-white/75 line-clamp-3">
                                                             {post.caption}
                                                         </div>
                                                     )}
                                                     {isVideo ? (
-                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-[9px] font-bold text-white">
+                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-2xs font-bold text-white">
                                                             <IconPlayerPlayFilled size={9} />
                                                             {media?.durationSeconds
                                                                 ? `${Math.floor(media.durationSeconds / 60)}:${String(Math.round(media.durationSeconds % 60)).padStart(2, '0')}`
                                                                 : null}
                                                         </span>
                                                     ) : post.media.length > 1 ? (
-                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-[9px] font-bold text-white">
+                                                        <span className="absolute top-1.5 right-1.5 z-10 inline-flex h-5 items-center gap-0.5 rounded-full bg-black/65 px-1.5 text-2xs font-bold text-white">
                                                             <IconStack2 size={10} /> {post.media.length}
                                                         </span>
                                                     ) : null}
                                                     {media?.isFreePreview && !post.isUnlocked ? (
-                                                        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[9px] font-bold text-white">
+                                                        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-success-solid/90 px-2 py-0.5 text-2xs font-bold text-white">
                                                             Adelanto 1/{post.media.length}
                                                         </span>
                                                     ) : !post.isUnlocked ? (
@@ -942,7 +944,7 @@ function CreatorProfileContent() {
                                                             <span className="h-8 w-8 rounded-full bg-white/15 border border-white/25 flex items-center justify-center backdrop-blur-sm">
                                                                 <IconLock size={15} />
                                                             </span>
-                                                            <span className="mt-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold">
+                                                            <span className="mt-1 rounded-full bg-black/55 px-2 py-0.5 text-2xs font-bold">
                                                                 {post.visibility === 'ppv' ? formatApproximateCurrency(post.ppvPriceAmount, post.currency, currency) : 'Suscriptores'}
                                                             </span>
                                                         </div>
@@ -986,7 +988,7 @@ function CreatorProfileContent() {
                                         className="rounded-3xl border p-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center bg-(--surface)"
                                         style={{ borderColor: 'var(--border)' }}
                                     >
-                                        <div className="h-24 w-full sm:w-28 shrink-0 rounded-2xl overflow-hidden bg-slate-900 relative">
+                                        <div className="h-24 w-full sm:w-28 shrink-0 rounded-2xl overflow-hidden bg-media relative">
                                             {col.coverUrl ? (
                                                 <img
                                                     src={col.coverUrl}
@@ -998,7 +1000,7 @@ function CreatorProfileContent() {
                                                     <IconPackage size={24} />
                                                 </div>
                                             )}
-                                            <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
+                                            <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-2xs font-bold text-white">
                                                 {col.itemsCount} archivos
                                             </span>
                                         </div>
@@ -1006,7 +1008,7 @@ function CreatorProfileContent() {
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3 className="text-base font-bold">{col.title}</h3>
                                                 {col.salesCount > 0 ? (
-                                                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent-subtle) text-(--accent-ink)">
+                                                    <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                                         {col.salesCount} vendido{col.salesCount === 1 ? '' : 's'}
                                                     </span>
                                                 ) : null}
@@ -1014,14 +1016,14 @@ function CreatorProfileContent() {
                                             {col.description ? (
                                                 <p className="text-xs text-(--fg-muted)">{col.description}</p>
                                             ) : null}
-                                            <div className="text-[11px] text-(--fg-muted)">
+                                            <div className="text-2xs text-(--fg-muted)">
                                                 Acceso permanente en Mi actividad tras confirmar el pago directo.
                                             </div>
                                         </div>
                                         {col.alreadyOwned ? (
                                             <a
                                                 href="/actividad"
-                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold inline-flex items-center gap-1 bg-emerald-600 text-white"
+                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold inline-flex items-center gap-1 bg-success-solid text-white"
                                             >
                                                 <IconCheck size={14} /> En Mi actividad
                                             </a>
@@ -1042,7 +1044,7 @@ function CreatorProfileContent() {
                                                         returnPath: `/creador/${creator.handle}`,
                                                     });
                                                 }}
-                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold bg-(--accent) text-(--accent-contrast)"
+                                                className="h-10 shrink-0 rounded-2xl px-4 text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 Desbloquear pack · {formatApproximateCurrency(col.priceAmount, col.currency, currency)}
                                             </button>
@@ -1069,7 +1071,7 @@ function CreatorProfileContent() {
                                 );
                             }
                             return (
-                                <div className={`grid gap-3 ${tiers.length >= 2 ? 'sm:grid-cols-2' : ''}`}>
+                                <div className={`grid grid-cols-1 gap-3 ${tiers.length >= 2 ? 'sm:grid-cols-2' : ''}`}>
                                     {sortedTiers.map((tier) => {
                                         const isRecommended = tier.id === recommendedId;
                                         const months = Math.max(1, Math.round(tier.billingPeriodDays / 30));
@@ -1088,7 +1090,7 @@ function CreatorProfileContent() {
                                             >
                                                 {isRecommended ? (
                                                     <span
-                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow bg-(--accent) text-(--accent-contrast)"
+                                                        className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wide shadow bg-(--button-primary-bg) text-(--accent-contrast)"
                                                     >
                                                         Recomendado
                                                     </span>
@@ -1097,18 +1099,18 @@ function CreatorProfileContent() {
                                                     <div className="flex items-center gap-1.5 flex-wrap">
                                                         <h3 className="text-base font-bold">{tier.name}</h3>
                                                         {tier.trialDays && tier.trialDays > 0 ? (
-                                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500">
+                                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-success-subtle text-success">
                                                                 {tier.trialDays} días gratis
                                                             </span>
                                                         ) : null}
                                                         {savingsPct >= 5 ? (
-                                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/15 text-amber-500">
+                                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-warning-subtle text-warning">
                                                                 Ahorras {savingsPct}%
                                                             </span>
                                                         ) : null}
                                                     </div>
                                                     <div className="flex items-baseline gap-1">
-                                                        <span className="text-2xl font-extrabold tracking-tight text-(--fg)">
+                                                        <span className="text-2xl font-bold tracking-tight text-(--fg)">
                                                             {formatApproximateCurrency(tier.priceAmount, tier.currency, currency)}
                                                         </span>
                                                         <span className="text-xs text-(--fg-muted)">
@@ -1116,7 +1118,7 @@ function CreatorProfileContent() {
                                                         </span>
                                                     </div>
                                                     {months > 1 ? (
-                                                        <div className="text-[11px] text-(--fg-muted)">
+                                                        <div className="text-2xs text-(--fg-muted)">
                                                             Equivale a {formatFansMoney(perMonth, currency)}/mes
                                                         </div>
                                                     ) : null}
@@ -1196,7 +1198,7 @@ function CreatorProfileContent() {
                                                     title: item.title,
                                                 });
                                             }}
-                                            className="h-9 shrink-0 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1 bg-(--accent) text-(--accent-contrast)"
+                                            className="h-9 shrink-0 rounded-full px-4 text-xs font-bold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             <IconCoin size={14} /> {formatApproximateCurrency(item.priceAmount, item.currency, currency)}
                                         </button>
@@ -1238,7 +1240,7 @@ function CreatorProfileContent() {
                                     <span className="text-xs font-bold">{creator.currency}</span>
                                     <button
                                         type="submit"
-                                        className="flex-1 h-10 rounded-xl text-xs font-bold bg-(--accent) text-(--accent-contrast)"
+                                        className="flex-1 h-10 rounded-xl text-xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Enviar oferta protegida
                                     </button>
@@ -1286,7 +1288,7 @@ function CreatorProfileContent() {
                             <button type="button" onClick={() => setReportModalOpen(false)} className="h-9 rounded-xl px-4 text-xs border" style={{ borderColor: 'var(--border)' }}>
                                 Cancelar
                             </button>
-                            <button type="submit" className="h-9 rounded-xl px-4 text-xs font-bold bg-rose-600 text-white">
+                            <button type="submit" className="h-9 rounded-xl px-4 text-xs font-bold bg-error-solid text-white">
                                 Enviar reporte
                             </button>
                         </div>
@@ -1337,14 +1339,14 @@ function CreatorProfileContent() {
                         <div className="min-w-0 flex-1 leading-tight">
                             <div className="text-xs font-bold truncate">{creator.displayName}</div>
                             {ctaPriceLabel ? (
-                                <div className="text-[11px] text-(--fg-muted)">{ctaPriceLabel}</div>
+                                <div className="text-2xs text-(--fg-muted)">{ctaPriceLabel}</div>
                             ) : null}
                         </div>
                         <button
                             type="button"
                             tabIndex={heroCtaHidden ? 0 : -1}
                             onClick={handleSubscribeCta}
-                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm active:scale-95 transition bg-(--accent) text-(--accent-contrast)"
+                            className="h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm active:scale-95 transition bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             {customCtaLabel}
                         </button>

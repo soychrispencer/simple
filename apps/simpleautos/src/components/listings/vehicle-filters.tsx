@@ -306,7 +306,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
 
     return (
         <div className="w-full">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 {alwaysShowSearch && collapsible ? (
                     <div className="flex items-center gap-2">
                         <label className="sr-only" htmlFor="vehicle-feed-search">Buscar vehículos</label>
@@ -353,7 +353,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                                     aria-expanded={isExpanded}
                                 >
                                     <IconAdjustmentsHorizontal size={14} />
-                                    {isExpanded ? 'Ocultar' : 'Filtros'}
+                                    {isExpanded ? 'Ocultar' : 'Mostrar'}
                                     <IconChevronDown size={14} style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                                 </button>
                             </div>
@@ -370,8 +370,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Marca, modelo o versión"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 ) : null}
@@ -396,8 +395,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Marca, modelo o versión"
-                                className="w-full h-9 px-3 rounded-lg border text-sm"
-                                style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                                className="form-input h-9"
                             />
                         </div>
                     ) : null}
@@ -487,8 +485,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={priceFrom}
                             onChange={(e) => setPriceFrom(e.target.value)}
                             placeholder="$0"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                     <div className="space-y-1.5">
@@ -500,8 +497,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={priceTo}
                             onChange={(e) => setPriceTo(e.target.value)}
                             placeholder="Sin límite"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 </div>
@@ -518,8 +514,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={yearFrom}
                             onChange={(e) => setYearFrom(e.target.value)}
                             placeholder="Ej: 2010"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                     <div className="space-y-1.5">
@@ -532,8 +527,7 @@ export default function VehicleFilters({ currentVehicleType = '', alwaysShowSear
                             value={yearTo}
                             onChange={(e) => setYearTo(e.target.value)}
                             placeholder="Ej: 2024"
-                            className="w-full h-9 px-3 rounded-lg border text-sm"
-                            style={{ borderColor: 'var(--border)', background: 'var(--bg-subtle)', color: 'var(--fg)' }}
+                            className="form-input h-9"
                         />
                     </div>
                 </div>

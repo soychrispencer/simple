@@ -55,7 +55,7 @@ export function AdminTiendasDashboard() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight">SimpleTiendas · Moderación y Antifraude</h1>
+                <h1 className="type-page-title">SimpleTiendas · Moderación y Antifraude</h1>
                 <p className="text-sm text-(--fg-muted)">
                     Aprueba verificaciones de RUT (Tienda Verificada), revisa denuncias de compradores y suspende tiendas fraudulentas.
                 </p>
@@ -70,7 +70,7 @@ export function AdminTiendasDashboard() {
                     {/* Reportes antifraude */}
                     <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
                         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-                            <IconAlertTriangle size={18} className="text-amber-500" />
+                            <IconAlertTriangle size={18} className="text-warning" />
                             Reportes antifraude ({data?.reports.length ?? 0})
                         </h2>
                         {data?.reports.length ? (
@@ -158,8 +158,8 @@ export function AdminTiendasDashboard() {
                                             onClick={() => void handleSuspend(st.id, !st.isSuspended)}
                                             className={`inline-flex h-8 items-center gap-1 rounded-lg border px-3 text-xs font-semibold ${
                                                 st.isSuspended
-                                                    ? 'border-emerald-500/40 text-emerald-600'
-                                                    : 'border-red-500/40 text-red-600'
+                                                    ? 'border-success-border text-success'
+                                                    : 'border-error-border text-error'
                                             }`}
                                         >
                                             <IconX size={13} /> {st.isSuspended ? 'Reactivar tienda' : 'Suspender tienda'}

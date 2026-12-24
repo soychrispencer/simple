@@ -82,7 +82,7 @@ export function NotificationBell() {
                 <IconBell size={16} />
                 {unread > 0 ? (
                     <span
-                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold leading-none px-0.5 bg-(--color-error-solid)"
+                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-2xs font-bold leading-none px-0.5 bg-(--color-error-solid)"
                         style={{ color: '#fff' }}
                     >
                         {unread > 9 ? '9+' : unread}
@@ -125,7 +125,7 @@ export function NotificationBell() {
                                         <p className="text-xs mt-0.5 leading-snug text-(--fg-secondary)">
                                             {item.body}
                                         </p>
-                                        <p className="text-[11px] mt-1 text-(--fg-muted)">
+                                        <p className="text-2xs mt-1 text-(--fg-muted)">
                                             {fmtTimeAgo(item.createdAt)}
                                         </p>
                                     </div>

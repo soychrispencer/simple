@@ -405,7 +405,7 @@ export default function PublicacionesPage() {
             secondaryActions.push({
                 key: 'active',
                 label: listing.status === 'sold' ? 'Reactivar' : 'Activar',
-                icon: <IconCheck size={14} className="text-green-500" />,
+                icon: <IconCheck size={14} className="text-success" />,
                 tone: 'primary',
                 onSelect: () => void onChangeListingStatus(listing, 'active'),
             });

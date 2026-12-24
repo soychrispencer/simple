@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -112,7 +113,7 @@ export default function SimpleTiendasHomePage() {
                 {/* 1. HERO IDENTIDAD PROPIA SIMPLETIENDAS: Comercio Directo + Explorador Vivo de Vitrinas */}
                 <section className="border-b border-(--border) bg-(--surface)">
                     <div className="container-app py-6 sm:py-8">
-                        <div className="grid items-stretch gap-5 lg:grid-cols-12">
+                        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
                             {/* Panel Editorial Simple (7 cols) */}
                             <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-(--border) bg-(--surface) p-6 sm:p-8 lg:col-span-7">
                                 <div
@@ -121,16 +122,16 @@ export default function SimpleTiendasHomePage() {
                                 />
                                 <div className="relative">
                                     <div className="mb-4 flex flex-wrap items-center gap-2">
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-(--signal) px-3 py-1 text-[11px] font-extrabold text-(--signal-contrast)">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-(--signal) px-3 py-1 text-2xs font-bold text-(--signal-contrast)">
                                             <IconShoppingBag size={13} /> 0% comisión · Comercio Directo
                                         </span>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-(--signal-border) bg-(--signal-soft) px-3 py-1 text-[11px] font-bold text-(--signal-ink)">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-(--signal-border) bg-(--signal-soft) px-3 py-1 text-2xs font-bold text-(--signal-ink)">
                                             <IconShieldCheck size={13} />
                                             Pago directo a cada tienda
                                         </span>
                                     </div>
 
-                                    <h1 className="max-w-xl text-2xl leading-[1.15] font-extrabold tracking-tight text-(--fg) sm:text-4xl">
+                                    <h1 className="type-public-title max-w-xl text-(--fg)">
                                         Compra directo a vitrinas chilenas,{' '}
                                         <span className="text-(--accent-ink)">sin comisión por venta.</span>
                                     </h1>
@@ -144,7 +145,7 @@ export default function SimpleTiendasHomePage() {
                                     <div className="mt-5 flex flex-wrap gap-2">
                                         <Link
                                             href="/explorar"
-                                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-(--accent) px-5 text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-95 sm:text-sm"
+                                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) shadow-xs transition-opacity hover:opacity-95 sm:text-sm"
                                         >
                                             Explorar catálogo{totalCatalogProducts ? ` (${totalCatalogProducts})` : ''} <IconArrowRight size={15} />
                                         </Link>
@@ -167,18 +168,18 @@ export default function SimpleTiendasHomePage() {
                                 {/* Indicadores reales del ecosistema */}
                                 <div className="mt-7 grid grid-cols-3 gap-3 border-t border-(--border)/80 pt-4 text-xs">
                                     <div>
-                                        <p className="text-base font-extrabold text-(--fg) sm:text-lg">$0 CLP</p>
-                                        <p className="text-[11px] text-(--fg-muted)">Comisión por compra</p>
+                                        <p className="text-base font-bold text-(--fg) sm:text-lg">$0 CLP</p>
+                                        <p className="text-2xs text-(--fg-muted)">Comisión por compra</p>
                                     </div>
                                     <div>
-                                        <p className="text-base font-extrabold text-(--fg) sm:text-lg">
+                                        <p className="text-base font-bold text-(--fg) sm:text-lg">
                                             {featuredStores.length > 0 ? `${featuredStores.length} vitrinas` : 'Vitrinas'}
                                         </p>
-                                        <p className="text-[11px] text-(--fg-muted)">RUT verificado en Chile</p>
+                                        <p className="text-2xs text-(--fg-muted)">RUT verificado en Chile</p>
                                     </div>
                                     <div>
-                                        <p className="text-base font-extrabold text-(--signal-ink) sm:text-lg">Antifraude</p>
-                                        <p className="text-[11px] text-(--fg-muted)">Cuentas verificadas para comprar</p>
+                                        <p className="text-base font-bold text-(--signal-ink) sm:text-lg">Antifraude</p>
+                                        <p className="text-2xs text-(--fg-muted)">Cuentas verificadas para comprar</p>
                                     </div>
                                 </div>
                             </div>
@@ -187,7 +188,7 @@ export default function SimpleTiendasHomePage() {
                             <div className="flex flex-col justify-between rounded-3xl border border-(--border) bg-(--bg-subtle)/55 p-5 lg:col-span-5">
                                 <div>
                                     <div className="mb-3 flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-extrabold tracking-wider text-(--fg-muted) uppercase">
+                                        <span className="text-2xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                             Vitrinas destacadas
                                         </span>
                                         <Link href="/tiendas" className="text-xs font-bold text-(--accent-ink) hover:underline">
@@ -225,9 +226,9 @@ export default function SimpleTiendasHomePage() {
                                                             href={`/tienda/${activeHeroStore.slug}`}
                                                             className="flex min-w-0 items-center gap-2.5"
                                                         >
-                                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-(--accent-subtle) text-xs font-extrabold text-(--accent-ink)">
+                                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-(--accent-subtle) text-xs font-bold text-(--accent-ink)">
                                                                 {activeHeroStore.logoUrl ? (
-                                                                    <img
+                                                                    <MediaImage
                                                                         src={activeHeroStore.logoUrl}
                                                                         alt={activeHeroStore.displayName}
                                                                         className="h-full w-full object-cover"
@@ -237,13 +238,13 @@ export default function SimpleTiendasHomePage() {
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="inline-flex items-center gap-1 truncate text-sm font-extrabold text-(--fg) hover:text-(--accent-ink)">
+                                                                <p className="inline-flex items-center gap-1 truncate text-sm font-bold text-(--fg) hover:text-(--accent-ink)">
                                                                     <span>{activeHeroStore.displayName}</span>
                                                                     {activeHeroStore.isVerified ? (
                                                                         <IconShieldCheck size={15} className="shrink-0 text-(--accent-ink)" />
                                                                     ) : null}
                                                                 </p>
-                                                                <p className="truncate text-[11px] text-(--fg-muted)">
+                                                                <p className="truncate text-2xs text-(--fg-muted)">
                                                                     {activeHeroStore.communeName || 'Chile'}
                                                                     {activeHeroStore.verifiedTaxIdMasked
                                                                         ? ` · RUT ${activeHeroStore.verifiedTaxIdMasked}`
@@ -256,7 +257,7 @@ export default function SimpleTiendasHomePage() {
 
                                                         {activeHeroStore.ratingCount > 0 ? (
                                                             <span className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-(--bg-subtle) px-2 py-1 text-xs font-bold">
-                                                                <IconStarFilled size={12} className="text-amber-500" />
+                                                                <IconStarFilled size={12} className="text-rating" />
                                                                 {activeHeroStore.ratingAvg.toFixed(1)}
                                                             </span>
                                                         ) : null}
@@ -271,25 +272,26 @@ export default function SimpleTiendasHomePage() {
                                                             }
                                                             className={`mt-3 flex w-full items-center justify-between rounded-xl border border-dashed px-3 py-1.5 text-xs transition-colors ${
                                                                 isHeroCouponSaved
-                                                                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                                                    ? 'border-success-border bg-success-subtle text-success'
                                                                     : 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink) hover:bg-(--accent-subtle)'
                                                             }`}
                                                         >
-                                                            <span className="inline-flex items-center gap-1.5 font-bold">
-                                                                <IconTicket size={14} />
-                                                                Cupón directo <strong>{activeStoreCoupon.code}</strong> (
+                                                            <span className="flex min-w-0 items-center gap-1.5 font-bold">
+                                                                <IconTicket size={14} className="shrink-0" />
+                                                                <span className="truncate">
+                                                                    {activeStoreCoupon.code} ·{' '}
                                                                 {activeStoreCoupon.discountType === 'percent'
                                                                     ? `${activeStoreCoupon.discountValue}% dcto.`
                                                                     : `${formatClp(activeStoreCoupon.discountValue)} dcto.`}
-                                                                )
+                                                                </span>
                                                             </span>
-                                                            <span className="inline-flex items-center gap-1 font-extrabold">
+                                                            <span className="inline-flex shrink-0 items-center gap-1 pl-2 font-bold">
                                                                 {isHeroCouponSaved ? (
                                                                     <>
                                                                         <IconCheck size={13} /> Activado
                                                                     </>
                                                                 ) : (
-                                                                    'Activar 1-clic'
+                                                                    'Activar'
                                                                 )}
                                                             </span>
                                                         </button>
@@ -301,21 +303,21 @@ export default function SimpleTiendasHomePage() {
                                                             <Link
                                                                 key={prod.id}
                                                                 href={`/producto/${prod.slug}`}
-                                                                className="group flex flex-col overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)/50 p-1.5 transition-all hover:border-(--accent)"
+                                                                className="group flex flex-col overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)/50 p-1.5 transition hover:border-(--accent)"
                                                             >
-                                                                <div className="aspect-square w-full overflow-hidden rounded-lg bg-[#F7F7FA] dark:bg-[#1A1A20]">
+                                                                <div className="aspect-square w-full overflow-hidden rounded-lg bg-(--bg-subtle)">
                                                                     {prod.primaryImageUrl ? (
-                                                                        <img
+                                                                        <MediaImage
                                                                             src={prod.primaryImageUrl}
                                                                             alt={prod.title}
                                                                             className="h-full w-full object-cover transition-transform group-hover:scale-105"
                                                                         />
                                                                     ) : null}
                                                                 </div>
-                                                                <p className="mt-1.5 truncate text-[11px] font-medium text-(--fg)">
+                                                                <p className="mt-1.5 truncate text-2xs font-medium text-(--fg)">
                                                                     {prod.title}
                                                                 </p>
-                                                                <p className="text-xs font-extrabold text-(--fg)">
+                                                                <p className="text-xs font-bold text-(--fg)">
                                                                     {formatClp(prod.priceClp)}
                                                                 </p>
                                                             </Link>
@@ -358,7 +360,7 @@ export default function SimpleTiendasHomePage() {
                 {home?.categories?.length ? (
                     <section className="container-app mt-7">
                         <div className="mb-3.5 flex items-center justify-between">
-                            <h2 className="text-base font-extrabold text-(--fg) sm:text-lg">Explora por rubro</h2>
+                            <h2 className="text-base font-bold text-(--fg) sm:text-lg">Explora por rubro</h2>
                             <Link href="/explorar" className="text-xs font-bold text-(--accent-ink) hover:underline">
                                 Ver todo el catálogo →
                             </Link>
@@ -370,16 +372,16 @@ export default function SimpleTiendasHomePage() {
                                     <Link
                                         key={cat.id}
                                         href={`/explorar?category=${encodeURIComponent(cat.slug)}`}
-                                        className="group flex flex-col items-center rounded-2xl border border-(--border) bg-(--surface) px-2 py-3.5 text-center transition-all hover:-translate-y-0.5 hover:border-(--accent)"
+                                        className="group flex flex-col items-center rounded-2xl border border-(--border) bg-(--surface) px-2 py-3.5 text-center transition hover:-translate-y-0.5 hover:border-(--accent)"
                                     >
                                         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink) transition-colors group-hover:bg-(--accent) group-hover:text-white">
                                             <CatIcon size={21} stroke={1.8} />
                                         </span>
-                                        <span className="mt-2 line-clamp-2 text-[11px] leading-3.5 font-bold text-(--fg) group-hover:text-(--accent-ink)">
+                                        <span className="mt-2 line-clamp-2 text-2xs leading-3.5 font-bold text-(--fg) group-hover:text-(--accent-ink)">
                                             {cat.name}
                                         </span>
                                         {typeof cat.productCount === 'number' && cat.productCount > 0 ? (
-                                            <span className="mt-1 text-[10px] text-(--fg-muted)">
+                                            <span className="mt-1 text-2xs text-(--fg-muted)">
                                                 {cat.productCount} prod.
                                             </span>
                                         ) : null}
@@ -394,7 +396,7 @@ export default function SimpleTiendasHomePage() {
                 <section className="container-app mt-8">
                     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                         <div>
-                            <h2 className="text-lg font-extrabold text-(--fg) sm:text-xl">
+                            <h2 className="type-section-title text-(--fg)">
                                 Oportunidades a precio directo
                             </h2>
                             <p className="text-xs text-(--fg-muted)">
@@ -429,7 +431,7 @@ export default function SimpleTiendasHomePage() {
                     <section className="container-app mt-10">
                         <div className="mb-4 flex items-end justify-between gap-3">
                             <div>
-                                <h2 className="text-lg font-extrabold text-(--fg) sm:text-xl">
+                                <h2 className="type-section-title text-(--fg)">
                                     Vitrinas chilenas verificadas
                                 </h2>
                                 <p className="text-xs text-(--fg-muted)">
@@ -444,7 +446,7 @@ export default function SimpleTiendasHomePage() {
                             </Link>
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {featuredStores.slice(0, 4).map((store, idx) => (
                                 <OfficialStoreCard key={store.id} store={store} index={idx} />
                             ))}
@@ -457,7 +459,7 @@ export default function SimpleTiendasHomePage() {
                     <section className="container-app mt-10">
                         <div className="mb-4 flex items-center justify-between">
                             <div>
-                                <h2 className="text-lg font-extrabold text-(--fg)">Tu recorrido reciente</h2>
+                                <h2 className="text-lg font-bold text-(--fg)">Tu recorrido reciente</h2>
                                 <p className="text-xs text-(--fg-muted)">Productos que revisaste hace poco.</p>
                             </div>
                             <Link href="/explorar" className="text-xs font-bold text-(--accent-ink) hover:underline">
@@ -476,7 +478,7 @@ export default function SimpleTiendasHomePage() {
                 <section className="container-app mt-10">
                     <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div>
-                            <h2 className="text-lg font-extrabold text-(--fg) sm:text-xl">Catálogo en línea</h2>
+                            <h2 className="type-section-title text-(--fg)">Catálogo en línea</h2>
                             <p className="text-xs text-(--fg-muted)">
                                 Stock verificado en tiempo real · Tarifas calculadas hacia {deliveryLocation.communeName}.
                             </p>
@@ -497,7 +499,7 @@ export default function SimpleTiendasHomePage() {
                                         onClick={() => setFeedTab(tab.id as typeof feedTab)}
                                         className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                                             active
-                                                ? 'border-(--accent) bg-(--accent) text-white'
+                                                ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                                 : 'border-(--border) bg-(--surface) text-(--fg-muted) hover:border-(--accent) hover:text-(--fg)'
                                         }`}
                                     >
@@ -535,12 +537,12 @@ export default function SimpleTiendasHomePage() {
 
                 {/* 7. LOS 4 COMPROMISOS DE IDENTIDAD SIMPLETIENDAS */}
                 <section className="container-app mt-12">
-                    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-2xl border border-(--border) bg-(--surface) p-4">
                             <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)">
                                 <IconShoppingBag size={18} />
                             </span>
-                            <h3 className="text-xs font-extrabold text-(--fg) sm:text-sm">0% comisión sobre el producto</h3>
+                            <h3 className="text-xs font-bold text-(--fg) sm:text-sm">0% comisión sobre el producto</h3>
                             <p className="mt-1 text-xs leading-5 text-(--fg-muted)">
                                 Las tiendas pagan una suscripción fija opcional, así que no pagan comisión por cada venta.
                             </p>
@@ -549,7 +551,7 @@ export default function SimpleTiendasHomePage() {
                             <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)">
                                 <IconShieldCheck size={18} />
                             </span>
-                            <h3 className="text-xs font-extrabold text-(--fg) sm:text-sm">Login verificado antifraude</h3>
+                            <h3 className="text-xs font-bold text-(--fg) sm:text-sm">Login verificado antifraude</h3>
                             <p className="mt-1 text-xs leading-5 text-(--fg-muted)">
                                 Cero compras anónimas ni reseñas falsas: solo pedidos reales entregados pueden evaluar a una vitrina.
                             </p>
@@ -558,7 +560,7 @@ export default function SimpleTiendasHomePage() {
                             <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)">
                                 <IconCreditCard size={18} />
                             </span>
-                            <h3 className="text-xs font-extrabold text-(--fg) sm:text-sm">Pago directo sin intermediarios</h3>
+                            <h3 className="text-xs font-bold text-(--fg) sm:text-sm">Pago directo sin intermediarios</h3>
                             <p className="mt-1 text-xs leading-5 text-(--fg-muted)">
                                 El dinero viaja directo al Mercado Pago o cuenta bancaria verificada de la tienda que te vende.
                             </p>
@@ -567,7 +569,7 @@ export default function SimpleTiendasHomePage() {
                             <span className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-subtle) text-(--accent-ink)">
                                 <IconTruck size={18} />
                             </span>
-                            <h3 className="text-xs font-extrabold text-(--fg) sm:text-sm">Despacho real por región</h3>
+                            <h3 className="text-xs font-bold text-(--fg) sm:text-sm">Despacho real por región</h3>
                             <p className="mt-1 text-xs leading-5 text-(--fg-muted)">
                                 Tarifa local, nacional o retiro presencial calculados de verdad según tu comuna en Chile.
                             </p>
@@ -579,11 +581,11 @@ export default function SimpleTiendasHomePage() {
                 <section className="container-app mt-8">
                     <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-(--accent-border) bg-(--surface) p-6 sm:flex-row sm:items-center">
                         <div className="flex items-start gap-4">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--accent) text-white">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-(--button-primary-bg) text-(--accent-contrast)">
                                 <IconBuildingStore size={24} />
                             </span>
                             <div>
-                                <h3 className="text-base font-extrabold text-(--fg) sm:text-lg">
+                                <h3 className="text-base font-bold text-(--fg) sm:text-lg">
                                     ¿Vendes en Chile? Abre tu vitrina con 0% comisión por venta
                                 </h3>
                                 <p className="mt-0.5 text-xs text-(--fg-muted) sm:text-sm">
@@ -593,7 +595,7 @@ export default function SimpleTiendasHomePage() {
                         </div>
                         <Link
                             href="/vender"
-                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-(--accent) px-5 text-xs font-bold text-white transition-opacity hover:opacity-95 sm:text-sm"
+                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95 sm:text-sm"
                         >
                             Ver planes para tiendas <IconArrowRight size={16} />
                         </Link>

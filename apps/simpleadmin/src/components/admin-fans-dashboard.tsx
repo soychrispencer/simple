@@ -261,7 +261,7 @@ export function AdminFansDashboard() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">SimpleFans · Verificación y moderación</h1>
+                    <h1 className="type-page-title">SimpleFans · Verificación y moderación</h1>
                     <p className="text-sm text-(--fg-muted)">
                         Control de identidad, perfiles IA, contenido +18 y reportes.
                     </p>
@@ -488,10 +488,10 @@ export function AdminFansDashboard() {
                                         setPlanDrafts((prev) => ({ ...prev, [pl.id]: { ...draft, ...patch } }));
                                     return (
                                         <div key={pl.id} className="rounded-xl border p-3.5 space-y-2.5 text-xs" style={{ borderColor: 'var(--border)' }}>
-                                            <div className="font-bold text-sm">{pl.name} <span className="text-[11px] font-normal text-(--fg-muted)">({pl.id})</span></div>
+                                            <div className="font-bold text-sm">{pl.name} <span className="text-2xs font-normal text-(--fg-muted)">({pl.id})</span></div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px] text-(--fg-muted)">Precio USD/mes</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">Precio USD/mes</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -502,7 +502,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px] text-(--fg-muted)">Cuota GB</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">Cuota GB</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -513,7 +513,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px] text-(--fg-muted)">Máx. perfiles</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">Máx. perfiles</span>
                                                     <input
                                                         type="number"
                                                         min={1}
@@ -524,7 +524,7 @@ export function AdminFansDashboard() {
                                                     />
                                                 </label>
                                                 <label className="space-y-1">
-                                                    <span className="block text-[11px] text-(--fg-muted)">Días prueba / gracia</span>
+                                                    <span className="block text-2xs text-(--fg-muted)">Días prueba / gracia</span>
                                                     <div className="flex gap-1">
                                                         <input
                                                             type="number"

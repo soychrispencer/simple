@@ -50,7 +50,7 @@ function RegionChip({
         >
             <span className="line-clamp-2 leading-snug">{label}</span>
             {count > 0 ? (
-                <span className="mt-0.5 block text-[10px] font-semibold opacity-80">{count} sel.</span>
+                <span className="mt-0.5 block text-2xs font-semibold opacity-80">{count} sel.</span>
             ) : null}
         </button>
     );
@@ -291,7 +291,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                     {searchResults.length === 0 ? (
                                         <p className="p-2 text-sm text-fg-muted">Sin resultados para tu búsqueda.</p>
                                     ) : (
-                                        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                             {searchResults.map((item) => {
                                                 const selected = selectedSet.has(item.communeName);
                                                 return (
@@ -308,7 +308,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                             <span
                                                                 className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${
                                                                     selected
-                                                                        ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)'
+                                                                        ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                                                         : 'border-border bg-surface'
                                                                 }`}
                                                             >
@@ -399,7 +399,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                                                 <span
                                                                     className={`flex size-4 shrink-0 items-center justify-center rounded border ${
                                                                         selected
-                                                                            ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)'
+                                                                            ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                                                             : 'border-border bg-surface'
                                                                     }`}
                                                                 >

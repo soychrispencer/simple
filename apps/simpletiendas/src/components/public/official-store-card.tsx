@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -38,28 +39,28 @@ export function OfficialStoreCard({
     };
 
     return (
-        <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-(--border) bg-(--surface) p-4 transition-all hover:-translate-y-0.5 hover:border-(--accent-border) hover:shadow-lg">
+        <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:-translate-y-0.5 hover:border-(--accent-border) hover:shadow-lg">
             <div>
                 {/* Cabecera editorial de Vitrina Simple */}
                 <div className="flex items-start justify-between gap-3">
                     <Link href={`/tienda/${store.slug}`} className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-(--border) bg-(--accent-subtle) text-sm font-extrabold text-(--accent-ink) shadow-2xs">
+                        <div className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-(--border) bg-(--accent-subtle) text-sm font-bold text-(--accent-ink) shadow-2xs">
                             {store.logoUrl ? (
-                                <img src={store.logoUrl} alt={store.displayName} className="h-full w-full object-cover" />
+                                <MediaImage src={store.logoUrl} alt={store.displayName} className="h-full w-full object-cover" />
                             ) : (
                                 <span>{store.displayName.slice(0, 2).toUpperCase()}</span>
                             )}
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-1">
-                                <h3 className="truncate text-sm font-extrabold text-(--fg) group-hover:text-(--accent-ink) sm:text-base">
+                                <h3 className="truncate text-sm font-bold text-(--fg) group-hover:text-(--accent-ink) sm:text-base">
                                     {store.displayName}
                                 </h3>
                                 {store.isVerified ? (
                                     <IconShieldCheck size={16} className="shrink-0 text-(--accent-ink)" title="RUT Verificado" />
                                 ) : null}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-(--fg-muted)">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-(--fg-muted)">
                                 {store.communeName ? (
                                     <span className="inline-flex items-center gap-0.5">
                                         <IconMapPin size={11} className="text-(--accent-ink)" />
@@ -74,20 +75,20 @@ export function OfficialStoreCard({
                     </Link>
 
                     {store.ratingCount > 0 ? (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-(--bg-subtle) px-2 py-1 text-[11px] font-bold text-(--fg)">
-                            <IconStarFilled size={11} className="text-amber-500" />
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-(--bg-subtle) px-2 py-1 text-2xs font-bold text-(--fg)">
+                            <IconStarFilled size={11} className="text-rating" />
                             {store.ratingAvg.toFixed(1)}
                         </span>
                     ) : null}
                 </div>
 
                 {/* Métricas reales de confianza */}
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-2xs">
                     <span className="rounded-lg bg-(--bg-subtle) px-2 py-0.5 font-semibold text-(--fg)">
                         {store.completedOrdersCount} entregas
                     </span>
                     {store.responseRatePct != null ? (
-                        <span className="rounded-lg bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="rounded-lg bg-success-subtle px-2 py-0.5 font-semibold text-success">
                             {store.responseRatePct}% preguntas respondidas
                         </span>
                     ) : null}
@@ -98,9 +99,9 @@ export function OfficialStoreCard({
                     <button
                         type="button"
                         onClick={handleActivateCoupon}
-                        className={`mt-2.5 flex w-full items-center justify-between rounded-xl border border-dashed px-3 py-1.5 text-left text-[11px] transition-colors ${
+                        className={`mt-2.5 flex w-full items-center justify-between rounded-xl border border-dashed px-3 py-1.5 text-left text-2xs transition-colors ${
                             isCouponSaved || justActivated
-                                ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                ? 'border-success-border bg-success-subtle text-success'
                                 : 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink) hover:bg-(--accent-subtle)'
                         }`}
                     >
@@ -111,7 +112,7 @@ export function OfficialStoreCard({
                                 ? `${topCoupon.discountValue}% dcto.`
                                 : `${formatClp(topCoupon.discountValue)} dcto.`}
                         </span>
-                        <span className="inline-flex items-center gap-0.5 font-extrabold">
+                        <span className="inline-flex items-center gap-0.5 font-bold">
                             {isCouponSaved || justActivated ? (
                                 <>
                                     <IconCheck size={12} /> Activo
@@ -132,9 +133,9 @@ export function OfficialStoreCard({
                                 href={`/producto/${prod.slug}`}
                                 className="group/item flex flex-col overflow-hidden rounded-xl border border-(--border)/70 bg-(--bg-subtle)/40 p-1.5 transition-colors hover:border-(--accent)"
                             >
-                                <div className="aspect-square w-full overflow-hidden rounded-lg bg-[#F7F7FA] dark:bg-[#1A1A20]">
+                                <div className="aspect-square w-full overflow-hidden rounded-lg bg-(--bg-subtle)">
                                     {prod.primaryImageUrl ? (
-                                        <img
+                                        <MediaImage
                                             src={prod.primaryImageUrl}
                                             alt={prod.title}
                                             className="h-full w-full object-cover transition-transform group-hover/item:scale-105"
@@ -145,7 +146,7 @@ export function OfficialStoreCard({
                                         </div>
                                     )}
                                 </div>
-                                <span className="mt-1 truncate text-center text-[11px] font-bold text-(--fg)">
+                                <span className="mt-1 truncate text-center text-2xs font-bold text-(--fg)">
                                     {formatClp(prod.priceClp)}
                                 </span>
                             </Link>

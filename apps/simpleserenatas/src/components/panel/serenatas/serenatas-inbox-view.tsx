@@ -194,7 +194,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
 
     return (
         <>
-            <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(380px,0.95fr)_minmax(560px,1.05fr)]">
+            <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(380px,0.95fr)_minmax(560px,1.05fr)]">
                 <PanelCard size="lg" className="min-w-0 xl:min-h-[680px]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -223,7 +223,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                         </PanelField>
                     </div>
                 ) : (
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <PanelField label="Estado">
                             <FieldSelect value={filter} onChange={(event) => setFilter(event.target.value as SerenataFilter)}>
                                 <option value="all">Todas ({serenatas.length})</option>
@@ -290,7 +290,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                                         setSelectedId(item.id);
                                         setMode('detail');
                                     }}
-                                    className={`group w-full rounded-card border p-5 text-left transition-all hover:shadow-md ${
+                                    className={`group w-full rounded-card border p-5 text-left transition hover:shadow-md ${
                                         selected?.id === item.id
                                             ? 'border-accent bg-accent-soft'
                                             : needsGroup
@@ -482,7 +482,7 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
                         <p className="text-sm font-semibold text-fg">Solicitud pagada</p>
                         <SolicitudWaitTimer item={item} />
                     </div>
-                    <div className={`mt-5 grid min-w-0 gap-4 ${commission != null && commission > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                    <div className={`mt-5 grid grid-cols-1 min-w-0 gap-4 ${commission != null && commission > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                         <MoneyMetric label="Precio" value={item.price} strong />
                         {commission != null && commission > 0 ? (
                             <MoneyMetric label="Comisión plataforma" value={commission} />
@@ -493,7 +493,7 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
             ) : null}
 
             <div className={`flex flex-col gap-8 ${isPendingApp ? 'mt-8' : 'mt-6'}`}>
-                <div className="grid gap-x-8 gap-y-8 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2">
                     <SerenataDetailMetric
                         icon={IconClock}
                         label="Fecha y hora"
@@ -636,7 +636,7 @@ function SerenataSourceBadge({ source, size = 'md' }: { source: Serenata['source
     const isOwn = source === 'own_lead';
     return (
         <span
-            className={`${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'} rounded-full font-medium ${
+            className={`${size === 'sm' ? 'px-2 py-0.5 text-2xs' : 'px-2.5 py-1 text-xs'} rounded-full font-medium ${
                 isOwn ? 'bg-bg-muted text-fg-muted' : 'bg-accent-soft text-(--accent-ink)'
             }`}
         >

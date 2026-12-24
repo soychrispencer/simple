@@ -180,7 +180,7 @@ export default function OrganizerDevelopersPage() {
                 </PanelNotice>
             ) : null}
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* API Keys */}
                 <PanelCard className="p-5 space-y-4">
                     <div className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
@@ -252,7 +252,7 @@ export default function OrganizerDevelopersPage() {
                             {WEBHOOK_EVENT_OPTIONS.map((ev) => {
                                 const checked = selectedEvents.includes(ev);
                                 return (
-                                    <label key={ev} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) px-2 py-1 text-[11px]">
+                                    <label key={ev} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) px-2 py-1 text-2xs">
                                         <input
                                             type="checkbox"
                                             checked={checked}
@@ -277,7 +277,7 @@ export default function OrganizerDevelopersPage() {
                                 <div key={ep.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--border) p-3 text-xs">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate font-mono font-semibold text-(--fg)">{ep.url}</p>
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Último HTTP: {ep.lastStatusCode ?? '—'} · Eventos: {ep.events.join(', ')}
                                         </p>
                                     </div>

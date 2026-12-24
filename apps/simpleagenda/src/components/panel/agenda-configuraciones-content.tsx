@@ -402,7 +402,7 @@ export function AgendaConfiguracionesContent({ section = 'all' }: { section?: 'a
                                         />
                                     </div>
                                     <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-[11px] text-fg-muted">
+                                        <span className="text-2xs text-fg-muted">
                                             {profile.whatsappQuota.extraCredits > 0
                                                 ? `Incluye ${profile.whatsappQuota.extraCredits} créditos prepago adicionales.`
                                                 : '¿Necesitas más envíos este mes?'}

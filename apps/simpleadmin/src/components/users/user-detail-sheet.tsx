@@ -465,7 +465,7 @@ export function UserDetailSheet({
                 {/* Pill plan selector */}
                 <div className="space-y-1.5">
                     <span className="text-xs font-medium text-[var(--fg-muted)]">Plan asignado</span>
-                    <div className="grid gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         {PLAN_OPTIONS[vertical].map((opt) => {
                             const active = selectedPlan === opt.value;
                             return (
@@ -491,7 +491,7 @@ export function UserDetailSheet({
 
                 {/* Status + Expiration + Quick presets */}
                 {(!isAgenda || (selectedPlan !== 'free' && !agendaPaying)) ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {!isAgenda ? (
                             <Field label="Estado">
                                 <ModernSelect
@@ -523,7 +523,7 @@ export function UserDetailSheet({
                                             type="button"
                                             disabled={!capabilities.manageSubscriptions || savingSubs}
                                             onClick={() => setSubField(vertical, 'expiresAt', preset.value)}
-                                            className="rounded-lg border border-[var(--border)] px-2 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)] hover:bg-[var(--bg-subtle)]"
+                                            className="rounded-lg border border-[var(--border)] px-2 py-0.5 text-2xs font-medium text-[var(--fg-secondary)] hover:bg-[var(--bg-subtle)]"
                                         >
                                             {preset.label}
                                         </button>
@@ -573,7 +573,7 @@ export function UserDetailSheet({
                                 </button>
                             </div>
                         </div>
-                        <p className="text-[11px] text-[var(--fg-muted)] max-w-xs">
+                        <p className="text-2xs text-[var(--fg-muted)] max-w-xs">
                             Se suman al cupo mensual del plan (Pro: 50/mes · Negocios: 120/mes).
                         </p>
                     </div>
@@ -613,7 +613,7 @@ export function UserDetailSheet({
                                     <button
                                         type="button"
                                         onClick={() => void copyText(user.email, 'email')}
-                                        className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--bg-subtle)]"
+                                        className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-2xs hover:bg-[var(--bg-subtle)]"
                                     >
                                         {copiedField === 'email' ? <IconCheck size={11} /> : <IconCopy size={11} />}
                                         {copiedField === 'email' ? 'Copiado' : 'Copiar'}
@@ -623,7 +623,7 @@ export function UserDetailSheet({
                                             href={`https://wa.me/${waDigits}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
+                                            className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-2xs text-[var(--fg)] hover:bg-[var(--bg-subtle)]"
                                         >
                                             <IconBrandWhatsapp size={11} /> WhatsApp
                                         </a>
@@ -705,7 +705,7 @@ export function UserDetailSheet({
                                 ) : null}
                             >
                                 {editingProfile ? (
-                                    <div className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2">
                                         <Field label="Nombre"><input className="form-input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
                                         <Field label="Teléfono / WhatsApp"><input className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+569..." /></Field>
                                         <Field label="RUT"><input className="form-input" value={rut} onChange={(e) => setRut(e.target.value)} placeholder="12345678-9" /></Field>
@@ -714,7 +714,7 @@ export function UserDetailSheet({
                                         <Field label="Estado"><ModernSelect value={status} onChange={(v) => setStatus(v as AdminUserStatus)} options={STATUS_OPTIONS.filter((o) => o.value !== 'all') as Array<{ value: AdminUserStatus; label: string }>} disabled={user.id === currentUserId} /></Field>
                                     </div>
                                 ) : (
-                                    <dl className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <Info label="Teléfono / WhatsApp" value={user.phone || 'Sin teléfono'} />
                                         <Info label="RUT" value={user.rut || 'Sin RUT'} />
                                         <Info label="Acceso" value={user.provider === 'google' ? 'Google OAuth' : 'Correo y clave'} />
@@ -736,7 +736,7 @@ export function UserDetailSheet({
                                         </a>
                                     ) : null}
                                 >
-                                    <dl className="grid gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <dl className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] p-4 sm:grid-cols-2 lg:grid-cols-3">
                                         <Info label="Nombre público" value={user.agendaProfile.displayName || user.name} />
                                         <div>
                                             <dt className="text-xs text-[var(--fg-muted)]">Enlace</dt>
@@ -745,7 +745,7 @@ export function UserDetailSheet({
                                                 <button aria-label="Copiar dirección de la página"
                                                     type="button"
                                                     onClick={() => void copyText(user.agendaProfile!.slug, 'slug')}
-                                                    className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-[11px] hover:bg-[var(--bg-subtle)]"
+                                                    className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-1.5 py-0.5 text-2xs hover:bg-[var(--bg-subtle)]"
                                                 >
                                                     {copiedField === 'slug' ? <IconCheck size={10} /> : <IconCopy size={10} />}
                                                 </button>
@@ -857,7 +857,7 @@ export function UserDetailSheet({
                                                     <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]">
                                                         Perfil {profileType === 'provider' ? 'Proveedor' : 'Músico'}
                                                     </h4>
-                                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                                         <Field label="Plan">
                                                             <ModernSelect value={fields.plan} onChange={(value) => setSerenatasField(profileType, 'plan', value)} options={PLAN_OPTIONS.serenatas} disabled={!capabilities.manageSubscriptions || savingSubs} />
                                                         </Field>
@@ -936,7 +936,7 @@ export function UserDetailSheet({
                                                     style={{ borderColor: active ? 'var(--success)' : 'var(--border)', background: active ? 'var(--bg-subtle)' : 'var(--surface)' }}
                                                 >
                                                     <span>{option.label}</span>
-                                                    <span className="text-[11px] font-normal text-[var(--fg-muted)]">{active ? 'Activo' : 'Agregar'}</span>
+                                                    <span className="text-2xs font-normal text-[var(--fg-muted)]">{active ? 'Activo' : 'Agregar'}</span>
                                                 </button>
                                             );
                                         })}
@@ -949,7 +949,7 @@ export function UserDetailSheet({
                     {tab === 'actions' ? (
                         <>
                             <Section title="Acciones administrativas rápidas">
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {capabilities.manageUsers ? (
                                         <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] p-4">
                                             <div>
@@ -1025,7 +1025,7 @@ export function UserDetailSheet({
                                                     </span>
                                                 </div>
                                                 <p className="text-[var(--fg-secondary)]">{formatAuditSummary(entry)}</p>
-                                                <p className="text-[11px] text-[var(--fg-muted)]">
+                                                <p className="text-2xs text-[var(--fg-muted)]">
                                                     Por: {entry.actorName || entry.actorEmail || entry.actorUserId}
                                                 </p>
                                             </li>

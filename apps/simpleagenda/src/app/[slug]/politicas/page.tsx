@@ -30,10 +30,10 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
         : null;
 
     return (
-        <div className="min-h-screen px-4 py-10 bg-(--bg) text-(--fg)">
+        <div className="min-h-dvh px-4 py-10 bg-(--bg) text-(--fg)">
             <div className="mx-auto max-w-2xl">
                 <p className="text-sm text-(--fg-muted)">{profile.displayName}</p>
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight">Políticas y condiciones</h1>
+                <h1 className="type-public-title mt-1">Políticas y condiciones</h1>
 
                 <section className="mt-6 rounded-2xl border p-5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                     <h2 className="text-base font-semibold">Cambios y cancelaciones</h2>

@@ -100,7 +100,7 @@ function ClientHome(props: Parameters<typeof HomeView>[0]) {
                 />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <PanelCard size="md">
                     <PanelBlockHeader
                         title="En seguimiento"
@@ -305,7 +305,7 @@ function WorkHome(props: Parameters<typeof HomeView>[0]) {
                 )}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {ownerActive ? (
                     <PanelCard size="md">
                         <PanelBlockHeader

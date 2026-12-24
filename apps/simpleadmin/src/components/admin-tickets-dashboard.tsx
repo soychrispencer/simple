@@ -97,7 +97,7 @@ export function AdminTicketsDashboard() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-xl font-semibold">SimpleTickets — Operación y Supervisión</h1>
+                    <h1 className="type-page-title">SimpleTickets — Operación y Supervisión</h1>
                     <p className="text-xs text-(--fg-muted)">
                         Monitoreo de organizadores, eventos, incidentes de pago/webhooks, auditoría y planes configurables (sin acceso a tokens OAuth).
                     </p>
@@ -116,32 +116,32 @@ export function AdminTicketsDashboard() {
                 </div>
             ) : (
                 <>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <p className="text-xs text-(--fg-muted)">Organizadores</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.organizersCount}</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {data.metrics.mpConnectedCount} con Mercado Pago
                             </p>
                         </div>
                         <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <p className="text-xs text-(--fg-muted)">Eventos</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.eventsCount}</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {data.metrics.publishedEventsCount} publicados/activos
                             </p>
                         </div>
                         <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <p className="text-xs text-(--fg-muted)">Volumen procesado</p>
                             <p className="mt-1 text-xl font-semibold">{formatClp(data.metrics.paidGrossAmount)}</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {data.metrics.paidOrdersCount} órdenes · Fee SimpleTickets: {formatClp(data.metrics.platformFeeAmount)}
                             </p>
                         </div>
                         <div className="rounded-2xl border p-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <p className="text-xs text-(--fg-muted)">Incidentes / Revisión</p>
                             <p className="mt-1 text-xl font-semibold">{data.metrics.webhookIncidentsCount}</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {data.metrics.pendingRefundsCount} devoluciones pendientes/revisión
                             </p>
                         </div>
@@ -188,19 +188,19 @@ export function AdminTicketsDashboard() {
                                 Límites parametrizados en base de datos para validación comercial (Free / Evento / Pro / Productora).
                             </p>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {data.plans.map((plan) => (
                                 <div key={plan.id} className="rounded-xl border p-3 space-y-2" style={{ borderColor: 'var(--border)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-semibold text-sm">{plan.name}</span>
-                                        <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--border)' }}>
+                                        <span className="text-2xs uppercase px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--border)' }}>
                                             {plan.isHypothesis ? 'Hipótesis' : 'Confirmado'}
                                         </span>
                                     </div>
                                     <p className="text-base font-semibold">
                                         {formatClp(plan.priceClp)} <span className="text-xs font-normal">/ {plan.billingMode}</span>
                                     </p>
-                                    <p className="text-[11px] text-(--fg-muted)">
+                                    <p className="text-2xs text-(--fg-muted)">
                                         Eventos activos: {plan.limits?.maxActiveEvents ?? '∞'} · Equipo: {plan.limits?.maxStaffMembers ?? '∞'}
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -220,7 +220,7 @@ export function AdminTicketsDashboard() {
                     </section>
 
                     {/* Organizadores & Eventos */}
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <section className="rounded-2xl border p-4 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                             <h2 className="text-base font-semibold">Organizadores ({data.organizers.length})</h2>
                             <div className="overflow-x-auto">
@@ -239,7 +239,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={o.id}>
                                                 <td className="px-2 py-2">
                                                     <p className="font-medium">{o.displayName}</p>
-                                                    <p className="text-[11px] text-(--fg-muted)">/{o.slug}</p>
+                                                    <p className="text-2xs text-(--fg-muted)">/{o.slug}</p>
                                                 </td>
                                                 <td className="px-2 py-2">{o.mpConnected ? 'Conectado' : 'Pendiente'}</td>
                                                 <td className="px-2 py-2">{o.eventsCount}</td>
@@ -277,7 +277,7 @@ export function AdminTicketsDashboard() {
                                             <tr key={ev.id}>
                                                 <td className="px-2 py-2">
                                                     <p className="font-medium">{ev.title}</p>
-                                                    <p className="text-[11px] text-(--fg-muted)">{ev.organizerName}</p>
+                                                    <p className="text-2xs text-(--fg-muted)">{ev.organizerName}</p>
                                                 </td>
                                                 <td className="px-2 py-2">{ev.status}</td>
                                                 <td className="px-2 py-2">{ev.ticketsSold}</td>

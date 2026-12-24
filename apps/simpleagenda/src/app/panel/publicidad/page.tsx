@@ -134,7 +134,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                     <div className="aspect-square w-full">{image}</div>
                 </div>
                 <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[10px] font-bold text-black">S</span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-2xs font-bold text-black">S</span>
                     <span className="text-xs font-semibold text-white">Simple · Publicidad</span>
                 </div>
                 <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
@@ -150,14 +150,14 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                 <span className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold bg-fg text-(--bg)">S</span>
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-fg">Simple</p>
-                    <p className="text-[11px] text-fg-muted">Publicidad</p>
+                    <p className="text-2xs text-fg-muted">Publicidad</p>
                 </div>
             </div>
             <p className="whitespace-pre-line px-3 pb-2 text-sm text-fg">{primaryText || 'El texto del anuncio aparecerá aquí.'}</p>
             <div className="aspect-square w-full bg-bg-subtle">{image}</div>
             <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-bg-subtle">
                 <div className="min-w-0">
-                    <p className="text-[11px] uppercase text-fg-muted">simpleagenda.app</p>
+                    <p className="text-2xs uppercase text-fg-muted">simpleagenda.app</p>
                     <p className="truncate text-sm font-semibold text-fg">{headline || name}</p>
                 </div>
                 <span className="shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold border border-border bg-surface text-fg">Reservar</span>
@@ -192,7 +192,7 @@ function ChannelResults({ result }: { result: AdChannelResult }) {
 function Metric({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
     return (
         <div className="rounded-xl px-3 py-2 bg-bg-subtle">
-            <p className="text-[11px] text-fg-muted">{label}</p>
+            <p className="text-2xs text-fg-muted">{label}</p>
             <p className={`${strong ? 'text-base font-bold' : 'text-sm font-semibold'} text-fg`}>{value}</p>
         </div>
     );
@@ -212,7 +212,7 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
                 <span className="size-6 shrink-0 rounded-full bg-[linear-gradient(45deg,#f09433,#dc2743,#bc1888)]" />
                 <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-fg">{name}</span>
-                    <span className="block text-[10px] text-fg-muted">Publicidad</span>
+                    <span className="block text-2xs text-fg-muted">Publicidad</span>
                 </span>
             </div>
             {imageUrl
@@ -226,12 +226,12 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
     );
     const searchMock = (
         <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-[#ffffff] border border-[#dadce0] text-[#4d5156]">
-            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] border-[#dadce0] text-[#202124]">
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-[#dadce0] text-[#202124]">
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
-            <p className="mt-2 text-[10px]"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="mt-2 text-2xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
             <p className="truncate text-sm font-medium text-[#1a0dab]">{[activity, name].filter(Boolean).join(' · ')}</p>
-            <p className="text-[11px]">Reserva tu hora en línea.</p>
+            <p className="text-2xs">Reserva tu hora en línea.</p>
         </div>
     );
     const options: Array<{ title: string; hint: string; channels: AdChannel[]; visual: ReactNode }> = [
@@ -335,7 +335,7 @@ function Funnel({ campaign }: { campaign: MetaAdCampaignView }) {
         <dl className="grid grid-cols-3 gap-2">
             {stages.map((stage, index) => (
                 <div key={stage.label} className={`rounded-xl px-3 py-2.5 ${index === 2 ? 'bg-fg text-(--bg)' : 'bg-bg-subtle text-fg'}`}>
-                    <dt className="text-[11px] opacity-70">{stage.label}</dt>
+                    <dt className="text-2xs opacity-70">{stage.label}</dt>
                     <dd className="text-2xl font-semibold tabular-nums">{stage.value}</dd>
                 </div>
             ))}
@@ -1046,7 +1046,7 @@ function PublicidadPage() {
                             ) : (
                                 <div className="overflow-hidden rounded-2xl border border-border bg-black text-white shadow-md">
                                     <div className="relative flex aspect-[9/16] flex-col justify-between p-4" style={{ background: 'linear-gradient(160deg, #1f2937 0%, #0f172a 60%, #020617 100%)' }}>
-                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-2xs font-semibold backdrop-blur">
                                             <IconBrandInstagram size={13} /> {badgeLabel}
                                         </span>
                                         <div className="my-auto flex flex-col items-center gap-2 text-center">
@@ -1056,7 +1056,7 @@ function PublicidadPage() {
                                             <p className="text-sm font-semibold">{name}</p>
                                             <p className="text-xs text-white/70">Pega el enlace de tu publicación, Reel o carrusel para ver la vista previa aquí.</p>
                                         </div>
-                                        <p className="text-[10px] text-white/70">
+                                        <p className="text-2xs text-white/70">
                                             Se promocionará tu contenido publicado conservando likes y comentarios.
                                         </p>
                                     </div>
@@ -1175,7 +1175,7 @@ function PublicidadPage() {
                                             onChange={(event) => setInstagramReelUrl(event.target.value)}
                                             placeholder="https://www.instagram.com/reel/... o /p/..."
                                         />
-                                        <p className="mt-1.5 text-[11px] text-fg-muted">
+                                        <p className="mt-1.5 text-2xs text-fg-muted">
                                             Requiere cuenta <strong>Business/Creator</strong> con permisos de anuncios en Meta.
                                         </p>
                                     </PanelField>
@@ -1194,7 +1194,7 @@ function PublicidadPage() {
                                 )}
                             />
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] font-medium text-fg-muted">Ángulo rápido:</span>
+                                <span className="text-2xs font-medium text-fg-muted">Ángulo rápido:</span>
                                 {([
                                     {
                                         label: 'Primera sesión',
@@ -1219,7 +1219,7 @@ function PublicidadPage() {
                                             setHeadline(preset.headline.slice(0, 40));
                                             setPrimaryText(preset.text.slice(0, 300));
                                         }}
-                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-[11px] font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
+                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
                                     >
                                         {preset.label}
                                     </button>
@@ -1269,7 +1269,7 @@ function PublicidadPage() {
                                 </p>
                             ) : null}
                             {audienceOpen ? (
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <PanelField label="Dónde">
                                         <PanelSelect value={audienceMode} aria-label="Dónde se muestra" onChange={(event) => setAudienceMode(event.target.value as 'local' | 'country')}>
                                             <option value="local">Cerca de una comuna</option>
@@ -1503,7 +1503,7 @@ function PublicidadPage() {
                             ))}
                         </ol>
                         <p className="text-xs text-fg-muted">Desde {formatClp(pricing?.minDailyClp ?? 3000)} al día · Pago único con Mercado Pago · Sin permanencia · Si no se aprueba, te queda el saldo a favor</p>
-                        <p className="text-[11px] text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
+                        <p className="text-2xs text-fg-muted">Tras pagar, Meta o Google revisan tu anuncio (generalmente 24–48 h) antes de empezar a mostrarse.</p>
                     </section>
                     <details className="group text-center text-sm">
                         <summary className="cursor-pointer list-none text-xs text-fg-muted underline">Ver ejemplo de resultados</summary>

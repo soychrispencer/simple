@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getSimpleBrandArtwork, type SimpleAppId } from '@simple/config';
+import type { SimpleAppId } from '@simple/config';
+import { AppGlyph, HomeLogo } from '@/components/home-logo';
 import { PanelButton } from '@simple/ui/panel';
 import { ThemeToggleButton } from '@simple/ui/theme';
 import { useAuth } from '@simple/auth';
@@ -138,28 +139,6 @@ const STEPS = [
 const WHATSAPP_URL = 'https://wa.me/56978623828';
 const EMAIL = 'hola@simpleplataforma.app';
 
-function AppGlyph({ appId, className }: { appId: SimpleAppId; className: string }) {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 64 64"
-            className={className}
-            dangerouslySetInnerHTML={{ __html: getSimpleBrandArtwork(appId).full }}
-        />
-    );
-}
-
-function HomeLogo() {
-    return (
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Simple, ir al inicio">
-            <span className="home-mark flex h-9 w-9 items-center justify-center rounded-[10px]">
-                <AppGlyph appId="simpleplataforma" className="h-7 w-7" />
-            </span>
-            <span className="font-display text-xl font-bold tracking-tight text-fg">Simple</span>
-        </Link>
-    );
-}
-
 function getAdminUrl() {
     const configured = process.env.NEXT_PUBLIC_ADMIN_URL?.trim();
     if (configured) return configured;
@@ -181,7 +160,7 @@ export default function LandingPage() {
     }, [isLoggedIn, user]);
 
     return (
-        <div className="flex min-h-screen flex-col bg-[var(--bg)] text-fg">
+        <div className="flex min-h-dvh flex-col bg-[var(--bg)] text-fg">
             <header className="sticky top-0 z-40 border-b border-border bg-[var(--bg)]">
                 <div className="home-wrap flex h-16 items-center justify-between gap-4">
                     <HomeLogo />
@@ -193,7 +172,7 @@ export default function LandingPage() {
                     <div className="flex items-center gap-2">
                         <ThemeToggleButton variant="header-chip" SunIcon={IconSun} MoonIcon={IconMoon} />
                         <PanelButton type="button" variant="accent" className="h-9 px-4" onClick={() => openAuth('login')}>
-                            Entrar
+                            Iniciar sesión
                         </PanelButton>
                     </div>
                 </div>
@@ -227,7 +206,7 @@ export default function LandingPage() {
                         ))}
                     </div>
 
-                    <div className="home-stage mt-7 grid items-center gap-8 overflow-hidden rounded-[28px] p-6 md:p-12 lg:grid-cols-[1fr_1.1fr]">
+                    <div className="home-stage mt-7 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[28px] p-6 md:p-12 lg:grid-cols-[1fr_1.1fr]">
                         <div key={active.key} className="home-enter">
                             <p className="text-sm font-bold opacity-80">{active.name}</p>
                             <h2 className="home-title mt-3">{active.headline}</h2>
@@ -259,12 +238,12 @@ export default function LandingPage() {
 
                 <section id="apps" className="home-wrap scroll-mt-20 pt-20 md:pt-28">
                     <h2 className="home-title max-w-xl text-fg">Cada app hace una cosa, y la hace bien.</h2>
-                    <div className="mt-10 grid gap-4 md:grid-cols-6">
-                        {APPS.map((app, index) => (
+                    <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-6">
+                        {APPS.map((app) => (
                             <a
                                 key={app.key}
                                 href={app.url}
-                                className={`home-card app-${app.key} flex flex-col rounded-[22px] p-7 ${index < 2 ? 'md:col-span-3' : 'md:col-span-2'}`}
+                                className={`home-card app-${app.key} flex flex-col rounded-[22px] p-7 md:col-span-2`}
                             >
                                 <span className="home-app-icon flex h-12 w-12 items-center justify-center rounded-[13px]">
                                     <AppGlyph appId={app.id} className="h-8 w-8" />
@@ -281,7 +260,7 @@ export default function LandingPage() {
                 </section>
 
                 <section id="cuenta" className="home-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <div className="home-account grid items-center gap-10 rounded-[28px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr]">
+                    <div className="home-account grid grid-cols-1 items-center gap-10 rounded-[28px] p-7 md:p-14 lg:grid-cols-[1.1fr_1fr]">
                         <div>
                             <h2 className="home-title">Una cuenta para todo Simple.</h2>
                             <p className="mt-4 max-w-md opacity-75">
@@ -331,15 +310,15 @@ export default function LandingPage() {
             <footer className="border-t border-border">
                 <div className="home-wrap flex flex-col gap-4 py-8 text-sm text-fg-muted md:flex-row md:items-center md:justify-between">
                     <span>
-                        © {new Date().getFullYear()} SimplePlataforma ·{' '}
-                        <a href="https://www.artestudio.cl" target="_blank" rel="noopener noreferrer" className="hover:text-fg">
+                        © {new Date().getFullYear()} Simple ·{' '}
+                        <a href="https://www.artestudio.cl" target="_blank" rel="noopener noreferrer" className="py-1.5 hover:text-fg">
                             Desarrollado por Artestudio
                         </a>
                     </span>
                     <nav className="flex flex-wrap gap-x-5 gap-y-2">
-                        <Link href="/terminos" className="hover:text-fg">Términos</Link>
-                        <Link href="/privacidad" className="hover:text-fg">Privacidad</Link>
-                        <Link href="/eliminacion-de-datos" className="hover:text-fg">Eliminación de datos</Link>
+                        <Link href="/terminos" className="py-1.5 hover:text-fg">Términos</Link>
+                        <Link href="/privacidad" className="py-1.5 hover:text-fg">Privacidad</Link>
+                        <Link href="/eliminacion-de-datos" className="py-1.5 hover:text-fg">Eliminación de datos</Link>
                     </nav>
                 </div>
             </footer>

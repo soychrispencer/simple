@@ -48,7 +48,7 @@ export function EventAddons({ event }: { event: TicketEventView }) {
                 <form onSubmit={save} className="tk-panel space-y-3">
                     <Field label="Nombre" required minLength={2} value={editing.data.name} onChange={(name) => set({ name })} />
                     <AreaField label="Descripción" rows={2} value={editing.data.description ?? ''} onChange={(description) => set({ description })} />
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <Field label="Precio" type="number" min={0} value={editing.data.price} onChange={(v) => set({ price: Math.max(0, Math.round(Number(v) || 0)) })} />
                         <Field label="Unidades (opcional)" type="number" min={0} value={editing.data.stock ?? ''} placeholder="Sin límite" onChange={(v) => set({ stock: v ? Math.round(Number(v)) : null })} />
                         <Field label="Máximo por compra" type="number" min={1} max={100} value={editing.data.maxPerOrder ?? 10} onChange={(v) => set({ maxPerOrder: Math.max(1, Math.round(Number(v) || 1)) })} />

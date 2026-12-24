@@ -128,7 +128,7 @@ export default function SellerOrdersPage() {
                         onClick={() => setTab(t.id)}
                         className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                             tab === t.id
-                                ? 'border-(--accent) bg-(--accent) text-white'
+                                ? 'border-(--accent) bg-(--button-primary-bg) text-(--accent-contrast)'
                                 : 'border-(--border) bg-(--surface) text-(--fg-muted) hover:text-(--fg)'
                         }`}
                     >
@@ -200,14 +200,14 @@ export default function SellerOrdersPage() {
                                     </div>
                                 </div>
 
-                                <div className="mt-3 grid gap-4 text-xs sm:grid-cols-2">
+                                <div className="mt-3 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
                                     <div>
                                         <p className="font-semibold text-(--fg)">Comprador verificado:</p>
                                         <p className="text-(--fg-muted)">{order.buyerName} · {order.buyerEmail}</p>
                                         {order.buyerPhone ? <p className="text-(--fg-muted)">Tel/WhatsApp: {order.buyerPhone}</p> : null}
                                         <p className="mt-1 text-(--fg-muted)">Pago: {paymentMethodLabel(order.paymentMethod)}</p>
                                         {order.billingDocument?.type === 'factura' ? (
-                                            <p className="mt-1 rounded-lg bg-(--accent-soft) px-2 py-1 text-[11px] text-(--accent-ink)">
+                                            <p className="mt-1 rounded-lg bg-(--accent-soft) px-2 py-1 text-2xs text-(--accent-ink)">
                                                 <strong>Solicita Factura SII:</strong> RUT {order.billingDocument.taxId} · {order.billingDocument.legalName}
                                                 {order.billingDocument.giro ? ` (${order.billingDocument.giro})` : ''}
                                             </p>
@@ -234,8 +234,8 @@ export default function SellerOrdersPage() {
                                                 {order.shippingAddress.communeName}, {order.shippingAddress.regionName}
                                             </p>
                                         ) : null}
-                                        <p className="mt-1 text-sm font-extrabold text-(--fg)">
-                                            Total: {formatClp(order.totalClp)} <span className="text-[11px] font-normal text-(--accent-ink)">(0% comisión)</span>
+                                        <p className="mt-1 text-sm font-bold text-(--fg)">
+                                            Total: {formatClp(order.totalClp)} <span className="text-2xs font-normal text-(--accent-ink)">(0% comisión)</span>
                                         </p>
                                     </div>
                                 </div>
@@ -344,7 +344,7 @@ export default function SellerOrdersPage() {
                                         <button
                                             type="button"
                                             onClick={() => void runOrderAction(order.id, 'cancel')}
-                                            className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg border border-(--border) px-3 text-xs font-medium text-red-600 hover:bg-red-500/10"
+                                            className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg border border-(--border) px-3 text-xs font-medium text-error hover:bg-error-subtle"
                                         >
                                             <IconX size={14} /> Cancelar (repone stock)
                                         </button>

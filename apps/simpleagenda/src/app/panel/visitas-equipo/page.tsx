@@ -153,7 +153,7 @@ function MemberPicker({
                     className="rounded-lg border px-2 py-2 text-left bg-(--surface) text-(--fg)"
                     style={{ borderColor: 'var(--border)' }}
                 >
-                    <span className="block text-[11px] text-(--fg-muted)">{label}</span>
+                    <span className="block text-2xs text-(--fg-muted)">{label}</span>
                     <span className="block truncate text-xs font-medium">{value ? selectedMemberName || 'Integrante asignado' : unassignedLabel}</span>
                 </button>
             ) : <span className={`${textClass} font-medium`} style={{ color: 'var(--fg)' }}>{label}</span>}
@@ -359,7 +359,7 @@ export default function TeamVisitsPage() {
                                 <h2 className="text-lg font-semibold text-(--fg)">Nueva visita o reunión</h2>
                                 <p className="mt-1 text-sm text-(--fg-muted)">Elige qué necesitas coordinar y con quién.</p>
                             </div>
-                            <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
+                            <form onSubmit={(event) => void submit(event)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                     ¿Qué vas a coordinar?
                                     <select value={form.visitType} onChange={(event) => {
@@ -396,7 +396,7 @@ export default function TeamVisitsPage() {
                                     Nombre del interesado
                                     <input required value={form.contactName} readOnly={Boolean(form.contactUserId)} onChange={(event) => setForm((current) => ({ ...current, contactName: event.target.value }))} maxLength={160} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
                                 </label>
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                         <span>Fecha</span>
                                         <ModernDateInput
@@ -433,7 +433,7 @@ export default function TeamVisitsPage() {
                                 ) : null}
                                 <details className="sm:col-span-2 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--border)' }}>
                                     <summary className="cursor-pointer text-sm font-medium text-(--fg-secondary)">Más detalles (opcionales)</summary>
-                                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <label className="grid gap-1.5 text-sm font-medium text-(--fg)">
                                             Teléfono
                                             <input value={form.contactPhone} onChange={(event) => setForm((current) => ({ ...current, contactPhone: event.target.value }))} maxLength={30} className="h-11 rounded-xl border px-3" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--fg)' }} />
@@ -481,7 +481,7 @@ export default function TeamVisitsPage() {
                                     ? `Reunión comercial${listingTitle ? ` · ${listingTitle}` : ''}`
                                     : listingTitle ?? 'Propiedad retirada';
                                 return (
-                                    <PanelCard key={visit.id} size="md" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                                    <PanelCard key={visit.id} size="md" className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                                         <div className="min-w-0">
                                             <p className="truncate font-semibold text-(--fg)">{visitTitle}</p>
                                             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--fg-muted)">

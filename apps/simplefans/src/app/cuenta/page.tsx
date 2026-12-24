@@ -396,7 +396,7 @@ function CuentaContent() {
             <div className="mx-auto max-w-4xl py-5 px-3 sm:px-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-bold">Mi cuenta</h1>
+                        <h1 className="type-page-title">Mi cuenta</h1>
                         <p className="text-xs text-(--fg-muted)">
                             {activeProfile
                                 ? 'Perfil, preferencias, seguridad, notificaciones, verificación y plan.'
@@ -430,7 +430,7 @@ function CuentaContent() {
                         <button
                             type="button"
                             onClick={() => openAuth('login')}
-                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
+                            className="h-10 rounded-(--radius-button) px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Entrar / Crear cuenta
                         </button>
@@ -503,7 +503,7 @@ function CuentaContent() {
                                                     type="button"
                                                     disabled={syncingCreatorAvatar}
                                                     onClick={() => void handleSyncCreatorAvatar()}
-                                                    className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold disabled:opacity-50 text-(--accent-ink) bg-(--accent-subtle)"
+                                                    className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold disabled:opacity-50 text-(--accent-ink) bg-(--accent-subtle)"
                                                     style={{ borderColor: 'var(--accent)' }}
                                                 >
                                                     {syncingCreatorAvatar ? 'Sincronizando…' : `Usar en @${activeProfile.handle}`}
@@ -511,7 +511,7 @@ function CuentaContent() {
                                             ) : null}
                                             <Link
                                                 href="/studio?tab=page"
-                                                className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold inline-flex items-center bg-(--bg)"
+                                                className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold inline-flex items-center bg-(--bg)"
                                                 style={{ borderColor: 'var(--border)' }}
                                             >
                                                 Editar Mi página →
@@ -524,7 +524,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 space-y-4 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                     <div>
                                         <h2 className="text-sm font-bold">Preferencias</h2>
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Personaliza tu divisa de referencia, contenido +18 y privacidad.
                                         </p>
                                     </div>
@@ -542,7 +542,7 @@ function CuentaContent() {
                                                     <option key={c.code} value={c.code}>{c.label}</option>
                                                 ))}
                                             </select>
-                                            <p className="text-[10px] text-(--fg-muted)">
+                                            <p className="text-2xs text-(--fg-muted)">
                                                 Precios base en USD con conversión visual aproximada.
                                             </p>
                                         </div>
@@ -553,7 +553,7 @@ function CuentaContent() {
                                         >
                                             <div className="space-y-1">
                                                 <div className="text-xs font-bold">Contenido +18</div>
-                                                <p className="text-[10px] leading-snug text-(--fg-muted)">
+                                                <p className="text-2xs leading-snug text-(--fg-muted)">
                                                     Mostrar perfiles y publicaciones +18 en Inicio y Explorar.
                                                 </p>
                                             </div>
@@ -572,7 +572,7 @@ function CuentaContent() {
                                         >
                                             <div className="space-y-1">
                                                 <div className="text-xs font-bold">Rankings públicos</div>
-                                                <p className="text-[10px] leading-snug text-(--fg-muted)">
+                                                <p className="text-2xs leading-snug text-(--fg-muted)">
                                                     Mostrar tu nombre en listas públicas de Top fans y aportes.
                                                 </p>
                                             </div>
@@ -702,18 +702,18 @@ function CuentaContent() {
                                             {blockedProfiles.map((bp) => (
                                                 <div key={bp.id} className="rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                                                     <div className="flex items-center gap-2.5 min-w-0">
-                                                        <div className="h-8 w-8 rounded-full overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center text-white text-[10px] font-bold">
+                                                        <div className="h-8 w-8 rounded-full overflow-hidden bg-media shrink-0 flex items-center justify-center text-white text-2xs font-bold">
                                                             {bp.avatarUrl ? <img src={bp.avatarUrl} alt={bp.displayName} className="h-full w-full object-cover" /> : bp.displayName.slice(0, 2).toUpperCase()}
                                                         </div>
                                                         <div className="min-w-0">
                                                             <div className="font-bold truncate">{bp.displayName}</div>
-                                                            <div className="text-[11px] text-(--fg-muted)">@{bp.handle}</div>
+                                                            <div className="text-2xs text-(--fg-muted)">@{bp.handle}</div>
                                                         </div>
                                                     </div>
                                                     <button
                                                         type="button"
                                                         onClick={() => void handleUnblockProfile(bp.profileId)}
-                                                        className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold shrink-0 bg-(--surface)"
+                                                        className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold shrink-0 bg-(--surface)"
                                                         style={{ borderColor: 'var(--border)' }}
                                                     >
                                                         Desbloquear
@@ -731,7 +731,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                     <div>
                                         <h2 className="text-sm font-bold">Alertas</h2>
-                                        <p className="text-[11px] text-(--fg-muted)">
+                                        <p className="text-2xs text-(--fg-muted)">
                                             Elige qué avisos de SimpleFans quieres recibir en tu actividad.
                                         </p>
                                     </div>
@@ -749,7 +749,7 @@ function CuentaContent() {
                                             >
                                                 <div className="space-y-0.5">
                                                     <div className="text-xs font-bold">{item.label}</div>
-                                                    <p className="text-[11px] text-(--fg-muted)">{item.desc}</p>
+                                                    <p className="text-2xs text-(--fg-muted)">{item.desc}</p>
                                                 </div>
                                                 <input
                                                     type="checkbox"
@@ -786,10 +786,10 @@ function CuentaContent() {
                                         <div>
                                             Identidad:{' '}
                                             <span
-                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-bold ${
                                                     isProfileVerified
-                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                        ? 'bg-success-subtle text-success'
+                                                        : 'bg-warning-subtle text-warning'
                                                 }`}
                                             >
                                                 {statusEs(activeProfile.verificationStatus)}
@@ -808,30 +808,30 @@ function CuentaContent() {
                                         </div>
                                     </div>
 
-                                    <div className="rounded-2xl border p-3 text-[11px] leading-relaxed bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                                    <div className="rounded-2xl border p-3 text-2xs leading-relaxed bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                         Nuestro equipo revisa tu edad e identidad antes de habilitar publicaciones, ventas o contenido +18.
                                     </div>
 
                                     {activeProfile.contentLane !== 'adult_verified' && confirmAdultOpen ? (
-                                        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3 space-y-2.5 text-xs">
-                                            <div className="font-bold text-rose-700 dark:text-rose-300">
+                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 space-y-2.5 text-xs">
+                                            <div className="font-bold text-error">
                                                 Confirmar contenido +18
                                             </div>
-                                            <p className="text-[11px] leading-relaxed text-rose-700/90 dark:text-rose-200">
+                                            <p className="text-2xs leading-relaxed text-error">
                                                 Al activar el modo +18, tus suscripciones y ventas se cobrarán únicamente con <strong>Dólar Digital (USDC)</strong> (Mercado Pago no procesa contenido adulto).
                                             </p>
                                             <div className="flex flex-wrap gap-2">
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleEnableAdultLane()}
-                                                    className="h-8 rounded-(--radius-button) px-3.5 text-[11px] font-semibold bg-rose-600 text-white"
+                                                    className="h-8 rounded-(--radius-button) px-3.5 text-2xs font-semibold bg-error-solid text-white"
                                                 >
                                                     Activar +18 (USDC)
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConfirmAdultOpen(false)}
-                                                    className="h-8 rounded-(--radius-button) border px-3 text-[11px] font-semibold bg-(--surface)"
+                                                    className="h-8 rounded-(--radius-button) border px-3 text-2xs font-semibold bg-(--surface)"
                                                     style={{ borderColor: 'var(--border)' }}
                                                 >
                                                     Cancelar
@@ -866,7 +866,7 @@ function CuentaContent() {
                                 <div className="rounded-(--radius-card) border p-5 space-y-3 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h3 className="text-sm font-bold">Identidad</h3>
-                                        <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-(--accent-subtle) text-(--accent-ink)">
+                                        <span className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                             {kycKindLabel(
                                                 activeProfile.creatorKind === 'ai_virtual'
                                                     ? 'ai_operator_kyc'
@@ -878,24 +878,24 @@ function CuentaContent() {
                                     </div>
 
                                     {isProfileVerified ? (
-                                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300 flex items-start gap-2">
+                                        <div className="rounded-2xl border border-success-border bg-success-subtle p-3 text-xs text-success flex items-start gap-2">
                                             <IconCheck size={16} className="shrink-0 mt-0.5" />
                                             <div>
                                                 <strong>Identidad verificada.</strong> Ya puedes publicar, cobrar en USD y solicitar contenido +18 si corresponde.
                                             </div>
                                         </div>
                                     ) : isRejected ? (
-                                        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                                        <div className="rounded-2xl border border-error-border bg-error-subtle p-3 text-xs text-error space-y-1">
                                             <div className="font-bold">Solicitud anterior rechazada</div>
                                             <div>{latestVerif.rejectionReason || 'Revisa tus datos o adjunta un respaldo más legible y vuelve a enviarla.'}</div>
                                         </div>
                                     ) : isPendingReview ? (
-                                        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                                        <div className="rounded-2xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning space-y-1">
                                             <div className="font-bold">Revisión en curso</div>
                                             <div>Nuestro equipo interno revisará tus datos para aprobar tu perfil. Si necesitas corregir algo, actualiza abajo.</div>
                                         </div>
                                     ) : (
-                                        <div className="rounded-2xl border p-3 text-[11px] space-y-1 bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
+                                        <div className="rounded-2xl border p-3 text-2xs space-y-1 bg-(--bg) text-(--fg-muted)" style={{ borderColor: 'var(--border)' }}>
                                             <div className="font-bold text-(--fg)">Cómo funciona</div>
                                             <div>1. Completa tus datos legales (+18).</div>
                                             <div>2. Adjunta una foto de tu documento y una selfie sosteniéndolo. Se guardan en resguardo privado.</div>
@@ -912,31 +912,31 @@ function CuentaContent() {
                                                         <div className="flex items-center justify-between gap-2">
                                                             <span className="font-bold truncate">{v.fullLegalName}</span>
                                                             <span
-                                                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                                                                className={`rounded-full px-2 py-0.5 text-2xs font-bold shrink-0 ${
                                                                     vStatus === 'approved' || vStatus === 'verified_demo'
-                                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                                        ? 'bg-success-subtle text-success'
                                                                         : vStatus === 'rejected'
-                                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                                                                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                            ? 'bg-error-subtle text-error'
+                                                                            : 'bg-warning-subtle text-warning'
                                                                 }`}
                                                             >
                                                                 {vStatus === 'verified_demo' ? 'Perfil verificado' : statusEs(v.status)}
                                                             </span>
                                                         </div>
-                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-(--fg-muted)">
+                                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-(--fg-muted)">
                                                             <span>{kycKindLabel(v.kind)}</span>
                                                             <span>· País {v.documentCountry || 'CL'}</span>
                                                             {v.documentLast4 ? <span>· ID ****{v.documentLast4}</span> : null}
                                                             {v.createdAt ? <span>· {formatKycDate(v.createdAt)}</span> : null}
                                                         </div>
                                                         {v.hasDocumentFront || v.hasSelfie ? (
-                                                            <div className="flex flex-wrap gap-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                                            <div className="flex flex-wrap gap-1.5 text-2xs font-bold text-success">
                                                                 {v.hasDocumentFront ? <span>✓ Documento adjunto</span> : null}
                                                                 {v.hasSelfie ? <span>✓ Selfie adjunta</span> : null}
                                                             </div>
                                                         ) : null}
                                                         {v.rejectionReason ? (
-                                                            <div className="text-[11px] text-rose-600 dark:text-rose-400">
+                                                            <div className="text-2xs text-error">
                                                                 Motivo: {v.rejectionReason}
                                                             </div>
                                                         ) : null}
@@ -948,10 +948,10 @@ function CuentaContent() {
 
                                     {!isProfileVerified ? (
                                         <form onSubmit={handleSubmitVerification} className="pt-2 border-t space-y-2.5 border-(--border)">
-                                            <div className="text-[11px] font-bold text-(--fg-muted)">
+                                            <div className="text-2xs font-bold text-(--fg-muted)">
                                                 {isPendingReview ? 'Actualizar solicitud en revisión' : 'Enviar solicitud de verificación'}
                                             </div>
-                                            <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                            <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                 Nombre completo, como aparece en tu documento
                                             <input
                                                 required
@@ -963,7 +963,7 @@ function CuentaContent() {
                                             />
                                             </label>
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     Fecha de nacimiento
                                                 <input
                                                     required
@@ -974,7 +974,7 @@ function CuentaContent() {
                                                     style={{ borderColor: 'var(--border)', background: 'var(--bg)', color: 'var(--fg)' }}
                                                 />
                                                 </label>
-                                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     País del documento
                                                 <select
                                                     value={verifCountry}
@@ -993,7 +993,7 @@ function CuentaContent() {
                                                     <option value="UY">Uruguay</option>
                                                 </select>
                                                 </label>
-                                                <label className="grid gap-1 text-[11px] font-semibold text-(--fg-muted)">
+                                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
                                                     Últimos 4 del documento
                                                 <input
                                                     maxLength={4}
@@ -1020,7 +1020,7 @@ function CuentaContent() {
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                 <label
-                                                    className="h-9 rounded-(--radius-button) border px-3 text-[11px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+                                                    className="h-9 rounded-(--radius-button) border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                                                     style={{
                                                         borderColor: verifDocVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifDocVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -1046,7 +1046,7 @@ function CuentaContent() {
                                                 </label>
 
                                                 <label
-                                                    className="h-9 rounded-(--radius-button) border px-3 text-[11px] font-semibold flex items-center justify-between gap-2 cursor-pointer"
+                                                    className="h-9 rounded-(--radius-button) border px-3 text-2xs font-semibold flex items-center justify-between gap-2 cursor-pointer"
                                                     style={{
                                                         borderColor: verifSelfieVaultId ? 'var(--accent)' : 'var(--border)',
                                                         background: verifSelfieVaultId ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -1080,7 +1080,7 @@ function CuentaContent() {
                                                 style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
                                             />
 
-                                            <label className="flex items-start gap-2 text-[11px] cursor-pointer text-(--fg-muted)">
+                                            <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
                                                 <input
                                                     type="checkbox"
                                                     checked={verifAdultConfirmed}
@@ -1091,7 +1091,7 @@ function CuentaContent() {
                                             </label>
 
                                             {activeProfile.creatorKind !== 'human_verified' ? (
-                                                <label className="flex items-start gap-2 text-[11px] cursor-pointer text-(--fg-muted)">
+                                                <label className="flex items-start gap-2 text-2xs cursor-pointer text-(--fg-muted)">
                                                     <input
                                                         type="checkbox"
                                                         checked={verifContractAccepted}
@@ -1105,7 +1105,7 @@ function CuentaContent() {
                                             <button
                                                 type="submit"
                                                 disabled={verifSubmitting || uploadingKycField !== null}
-                                                className="w-full h-9 rounded-xl text-xs font-bold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                                className="w-full h-9 rounded-xl text-xs font-bold disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                                             >
                                                 {verifSubmitting
                                                     ? 'Enviando…'

@@ -32,7 +32,7 @@ export default function BuyerOrdersPage() {
                 <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
                     <IconShoppingBag size={34} className="mx-auto mb-2 text-(--fg-muted)" />
                     <p className="mb-4 text-sm font-semibold">Aún no has realizado compras</p>
-                    <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white">
+                    <Link href="/explorar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)">
                         Explorar catálogo
                     </Link>
                 </div>
@@ -58,7 +58,7 @@ export default function BuyerOrdersPage() {
                                 </div>
                                 <div className="mt-2 flex items-center justify-between text-xs text-(--fg-muted)">
                                     <span>{order.items.length} producto(s) · {new Date(order.createdAt).toLocaleDateString('es-CL')}</span>
-                                    <span className="inline-flex items-center gap-1 text-sm font-extrabold text-(--fg)">
+                                    <span className="inline-flex items-center gap-1 text-sm font-bold text-(--fg)">
                                         {formatClp(order.totalClp)} <IconArrowRight size={15} className="text-(--accent-ink)" />
                                     </span>
                                 </div>

@@ -298,7 +298,7 @@ export function SessionDocumentModal({
                             type="button"
                             onClick={handlePrintPdf}
                             disabled={!body.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-white transition-opacity disabled:opacity-50 bg-(--accent)"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-(--accent-contrast) transition-opacity disabled:opacity-50 bg-(--accent)"
                         >
                             <IconPrinter size={14} />
                             Imprimir / Guardar PDF
@@ -378,7 +378,7 @@ export function SessionDocumentModal({
                             <button
                                 type="button"
                                 onClick={() => setBody((prev) => (prev.trim() ? `${prev.trim()}\n\n${noteContent.trim()}` : noteContent.trim()))}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium hover:underline text-(--accent-ink)"
+                                className="inline-flex items-center gap-1 text-2xs font-medium hover:underline text-(--accent-ink)"
                             >
                                 <IconNotes size={12} />
                                 Copiar desde nota de sesión
@@ -404,7 +404,7 @@ export function SessionDocumentModal({
                     </p>
                 )}
 
-                <p className="text-[11px] text-(--fg-muted)">
+                <p className="text-2xs text-(--fg-muted)">
                     Se abrirá la vista lista para imprimir o guardar como PDF con tu nombre, especialidad y espacio de firma.
                 </p>
 

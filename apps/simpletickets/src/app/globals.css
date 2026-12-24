@@ -6,6 +6,7 @@
 @source "../../../../packages/auth/src";
 @source "../../../../packages/marketplace-header/src";
 @import "../../../../packages/ui/src/theme-base.css";
+@import "../../../../packages/ui/src/theme-sober.css";
 @import "./tickets-landing.css";
 
 body.simpletickets-root :is(h1, h2, h3) {
@@ -49,31 +50,3 @@ body.simpletickets-root :is(h1, h2, h3) {
     }
 }
 
-@layer components {
-    .marketplace-header {
-        background-color: color-mix(in srgb, var(--bg) 96%, transparent);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-
-    .marketplace-header--scrolled {
-        background-color: var(--bg) !important;
-    }
-
-    select.form-input:not([multiple]):not([size]),
-    select.form-select:not([multiple]):not([size]) {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        -moz-appearance: none !important;
-        padding-right: 2.25rem !important;
-    }
-}
-
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}

@@ -43,7 +43,7 @@ export default function GoogleCallbackPage() {
             {status === 'error' ? (
                 <div className="text-center">
                     <StateIcon><IconX size={22} /></StateIcon>
-                    <h1 className="text-xl font-semibold text-[var(--fg)]">Error de conexión</h1>
+                    <h1 className="type-page-title text-[var(--fg)]">Error de conexión</h1>
                     <PanelNotice tone="error" className="my-4 text-left">No se pudo conectar con Google. Inténtalo de nuevo.</PanelNotice>
                     <PanelButton className="w-full" onClick={() => router.push(returnTo)}>Volver al inicio</PanelButton>
                 </div>
@@ -56,7 +56,7 @@ function CallbackState({ title, description, icon }: { title: string; descriptio
     return (
         <div className="text-center">
             {icon ? <StateIcon>{icon}</StateIcon> : <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-[var(--fg)]" />}
-            <h1 className="text-xl font-semibold text-[var(--fg)]">{title}</h1>
+            <h1 className="type-page-title text-[var(--fg)]">{title}</h1>
             <p className="mt-2 text-sm text-[var(--fg-muted)]">{description}</p>
         </div>
     );

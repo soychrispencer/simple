@@ -98,7 +98,7 @@ export function AgendaView({
 
     return (
         <div className="grid gap-5">
-        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     {ownerFeatures ? (
@@ -107,7 +107,7 @@ export function AgendaView({
                             Agregar serenata
                         </PanelButton>
                     ) : null}
-                    <div className="grid w-full min-w-0 max-w-full gap-3 sm:ml-auto sm:max-w-xl sm:grid-cols-[180px_minmax(0,1fr)]">
+                    <div className="grid grid-cols-1 w-full min-w-0 max-w-full gap-3 sm:ml-auto sm:max-w-xl sm:grid-cols-[180px_minmax(0,1fr)]">
                         <FieldDate
                             value={date}
                             onChange={setDate}

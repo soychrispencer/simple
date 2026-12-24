@@ -1445,7 +1445,7 @@ function StepSetup(props: {
                                 </span>
                                 <span className="text-xs font-medium leading-none">{card.label}</span>
                                 {recommendedOperation === card.value ? (
-                                    <span className="text-[9px] font-medium uppercase tracking-wide text-(--accent-ink)">Recomendado</span>
+                                    <span className="text-2xs font-medium uppercase tracking-wide text-(--accent-ink)">Recomendado</span>
                                 ) : null}
                             </div>
                         </PanelChoiceCard>
@@ -1968,7 +1968,7 @@ function PropertyProjectDetailFields(props: {
                     </PanelButton>
                 </div>
                 {errors['project.models'] ? <ErrorText text={errors['project.models']} /> : null}
-                <div className="hidden xl:grid xl:grid-cols-[minmax(180px,1.3fr)_80px_80px_120px_120px_140px_140px_86px] gap-2 px-3 text-[11px] uppercase tracking-[0.08em] text-(--fg-muted)">
+                <div className="hidden xl:grid xl:grid-cols-[minmax(180px,1.3fr)_80px_80px_120px_120px_140px_140px_86px] gap-2 px-3 text-2xs uppercase tracking-[0.08em] text-(--fg-muted)">
                     <span>Tipología</span>
                     <span>Dorm.</span>
                     <span>Baños</span>
@@ -2342,7 +2342,7 @@ function StepBasic(props: {
                                 </PanelButton>
                             </div>
                             {errors['project.models'] ? <ErrorText text={errors['project.models']} /> : null}
-                            <div className="hidden xl:grid xl:grid-cols-[minmax(180px,1.3fr)_80px_80px_120px_120px_140px_140px_86px] gap-2 px-3 text-[11px] uppercase tracking-[0.08em] text-(--fg-muted)">
+                            <div className="hidden xl:grid xl:grid-cols-[minmax(180px,1.3fr)_80px_80px_120px_120px_140px_140px_86px] gap-2 px-3 text-2xs uppercase tracking-[0.08em] text-(--fg-muted)">
                                 <span>Tipología</span>
                                 <span>Dorm.</span>
                                 <span>Baños</span>

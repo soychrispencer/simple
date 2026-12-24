@@ -42,7 +42,7 @@ function HubCatalogSearchForm({ mode }: { mode: 'servicios' | 'productos' }) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="grid gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_auto]">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-[1fr_200px_auto]">
             <div className="relative">
                 <IconSearch size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]" />
                 <input
@@ -76,7 +76,7 @@ function HubSearchShellContent() {
                                 key={tab.key}
                                 type="button"
                                 onClick={() => setActiveTab(tab.key)}
-                                className={`h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition-all sm:h-9 sm:px-4 hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-search-tab ${activeTab === tab.key ? 'autos-search-tab--active' : ''}`}
+                                className={`h-8 shrink-0 rounded-md border px-3 text-sm font-medium transition sm:h-9 sm:px-4 hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--fg)] autos-search-tab ${activeTab === tab.key ? 'autos-search-tab--active' : ''}`}
                             >
                                 {tab.label}
                             </button>

@@ -337,7 +337,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium" style={statusTone_}>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={statusTone_}>
                                 {sessionStatusLabel[sessionStatus]}
                             </span>
                         </div>
@@ -436,7 +436,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-sm font-semibold">{booking.clientName ?? 'Sin nombre'}</span>
                                         {paymentLabel[booking.paymentStatus] ? (
-                                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-[11px] font-medium text-fg-muted">{paymentLabel[booking.paymentStatus]}</span>
+                                            <span className="rounded-full bg-(--bg-muted) px-2 py-0.5 text-2xs font-medium text-fg-muted">{paymentLabel[booking.paymentStatus]}</span>
                                         ) : null}
                                     </div>
                                     <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
@@ -475,7 +475,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-sm font-semibold text-(--fg)">{a.clientName}</span>
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium" style={tone}>
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={tone}>
                                                 {statusLabel[a.status]}
                                             </span>
                                         </div>

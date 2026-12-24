@@ -51,7 +51,7 @@ export function CheckoutBuyerForm({ checkout }: { checkout: Checkout }) {
             onSubmit={(e) => { e.preventDefault(); void checkout.submit(); }}
             className="mt-4 space-y-4"
         >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                     <label className="tk-label" htmlFor="buyer-first">Nombre *</label>
                     <input id="buyer-first" required autoComplete="given-name" className="tk-input" value={buyer.firstName} onChange={(e) => setBuyer({ ...buyer, firstName: e.target.value })} />
@@ -86,7 +86,7 @@ export function CheckoutBuyerForm({ checkout }: { checkout: Checkout }) {
                                         <button type="button" className="text-xs font-semibold text-(--accent-ink) underline" onClick={() => setAttendee(slot.key, { firstName: buyer.firstName, lastName: buyer.lastName, email: buyer.email })}>Soy yo</button>
                                     ) : null}
                                 </div>
-                                <div className="grid gap-2 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                     <input required aria-label={`Nombre, ${slot.label}`} placeholder="Nombre" className="tk-input" value={a.firstName} onChange={(e) => setAttendee(slot.key, { firstName: e.target.value })} />
                                     <input required aria-label={`Apellido, ${slot.label}`} placeholder="Apellido" className="tk-input" value={a.lastName} onChange={(e) => setAttendee(slot.key, { lastName: e.target.value })} />
                                 </div>
@@ -129,13 +129,13 @@ export function CheckoutBuyerForm({ checkout }: { checkout: Checkout }) {
             {total > 0 && canTransfer ? (
                 <fieldset className="space-y-2.5">
                     <legend className="tk-label">Medio de pago</legend>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {([['mercadopago', 'Mercado Pago', 'Tarjetas y saldo. Entradas al instante.'], ['bank_transfer', 'Transferencia', 'El organizador la confirma.']] as const)
                             .filter(([value]) => value === 'bank_transfer' || canCard)
                             .map(([value, title, detail]) => (
                                 <button key={value} type="button" aria-pressed={method === value} onClick={() => setPaymentMethod(value)}
                                     className={`rounded-xl border p-3 text-left text-sm transition ${method === value ? 'border-(--accent) bg-(--accent-soft) font-semibold text-(--fg)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}>
-                                    {title}<span className="mt-0.5 block text-[11px] font-normal text-(--fg-muted)">{detail}</span>
+                                    {title}<span className="mt-0.5 block text-2xs font-normal text-(--fg-muted)">{detail}</span>
                                 </button>
                             ))}
                     </div>

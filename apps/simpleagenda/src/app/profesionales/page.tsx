@@ -252,7 +252,7 @@ function ProfesionalesPageInner() {
             )}
         >
             {loading ? null : error ? (
-                <div role="alert" className="rounded-card border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
+                <div role="alert" className="rounded-card border border-warning-border bg-warning-subtle p-4 text-sm text-warning">
                     <p>{error}</p>
                     <button type="button" className="mt-2 font-semibold underline" onClick={() => void load(filters)}>Reintentar</button>
                 </div>

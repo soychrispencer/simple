@@ -249,7 +249,7 @@ export function AgendaAttendanceContent() {
                     description={`Tus ${vocab.clients} verán si atiendes online, presencial o ambas.`}
                     className="mb-0"
                 />
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <ModalityOption
                         active={servesOnline}
                         disabled={saving}

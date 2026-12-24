@@ -395,7 +395,7 @@ export function ProfileView({
                 />
                 <div className="mt-4 grid gap-5">
                     <div className="grid gap-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Quién eres
                         </p>
                         <PanelField label="Presentación pública (opcional)">
@@ -423,7 +423,7 @@ export function ProfileView({
                     </div>
 
                     <div className="grid gap-3 border-t border-(--border) pt-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Dónde te ubican
                         </p>
                         <RegionCommuneFields
@@ -441,7 +441,7 @@ export function ProfileView({
                     </div>
 
                     <div className="grid gap-3 border-t border-(--border) pt-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-(--fg-muted)">
+                        <p className="text-2xs font-semibold uppercase tracking-wide text-(--fg-muted)">
                             Para integrar grupos
                         </p>
                         <div className="flex items-center justify-between gap-4 rounded-xl border border-(--border) px-4 py-3">
@@ -466,7 +466,7 @@ export function ProfileView({
                             />
                         </div>
                         {hasInstrument ? (
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <PanelField label="Instrumento principal">
                                     <InstrumentSelect value={instrument} onChange={setInstrument} />
                                 </PanelField>

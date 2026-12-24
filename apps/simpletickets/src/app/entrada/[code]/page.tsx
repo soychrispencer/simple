@@ -36,7 +36,7 @@ function TicketContent() {
     const base = `/api/public/tickets/tickets/${encodeURIComponent(code)}`;
     return (
         <>
-            <section className="tickets-card space-y-3 p-6"><h1 className="text-2xl font-semibold text-balance text-(--fg)">{view.event.title}</h1><EventStrip event={view.event} />
+            <section className="tickets-card space-y-3 p-6"><h1 className="type-page-title text-balance text-(--fg)">{view.event.title}</h1><EventStrip event={view.event} />
                 {view.event.cancelled ? <p className="tk-error">Este evento fue cancelado.</p> : null}
                 {view.event.onlineAccessUrl ? <a className="tk-btn" href={view.event.onlineAccessUrl} target="_blank" rel="noopener noreferrer"><IconVideo size={16} />Entrar en línea</a> : null}
             </section>

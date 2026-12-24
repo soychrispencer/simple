@@ -52,7 +52,7 @@ export default function SellerReviewsPage() {
                                 <span className="font-bold text-(--fg)">
                                     {rev.buyerName} {rev.orderNumber ? `· Pedido ${rev.orderNumber}` : ''}
                                 </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-amber-500">
+                                <span className="inline-flex items-center gap-1 font-bold text-warning">
                                     <IconStarFilled size={13} /> {rev.rating}.0 / 5.0
                                 </span>
                             </div>

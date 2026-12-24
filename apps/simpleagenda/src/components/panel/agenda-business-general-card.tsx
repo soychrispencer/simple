@@ -190,7 +190,7 @@ export function AgendaBusinessGeneralCard() {
                 <PanelNotice tone="info">Solo quien administra la cuenta puede cambiar el rubro.</PanelNotice>
             ) : (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <PanelField label="Rubro principal" icon={<IconBriefcase size={14} />}>
                             <select
                                 className="form-input"

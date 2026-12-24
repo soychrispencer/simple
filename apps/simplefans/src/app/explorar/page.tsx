@@ -87,10 +87,10 @@ function ExploreDirectoryContent() {
             <div className="mx-auto max-w-4xl px-3 sm:px-0 py-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-extrabold flex items-center gap-2 tracking-tight">
+                        <h1 className="type-public-title flex items-center gap-2">
                             <IconSparkles size={20} className="text-(--accent-ink)" /> Explorar creadores
                         </h1>
-                        <p className="text-xs text-(--fg-muted)">
+                        <p className="mt-1 text-sm text-(--fg-muted)">
                             Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
                         </p>
                     </div>
@@ -133,7 +133,7 @@ function ExploreDirectoryContent() {
                             <span className="hidden sm:inline">Filtros</span>
                             {activeFilterCount > 0 ? (
                                 <span
-                                    className="h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center bg-(--accent) text-(--accent-contrast)"
+                                    className="h-4 min-w-[16px] px-1 rounded-full text-2xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     {activeFilterCount}
                                 </span>
@@ -159,7 +159,7 @@ function ExploreDirectoryContent() {
                                         key={cat.id}
                                         type="button"
                                         onClick={() => setCategory(cat.id)}
-                                        className="h-7 shrink-0 rounded-full px-3 text-[11px] font-semibold border transition"
+                                        className="h-7 shrink-0 rounded-full px-3 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: category === cat.id ? 'var(--accent)' : 'var(--border)',
                                             background: category === cat.id ? 'var(--accent-subtle)' : 'transparent',
@@ -185,7 +185,7 @@ function ExploreDirectoryContent() {
                                                 key={f.id}
                                                 type="button"
                                                 onClick={() => setKindFilter(f.id)}
-                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                                 style={{
                                                     borderColor: active ? 'var(--accent)' : 'var(--border)',
                                                     background: active ? 'var(--accent-subtle)' : 'transparent',
@@ -200,7 +200,7 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyVipPass((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: onlyVipPass ? '#10B981' : 'var(--border)',
                                             background: onlyVipPass ? 'rgba(16,185,129,0.12)' : 'transparent',
@@ -213,7 +213,7 @@ function ExploreDirectoryContent() {
                                     <button
                                         type="button"
                                         onClick={() => setOnlyAgenda((v) => !v)}
-                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold border transition"
+                                        className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition"
                                         style={{
                                             borderColor: onlyAgenda ? 'var(--accent)' : 'var(--border)',
                                             background: onlyAgenda ? 'var(--accent-subtle)' : 'transparent',
@@ -240,7 +240,7 @@ function ExploreDirectoryContent() {
                                                 }
                                                 setLaneFilter(l.id);
                                             }}
-                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition"
+                                            className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition"
                                             style={{
                                                 background: laneFilter === l.id ? 'var(--fans-adult-subtle)' : 'transparent',
                                                 color: laneFilter === l.id ? 'var(--fans-adult)' : 'var(--fg-muted)',
@@ -272,7 +272,7 @@ function ExploreDirectoryContent() {
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-2 px-1">
                                     <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg)">
-                                        <IconStarFilled size={13} className="text-amber-500" /> Creadores destacados
+                                        <IconStarFilled size={13} className="text-rating" /> Creadores destacados
                                     </h2>
                                     <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
                                         Destacar mi perfil →

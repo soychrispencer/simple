@@ -360,7 +360,7 @@ export function MarketplaceRequestView({
                 />
             </PanelField>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <PanelField label="Fecha" required>
                     <FieldDate
                         value={eventDateYmd(eventDate) ?? ''}
@@ -538,14 +538,14 @@ export function MarketplaceRequestView({
                             </PanelButton>
                         ) : null}
                         {payFooter}
-                        <p className="text-center text-[11px] leading-snug text-fg-muted lg:block">
+                        <p className="text-center text-2xs leading-snug text-fg-muted lg:block">
                             Al pagar, enviamos la solicitud al dueño. Si no puede cubrirla, lo verás en Mis serenatas.
                         </p>
                     </>
                 }
             >
                 <div className="hidden lg:block">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">Servicio</p>
+                    <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-fg-muted">Servicio</p>
                     <div className="mt-2">
                         <ServiceSummaryCard group={group} service={service} compact />
                     </div>
@@ -563,7 +563,7 @@ export function MarketplaceRequestView({
                 Volver al grupo
             </PanelButton>
 
-            <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+            <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
                 <PanelCard size="lg">
                     <div>
                         <p className="text-lg font-semibold text-fg">Solicitar serenata</p>

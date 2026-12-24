@@ -68,7 +68,7 @@ export default function ConsentSignPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <IconLoader2 size={28} className="animate-spin text-(--fg-muted)" />
             </div>
         );
@@ -76,10 +76,10 @@ export default function ConsentSignPage() {
 
     if (!consent) {
         return (
-            <div className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
+            <div className="min-h-dvh flex items-center justify-center p-6 bg-(--bg)">
                 <div className="text-center max-w-sm">
                     <IconAlertCircle size={44} className="mx-auto mb-4 text-(--color-error)" />
-                    <h1 className="text-xl font-semibold mb-2 text-(--fg)">Enlace no disponible</h1>
+                    <h1 className="type-page-title mb-2 text-(--fg)">Enlace no disponible</h1>
                     <p className="text-sm text-(--fg-muted)">{loadError}</p>
                 </div>
             </div>
@@ -90,7 +90,7 @@ export default function ConsentSignPage() {
     const signed = consent.status === 'signed';
 
     return (
-        <div className="min-h-screen flex items-start justify-center p-4 md:p-8 bg-(--bg)">
+        <div className="min-h-dvh flex items-start justify-center p-4 md:p-8 bg-(--bg)">
             <div className="w-full max-w-2xl rounded-2xl border p-6 md:p-8 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-3 mb-5">
                     {prof?.avatarUrl ? (
@@ -114,7 +114,7 @@ export default function ConsentSignPage() {
                     </div>
                 </div>
 
-                <h1 className="text-lg md:text-xl font-semibold mb-3 text-(--fg)">{consent.title}</h1>
+                <h1 className="type-page-title mb-3 text-(--fg)">{consent.title}</h1>
                 <div
                     className="whitespace-pre-wrap rounded-xl border p-4 text-sm leading-relaxed bg-(--bg-subtle) text-(--fg-secondary)"
                     style={{ borderColor: 'var(--border)' }}
@@ -146,7 +146,7 @@ export default function ConsentSignPage() {
                             <span>Leí el consentimiento informado y acepto recibir la atención de forma libre y voluntaria.</span>
                         </label>
 
-                        <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_11rem]">
+                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_11rem]">
                             <div>
                                 <label htmlFor="consent-signer-name" className="block text-xs font-medium mb-1.5 text-(--fg-muted)">
                                     Firma: tu nombre completo *

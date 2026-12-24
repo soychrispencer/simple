@@ -65,7 +65,7 @@ export default function OrganizerReportsPage() {
 
             <PanelSectionTabs items={salesTabs} activeKey="reportes" />
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <PanelSelect
                     value={eventId}
                     onChange={(e) => setEventId(e.target.value)}
@@ -90,28 +90,28 @@ export default function OrganizerReportsPage() {
                 <PanelCard className="p-8 text-center text-sm text-(--fg-muted)">Cargando métricas…</PanelCard>
             ) : (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Recaudación bruta</p>
                             <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.grossRevenue)}</p>
-                            <p className="text-[11px] text-(--fg-muted)">{report.summary.paidOrders} órdenes pagadas</p>
+                            <p className="text-2xs text-(--fg-muted)">{report.summary.paidOrders} órdenes pagadas</p>
                         </PanelCard>
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Neto organizador</p>
                             <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.netRevenue)}</p>
-                            <p className="text-[11px] text-(--accent)">Comisión SimpleTickets: $0</p>
+                            <p className="text-2xs text-(--accent)">Comisión SimpleTickets: $0</p>
                         </PanelCard>
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Asistencia en puerta</p>
                             <p className="mt-1 text-xl font-semibold text-(--fg)">{report.summary.attendanceRate}%</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {report.summary.admittedTickets} de {report.summary.totalTicketsSold} entradas
                             </p>
                         </PanelCard>
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Descuentos y devoluciones</p>
                             <p className="mt-1 text-xl font-semibold text-(--fg)">{formatClp(report.summary.discountTotal)}</p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 Reembolsado: {formatClp(report.summary.refundedAmount)}
                             </p>
                         </PanelCard>
@@ -126,7 +126,7 @@ export default function OrganizerReportsPage() {
                                 {report.byDay.map((day) => {
                                     const widthPct = Math.max(4, Math.round((day.grossRevenue / maxDayRevenue) * 100));
                                     return (
-                                        <div key={day.date} className="grid items-center gap-3 text-xs sm:grid-cols-[110px_1fr_140px]">
+                                        <div key={day.date} className="grid grid-cols-1 items-center gap-3 text-xs sm:grid-cols-[110px_1fr_140px]">
                                             <span className="font-mono text-(--fg-secondary)">{day.date}</span>
                                             <div className="h-2.5 overflow-hidden rounded-full bg-(--bg-subtle)">
                                                 <div
@@ -145,7 +145,7 @@ export default function OrganizerReportsPage() {
                         )}
                     </PanelCard>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <PanelCard className="overflow-hidden">
                             <div className="border-b border-(--border) px-4 py-3">
                                 <h2 className="text-sm font-semibold text-(--fg)">Rendimiento por tipo de entrada</h2>
@@ -167,7 +167,7 @@ export default function OrganizerReportsPage() {
                                                 <tr key={row.ticketTypeId}>
                                                     <td className="px-4 py-2.5">
                                                         <p className="font-medium text-(--fg)">{row.name}</p>
-                                                        <p className="text-[11px] text-(--fg-muted)">{row.eventTitle}</p>
+                                                        <p className="text-2xs text-(--fg-muted)">{row.eventTitle}</p>
                                                     </td>
                                                     <td className="px-4 py-2.5">
                                                         {row.sold} / {row.quota ?? '∞'}

@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { IconChevronDown, IconPhotoPlus, IconPlus, IconSparkles, IconTrash } from '@tabler/icons-react';
@@ -277,7 +278,7 @@ function PublicarProductoForm() {
     return (
         <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-(--border) bg-(--surface) p-6">
             <div>
-                <h1 className="text-xl font-bold">
+                <h1 className="type-page-title">
                     {editProductId ? 'Editar ficha de producto' : 'Publicar producto en 60 segundos'}
                 </h1>
                 <p className="mt-1 text-xs text-(--fg-muted)">
@@ -296,7 +297,7 @@ function PublicarProductoForm() {
                 <div className="flex flex-wrap gap-3">
                     {images.map((url, idx) => (
                         <div key={url + idx} className="relative h-22 w-22 overflow-hidden rounded-xl border border-(--border)">
-                            <img src={url} alt="" className="h-full w-full object-cover" />
+                            <MediaImage src={url} alt="" className="h-full w-full object-cover" />
                             <button aria-label="Quitar foto"
                                 type="button"
                                 onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
@@ -331,7 +332,7 @@ function PublicarProductoForm() {
             </div>
 
             {/* Datos básicos */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <label className="block text-xs font-semibold">Título claro del producto *</label>
@@ -339,7 +340,7 @@ function PublicarProductoForm() {
                             type="button"
                             onClick={() => void handleAiAssist()}
                             disabled={aiLoading}
-                            className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3 py-1 text-[11px] font-bold text-(--accent-ink) transition-colors hover:bg-(--accent) hover:text-white disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3 py-1 text-2xs font-bold text-(--accent-ink) transition-colors hover:bg-(--accent) hover:text-white disabled:opacity-50"
                         >
                             <IconSparkles size={13} />
                             {aiLoading ? 'Generando ficha…' : 'Autocompletar ficha con IA'}
@@ -392,7 +393,7 @@ function PublicarProductoForm() {
                         placeholder="24990"
                         className="h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3.5 text-sm"
                     />
-                    <p className="mt-1 text-[11px] text-(--accent-ink)">Recibes el 100% (0% comisión Simple).</p>
+                    <p className="mt-1 text-2xs text-(--accent-ink)">Recibes el 100% (0% comisión Simple).</p>
                 </div>
 
                 <div>
@@ -421,7 +422,7 @@ function PublicarProductoForm() {
 
                 {showAdvanced ? (
                     <div className="mt-4 space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <div>
                                 <label htmlFor="tiendas-publicar-precio-referencia-tachado-opcional" className="mb-1 block text-xs font-medium">Precio referencia tachado (opcional)</label>
                                 <input id="tiendas-publicar-precio-referencia-tachado-opcional"
@@ -520,7 +521,7 @@ function PublicarProductoForm() {
                                     <button aria-label="Quitar característica"
                                         type="button"
                                         onClick={() => setAttributes((prev) => prev.filter((_, i) => i !== idx))}
-                                        className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-red-600"
+                                        className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-error"
                                     >
                                         <IconTrash size={15} />
                                     </button>
@@ -599,7 +600,7 @@ function PublicarProductoForm() {
                                         <button aria-label="Quitar variante"
                                             type="button"
                                             onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                                            className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-red-600"
+                                            className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-error"
                                         >
                                             <IconTrash size={15} />
                                         </button>
@@ -614,7 +615,7 @@ function PublicarProductoForm() {
                                                 )
                                             }
                                             placeholder="Etiqueta opcional (se autogenera si usas Color/Talla)"
-                                            className="col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-[11px]"
+                                            className="col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-2xs"
                                         />
                                         <select aria-label="Foto de la variante"
                                             value={v.imageUrl}
@@ -623,7 +624,7 @@ function PublicarProductoForm() {
                                                     prev.map((it, i) => (i === idx ? { ...it, imageUrl: e.target.value } : it)),
                                                 )
                                             }
-                                            className="form-select col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2 text-[11px]"
+                                            className="form-select col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2 text-2xs"
                                         >
                                             <option value="">Sin foto específica (usa galería principal)</option>
                                             {images.map((img, imgIdx) => (

@@ -132,7 +132,7 @@ export function AgendaPageShareTab({
                     badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} reason={ai.blockedReason} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
                 >
                     <div className="space-y-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
-                        <p className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
+                        <p className="flex items-center gap-1.5 text-2xs text-success">
                             <IconSearch size={12} aria-hidden /> {pageUrl.replace(/^https?:\/\//, '')}
                         </p>
                         <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">{seoTitle}</p>

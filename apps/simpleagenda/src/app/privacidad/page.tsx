@@ -10,7 +10,7 @@ export const metadata = buildSimplePageMetadata('simpleagenda', {
 export default function PrivacidadPage() {
     return (
         <div className="container-app panel-page py-8 max-w-3xl">
-            <h1 className="text-2xl font-bold mb-6 text-(--fg)">Política de Privacidad</h1>
+            <h1 className="type-public-title mb-6 text-(--fg)">Política de Privacidad</h1>
             <div className="prose prose-sm text-(--fg)">
                 <p className="mb-4">Última actualización: 9 de diciembre de 2026</p>
                 

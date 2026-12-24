@@ -7,7 +7,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
     return (
         <AuthProvider appId="simplefans">
             <NavigationProvider>
-                <div className="flex min-h-screen flex-col bg-(--bg) text-(--fg)">
+                <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
                     {children}
                 </div>
                 <AuthModal

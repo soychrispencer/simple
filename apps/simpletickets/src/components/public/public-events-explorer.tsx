@@ -153,7 +153,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
             {/* Editorial Hero + Interactive Savings Calculator */}
             <section className="tickets-hero-band">
                 <div className="container-app py-12 lg:py-16">
-                    <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
+                    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
                         <div className="min-w-0 space-y-6">
                             <span className="inline-flex items-center gap-2 rounded-full border border-(--accent-border) bg-(--accent-soft) px-3 py-1 text-xs font-semibold text-(--accent-ink)">
                                 <IconShieldCheck size={14} />
@@ -161,7 +161,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                             </span>
 
                             <div className="space-y-4">
-                                <h1 className="text-4xl font-bold tracking-tight text-(--fg) sm:text-5xl lg:text-[3.25rem] lg:leading-[1.06]">
+                                <h1 className="type-hero-title text-(--fg)">
                                     Tus eventos, tus entradas.{' '}
                                     <span className="text-(--accent-ink)">Tu dinero sin comisiones.</span>
                                 </h1>
@@ -184,7 +184,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                 </div>
                                 <Link
                                     href="/panel/eventos/nuevo"
-                                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-(--accent) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-92"
+                                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-92"
                                 >
                                     Publicar un evento
                                     <IconArrowRight size={16} />
@@ -216,7 +216,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                         Calcula cuánto evitas en comisión de plataforma
                                     </h2>
                                 </div>
-                                <span className="shrink-0 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-[11px] font-semibold text-(--accent-ink)">
+                                <span className="shrink-0 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-2xs font-semibold text-(--accent-ink)">
                                     0% Simple
                                 </span>
                             </div>
@@ -279,11 +279,11 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
 
                             <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-(--border) bg-(--bg-subtle) p-4">
                                 <div>
-                                    <p className="text-[11px] font-medium text-(--fg-muted)">Recaudación bruta</p>
+                                    <p className="text-2xs font-medium text-(--fg-muted)">Recaudación bruta</p>
                                     <p className="tickets-nums mt-0.5 text-lg font-semibold text-(--fg)">{formatClp(simGross)}</p>
                                 </div>
                                 <div>
-                                    <p className="text-[11px] font-medium text-(--fg-muted)">Cargo ilustrativo ({simFeePct}%)</p>
+                                    <p className="text-2xs font-medium text-(--fg-muted)">Cargo ilustrativo ({simFeePct}%)</p>
                                     <p className="tickets-nums mt-0.5 text-lg font-semibold text-(--fg-secondary) line-through decoration-1">
                                         {formatClp(simTraditionalFee)}
                                     </p>
@@ -294,7 +294,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                 </div>
                             </div>
 
-                            <p className="mt-3 text-[11px] leading-relaxed text-(--fg-muted)">
+                            <p className="mt-3 text-2xs leading-relaxed text-(--fg-muted)">
                                 Cálculo ilustrativo. No corresponde a una tarifa atribuida a un competidor específico ni incluye la comisión de procesamiento de Mercado Pago.
                             </p>
                         </div>
@@ -329,8 +329,8 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         ))}
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {WHEN_OPTIONS.map((opt) => <button key={opt.value} type="button" aria-pressed={when === opt.value} onClick={() => setWhen(opt.value)} className="tk-btn-ghost">{opt.label}</button>)}
-                        <button type="button" aria-pressed={free} onClick={() => setFree(!free)} className="tk-btn-ghost">Gratis</button>
+                        {WHEN_OPTIONS.map((opt) => <button key={opt.value} type="button" aria-pressed={when === opt.value} onClick={() => setWhen(opt.value)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${when === opt.value ? 'border-(--fg) bg-(--fg) text-(--bg)' : 'border-(--border) bg-(--surface) text-(--fg-secondary) hover:border-(--border-strong)'}`}>{opt.label}</button>)}
+                        <button type="button" aria-pressed={free} onClick={() => setFree(!free)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${free ? 'border-(--fg) bg-(--fg) text-(--bg)' : 'border-(--border) bg-(--surface) text-(--fg-secondary) hover:border-(--border-strong)'}`}>Gratis</button>
                     </div>
                 </div>
             </section>
@@ -340,7 +340,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                 <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
                     <div>
                         <p className="tickets-eyebrow">Cartelera activa</p>
-                        <h2 className="mt-1 text-2xl font-bold text-(--fg)">
+                        <h2 className="type-public-title mt-1 text-(--fg)">
                             {filtered ? 'Resultados' : 'Próximos eventos'}
                         </h2>
                     </div>
@@ -358,13 +358,13 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </p>
                         <Link
                             href="/panel/eventos/nuevo"
-                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-[10px] bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast)"
+                            className="mt-5 inline-flex h-10 items-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-4 text-sm font-semibold text-(--accent-contrast)"
                         >
                             Crear evento
                         </Link>
                     </div>
                 ) : (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
                 )}
             </section>
 
@@ -375,7 +375,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#67E8F9]">
                             Cómo funciona
                         </p>
-                        <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                        <h2 className="type-public-title mt-2 text-white">
                             Control total de principio a fin, sin depender de intermediarios
                         </h2>
                         <p className="mt-3 text-sm leading-relaxed text-white/78 sm:text-base">
@@ -383,7 +383,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </p>
                     </div>
 
-                    <div className="mt-8 grid gap-5 md:grid-cols-3">
+                    <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
                         <div className="rounded-2xl border border-white/15 bg-white/6 p-6">
                             <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#22D3EE]/18 text-[#67E8F9]">
                                 <IconLayoutGrid size={20} />
@@ -419,7 +419,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
 
             <section className="container-app py-14 lg:py-16">
                 <h2 className="tickets-heading max-w-2xl">Todo lo que tu evento necesita, incluido</h2>
-                <div className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
                     {FEATURES.map((group) => (
                         <div key={group.title}>
                             <h3 className="border-b border-(--border) pb-3 text-base font-semibold text-(--fg)">{group.title}</h3>
@@ -447,7 +447,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </span>
                     </div>
 
-                    <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                         {PROPOSED_PLANS.map((plan) => (
                             <div
                                 key={plan.id}
@@ -458,7 +458,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                 <div className="flex items-center justify-between gap-2">
                                     <h3 className="text-base font-semibold text-(--fg)">{plan.name}</h3>
                                     {plan.featured ? (
-                                        <span className="rounded-full bg-(--accent-soft) px-2.5 py-0.5 text-[11px] font-semibold text-(--accent-ink)">
+                                        <span className="rounded-full bg-(--accent-soft) px-2.5 py-0.5 text-2xs font-semibold text-(--accent-ink)">
                                             Recomendado
                                         </span>
                                     ) : null}
@@ -480,7 +480,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                                     href="/panel/planes"
                                     className={`mt-6 inline-flex h-10 items-center justify-center rounded-[10px] text-xs font-semibold transition ${
                                         plan.featured
-                                            ? 'bg-(--accent) text-(--accent-contrast) hover:opacity-90'
+                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast) hover:opacity-90'
                                             : 'border border-(--border) bg-(--bg-subtle) text-(--fg) hover:border-(--border-strong)'
                                     }`}
                                 >
@@ -494,7 +494,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
 
             {/* FAQs */}
             <section className="container-app py-14 lg:py-16">
-                <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                     <div>
                         <p className="tickets-eyebrow">Preguntas frecuentes</p>
                         <h2 className="tickets-heading mt-1">Todo claro antes de publicar</h2>
@@ -503,7 +503,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                         </p>
                         <Link
                             href="/panel/eventos/nuevo"
-                            className="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-(--accent) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
+                            className="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-(--button-primary-bg) px-5 text-sm font-semibold text-(--accent-contrast) transition hover:opacity-90"
                         >
                             Crear mi primer evento
                             <IconArrowRight size={16} />

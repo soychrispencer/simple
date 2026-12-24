@@ -39,7 +39,7 @@ export function EventSeatMap({ event, onSaved }: { event: TicketEventView; onSav
                 <>
                     <Field label="Qué hay al frente" value={stageLabel} onChange={setStageLabel} className="max-w-xs" />
                     {sections.map((s, i) => (
-                        <div key={s.id} className="tk-panel grid items-end gap-3 sm:grid-cols-[1.3fr_5rem_5rem_1.4fr_3.5rem_auto]">
+                        <div key={s.id} className="tk-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[1.3fr_5rem_5rem_1.4fr_3.5rem_auto]">
                             <Field label="Sector" value={s.name} onChange={(name) => set(i, { name })} />
                             <Field label="Filas" type="number" min={1} max={40} value={s.rows} onChange={(v) => set(i, { rows: clamp(v, 40) })} />
                             <Field label="Por fila" type="number" min={1} max={50} value={s.cols} onChange={(v) => set(i, { cols: clamp(v, 50) })} />

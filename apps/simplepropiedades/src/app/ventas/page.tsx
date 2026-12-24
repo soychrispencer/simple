@@ -12,7 +12,7 @@ export default function VentasPage() {
             section="sale"
             title="Propiedades en venta"
             breadcrumbLabel="Ventas"
-            description="Catálogo conectado a publicaciones reales activas en SimplePropiedades."
+            description="Casas, departamentos, terrenos y oficinas en venta en todo Chile."
         />
     );
 }

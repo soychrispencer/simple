@@ -109,7 +109,7 @@ export default function RecentListingsSlider() {
                             key={key}
                             type="button"
                             onClick={() => setSection(key)}
-                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition-all hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
+                            className={`featured-boost-tab h-9 rounded-button border px-4 text-sm transition hover:border-(--border-strong) hover:bg-(--bg-subtle) hover:text-(--fg) ${
                                 section === key ? 'featured-boost-tab--active' : ''
                             }`}
                         >

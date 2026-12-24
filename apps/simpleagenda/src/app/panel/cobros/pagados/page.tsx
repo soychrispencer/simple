@@ -403,7 +403,7 @@ export default function PagadosPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold agenda-pagos-title">Cobros</h1>
+                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
                     <p className="text-sm mt-0.5 agenda-pagos-muted">
                         Lo que te deben, lo que te pagaron y cómo te pagan.
                     </p>
@@ -435,7 +435,7 @@ export default function PagadosPage() {
             </div>
 
             {loadError && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <span>No se pudieron cargar los datos financieros: {loadError}</span>
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -485,7 +485,7 @@ export default function PagadosPage() {
                             <p className="text-xs mt-0.5 agenda-pagos-muted">
                                 Pendientes
                                 {overdueIds.size > 0 && (
-                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium agenda-pagos-overdue">
+                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-medium agenda-pagos-overdue">
                                         <IconAlertTriangle size={9} /> {overdueIds.size} atrasados
                                     </span>
                                 )}
@@ -549,7 +549,7 @@ export default function PagadosPage() {
 
             {/* Mini chart + method breakdown */}
             {!loading && isPro && payments.some((p) => p.status === 'paid') && (
-                <div className="grid lg:grid-cols-3 gap-3 mb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-8">
                     {/* 6-month bars */}
                     <div className="lg:col-span-2 p-4 rounded-2xl border agenda-pagos-surface">
                         <div className="flex items-center gap-2 mb-3">
@@ -575,7 +575,7 @@ export default function PagadosPage() {
                                                 }}
                                             />
                                         </div>
-                                        <span className="text-[10px] capitalize truncate w-full text-center text-(--fg-muted)">
+                                        <span className="text-2xs capitalize truncate w-full text-center text-(--fg-muted)">
                                             {b.label}
                                         </span>
                                     </div>
@@ -655,7 +655,7 @@ export default function PagadosPage() {
                                         {STATUS_LABELS[payment.status] ?? payment.status}
                                     </span>
                                     {overdueIds.has(payment.id) && (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--color-error-subtle) text-(--color-error)">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                             <IconAlertTriangle size={10} />
                                             Atrasado
                                         </span>
@@ -666,7 +666,7 @@ export default function PagadosPage() {
                                         </span>
                                     )}
                                     {payment.status === 'paid' && payment.boletaIssuedAt ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--accent-soft) text-(--accent-ink)">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)">
                                             <IconCheck size={10} />
                                             Boleta{payment.boletaNumber ? ` N° ${payment.boletaNumber}` : ' emitida'}
                                         </span>
@@ -689,7 +689,7 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--brand-whatsapp)"
+                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink)"
                                             style={{ borderColor: 'var(--border)' }}
                                             title="Enviar recordatorio por WhatsApp"
                                         >
@@ -750,7 +750,7 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-red-500/10 hover:border-red-500/40 text-(--fg-muted)"
+                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted)"
                                     style={{ borderColor: 'var(--border)' }}
                                     title="Eliminar cobro"
                                 >

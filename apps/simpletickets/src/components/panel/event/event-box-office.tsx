@@ -66,7 +66,7 @@ export function EventBoxOffice({ event, onSold }: { event: TicketEventView; onSo
     }
 
     return (
-        <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
             <PanelCard className="space-y-4">
                 <div><h2 className="text-sm font-semibold text-(--fg)">Vender en persona</h2><p className="tk-hint">Usa los mismos cupos que la venta en línea.</p></div>
                 {seats.length ? <SeatMapPicker checkout={{ event, seatIds, selectSeats, seatType, types }} /> : null}

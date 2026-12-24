@@ -15,6 +15,9 @@ body.simplefans-root :is(h1, h2, h3) {
 :root {
     --accent: #0284C7;
     --accent-contrast: #ffffff;
+    /* Un tono más oscuro que la marca: el texto blanco se lee bien. */
+    --button-primary-bg: #0276B3;
+    --button-primary-border: #0276B3;
     --accent-surface: #111111;
     --accent-surface-fg: #ffffff;
     --fans-ink: #111111;
@@ -29,6 +32,8 @@ body.simplefans-root :is(h1, h2, h3) {
 [data-theme="dark"] {
     --accent: #38BDF8;
     --accent-contrast: #06131E;
+    --button-primary-bg: var(--accent);
+    --button-primary-border: var(--accent);
     --accent-surface: #F4F4F5;
     --accent-surface-fg: #111111;
     --fans-ink: #F4F4F5;
@@ -37,6 +42,11 @@ body.simplefans-root :is(h1, h2, h3) {
     --fans-ai-subtle: rgba(167, 139, 250, 0.16);
     --fans-adult: #FB7185;
     --fans-adult-subtle: rgba(251, 113, 133, 0.16);
+}
+
+/* Bandas oscuras en ambos temas: el azul claro de la marca se lee sobre negro. */
+.fans-hero {
+    --accent-ink: #38BDF8;
 }
 
 @keyframes fans-pop-in {
@@ -78,14 +88,6 @@ body.simplefans-root :is(h1, h2, h3) {
 
     @media (prefers-reduced-motion: reduce) {
         .fans-pop-in, .fans-celebrate, .fans-heart-pop, .fans-fade-in, .fans-float { animation: none; }
-    }
-
-    .no-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
-    .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
     }
 }
 

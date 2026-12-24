@@ -134,7 +134,7 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
                         <p className="mt-1 text-sm text-fg-muted">Puedes consultar por otra canción al enviar la solicitud.</p>
                     </div>
                 ) : (
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {filteredSongs.map((song) => (
                             <li key={song.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
                                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-subtle text-fg-muted">

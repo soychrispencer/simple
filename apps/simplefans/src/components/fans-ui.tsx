@@ -14,8 +14,8 @@ function getInitials(name?: string | null): string {
 }
 
 const AVATAR_SIZE_CLASSES = {
-    xs: 'h-5 w-5 text-[9px]',
-    sm: 'h-8 w-8 text-[11px]',
+    xs: 'h-5 w-5 text-2xs',
+    sm: 'h-8 w-8 text-2xs',
     md: 'h-10 w-10 text-xs',
     lg: 'h-16 w-16 text-base',
     xl: 'h-20 w-20 text-lg',
@@ -41,7 +41,7 @@ export function CreatorAvatar({
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
     const showImage = Boolean(src) && failedSrc !== src;
     const ringClass = isLive
-        ? 'ring-2 ring-rose-500'
+        ? 'ring-2 ring-live'
         : isAi
             ? 'ring-1 ring-violet-500/45'
             : '';
@@ -246,11 +246,11 @@ export function GuestAccessCard({
             style={{ borderColor: 'var(--border)' }}
         >
             <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold bg-(--accent-subtle) text-(--accent-ink)"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
             >
                 <IconSparkles size={13} /> {badge}
             </span>
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">{title}</h2>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight">{title}</h2>
             <p className="text-xs sm:text-sm max-w-md mx-auto leading-relaxed text-(--fg-muted)">
                 {description}
             </p>

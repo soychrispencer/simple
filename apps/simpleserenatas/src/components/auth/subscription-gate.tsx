@@ -71,7 +71,7 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
     if (isBlocked && !isSubscriptionPage) {
         return (
             <div className="container-app flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
-                <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-error-subtle text-error">
                     <IconLock size={40} />
                 </div>
                 <h2 className="mb-3 text-2xl font-bold text-fg">Tu periodo de prueba terminó</h2>

@@ -4,7 +4,7 @@ import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
 import { simpleFontClassName } from '@simple/ui/fonts';
 import { ClientProviders } from '@/components/client-providers';
-import { buildSimpleAppMetadata } from '@simple/config';
+import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
 import { isPlatformLaunchActive } from '@simple/utils';
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleagenda.app').replace(/\/$/, '');
@@ -106,6 +106,8 @@ const siteSchema = {
         },
     ],
 };
+
+export const viewport = simpleAppViewport;
 
 export default function RootLayout({
     children,

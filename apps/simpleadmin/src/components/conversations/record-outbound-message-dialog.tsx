@@ -103,7 +103,7 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
                 </div>
             )}
         >
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
                 <Field label="Canal"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal del mensaje" /></Field>
                 <Field label="Simple / servicio"><ModernSelect value={sourceVertical} onChange={setSourceVertical} options={VERTICAL_OPTIONS} ariaLabel="Servicio asociado al mensaje" /></Field>
                 {channel === 'email' ? (

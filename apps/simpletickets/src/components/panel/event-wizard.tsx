@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -211,7 +212,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                     <div className="space-y-4">
                         {brands.length > 1 ? <SelectField label="Organiza" value={form.organizerId} onChange={(organizerId) => set({ organizerId })} options={brands.map((b) => ({ value: b.id ?? '', label: b.displayName }))} /> : null}
                         <Field label="Nombre del evento" value={form.title} maxLength={180} onChange={(title) => set({ title })} />
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <SelectField label="Categoría" value={form.category} onChange={(category) => set({ category })} options={TICKET_EVENT_CATEGORY_OPTIONS} />
                             <SelectField label="Modalidad" value={form.modality} onChange={(v) => set({ modality: v as typeof form.modality })} options={[{ value: 'in_person', label: 'Presencial' }, { value: 'online', label: 'En línea' }, { value: 'hybrid', label: 'Presencial y en línea' }]} />
                             <SelectField label="Edad mínima" value={form.minAge == null ? '' : String(form.minAge)} onChange={(v) => set({ minAge: v ? Number(v) : null })} options={TICKET_MIN_AGE_PRESETS.map((p) => ({ value: p.value == null ? '' : String(p.value), label: p.label }))} />
@@ -220,7 +221,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                         <div>
                             <p className="tk-label">Portada</p>
                             <div className="flex flex-wrap items-center gap-3">
-                                {form.coverImageUrl ? <img src={form.coverImageUrl} alt="Portada actual" className="h-20 w-36 rounded-xl border border-(--border) object-cover" /> : null}
+                                {form.coverImageUrl ? <MediaImage src={form.coverImageUrl} alt="Portada actual" className="h-20 w-36 rounded-xl border border-(--border) object-cover" /> : null}
                                 <label className="tk-btn-ghost cursor-pointer"><IconUpload size={14} />{uploading ? 'Subiendo…' : form.coverImageUrl ? 'Cambiar' : 'Subir imagen'}<input type="file" accept="image/*" className="sr-only" onChange={(e) => void upload(e.target.files, 'cover')} /></label>
                                 <p className="tk-hint">Horizontal, idealmente 1600 × 900.</p>
                             </div>
@@ -230,7 +231,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
 
                 {step === 1 ? (
                     <div className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <Field label="Empieza" type="datetime-local" value={form.startsAt} onChange={(startsAt) => set({ startsAt })} />
                             <Field label="Termina" type="datetime-local" value={form.endsAt} onChange={(endsAt) => set({ endsAt })} />
                             <Field label="Venta desde (opcional)" type="datetime-local" value={form.salesStartAt} onChange={(salesStartAt) => set({ salesStartAt })} />
@@ -240,7 +241,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                         {form.modality !== 'online' ? (
                             <>
                                 <Field label="Lugar" value={form.venueName} onChange={(venueName) => set({ venueName })} />
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Field label="Dirección" value={form.venueAddress} onChange={(venueAddress) => set({ venueAddress })} />
                                     <Field label="Comuna" value={form.venueCommune} onChange={(venueCommune) => set({ venueCommune })} />
                                 </div>
@@ -258,7 +259,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                                 onRemove={types.length > 1 ? () => setTypes((prev) => prev.filter((_, x) => x !== i)) : null} />
                         ))}
                         <button type="button" className="tk-btn-ghost" disabled={types.length >= 30} onClick={() => setTypes((prev) => [...prev, newType()])}><IconPlus size={14} />Agregar entrada</button>
-                        <div className="grid gap-4 border-t border-(--border) pt-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 border-t border-(--border) pt-4 sm:grid-cols-2">
                             <Field label="Capacidad total (opcional)" type="number" min={1} value={form.capacity} onChange={(capacity) => set({ capacity })} hint="Tope para la suma de todas las entradas." />
                             <Field label="Máximo de entradas por compra" type="number" min={1} max={50} value={form.maxPerOrder} onChange={(v) => set({ maxPerOrder: Math.max(1, Number(v) || 1) })} />
                         </div>
@@ -267,7 +268,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
 
                 {step === 3 ? (
                     <div className="space-y-6">
-                        <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <SelectField label="Quién puede verlo" value={form.visibility} onChange={(v) => set({ visibility: v as typeof form.visibility })} options={[{ value: 'public', label: 'Público, aparece en la cartelera' }, { value: 'private', label: 'Solo con el enlace' }, { value: 'invite_only', label: 'Con código de invitación' }]} />
                             {form.visibility === 'invite_only' ? <Field label="Código de invitación" value={form.inviteCode} onChange={(inviteCode) => set({ inviteCode })} placeholder={initialEvent?.hasInviteCode ? 'Ya definido. Escribe para cambiarlo' : ''} /> : null}
                         </div>
@@ -276,7 +277,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                             <p className="tk-label">Galería (hasta 6 fotos)</p>
                             <div className="flex flex-wrap gap-3">
                                 {form.gallery.map((url) => (
-                                    <div key={url} className="relative"><img src={url} alt="" className="h-20 w-20 rounded-xl border border-(--border) object-cover" />
+                                    <div key={url} className="relative"><MediaImage src={url} alt="" className="h-20 w-20 rounded-xl border border-(--border) object-cover" />
                                         <button type="button" aria-label="Quitar foto" onClick={() => set({ gallery: form.gallery.filter((g) => g !== url) })} className="absolute -right-2 -top-2 rounded-full border border-(--border) bg-(--surface) p-1"><IconX size={12} /></button></div>
                                 ))}
                                 {form.gallery.length < 6 ? <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-(--border) text-(--fg-muted)"><IconPlus size={18} /><span className="sr-only">Agregar fotos</span><input type="file" multiple accept="image/*" className="sr-only" onChange={(e) => void upload(e.target.files, 'gallery')} /></label> : null}

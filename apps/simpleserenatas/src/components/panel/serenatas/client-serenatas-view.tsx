@@ -89,7 +89,7 @@ function ClientSerenataConfirmPrompt({ item, refresh }: { item: Serenata; refres
                                 <button
                                     key={value}
                                     type="button"
-                                    className={`rounded-lg p-2 ${active ? 'bg-accent-soft text-amber-500' : 'border border-border bg-surface text-fg-muted'}`}
+                                    className={`rounded-lg p-2 ${active ? 'bg-accent-soft text-warning' : 'border border-border bg-surface text-fg-muted'}`}
                                     onClick={() => setRating(value)}
                                     aria-label={`${value} estrellas`}
                                 >
@@ -138,7 +138,7 @@ export function ClientSerenatasView({
                 </p>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <ClientMetric label="Contratadas" value={serenatas.length} />
                 <ClientMetric label="En proceso" value={pendingCount} />
                 <ClientMetric label="Confirmadas" value={scheduledCount} />

@@ -72,7 +72,7 @@ export function ClientAccessLog({ clientId }: { clientId: string }) {
                             ))}
                         </ul>
                     )}
-                    <p className="mt-3 text-[11px] text-(--fg-muted)">
+                    <p className="mt-3 text-2xs text-(--fg-muted)">
                         Las visitas se registran una vez cada 10 minutos por persona. El registro no se puede editar.
                     </p>
                 </div>

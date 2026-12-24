@@ -301,7 +301,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
                 <div className="space-y-3">
                     {progress}
                     {title('¿Cómo quieres sonar?')}
-                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tono">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tono">
                         {TONES.map((tone) => (
                             <button
                                 key={tone.value}
@@ -370,7 +370,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
                                     </button>
                                 ))}
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px_140px]">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px_140px]">
                                 <label className="block text-xs font-medium text-fg-secondary">
                                     Nombre
                                     <input className={fieldClassName} maxLength={120} value={service.name} onChange={(event) => setService({ ...service, name: event.target.value })} />
@@ -391,7 +391,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
                     {asked.schedule && !savedRef.current.schedule ? (
                         <fieldset className="space-y-2">
                             <legend className="text-sm font-medium text-fg">¿Cuándo atiendes?</legend>
-                            <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 {[...SCHEDULES, { id: 'despues', label: 'Lo configuro después' }].map((option) => (
                                     <label key={option.id} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm transition ${scheduleId === option.id ? 'border-(--accent) bg-(--accent-subtle)/50 text-fg' : 'border-(--border) text-fg-secondary hover:bg-(--bg-subtle)'}`}>
                                         <input type="radio" name="wizard-schedule" checked={scheduleId === option.id} onChange={() => setScheduleId(option.id)} />

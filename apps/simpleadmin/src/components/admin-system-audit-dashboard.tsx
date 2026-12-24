@@ -127,7 +127,7 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                         {serviceChecks.length === 0 ? (
                             <p className="text-sm text-[var(--fg-muted)]">Sin indicadores reportados por el servidor.</p>
                         ) : (
-                            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                                 {serviceChecks.map((item) => (
                                     <div
                                         key={item.key}
@@ -172,7 +172,7 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                                         <div className="min-w-0">
                                             <p className="truncate font-mono text-xs font-medium text-[var(--fg)]">{entry.action}</p>
                                             {entry.entityId ? (
-                                                <p className="truncate font-mono text-[11px] text-[var(--fg-muted)]">{entry.entityId}</p>
+                                                <p className="truncate font-mono text-2xs text-[var(--fg-muted)]">{entry.entityId}</p>
                                             ) : null}
                                         </div>
                                         <span className="truncate text-xs text-[var(--fg-secondary)]">{entry.entityType ?? '—'}</span>

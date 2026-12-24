@@ -71,15 +71,15 @@ function paymentMethodLabel(method?: string | null): string {
 
 function receiptStatusBadge(status?: string | null) {
     if (status === 'held') {
-        return { label: 'Retenido', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' };
+        return { label: 'Retenido', cls: 'bg-warning-subtle text-warning' };
     }
     if (status === 'refunded') {
-        return { label: 'Reembolsado', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400' };
+        return { label: 'Reembolsado', cls: 'bg-error-subtle text-error' };
     }
     if (status === 'pending') {
-        return { label: 'Pendiente', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300' };
+        return { label: 'Pendiente', cls: 'bg-(--bg-muted) text-(--fg-secondary)' };
     }
-    return { label: 'Aprobado', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' };
+    return { label: 'Aprobado', cls: 'bg-success-subtle text-success' };
 }
 
 function ActividadContent() {
@@ -160,7 +160,7 @@ function ActividadContent() {
             <div className="mx-auto max-w-3xl px-3 sm:px-0 py-4 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h1 className="text-xl font-extrabold flex items-center gap-2">
+                        <h1 className="type-page-title flex items-center gap-2">
                             <IconActivity size={22} className="text-(--accent-ink)" /> Mi actividad
                         </h1>
                         <p className="text-xs text-(--fg-muted)">
@@ -242,11 +242,11 @@ function ActividadContent() {
                                                                 {sub.tierName} · {formatApproximateCurrency(sub.priceAmount, subCurr, currency)}
                                                             </div>
                                                             {isExpired ? (
-                                                                <div className="text-[10px] font-semibold mt-0.5 text-rose-500">
+                                                                <div className="text-2xs font-semibold mt-0.5 text-error">
                                                                     Vencida el {new Date(sub.expiresAt).toLocaleDateString('es-CL')}
                                                                 </div>
                                                             ) : (
-                                                                <div className="text-[10px] font-semibold mt-0.5 text-emerald-600 dark:text-emerald-400">
+                                                                <div className="text-2xs font-semibold mt-0.5 text-success">
                                                                     Activa · Vence {new Date(sub.expiresAt).toLocaleDateString('es-CL')} · {sub.autoRenew ? 'Te avisamos para renovar' : 'Sin aviso de renovación'}
                                                                 </div>
                                                             )}
@@ -255,7 +255,7 @@ function ActividadContent() {
                                                     {isExpired ? (
                                                         <Link
                                                             href={`/creador/${sub.creator?.handle ?? ''}`}
-                                                            className="h-8 shrink-0 rounded-full px-3 text-[11px] font-bold inline-flex items-center bg-(--accent) text-(--accent-contrast)"
+                                                            className="h-8 shrink-0 rounded-full px-3 text-2xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                                         >
                                                             Renovar
                                                         </Link>
@@ -264,7 +264,7 @@ function ActividadContent() {
                                                             type="button"
                                                             disabled={togglingSubId === sub.id}
                                                             onClick={() => void handleToggleAutoRenew(sub.id, !sub.autoRenew)}
-                                                            className="h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 hover:opacity-80"
+                                                            className="h-8 shrink-0 rounded-full border border-(--border) px-2.5 text-2xs font-semibold inline-flex items-center gap-1 hover:opacity-80"
                                                             style={{ color: sub.autoRenew ? 'var(--fg-muted)' : 'var(--accent-ink)' }}
                                                         >
                                                             <IconRefresh size={12} /> {sub.autoRenew ? 'Quitar aviso' : 'Activar aviso'}
@@ -282,7 +282,7 @@ function ActividadContent() {
                         {section === 'all' || section === 'bookmarks' ? (
                             <section className="rounded-3xl border border-(--border) bg-(--surface) p-4 space-y-3">
                                 <h2 className="text-sm font-bold flex items-center gap-1.5">
-                                    <IconBookmarkFilled size={16} className="text-amber-500" /> Publicaciones guardadas ({bookmarks.length})
+                                    <IconBookmarkFilled size={16} className="text-rating" /> Publicaciones guardadas ({bookmarks.length})
                                 </h2>
                                 {bookmarks.length === 0 ? (
                                     <p className="text-xs text-(--fg-muted)">Guarda cualquier publicación del feed con el ícono marcador para volver rápido.</p>
@@ -298,7 +298,7 @@ function ActividadContent() {
                                                         : 'Post';
                                             return (
                                                 <div key={bm.id} className="rounded-2xl border border-(--border) bg-(--bg) p-2.5 flex items-center gap-3">
-                                                    <Link href={`/creador/${bm.creator?.handle ?? ''}`} className="h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-slate-900">
+                                                    <Link href={`/creador/${bm.creator?.handle ?? ''}`} className="h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-media">
                                                         {bm.previewUrl ? (
                                                             <img src={bm.previewUrl} alt={bm.caption || 'Guardado'} className="h-full w-full object-cover" />
                                                         ) : null}
@@ -309,25 +309,25 @@ function ActividadContent() {
                                                                 @{bm.creator?.handle ?? 'creador'}
                                                             </Link>
                                                             <span
-                                                                className="rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 bg-(--surface) text-(--fg-muted)"
+                                                                className="rounded-full px-2 py-0.5 text-2xs font-bold shrink-0 bg-(--surface) text-(--fg-muted)"
                                                             >
                                                                 {typeLabel}
                                                             </span>
                                                         </div>
-                                                        <p className="text-[11px] line-clamp-2 text-(--fg-muted)">
+                                                        <p className="text-2xs line-clamp-2 text-(--fg-muted)">
                                                             {bm.caption || 'Publicación guardada'}
                                                         </p>
                                                         <div className="flex items-center gap-3 pt-0.5">
                                                             <Link
                                                                 href={`/creador/${bm.creator?.handle ?? ''}`}
-                                                                className="text-[10px] font-bold hover:underline inline-flex items-center gap-0.5 text-(--accent-ink)"
+                                                                className="text-2xs font-bold hover:underline inline-flex items-center gap-0.5 text-(--accent-ink)"
                                                             >
                                                                 Ver publicación <IconExternalLink size={10} />
                                                             </Link>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void handleRemoveBookmark(bm.postId)}
-                                                                className="text-[10px] font-semibold text-rose-500 hover:underline"
+                                                                className="text-2xs font-semibold text-error hover:underline"
                                                             >
                                                                 Quitar
                                                             </button>
@@ -366,9 +366,9 @@ function ActividadContent() {
                                                 <div key={u.id} className="rounded-2xl border border-(--border) overflow-hidden bg-(--bg) flex flex-col justify-between">
                                                     {u.media?.url ? (
                                                         u.media.mediaType === 'video' ? (
-                                                            <video src={u.media.url} controls playsInline className="w-full aspect-square object-cover bg-slate-950" />
+                                                            <video src={u.media.url} controls playsInline className="w-full aspect-square object-cover bg-media" />
                                                         ) : u.media.mediaType === 'audio' ? (
-                                                            <div className="aspect-square flex flex-col items-center justify-center p-3 bg-slate-900 text-white gap-2">
+                                                            <div className="aspect-square flex flex-col items-center justify-center p-3 bg-media text-white gap-2">
                                                                 <span className="text-xs font-semibold truncate max-w-full">{u.media.title}</span>
                                                                 <audio src={u.media.url} controls className="w-full h-8" />
                                                             </div>
@@ -378,7 +378,7 @@ function ActividadContent() {
                                                     ) : (
                                                         <div className="aspect-square flex items-center justify-center text-xs text-(--fg-muted)">Archivo disponible</div>
                                                     )}
-                                                    <div className="p-2.5 space-y-0.5 text-[11px]">
+                                                    <div className="p-2.5 space-y-0.5 text-2xs">
                                                         {u.media?.title ? (
                                                             <div className="font-semibold truncate">{u.media.title}</div>
                                                         ) : null}
@@ -427,21 +427,21 @@ function ActividadContent() {
                                                                 <Link href={handle ? `/creador/${handle}` : '/explorar'} className="font-bold hover:underline">
                                                                     {creatorLabel}{handle ? ` (@${handle})` : ''}
                                                                 </Link>
-                                                                <span className="font-extrabold text-(--accent-ink)">
+                                                                <span className="font-bold text-(--accent-ink)">
                                                                     {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
                                                                 </span>
                                                             </div>
-                                                            <div className="text-[11px] text-(--fg-muted)">
+                                                            <div className="text-2xs text-(--fg-muted)">
                                                                 Pedido el {formatActivityDate(req.createdAt)}
                                                             </div>
                                                         </div>
                                                         <span
-                                                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                                            className={`rounded-full px-2.5 py-0.5 text-2xs font-bold ${
                                                                 isDelivered
-                                                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                                    ? 'bg-success-subtle text-success'
                                                                     : isRejected
-                                                                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                                                                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                                                        ? 'bg-error-subtle text-error'
+                                                                        : 'bg-warning-subtle text-warning'
                                                             }`}
                                                         >
                                                             {isDelivered
@@ -457,14 +457,14 @@ function ActividadContent() {
                                                     </p>
 
                                                     {req.creatorNote ? (
-                                                        <p className="text-[11px] text-(--fg-muted)">
+                                                        <p className="text-2xs text-(--fg-muted)">
                                                             <strong>Nota del creador:</strong> {req.creatorNote}
                                                         </p>
                                                     ) : null}
 
                                                     {req.deliveredMediaUrl ? (
                                                         <div className="rounded-xl border border-(--border) bg-(--surface) p-2.5 space-y-2">
-                                                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                                                            <div className="flex items-center justify-between gap-2 text-2xs">
                                                                 <span className="font-bold truncate">
                                                                     {req.deliveredMediaTitle || 'Entrega lista'}
                                                                 </span>
@@ -478,7 +478,7 @@ function ActividadContent() {
                                                                 </a>
                                                             </div>
                                                             {req.deliveredMediaType === 'video' ? (
-                                                                <video src={req.deliveredMediaUrl} controls playsInline className="w-full max-h-60 rounded-lg bg-slate-950" />
+                                                                <video src={req.deliveredMediaUrl} controls playsInline className="w-full max-h-60 rounded-lg bg-media" />
                                                             ) : req.deliveredMediaType === 'audio' ? (
                                                                 <audio src={req.deliveredMediaUrl} controls className="w-full h-9" />
                                                             ) : (
@@ -490,14 +490,14 @@ function ActividadContent() {
                                                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                                         <Link
                                                             href={chatHref}
-                                                            className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-[11px] font-semibold inline-flex items-center gap-1.5"
+                                                            className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-2xs font-semibold inline-flex items-center gap-1.5"
                                                         >
                                                             <IconMessage size={12} /> Ir al chat
                                                         </Link>
                                                         {handle ? (
                                                             <Link
                                                                 href={`/creador/${handle}`}
-                                                                className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-[11px] font-semibold inline-flex items-center gap-1"
+                                                                className="h-8 rounded-full border border-(--border) bg-(--surface) px-3 text-2xs font-semibold inline-flex items-center gap-1"
                                                             >
                                                                 Ver perfil
                                                             </Link>
@@ -525,7 +525,7 @@ function ActividadContent() {
                                                 value={receiptSearch}
                                                 onChange={(e) => setReceiptSearch(e.target.value)}
                                                 placeholder="Buscar creador o tipo…"
-                                                className="h-8 rounded-full border border-(--border) bg-(--bg) pl-8 pr-3 text-[11px]"
+                                                className="h-8 rounded-full border border-(--border) bg-(--bg) pl-8 pr-3 text-2xs"
                                             />
                                         </div>
                                     ) : null}
@@ -552,15 +552,15 @@ function ActividadContent() {
                                                                     @{r.creatorHandle}
                                                                 </Link>
                                                             ) : null}
-                                                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                                                            <span className={`rounded-full px-2 py-0.5 text-2xs font-bold ${badge.cls}`}>
                                                                 {badge.label}
                                                             </span>
                                                         </div>
-                                                        <div className="text-[11px] text-(--fg-muted)">
+                                                        <div className="text-2xs text-(--fg-muted)">
                                                             {formatActivityDate(r.createdAt)} · {paymentMethodLabel(r.paymentMethod)}
                                                         </div>
                                                     </div>
-                                                    <span className="font-extrabold shrink-0">
+                                                    <span className="font-bold shrink-0">
                                                         {formatApproximateCurrency(r.grossAmount, rCurr, currency)}
                                                     </span>
                                                 </div>
@@ -572,7 +572,7 @@ function ActividadContent() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowAllReceiptsInAll((v) => !v)}
-                                                    className="h-8 rounded-full border border-(--border) bg-(--bg) px-4 text-[11px] font-bold"
+                                                    className="h-8 rounded-full border border-(--border) bg-(--bg) px-4 text-2xs font-bold"
                                                 >
                                                     {showAllReceiptsInAll
                                                         ? 'Mostrar menos'

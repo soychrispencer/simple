@@ -60,7 +60,7 @@ function AccessRequestForm({ slug, type }: { slug: string; type: TicketTicketTyp
 
 function availabilityChip(type: TicketTicketTypeView, notYet: boolean, closed: boolean) {
     const available = typeAvailable(type);
-    if (available === 0) return <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-[11px] font-semibold text-(--color-error-text)">Agotada</span>;
+    if (available === 0) return <span className="rounded-full bg-(--color-error-bg) px-2 py-0.5 text-2xs font-semibold text-(--color-error-text)">Agotada</span>;
     if (notYet) return <span className="tk-chip">Desde el {formatShortDate(type.salesStartAt!)}</span>;
     if (closed) return <span className="tk-chip">Venta cerrada</span>;
     return available <= 15 ? <span className="tk-chip-accent tickets-nums">Últimas {available}</span> : null;

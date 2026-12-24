@@ -65,7 +65,7 @@ export function EventQuestionsEditor({ settings: s, onChange }: Props) {
             {s.questions.map((q, i) => (
                 <div key={q.id} className="tk-panel space-y-3">
                     <Field label="Pregunta" value={q.label} onChange={(label) => setQuestion(i, { label })} />
-                    <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                    <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
                         <SelectField label="Respuesta" value={q.type} onChange={(v) => setQuestion(i, { type: v as TicketEventQuestion['type'] })} options={[{ value: 'text', label: 'Texto' }, { value: 'select', label: 'Elegir una opción' }, { value: 'checkbox', label: 'Casilla' }]} />
                         <SelectField label="Se pregunta" value={q.scope} onChange={(v) => setQuestion(i, { scope: v as TicketEventQuestion['scope'] })} options={[{ value: 'order', label: 'Una vez por compra' }, { value: 'attendee', label: 'A cada asistente' }]} />
                         <label className="tk-check h-10 items-center"><input type="checkbox" className="!mt-0" checked={q.required} onChange={(e) => setQuestion(i, { required: e.target.checked })} />Obligatoria</label>
@@ -88,7 +88,7 @@ export function EventContentEditor({ settings: s, onChange }: Props) {
                 {s.program.map((p, i) => {
                     const set = (patch: Partial<typeof p>) => onChange({ program: s.program.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
                     return (
-                        <div key={p.id} className="tk-panel grid items-end gap-3 sm:grid-cols-[7rem_1fr_1.4fr_auto]">
+                        <div key={p.id} className="tk-panel grid grid-cols-1 items-end gap-3 sm:grid-cols-[7rem_1fr_1.4fr_auto]">
                             <Field label="Hora" value={p.time} placeholder="20:30" onChange={(time) => set({ time })} />
                             <Field label="Qué pasa" value={p.title} onChange={(title) => set({ title })} />
                             <Field label="Detalle" value={p.description} onChange={(description) => set({ description })} />

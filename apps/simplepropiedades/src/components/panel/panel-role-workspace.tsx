@@ -184,7 +184,7 @@ export function PanelRoleWorkspace({
 
     return (
         <PanelCard size="lg" className="overflow-hidden">
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                 <div className="max-w-3xl">
                     <p
                         className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)"

@@ -153,7 +153,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                             <div className="mt-4"><PlanComparisonTable /></div>
                         </details>
                         <section className="agenda-company mt-6">
-                            <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_auto] md:items-center">
                                 <div>
                                     <p className="agenda-eyebrow mb-2">¿Más de {AGENDA_PRICING.teamsMaxProfessionals} profesionales o multi-sucursal?</p>
                                     <h3 className="text-xl font-bold">Plan a medida para clínicas grandes</h3>
@@ -174,7 +174,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
             )}
 
             <section className="agenda-content-band agenda-content-band--tint">
-                <div className="container-app grid gap-6 sm:gap-8 md:grid-cols-[1fr_1.35fr] md:gap-10">
+                <div className="container-app grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-[1fr_1.35fr] md:gap-10">
                     <div>
                         <h2 className="agenda-heading">Preguntas frecuentes</h2>
                         <p className="mt-4 max-w-sm text-[var(--fg-secondary)]">¿Te quedó alguna duda? Te respondemos personas, no un bot.</p>

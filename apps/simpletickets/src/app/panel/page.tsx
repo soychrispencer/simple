@@ -65,7 +65,7 @@ export default function TicketsPanelDashboardPage() {
         return (
             <div className="space-y-6">
                 <PanelPageHeader title="Inicio" description="Cargando resumen de tu productora…" />
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <SkeletonCard />
                     <SkeletonCard />
                     <SkeletonCard />
@@ -88,7 +88,6 @@ export default function TicketsPanelDashboardPage() {
     const draftEvents = data.events.filter((e) => e.status === 'draft');
     const upcomingEvents = data.events.slice(0, 6);
     const todayLabel = fmtTodayLabel(fmt.timezone || 'America/Santiago');
-    const firstName = data.organizer.displayName.split(' ')[0] || data.organizer.displayName;
 
     const attentionTasks: AttentionTask[] = [];
     if (!data.payment.connected) {
@@ -126,7 +125,7 @@ export default function TicketsPanelDashboardPage() {
         <div className="space-y-6">
             <PanelPageHeader
                 title="Inicio"
-                description={`Hola, ${firstName} · ${todayLabel}`}
+                description={`${data.organizer.displayName} · ${todayLabel}`}
                 actions={
                     <Link href="/panel/eventos">
                         <PanelButton variant="secondary" size="sm">
@@ -187,7 +186,7 @@ export default function TicketsPanelDashboardPage() {
             ) : null}
 
             {/* KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <Link href="/panel/eventos" className="block group">
                     <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
                         <p className="text-xs font-medium text-(--fg-muted)">Eventos activos</p>
@@ -199,7 +198,7 @@ export default function TicketsPanelDashboardPage() {
                     <PanelCard className="p-4 transition group-hover:border-(--border-strong)">
                         <p className="text-xs font-medium text-(--fg-muted)">Entradas vendidas</p>
                         <p className="tickets-nums mt-1 text-2xl font-semibold text-(--fg)">{data.summary.paidTickets}</p>
-                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.summary.paidOrders} órdenes pagadas</p>
+                        <p className="tickets-nums mt-1 text-xs text-(--fg-muted)">{data.summary.paidOrders} {data.summary.paidOrders === 1 ? 'orden pagada' : 'órdenes pagadas'}</p>
                     </PanelCard>
                 </Link>
                 <Link href="/panel/ventas" className="block group">
@@ -230,7 +229,7 @@ export default function TicketsPanelDashboardPage() {
                         <p className="text-xs text-(--fg-muted)">Accede rápido al scanner de puerta, cartelera pública o edición.</p>
                     </div>
                     <Link href="/panel/eventos" className="inline-flex items-center gap-1 text-xs font-semibold text-(--accent-ink)">
-                        Ver todos <IconArrowRight size={14} />
+                        <span className="whitespace-nowrap">Ver todos</span> <IconArrowRight size={14} />
                     </Link>
                 </div>
 
@@ -295,7 +294,7 @@ export default function TicketsPanelDashboardPage() {
             </PanelCard>
 
             {/* Quick links */}
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Link href="/panel/ventas" className="rounded-2xl border border-(--border) bg-(--surface) p-4 transition hover:border-(--border-strong)">
                     <IconReceipt size={20} className="text-(--accent-ink)" />
                     <p className="mt-2 text-sm font-semibold text-(--fg)">Órdenes y reportes</p>

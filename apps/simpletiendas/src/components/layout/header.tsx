@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -179,7 +180,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                     e.preventDefault();
                     submitSearch();
                 }}
-                className="flex h-10 w-full items-center overflow-hidden rounded-2xl border border-(--border) bg-(--bg-subtle) pl-3.5 pr-1 transition-all focus-within:border-(--accent) focus-within:bg-(--surface) focus-within:ring-3 focus-within:ring-(--accent)/12"
+                className="flex h-10 w-full items-center overflow-hidden rounded-2xl border border-(--border) bg-(--bg-subtle) pl-3.5 pr-1 transition focus-within:border-(--accent) focus-within:bg-(--surface) focus-within:ring-3 focus-within:ring-(--accent)/12"
             >
                 <IconSearch size={17} className="shrink-0 text-(--fg-muted)" />
                 <input
@@ -193,7 +194,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                 <button
                     type="submit"
                     aria-label="Buscar"
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-(--accent) px-3.5 text-xs font-bold text-white transition-opacity hover:opacity-95"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-(--button-primary-bg) px-3.5 text-xs font-bold text-(--accent-contrast) transition-opacity hover:opacity-95"
                 >
                     <span>Buscar</span>
                 </button>
@@ -210,7 +211,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     {/* Vitrinas Verificadas coincidentes */}
                                     {suggestData.stores.length > 0 ? (
                                         <div>
-                                            <p className="px-2.5 pb-1 text-[10px] font-extrabold tracking-wider text-(--fg-muted) uppercase">
+                                            <p className="px-2.5 pb-1 text-2xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                                 Vitrinas encontradas
                                             </p>
                                             <div className="space-y-1">
@@ -222,9 +223,9 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                         className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-(--bg-subtle)"
                                                     >
                                                         <div className="flex min-w-0 items-center gap-2.5">
-                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--accent-subtle) text-xs font-extrabold text-(--accent-ink)">
+                                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--accent-subtle) text-xs font-bold text-(--accent-ink)">
                                                                 {store.logoUrl ? (
-                                                                    <img src={store.logoUrl} alt="" className="h-full w-full object-cover" />
+                                                                    <MediaImage src={store.logoUrl} alt="" className="h-full w-full object-cover" />
                                                                 ) : (
                                                                     store.displayName.slice(0, 2).toUpperCase()
                                                                 )}
@@ -236,12 +237,12 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                                         <IconShieldCheck size={13} className="shrink-0 text-(--accent-ink)" />
                                                                     ) : null}
                                                                 </p>
-                                                                <p className="truncate text-[11px] text-(--fg-muted)">
+                                                                <p className="truncate text-2xs text-(--fg-muted)">
                                                                     {store.communeName || 'Chile'} · Vitrina directa
                                                                 </p>
                                                             </div>
                                                         </div>
-                                                        <span className="shrink-0 text-[11px] font-bold text-(--accent-ink)">
+                                                        <span className="shrink-0 text-2xs font-bold text-(--accent-ink)">
                                                             Ir a vitrina →
                                                         </span>
                                                     </Link>
@@ -258,7 +259,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                     key={cat.id}
                                                     href={`/explorar?category=${encodeURIComponent(cat.slug)}`}
                                                     onClick={() => setSearchFocused(false)}
-                                                    className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3 py-1 text-[11px] font-bold text-(--accent-ink)"
+                                                    className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3 py-1 text-2xs font-bold text-(--accent-ink)"
                                                 >
                                                     <IconCategory size={12} /> {cat.name}
                                                 </Link>
@@ -269,7 +270,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     {/* Productos coincidentes */}
                                     {suggestData.products.length > 0 ? (
                                         <div>
-                                            <p className="px-2.5 pb-1 text-[10px] font-extrabold tracking-wider text-(--fg-muted) uppercase">
+                                            <p className="px-2.5 pb-1 text-2xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                                 Productos directos
                                             </p>
                                             <div className="divide-y divide-(--border)/60">
@@ -282,17 +283,17 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                     >
                                                         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-(--border) bg-(--bg-subtle)">
                                                             {item.primaryImageUrl ? (
-                                                                <img src={item.primaryImageUrl} alt="" className="h-full w-full object-cover" />
+                                                                <MediaImage src={item.primaryImageUrl} alt="" className="h-full w-full object-cover" />
                                                             ) : null}
                                                         </div>
                                                         <div className="min-w-0 flex-1">
                                                             <p className="truncate text-xs font-semibold text-(--fg)">{item.title}</p>
-                                                            <p className="truncate text-[11px] text-(--fg-muted)">
+                                                            <p className="truncate text-2xs text-(--fg-muted)">
                                                                 {item.store.displayName}
                                                                 {item.store.communeName ? ` · ${item.store.communeName}` : ''}
                                                             </p>
                                                         </div>
-                                                        <span className="shrink-0 text-sm font-extrabold text-(--fg)">
+                                                        <span className="shrink-0 text-sm font-bold text-(--fg)">
                                                             {formatClp(item.priceClp)}
                                                         </span>
                                                     </Link>
@@ -317,7 +318,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                         </div>
                     ) : (
                         <div className="p-3.5">
-                            <p className="mb-2 flex items-center gap-1 text-[11px] font-bold tracking-wider text-(--fg-muted) uppercase">
+                            <p className="mb-2 flex items-center gap-1 text-2xs font-bold tracking-wider text-(--fg-muted) uppercase">
                                 <IconSparkles size={13} className="text-(--accent-ink)" /> Búsquedas directas frecuentes
                             </p>
                             <div className="flex flex-wrap gap-1.5">
@@ -370,14 +371,12 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                 primaryActionLabel="Publicar"
                 primaryActionHref="/panel/publicar"
                 primaryActionIcon={IconPlus}
-                guestLoginLabel="Ingresar"
-                guestRegisterLabel="Crear cuenta"
                 desktopNavigationAt="lg"
             />
 
             {variant === 'site' ? (
-                <div className="sticky top-0 z-30 border-b border-(--border) bg-(--surface)/95 backdrop-blur-md">
-                    <div className="px-3 pt-2.5 pb-1.5 md:hidden">
+                <div className="relative z-30 border-b border-(--border) bg-(--surface)/95 backdrop-blur-md">
+                    <div className="container-app pt-2.5 pb-1.5 md:hidden">
                         {renderSearchBar('w-full')}
                     </div>
 
@@ -395,7 +394,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                 >
                                     <IconMapPin size={15} className="shrink-0 text-(--accent-ink)" />
                                     <span className="leading-tight">
-                                        <span className="hidden text-[10px] text-(--fg-muted) sm:block">Destino despacho</span>
+                                        <span className="hidden text-2xs text-(--fg-muted) sm:block">Destino despacho</span>
                                         <span className="font-bold text-(--fg)">{deliveryLocation.communeName}</span>
                                     </span>
                                     <IconChevronDown size={12} className="text-(--fg-muted)" />
@@ -403,14 +402,14 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
 
                                 {locMenuOpen ? (
                                     <div className="absolute top-[calc(100%+8px)] left-0 z-50 w-76 rounded-2xl border border-(--border) bg-(--surface) p-4 shadow-2xl">
-                                        <p className="text-xs font-extrabold text-(--fg)">Calcula despacho real a tu comuna</p>
-                                        <p className="mt-0.5 mb-3 text-[11px] text-(--fg-muted)">
+                                        <p className="text-xs font-bold text-(--fg)">Calcula despacho real a tu comuna</p>
+                                        <p className="mt-0.5 mb-3 text-2xs text-(--fg-muted)">
                                             Ajusta automáticamente las tarifas regionales, locales y tu checkout.
                                         </p>
 
                                         <div className="space-y-2.5">
                                             <div>
-                                                <label htmlFor="layout-header-region" className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Región</label>
+                                                <label htmlFor="layout-header-region" className="mb-1 block text-2xs font-semibold text-(--fg-muted)">Región</label>
                                                 <select id="layout-header-region"
                                                     value={draftRegionId}
                                                     onChange={(e) => setDraftRegionId(e.target.value)}
@@ -425,7 +424,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                             </div>
 
                                             <div>
-                                                <label htmlFor="layout-header-comuna" className="mb-1 block text-[11px] font-semibold text-(--fg-muted)">Comuna</label>
+                                                <label htmlFor="layout-header-comuna" className="mb-1 block text-2xs font-semibold text-(--fg-muted)">Comuna</label>
                                                 <select id="layout-header-comuna"
                                                     value={draftCommuneId}
                                                     onChange={(e) => setDraftCommuneId(e.target.value)}
@@ -442,7 +441,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                             <button
                                                 type="button"
                                                 onClick={handleApplyLocation}
-                                                className="mt-1 flex h-9 w-full items-center justify-center rounded-xl bg-(--accent) text-xs font-bold text-white hover:opacity-95"
+                                                className="mt-1 flex h-9 w-full items-center justify-center rounded-xl bg-(--button-primary-bg) text-xs font-bold text-(--accent-contrast) hover:opacity-95"
                                             >
                                                 Confirmar comuna
                                             </button>
@@ -488,7 +487,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                                 >
                                                     <span>{cat.name}</span>
                                                     {typeof cat.productCount === 'number' ? (
-                                                        <span className="rounded-full bg-(--bg-subtle) px-2 py-0.5 text-[10px] font-semibold text-(--fg-muted)">
+                                                        <span className="rounded-full bg-(--bg-subtle) px-2 py-0.5 text-2xs font-semibold text-(--fg-muted)">
                                                             {cat.productCount}
                                                         </span>
                                                     ) : null}
@@ -500,7 +499,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                             </div>
 
                             {/* Navegación con identidad SimpleTiendas */}
-                            <nav className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                            <nav className="no-scrollbar hidden min-w-0 items-center gap-1 overflow-x-auto sm:flex">
                                 <Link
                                     href="/explorar?deals=true"
                                     className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium text-(--fg-muted) transition-colors hover:bg-(--bg-subtle) hover:text-(--accent-ink)"
@@ -521,7 +520,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                     href="/explorar?freeShipping=true"
                                     className="hidden shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 font-medium text-(--fg-muted) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg) md:inline-flex"
                                 >
-                                    <IconTruck size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                    <IconTruck size={14} className="text-success" />
                                     <span>Despacho gratis</span>
                                 </Link>
                                 <Link
@@ -549,7 +548,7 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                                 )}
                                 <span>Guardados</span>
                                 {favoritesCount > 0 ? (
-                                    <span className="rounded-full bg-(--accent-subtle) px-1.5 py-0.25 text-[10px] font-extrabold text-(--accent-ink)">
+                                    <span className="rounded-full bg-(--accent-subtle) px-1.5 py-0.25 text-2xs font-bold text-(--accent-ink)">
                                         {favoritesCount}
                                     </span>
                                 ) : null}
@@ -565,14 +564,14 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
                             <button
                                 type="button"
                                 onClick={openDrawer}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-subtle) px-3.5 py-1.5 text-xs font-bold text-(--accent-ink) transition-all hover:bg-(--accent) hover:text-white"
+                                className="inline-flex items-center gap-2 rounded-2xl border border-(--accent-border) bg-(--accent-subtle) px-3.5 py-1.5 text-xs font-bold text-(--accent-ink) transition hover:bg-(--accent) hover:text-white"
                                 aria-label="Abrir Mi Bolsa Simple"
                             >
                                 <IconShoppingBag size={16} />
                                 <span className="hidden sm:inline">
                                     {totalCount > 0 ? formatClp(totalSubtotalClp) : 'Mi Bolsa'}
                                 </span>
-                                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--accent) px-1.5 text-[11px] font-extrabold text-white">
+                                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--button-primary-bg) px-1.5 text-2xs font-bold text-(--accent-contrast)">
                                     {totalCount}
                                 </span>
                             </button>

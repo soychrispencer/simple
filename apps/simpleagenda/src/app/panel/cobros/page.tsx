@@ -215,7 +215,7 @@ export default function PorCobrarPage() {
         <div className="container-app panel-page py-4 lg:py-8">
             <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold agenda-pagos-title">Cobros</h1>
+                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
                     <p className="text-sm mt-0.5 agenda-pagos-muted">Lo que te deben, lo que te pagaron y cómo te pagan.</p>
                 </div>
             </div>
@@ -224,7 +224,7 @@ export default function PorCobrarPage() {
             </div>
 
             {loadError && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-100">
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
                     <span>{loadError}</span>
                     <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button>
                 </div>
@@ -307,7 +307,7 @@ export default function PorCobrarPage() {
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <p className="text-sm font-semibold text-(--fg)">{formatClp(item.amountDue)}</p>
                                                         {isDepositDue ? (
-                                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-(--accent-soft) text-(--accent-ink)">Abono</span>
+                                                            <span className="px-2 py-0.5 rounded-full text-2xs font-medium bg-(--accent-soft) text-(--accent-ink)">Abono</span>
                                                         ) : null}
                                                         {kind === 'balance' && item.paidSoFar > 0 ? (
                                                             <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {formatClp(item.paidSoFar)}</span>
@@ -317,14 +317,14 @@ export default function PorCobrarPage() {
                                                         ) : null}
                                                         {item.transferNotifiedAt ? (
                                                             <span
-                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-(--accent-soft) text-(--accent-ink)"
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
                                                                 title={`Avisó el ${fmtDateMedium(item.transferNotifiedAt)}`}
                                                             >
                                                                 <IconCheck size={11} /> Avisó que transfirió
                                                             </span>
                                                         ) : null}
                                                         {overdue ? (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-(--color-error-subtle) text-(--color-error)">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                                                 <IconAlertTriangle size={10} /> Hace más de 7 días
                                                             </span>
                                                         ) : null}
@@ -360,7 +360,7 @@ export default function PorCobrarPage() {
                                                                 rel="noopener noreferrer"
                                                                 aria-label="Recordar por WhatsApp"
                                                                 title="Recordar por WhatsApp"
-                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--brand-whatsapp)"
+                                                                className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink)"
                                                                 style={{ borderColor: 'var(--border)' }}
                                                             >
                                                                 <IconBrandWhatsapp size={15} />

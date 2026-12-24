@@ -231,37 +231,37 @@ export function StudioWalletPricing({
             {/* Direct revenue summary */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                    <div className="text-[11px] font-medium text-(--fg-muted)">Ventas directas confirmadas</div>
+                    <div className="text-2xs font-medium text-(--fg-muted)">Ventas directas confirmadas</div>
                     <div className="mt-1 text-lg font-bold text-(--fg)">
                         {fmt(wallet?.grossTotal ?? 0)}
                     </div>
-                    <div className="text-[10px] text-(--fg-muted)">
+                    <div className="text-2xs text-(--fg-muted)">
                         {wallet?.directEntriesCount ?? 0} cobro(s) directos
                     </div>
                 </div>
 
                 <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                    <div className="text-[11px] font-medium text-(--fg-muted)">Vía Mercado Pago</div>
+                    <div className="text-2xs font-medium text-(--fg-muted)">Vía Mercado Pago</div>
                     <div className="mt-1 text-lg font-bold text-(--accent-ink)">
                         {fmt(wallet?.mercadoPagoTotal ?? 0)}
                     </div>
-                    <div className="text-[10px] text-(--fg-muted)">Liquidado directo en tu cuenta MP</div>
+                    <div className="text-2xs text-(--fg-muted)">Liquidado directo en tu cuenta MP</div>
                 </div>
 
                 <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                    <div className="text-[11px] font-medium text-(--fg-muted)">Vía Dólar Digital (USDC)</div>
-                    <div className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="text-2xs font-medium text-(--fg-muted)">Vía Dólar Digital (USDC)</div>
+                    <div className="mt-1 text-lg font-bold text-success">
                         {fmt(wallet?.usdcTotal ?? 0)}
                     </div>
-                    <div className="text-[10px] text-(--fg-muted)">Recibido directo en tu billetera</div>
+                    <div className="text-2xs text-(--fg-muted)">Recibido directo en tu billetera</div>
                 </div>
 
                 <div className="rounded-2xl border p-3.5 bg-(--surface)" style={{ borderColor: 'var(--border)' }}>
-                    <div className="text-[11px] font-medium text-(--fg-muted)">Ahorro real vs 20%</div>
-                    <div className="mt-1 text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="text-2xs font-medium text-(--fg-muted)">Ahorro real vs 20%</div>
+                    <div className="mt-1 text-lg font-bold text-success">
                         +{fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2))}
                     </div>
-                    <div className="text-[10px] text-(--fg-muted)">Conservado por 0% comisión</div>
+                    <div className="text-2xs text-(--fg-muted)">Conservado por 0% comisión</div>
                 </div>
             </div>
 
@@ -288,11 +288,11 @@ export function StudioWalletPricing({
                                 Mercado Pago directo
                             </h3>
                             {profile.mpConnected ? (
-                                <span className="rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[11px] font-bold">
+                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">
                                     Conectado ✓
                                 </span>
                             ) : (
-                                <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 text-[11px] font-bold">
+                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
                                     Sin conectar
                                 </span>
                             )}
@@ -303,7 +303,7 @@ export function StudioWalletPricing({
                         <PaymentFeeBadge fee={PAYMENT_METHOD_FEES.mercadopago} />
 
                         {isAdultLane && (
-                            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
+                            <div className="rounded-xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning flex items-start gap-2">
                                 <IconAlertCircle size={16} className="shrink-0 mt-0.5" />
                                 <span>Mercado Pago no admite contenido +18. Para este perfil usa transferencia, link de pago o Dólar Digital (USDC).</span>
                             </div>
@@ -318,7 +318,7 @@ export function StudioWalletPricing({
                                 <button
                                     type="button"
                                     onClick={() => setEditingMp((v) => !v)}
-                                    className="h-7 rounded-lg border px-2.5 text-[11px] font-bold shrink-0 bg-(--surface)"
+                                    className="h-7 rounded-lg border px-2.5 text-2xs font-bold shrink-0 bg-(--surface)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
                                     {editingMp ? 'Ocultar' : 'Administrar'}
@@ -368,15 +368,15 @@ export function StudioWalletPricing({
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                             <h3 className="text-sm font-bold flex items-center gap-2">
-                                <IconWallet size={18} className="text-emerald-600 dark:text-emerald-400" />
+                                <IconWallet size={18} className="text-success" />
                                 Billetera Dólar Digital (USDC)
                             </h3>
                             {profile.usdcConnected ? (
-                                <span className="rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[11px] font-bold">
+                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">
                                     Activa ✓
                                 </span>
                             ) : (
-                                <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2.5 py-0.5 text-[11px] font-bold">
+                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
                                     Configura tu red
                                 </span>
                             )}
@@ -397,7 +397,7 @@ export function StudioWalletPricing({
                                 <button
                                     type="button"
                                     onClick={() => setEditingUsdc(true)}
-                                    className="h-7 rounded-lg border px-2.5 text-[11px] font-bold shrink-0 bg-(--surface)"
+                                    className="h-7 rounded-lg border px-2.5 text-2xs font-bold shrink-0 bg-(--surface)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
                                     Editar billetera
@@ -446,7 +446,7 @@ export function StudioWalletPricing({
                                     void handleSaveUsdc(false);
                                     setEditingUsdc(false);
                                 }}
-                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                className="h-9 rounded-(--radius-button) px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
                             >
                                 {savingUsdc ? 'Guardando…' : 'Guardar billetera USDC'}
                             </button>
@@ -456,7 +456,7 @@ export function StudioWalletPricing({
                                         type="button"
                                         disabled={savingUsdc}
                                         onClick={() => handleSaveUsdc(true)}
-                                        className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-rose-500 transition hover:opacity-80"
+                                        className="h-9 rounded-(--radius-button) border px-3 text-xs font-semibold text-error transition hover:opacity-80"
                                         style={{ borderColor: 'var(--border)' }}
                                     >
                                         Quitar billetera
@@ -538,7 +538,7 @@ export function StudioWalletPricing({
                 <div className="rounded-2xl border p-3.5 text-xs space-y-2 bg-(--bg)" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold">¿Cuánto vendes al mes? (US$ {simMonthlyUsd.toLocaleString('en-US')})</span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-bold text-success">
                             Ahorro vs plataformas de 20%: US$ {estimatedSavings.toLocaleString('en-US')} / mes
                         </span>
                     </div>
@@ -570,7 +570,7 @@ export function StudioWalletPricing({
                                     <div className="flex items-center justify-between">
                                         <span className="font-bold text-sm">{p.name}</span>
                                         {p.popular ? (
-                                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold bg-(--accent-subtle) text-(--accent-ink)">
+                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
                                                 Popular
                                             </span>
                                         ) : null}
@@ -579,13 +579,13 @@ export function StudioWalletPricing({
                                         US${p.priceMonthlyUsd}
                                         <span className="text-xs font-normal text-(--fg-muted)">/mes</span>
                                     </div>
-                                    <p className="mt-1.5 text-[11px] leading-snug text-(--fg-muted)">
+                                    <p className="mt-1.5 text-2xs leading-snug text-(--fg-muted)">
                                         {p.description}
                                     </p>
                                     <ul className="mt-3 space-y-1">
                                         {p.features.map((f: string) => (
-                                            <li key={f} className="flex items-start gap-1.5 text-[11px]">
-                                                <IconCheck size={13} className="shrink-0 mt-0.5 text-emerald-500" />
+                                            <li key={f} className="flex items-start gap-1.5 text-2xs">
+                                                <IconCheck size={13} className="shrink-0 mt-0.5 text-success" />
                                                 <span>{f}</span>
                                             </li>
                                         ))}
@@ -637,7 +637,7 @@ export function StudioWalletPricing({
                                     }}
                                 />
                             </div>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 {pct >= 100
                                     ? 'Alcanzaste el límite de tu plan (margen de gracia activo). Tus fans mantienen acceso completo a todo el contenido que ya compraron.'
                                     : isStudioShared
@@ -646,7 +646,7 @@ export function StudioWalletPricing({
                             </p>
                             {isStudioShared && studioExtraProfileAddon ? (
                                 <div className="pt-1 border-t flex flex-wrap items-center justify-between gap-2 border-(--border)">
-                                    <div className="text-[11px]">
+                                    <div className="text-2xs">
                                         <strong>{studioExtraProfileAddon.name}</strong>
                                         <span className="block text-(--fg-muted)">{studioExtraProfileAddon.description}</span>
                                     </div>
@@ -662,7 +662,7 @@ export function StudioWalletPricing({
                                             paymentOptions: platformBilling?.platformPaymentOptions ?? [],
                                             returnPath: '/cuenta?tab=plan',
                                         })}
-                                        className="h-8 rounded-(--radius-button) px-3 text-[11px] font-semibold shrink-0 bg-(--accent) text-(--accent-contrast)"
+                                        className="h-8 rounded-(--radius-button) px-3 text-2xs font-semibold shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         + Perfil extra (US${studioExtraProfileAddon.priceUsd}/mes)
                                     </button>
@@ -686,7 +686,7 @@ export function StudioWalletPricing({
                             </p>
                         </div>
                         {profile.featuredUntil && new Date(profile.featuredUntil).getTime() > Date.now() ? (
-                            <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-3 py-1 text-[11px] font-bold">
+                            <span className="rounded-full bg-warning-subtle text-warning px-3 py-1 text-2xs font-bold">
                                 Destacado hasta {new Date(profile.featuredUntil).toLocaleDateString('es-CL')}
                             </span>
                         ) : null}
@@ -700,7 +700,7 @@ export function StudioWalletPricing({
                             >
                                 <div>
                                     <div className="font-bold text-xs">{boost.name}</div>
-                                    <div className="text-[11px] text-(--fg-muted)">{boost.description}</div>
+                                    <div className="text-2xs text-(--fg-muted)">{boost.description}</div>
                                 </div>
                                 <button
                                     type="button"
@@ -713,7 +713,7 @@ export function StudioWalletPricing({
                                         paymentOptions: platformBilling?.platformPaymentOptions ?? [],
                                         returnPath: '/cuenta?tab=plan',
                                     })}
-                                    className="h-8 shrink-0 rounded-(--radius-button) px-3 text-xs font-semibold bg-(--accent) text-(--accent-contrast)"
+                                    className="h-8 shrink-0 rounded-(--radius-button) px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                 >
                                     US${boost.priceUsd}
                                 </button>
@@ -776,7 +776,7 @@ export function StudioWalletPricing({
                                     key={f.id}
                                     type="button"
                                     onClick={() => setLedgerFilter(f.id)}
-                                    className="h-7 rounded-full border px-2.5 text-[11px] font-bold transition"
+                                    className="h-7 rounded-full border px-2.5 text-2xs font-bold transition"
                                     style={{
                                         borderColor: ledgerFilter === f.id ? 'var(--accent)' : 'var(--border)',
                                         background: ledgerFilter === f.id ? 'var(--accent-subtle)' : 'var(--bg)',
@@ -790,7 +790,7 @@ export function StudioWalletPricing({
                                 <button
                                     type="button"
                                     onClick={handleExportCsv}
-                                    className="h-7 rounded-full border px-2.5 text-[11px] font-bold inline-flex items-center gap-1 bg-(--bg)"
+                                    className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--bg)"
                                     style={{ borderColor: 'var(--border)' }}
                                 >
                                     <IconDownload size={12} /> CSV
@@ -831,21 +831,21 @@ export function StudioWalletPricing({
                                             <div className="flex flex-wrap items-center gap-x-2">
                                                 <span className="font-bold">{ENTRY_TYPE_ES[entry.entryType] ?? entry.entryType}</span>
                                                 {when ? (
-                                                    <span className="text-[11px] text-(--fg-muted)">
+                                                    <span className="text-2xs text-(--fg-muted)">
                                                         {when}
                                                     </span>
                                                 ) : null}
                                             </div>
-                                            <div className="text-[11px] truncate text-(--fg-muted)">
+                                            <div className="text-2xs truncate text-(--fg-muted)">
                                                 {PAYMENT_METHOD_ES[entry.paymentMethod] ?? entry.paymentMethod}
                                                 {entry.referenceId ? ` · ${entry.referenceId.slice(0, 18)}${entry.referenceId.length > 18 ? '…' : ''}` : ''}
                                             </div>
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                                            <div className="font-bold text-success">
                                                 {formatApproximateCurrency(entry.grossAmount, (entry.currency as FansCurrencyCode) || cur, displayCurrency ?? cur)}
                                             </div>
-                                            <div className="text-[10px] text-(--fg-muted)">
+                                            <div className="text-2xs text-(--fg-muted)">
                                                 0% comisión
                                             </div>
                                         </div>

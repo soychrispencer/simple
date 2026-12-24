@@ -86,11 +86,11 @@ function BillingPlansContent() {
                 <PanelCard className="p-8 text-center text-sm text-(--fg-muted)">Cargando configuración de planes…</PanelCard>
             ) : (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Plan activo</p>
                             <p className="mt-1 text-xl font-semibold text-(--fg)">{data.activePlanName}</p>
-                            <p className="text-[11px] text-(--accent)">
+                            <p className="text-2xs text-(--accent)">
                                 {data.subscriptionExpiresAt
                                     ? `Vigente hasta ${formatShortDate(data.subscriptionExpiresAt)}`
                                     : 'Sin fecha de expiración'}
@@ -101,7 +101,7 @@ function BillingPlansContent() {
                             <p className="mt-1 text-xl font-semibold text-(--fg)">
                                 {data.usage.activeEvents} / {data.limits.maxActiveEvents ?? '∞'}
                             </p>
-                            <p className="text-[11px] text-(--fg-muted)">
+                            <p className="text-2xs text-(--fg-muted)">
                                 Licencias por evento disponibles: {data.availableEventLicenses}
                             </p>
                         </PanelCard>
@@ -110,16 +110,16 @@ function BillingPlansContent() {
                             <p className="mt-1 text-xl font-semibold text-(--fg)">
                                 {data.usage.organizersCount} / {data.limits.maxOrganizersPerAccount ?? 1}
                             </p>
-                            <p className="text-[11px] text-(--fg-muted)">Multi-marca en Productora</p>
+                            <p className="text-2xs text-(--fg-muted)">Multi-marca en Productora</p>
                         </PanelCard>
                         <PanelCard className="p-4">
                             <p className="text-xs text-(--fg-muted)">Comisión por ticket vendido</p>
                             <p className="mt-1 text-xl font-semibold text-(--accent)">0%</p>
-                            <p className="text-[11px] text-(--fg-muted)">Recaudación directa a tu Mercado Pago</p>
+                            <p className="text-2xs text-(--fg-muted)">Recaudación directa a tu Mercado Pago</p>
                         </PanelCard>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                         {data.plans.map((plan) => {
                             const isCurrent = plan.planId === data.activePlanId;
                             const limits = plan.limits ?? {};
@@ -134,7 +134,7 @@ function BillingPlansContent() {
                                         <div className="flex items-center justify-between gap-2">
                                             <h2 className="text-base font-semibold text-(--fg)">{plan.name}</h2>
                                             {plan.isHypothesis ? (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-[10px] font-semibold uppercase text-(--fg-muted)">
+                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold uppercase text-(--fg-muted)">
                                                     Propuesto
                                                 </span>
                                             ) : null}

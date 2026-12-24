@@ -103,7 +103,7 @@ export function PublicProviderGroupCard({
                     }}
                 >
                     {favorite ? (
-                        <IconHeartFilled size={18} className="text-red-400" aria-hidden />
+                        <IconHeartFilled size={18} className="text-live" aria-hidden />
                     ) : (
                         <IconHeart size={18} aria-hidden />
                     )}
@@ -117,7 +117,7 @@ export function PublicProviderGroupCard({
                     icon={<IconMap size={15} aria-hidden />}
                 />
                 <div className="shrink-0 text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted">
+                    <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-fg-muted">
                         Desde
                     </p>
                     <p className="mt-1 text-xl font-bold leading-none tracking-tight text-fg">

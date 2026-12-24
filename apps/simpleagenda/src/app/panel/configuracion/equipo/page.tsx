@@ -71,7 +71,7 @@ function CreateBusinessWorkspace() {
                     y después invitas a tu equipo.
                 </p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-sm">
                     <span className="font-medium">Nombre del centro</span>
                     <input className="form-input" value={name} maxLength={160} placeholder="Ej. Centro Norte" onChange={(event) => setName(event.target.value)} disabled={saving} />
@@ -208,7 +208,7 @@ function ReceptionSchedule({ agenda, appointment, onSave, onClose }: {
                 </PanelNotice>
             )}
             <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-                <fieldset className="grid gap-4 sm:grid-cols-2" disabled={working}>
+                <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2" disabled={working}>
                     {!appointment && allowsManualBooking && (
                         <>
                             <label className="block text-sm font-medium">Servicio
@@ -563,7 +563,7 @@ export default function EquipoAgendaPage() {
                                     Citas próximas, atenciones completadas e ingresos por cada profesional del equipo.
                                 </p>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {overview.summaryByProfessional.map((item) => (
                                     <div key={item.professionalId} className="rounded-xl border border-(--border) p-3 space-y-1">
                                         <p className="text-sm font-semibold truncate">{item.displayName}</p>

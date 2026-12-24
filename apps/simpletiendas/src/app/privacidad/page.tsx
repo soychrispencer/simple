@@ -15,7 +15,7 @@ export default function PrivacidadPage() {
                 <p className="mb-2 text-xs font-semibold tracking-wider text-(--accent-ink) uppercase">
                     SimpleTiendas · Ley N° 21.719
                 </p>
-                <h1 className="mb-2 text-3xl font-bold tracking-tight">Política de Privacidad y Datos Personales</h1>
+                <h1 className="type-public-title mb-2">Política de Privacidad y Datos Personales</h1>
                 <p className="mb-8 text-xs text-(--fg-muted)">Última actualización: diciembre de 2026</p>
 
                 <div className="space-y-6 text-sm leading-6 text-(--fg-muted)">

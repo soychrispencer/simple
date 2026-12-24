@@ -16,7 +16,7 @@ export function TicketTypeEditor({ type, onChange, onRemove, otherEvents, sold }
     const setPhase = (index: number, patch: Partial<TicketPricePhase>) => onChange({ pricePhases: phases.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
     return (
         <div className="tk-panel space-y-3 p-4">
-            <div className="grid gap-3 sm:grid-cols-[1fr_9rem_7rem]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem_7rem]">
                 <Field label="Nombre" value={type.name} placeholder="General, VIP, Mesa" onChange={(name) => onChange({ name })} />
                 <Field label={phases.length ? 'Precio final' : 'Precio'} type="number" min={0} value={type.price} onChange={(v) => onChange({ price: int(v), kind: int(v) === 0 ? 'free' : 'paid' })} hint={type.price === 0 ? 'Gratis' : undefined} />
                 <Field label="Cupos" type="number" min={Math.max(1, sold)} value={type.quantity} onChange={(v) => onChange({ quantity: int(v, 1) })} hint={sold ? `${sold} vendidas` : undefined} />
@@ -36,7 +36,7 @@ export function TicketTypeEditor({ type, onChange, onRemove, otherEvents, sold }
                             <button type="button" disabled={phases.length >= 8} className="tk-btn-ghost shrink-0" onClick={() => onChange({ pricePhases: [...phases, { id: newId(), name: phases.length ? `Etapa ${phases.length + 1}` : 'Preventa', price: Math.round(type.price * 0.7), endsAt: null, maxSold: Math.max(1, Math.round(type.quantity / 4)) * (phases.length + 1) }] })}><IconPlus size={14} />Etapa</button>
                         </div>
                         {phases.map((p, i) => (
-                            <div key={p.id} className="grid items-end gap-2 rounded-xl border border-(--border) bg-(--surface) p-3 sm:grid-cols-[1fr_7rem_12rem_8rem_auto]">
+                            <div key={p.id} className="grid grid-cols-1 items-end gap-2 rounded-xl border border-(--border) bg-(--surface) p-3 sm:grid-cols-[1fr_7rem_12rem_8rem_auto]">
                                 <Field label="Nombre" value={p.name} onChange={(name) => setPhase(i, { name })} />
                                 <Field label="Precio" type="number" min={0} value={p.price} onChange={(v) => setPhase(i, { price: int(v) })} />
                                 <Field label="Hasta el (opcional)" type="datetime-local" value={toLocalInput(p.endsAt)} onChange={(v) => setPhase(i, { endsAt: fromLocalInput(v) })} />
@@ -45,7 +45,7 @@ export function TicketTypeEditor({ type, onChange, onRemove, otherEvents, sold }
                             </div>
                         ))}
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <Field label="Mínimo por compra" type="number" min={1} value={type.minPerOrder ?? 1} onChange={(v) => onChange({ minPerOrder: int(v, 1) })} />
                         <Field label="Máximo por compra" type="number" min={1} max={50} value={type.maxPerOrder ?? 6} onChange={(v) => onChange({ maxPerOrder: int(v, 1) })} />
                         <Field label="Personas por unidad" type="number" min={1} max={50} value={type.admitsPerUnit ?? 1} onChange={(v) => onChange({ admitsPerUnit: int(v, 1) })} hint={(type.admitsPerUnit ?? 1) > 1 ? `Emite ${type.admitsPerUnit} códigos por ${formatClp(type.price)}` : 'Más de 1 para packs o mesas'} />

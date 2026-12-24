@@ -14,7 +14,7 @@
         --ink-soft: #302a24;
         --paper: #f5efe7;
         --white: #fcf9f4;
-        --mute: #756b61;
+        --mute: #675d53;
         --mute-light: #51483f;
         --line: #e3d9cd;
         --line-strong: #cbbdaf;
@@ -28,7 +28,7 @@
         --ink-soft: #fafafa;
         --paper: #0e0e10;
         --white: #161618;
-        --mute: #6b6b76;
+        --mute: #92929a;
         --mute-light: #a0a0ab;
         --line: rgba(255, 255, 255, 0.08);
         --line-strong: rgba(255, 255, 255, 0.38);
@@ -98,12 +98,17 @@ html[data-theme="dark"] body:has(.simpleautos-explore-page) {
 :root {
     --accent: #E84A1F;
     --accent-contrast: #ffffff;
+    /* Un tono más oscuro que la marca: el texto blanco se lee bien. */
+    --button-primary-bg: #CB3E15;
+    --button-primary-border: #CB3E15;
 }
 
 .dark,
 [data-theme="dark"] {
     --accent: #E84A1F;
     --accent-contrast: #ffffff;
+    --button-primary-bg: #CB3E15;
+    --button-primary-border: #CB3E15;
 }
 
 /* Textura hero por vertical */

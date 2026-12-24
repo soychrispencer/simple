@@ -414,10 +414,10 @@ export function AgendaSitePreview({ layout, colorMode, accent, revision, draft, 
     }, [data, liveState, live, draft, layout, colorMode, accent]);
 
     if (loading || (live && !liveState && !error)) {
-        return <div className="grid min-h-screen place-items-center px-6 text-sm text-fg-muted">Cargando la página de tu negocio…</div>;
+        return <div className="grid min-h-dvh place-items-center px-6 text-sm text-fg-muted">Cargando la página de tu negocio…</div>;
     }
     if (error || !preview) {
-        return <div className="grid min-h-screen place-items-center px-6 text-center text-sm text-fg-muted">{error || 'No pudimos cargar la vista previa.'}</div>;
+        return <div className="grid min-h-dvh place-items-center px-6 text-center text-sm text-fg-muted">{error || 'No pudimos cargar la vista previa.'}</div>;
     }
     return <AgendaPublicSite profile={preview} previewMode />;
 }

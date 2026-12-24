@@ -51,7 +51,7 @@ export function MariachiSaveButton({
             }}
         >
             {favorite ? (
-                <IconHeartFilled size={20} className="text-red-500" aria-hidden />
+                <IconHeartFilled size={20} className="text-error" aria-hidden />
             ) : (
                 <IconHeart size={20} aria-hidden />
             )}

@@ -113,7 +113,7 @@ function VideoSlideCard({
     return (
         <section
             ref={containerRef}
-            className="relative h-full w-full snap-start shrink-0 overflow-hidden bg-slate-950 text-white flex items-center justify-center select-none"
+            className="relative h-full w-full snap-start shrink-0 overflow-hidden bg-media text-white flex items-center justify-center select-none"
             onDoubleClick={handleDoubleLike}
         >
             {media?.mediaType === 'video' && post.isUnlocked && src ? (
@@ -142,7 +142,7 @@ function VideoSlideCard({
 
             {/* Subtle Anti-Leak Watermark Overlay */}
             {post.isUnlocked && media?.mediaType === 'video' ? (
-                <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-semibold text-white/75 backdrop-blur-sm">
+                <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-black/45 px-2.5 py-0.5 text-2xs font-semibold text-white/75 backdrop-blur-sm">
                     {watermarkLabel}
                 </div>
             ) : null}
@@ -162,7 +162,7 @@ function VideoSlideCard({
             {/* Double-tap Heart Burst */}
             {heartBurst ? (
                 <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center animate-ping">
-                    <IconHeartFilled size={72} className="text-rose-500 drop-shadow-xl" />
+                    <IconHeartFilled size={72} className="text-live drop-shadow-xl" />
                 </div>
             ) : null}
 
@@ -201,14 +201,14 @@ function VideoSlideCard({
                                     title: post.caption.slice(0, 60),
                                 });
                             }}
-                            className="mt-2 h-10 rounded-full px-5 text-xs font-bold shadow-lg bg-(--accent) text-(--accent-contrast)"
+                            className="mt-2 h-10 rounded-full px-5 text-xs font-bold shadow-lg bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Desbloquear por {formatApproximateCurrency(post.ppvPriceAmount, post.currency, displayCurrency)}
                         </button>
                     ) : (
                         <Link
                             href={`/creador/${post.creator.handle}`}
-                            className="mt-2 h-10 inline-flex items-center rounded-full px-5 text-xs font-bold shadow-lg bg-(--accent) text-(--accent-contrast)"
+                            className="mt-2 h-10 inline-flex items-center rounded-full px-5 text-xs font-bold shadow-lg bg-(--button-primary-bg) text-(--accent-contrast)"
                         >
                             Ver suscripciones
                         </Link>
@@ -219,7 +219,7 @@ function VideoSlideCard({
             {/* Right Vertical Action Rail */}
             <div className="absolute right-3 bottom-16 z-20 flex flex-col items-center gap-3.5">
                 <Link href={`/creador/${post.creator.handle}`} className="relative">
-                    <div className="h-11 w-11 rounded-full overflow-hidden border-2 border-white bg-slate-900">
+                    <div className="h-11 w-11 rounded-full overflow-hidden border-2 border-white bg-media">
                         {post.creator.avatarUrl ? (
                             <img src={post.creator.avatarUrl} alt={post.creator.displayName} className="h-full w-full object-cover" />
                         ) : null}
@@ -227,13 +227,13 @@ function VideoSlideCard({
                 </Link>
                 <button type="button" onClick={onToggleLike} className="flex flex-col items-center gap-0.5 text-xs font-bold">
                     <span className="h-10 w-10 rounded-full bg-black/45 flex items-center justify-center">
-                        {liked ? <IconHeartFilled size={21} className="text-rose-500" /> : <IconHeart size={21} />}
+                        {liked ? <IconHeartFilled size={21} className="text-live" /> : <IconHeart size={21} />}
                     </span>
                     <span>{totalLikes}</span>
                 </button>
                 <button type="button" onClick={onToggleBookmark} className="flex flex-col items-center gap-0.5 text-xs font-bold">
                     <span className="h-10 w-10 rounded-full bg-black/45 flex items-center justify-center">
-                        {bookmarked ? <IconBookmarkFilled size={20} className="text-amber-400" /> : <IconBookmark size={20} />}
+                        {bookmarked ? <IconBookmarkFilled size={20} className="text-rating" /> : <IconBookmark size={20} />}
                     </span>
                     <span>{bookmarked ? 'Guardado' : 'Guardar'}</span>
                 </button>
@@ -267,19 +267,19 @@ function VideoSlideCard({
                     <span className="h-9 w-9 rounded-full bg-black/45 flex items-center justify-center">
                         <IconShare3 size={18} />
                     </span>
-                    <span className="text-[10px]">{copied ? 'Copiado' : 'Compartir'}</span>
+                    <span className="text-2xs">{copied ? 'Copiado' : 'Compartir'}</span>
                 </button>
             </div>
 
             {/* Bottom Caption & Tags */}
             <div className="absolute left-4 right-16 bottom-6 z-20 space-y-1.5 text-left">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/creador/${post.creator.handle}`} className="font-extrabold text-sm">
+                    <Link href={`/creador/${post.creator.handle}`} className="font-bold text-sm">
                         @{post.creator.handle}
                     </Link>
                     <CreatorKindBadge creatorKind={post.creator.creatorKind} verificationStatus={post.creator.verificationStatus} compact />
                     {post.collaborators.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-2xs font-bold">
                             <IconUsers size={11} /> Con {post.collaborators.map((c) => `@${c.handle}`).join(', ')}
                         </span>
                     ) : null}
@@ -292,7 +292,7 @@ function VideoSlideCard({
                                 key={t}
                                 type="button"
                                 onClick={() => onTagClick?.(t)}
-                                className="text-[11px] font-semibold text-sky-300 hover:underline"
+                                className="text-2xs font-semibold text-sky-300 hover:underline"
                             >
                                 #{t}
                             </button>
@@ -356,7 +356,7 @@ export function VideosVerticalViewer({
     const watermarkLabel = user ? `SimpleFans · UID ${user.id.slice(0, 8)}` : 'SimpleFans · Vista Protegida';
 
     return (
-        <div className="h-[calc(100vh-11.5rem)] sm:h-[78vh] overflow-y-auto snap-y snap-mandatory no-scrollbar rounded-3xl border border-(--border) bg-slate-950">
+        <div className="h-[calc(100vh-11.5rem)] sm:h-[78vh] overflow-y-auto snap-y snap-mandatory no-scrollbar rounded-3xl border border-(--border) bg-media">
             {posts.map((post) => (
                 <VideoSlideCard
                     key={post.id}

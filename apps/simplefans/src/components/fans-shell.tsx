@@ -323,7 +323,7 @@ export function FansShell({
     const guestAccountSlot = (
         <div className="grid gap-2">
             <PanelButton variant="secondary" className="h-10 w-full text-sm" onClick={() => openAuth('login')}>
-                Entrar
+                Iniciar sesión
             </PanelButton>
             <PanelButton variant="primary" className="h-10 w-full text-sm" onClick={() => openAuth('register')}>
                 Crear cuenta
@@ -334,15 +334,9 @@ export function FansShell({
     const menuLinkClass = 'flex items-center rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle)';
 
     return (
-        <div className="flex min-h-screen flex-col bg-(--bg) text-(--fg)">
+        <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
             <header
-                className="marketplace-header"
-                style={{
-                    borderBottom: '1px solid var(--border)',
-                    background: 'color-mix(in srgb, var(--bg) 88%, transparent)',
-                    backdropFilter: 'blur(12px)',
-                    WebkitBackdropFilter: 'blur(12px)',
-                }}
+                className="marketplace-header marketplace-header--scrolled"
             >
                 <div className={`${frameClass} flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]`}>
                     <Link href="/" className="flex shrink-0 items-center gap-2">
@@ -372,7 +366,7 @@ export function FansShell({
 
                         {/* Con sesión iniciada, en el celular la moneda y el tema viven en el menú de la cuenta. */}
                         <HeaderSelect
-                            wrapperClassName={user ? 'hidden sm:inline-flex' : 'inline-flex'}
+                            wrapperClassName="hidden sm:inline-flex"
                             aria-label="Moneda de visualización"
                             title="Divisa de referencia visual (todos los precios base son en USD)"
                             value={currency}
@@ -400,7 +394,7 @@ export function FansShell({
                                     <IconBell size={16} />
                                     {unreadNotifications > 0 ? (
                                         <span
-                                            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-semibold bg-(--accent) text-(--accent-contrast)"
+                                            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
                                         >
                                             {unreadNotifications > 9 ? '9+' : unreadNotifications}
                                         </span>
@@ -408,8 +402,7 @@ export function FansShell({
                                 </button>
                                 {notifOpen ? (
                                     <div
-                                        className="absolute right-0 z-[60] mt-2.5 w-[min(380px,calc(100vw-1.5rem))] rounded-card border p-3 bg-(--surface) shadow-(--shadow-md)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="header-popover header-popover--wide p-3"
                                     >
                                         <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
                                             <p className="text-sm font-semibold">Notificaciones</p>
@@ -483,8 +476,7 @@ export function FansShell({
                                 </button>
                                 {menuOpen ? (
                                     <div
-                                        className="absolute right-0 z-[60] mt-2.5 w-[min(290px,calc(100vw-1rem))] rounded-card border p-2 bg-(--surface) shadow-(--shadow-md)"
-                                        style={{ borderColor: 'var(--border)' }}
+                                        className="header-popover p-2"
                                     >
                                         <div className="mb-1 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
                                             <p className="truncate text-sm font-medium">{userName}</p>
@@ -574,7 +566,7 @@ export function FansShell({
                                     <PanelButton
                                         variant="secondary"
                                         size="sm"
-                                        className="h-9 whitespace-nowrap px-3 text-sm lg:hidden!"
+                                        className="h-9 whitespace-nowrap px-3 text-sm max-sm:hidden! lg:hidden!"
                                         onClick={() => void handleDevSwitch(devAccounts[0].id)}
                                     >
                                         ⚡ Demo
@@ -582,7 +574,7 @@ export function FansShell({
                                 ) : null}
                                 <span className="hidden sm:inline-flex">
                                     <PanelButton variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button" onClick={() => openAuth('login')}>
-                                        Entrar
+                                        Iniciar sesión
                                     </PanelButton>
                                 </span>
                                 <PanelButton variant="primary" size="sm" className="h-9 whitespace-nowrap px-4 text-sm" onClick={() => openAuth('register')}>
@@ -645,7 +637,7 @@ export function FansShell({
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-(--border)">
-                            <span className="text-sm font-extrabold">Nueva publicación</span>
+                            <span className="text-sm font-bold">Nueva publicación</span>
                             <button
                                 type="button"
                                 onClick={() => setPublishModalOpen(false)}
@@ -673,7 +665,7 @@ export function FansShell({
                                         <IconShieldCheck size={20} />
                                     </span>
                                     <div className="space-y-1">
-                                        <div className="text-sm font-extrabold">Verifica tu identidad para empezar a publicar</div>
+                                        <div className="text-sm font-bold">Verifica tu identidad para empezar a publicar</div>
                                         <p className="text-xs leading-relaxed text-(--fg-muted)">
                                             Por seguridad de tus fans, cada creador verifica su identidad (documento y selfie) antes de su primera
                                             publicación. Al aprobarse empiezan tus 14 días gratis y tu perfil aparece en Explorar.
@@ -684,7 +676,7 @@ export function FansShell({
                                     <Link
                                         href="/cuenta?tab=verification"
                                         onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--accent) text-(--accent-contrast)"
+                                        className="h-10 rounded-full px-5 text-xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
                                     >
                                         Verificar mi identidad
                                     </Link>

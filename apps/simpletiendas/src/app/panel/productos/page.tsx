@@ -1,5 +1,6 @@
 'use client';
 
+import { MediaImage } from '@simple/ui/content';
 import { todayKey } from '@simple/utils';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -221,7 +222,7 @@ export default function SellerProductsPage() {
                 <form onSubmit={handleImportCsv} className="space-y-4 rounded-2xl border border-(--accent-border) bg-(--surface) p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-extrabold text-(--fg)">
+                            <h2 className="text-base font-bold text-(--fg)">
                                 Migrador Universal: Mercado Libre · Shopify · CSV Simple
                             </h2>
                             <p className="mt-0.5 text-xs text-(--fg-muted)">
@@ -234,7 +235,7 @@ export default function SellerProductsPage() {
                         </label>
                     </div>
 
-                    <div className="grid gap-2.5 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                         {[
                             {
                                 pct: -8,
@@ -266,7 +267,7 @@ export default function SellerProductsPage() {
                                 }`}
                             >
                                 <p className="font-bold text-(--fg)">{opt.title}</p>
-                                <p className="mt-0.5 text-[11px] text-(--fg-muted)">{opt.desc}</p>
+                                <p className="mt-0.5 text-2xs text-(--fg-muted)">{opt.desc}</p>
                             </button>
                         ))}
                     </div>
@@ -305,7 +306,7 @@ export default function SellerProductsPage() {
 
                             {previewData.previewItems.length > 0 ? (
                                 <div className="max-h-56 overflow-y-auto rounded-lg border border-(--border) bg-(--surface)">
-                                    <table className="w-full text-left text-[11px]">
+                                    <table className="w-full text-left text-2xs">
                                         <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
                                             <tr>
                                                 <th className="px-3 py-2">Producto</th>
@@ -320,14 +321,14 @@ export default function SellerProductsPage() {
                                                     <td className="px-3 py-2 font-semibold text-(--fg)">
                                                         {p.title}
                                                         {p.variants.length > 0 ? (
-                                                            <span className="ml-1.5 rounded bg-(--accent-subtle) px-1.5 py-0.5 text-[10px] text-(--accent-ink)">
+                                                            <span className="ml-1.5 rounded bg-(--accent-subtle) px-1.5 py-0.5 text-2xs text-(--accent-ink)">
                                                                 {p.variants.length} variantes
                                                             </span>
                                                         ) : null}
                                                     </td>
                                                     <td className="px-3 py-2 text-(--fg-muted)">{formatClp(p.originalPriceClp)}</td>
                                                     <td className="px-3 py-2 font-bold text-(--fg)">{formatClp(p.adjustedPriceClp)}</td>
-                                                    <td className="px-3 py-2 font-bold text-emerald-600">
+                                                    <td className="px-3 py-2 font-bold text-success">
                                                         +{formatClp(Math.max(0, p.extraNetMarginClp))} / ud.
                                                     </td>
                                                 </tr>
@@ -338,7 +339,7 @@ export default function SellerProductsPage() {
                             ) : null}
 
                             {previewData.errors.length > 0 ? (
-                                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                                <p className="text-2xs text-warning">
                                     Avisos: {previewData.errors.slice(0, 3).join(' · ')}
                                 </p>
                             ) : null}
@@ -376,14 +377,14 @@ export default function SellerProductsPage() {
             ) : items.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-(--border) bg-(--surface) p-12 text-center">
                     <p className="mb-3 text-sm font-semibold">Aún no tienes productos en tu catálogo</p>
-                    <Link href="/panel/publicar" className="inline-flex h-10 items-center rounded-xl bg-(--accent) px-5 text-xs font-semibold text-white">
+                    <Link href="/panel/publicar" className="inline-flex h-10 items-center rounded-xl bg-(--button-primary-bg) px-5 text-xs font-semibold text-(--accent-contrast)">
                         Publicar mi primer producto
                     </Link>
                 </div>
             ) : (
                 <div className="overflow-x-auto rounded-2xl border border-(--border) bg-(--surface)">
                     <table className="w-full text-left text-xs">
-                        <thead className="border-b border-(--border) bg-(--bg-subtle) text-[11px] uppercase text-(--fg-muted)">
+                        <thead className="border-b border-(--border) bg-(--bg-subtle) text-2xs uppercase text-(--fg-muted)">
                             <tr>
                                 <th className="px-4 py-3">Producto</th>
                                 <th className="px-4 py-3">Precio (CLP)</th>
@@ -400,7 +401,7 @@ export default function SellerProductsPage() {
                                         <div className="flex items-center gap-3">
                                             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-(--bg-subtle)">
                                                 {item.primaryImageUrl ? (
-                                                    <img src={item.primaryImageUrl} alt="" className="h-full w-full object-cover" />
+                                                    <MediaImage src={item.primaryImageUrl} alt="" className="h-full w-full object-cover" />
                                                 ) : null}
                                             </div>
                                             <div>
@@ -411,7 +412,7 @@ export default function SellerProductsPage() {
                                                     <span>{item.title}</span>
                                                     <IconExternalLink size={12} />
                                                 </Link>
-                                                <p className="text-[11px] text-(--fg-muted)">
+                                                <p className="text-2xs text-(--fg-muted)">
                                                     {item.viewsCount} visitas {item.sku ? `· SKU ${item.sku}` : ''}
                                                 </p>
                                             </div>
@@ -429,7 +430,7 @@ export default function SellerProductsPage() {
                                             }}
                                             className="h-8 w-28 rounded-lg border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold"
                                         />
-                                        <span className="ml-2 text-[11px] text-(--fg-muted)">({formatClp(item.priceClp)})</span>
+                                        <span className="ml-2 text-2xs text-(--fg-muted)">({formatClp(item.priceClp)})</span>
                                     </td>
                                     <td className="px-4 py-3">
                                         <input aria-label={`Stock de ${item.title}`}
@@ -454,9 +455,9 @@ export default function SellerProductsPage() {
                                                     status: item.status === 'active' ? 'paused' : 'active',
                                                 })
                                             }
-                                            className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                                            className={`rounded-full px-3 py-1 text-2xs font-semibold ${
                                                 item.status === 'active'
-                                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                                    ? 'bg-success-subtle text-success'
                                                     : 'bg-(--bg-subtle) text-(--fg-muted)'
                                             }`}
                                         >
@@ -466,14 +467,14 @@ export default function SellerProductsPage() {
                                     <td className="px-4 py-3 text-right">
                                         <div className="inline-flex items-center gap-1.5">
                                             {item.isBoosted ? (
-                                                <span className="rounded-lg bg-(--accent-subtle) px-2 py-1 text-[10px] font-bold text-(--accent-ink)">
+                                                <span className="rounded-lg bg-(--accent-subtle) px-2 py-1 text-2xs font-bold text-(--accent-ink)">
                                                     Impulsado
                                                 </span>
                                             ) : item.status === 'active' ? (
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleBoostProduct(item.id)}
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-[11px] font-bold text-(--accent-ink) hover:bg-(--accent) hover:text-white"
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-(--accent-border) bg-(--accent-soft) px-2.5 py-1 text-2xs font-bold text-(--accent-ink) hover:bg-(--accent) hover:text-white"
                                                     title="Destacar por 7 días en búsquedas"
                                                 >
                                                     <IconRocket size={12} /> Impulsar 7d
@@ -481,7 +482,7 @@ export default function SellerProductsPage() {
                                             ) : null}
                                             <Link
                                                 href={`/panel/publicar?edit=${encodeURIComponent(item.id)}`}
-                                                className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 py-1 text-[11px] font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
+                                                className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg) px-2.5 py-1 text-2xs font-semibold text-(--fg) hover:border-(--accent) hover:text-(--accent-ink)"
                                             >
                                                 <IconEdit size={13} /> Editar ficha
                                             </Link>

@@ -100,7 +100,7 @@ export function PanelIntentSelector({
                 </p>
                 <p className="text-sm text-(--fg-muted)">Elige por dónde empezar; después puedes combinar vehículos, productos y servicios.</p>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {options.map((option, index) => (
                     <Link
                         key={option.key}
