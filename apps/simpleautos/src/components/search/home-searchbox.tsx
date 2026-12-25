@@ -806,7 +806,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                             <button
                                 type="button"
                                 onClick={toggleVoiceSearch}
-                                className={`absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center ${isListening ? 'animate-pulse autos-icon-btn--primary' : 'autos-icon-btn'}`}
+                                className={`absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-button inline-flex items-center justify-center ${isListening ? 'animate-pulse autos-icon-btn--primary' : 'autos-icon-btn'}`}
                                 aria-label="Buscar por voz"
                             >
                                 <IconMicrophone size={12} />
@@ -816,7 +816,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     <button
                                         type="button"
                                         onClick={searchByImage}
-                                        className="h-6 w-6 rounded-full inline-flex items-center justify-center autos-icon-btn--primary"
+                                        className="h-6 w-6 rounded-button inline-flex items-center justify-center autos-icon-btn--primary"
                                         aria-label="Buscar en Google Lens"
                                         title="Buscar vehículos similares"
                                     >
@@ -825,7 +825,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     <button
                                         type="button"
                                         onClick={() => setUploadedImage(null)}
-                                        className="h-6 w-6 rounded-full inline-flex items-center justify-center autos-icon-btn"
+                                        className="h-6 w-6 rounded-button inline-flex items-center justify-center autos-icon-btn"
                                         aria-label="Eliminar imagen"
                                     >
                                         <IconX size={12} />
@@ -835,7 +835,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="absolute right-12 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center autos-icon-btn"
+                                    className="absolute right-12 top-1/2 -translate-y-1/2 h-6 w-6 rounded-button inline-flex items-center justify-center autos-icon-btn"
                                     aria-label="Buscar por imagen"
                                 >
                                     <IconCamera size={12} />
@@ -846,7 +846,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     type="button"
                                     aria-label="Limpiar búsqueda"
                                     onClick={() => setFilters((current) => ({ ...current, query: '' }))}
-                                    className="absolute right-20 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center autos-icon-btn"
+                                    className="absolute right-20 top-1/2 -translate-y-1/2 h-6 w-6 rounded-button inline-flex items-center justify-center autos-icon-btn"
                                 >
                                     <IconX size={12} />
                                 </button>
@@ -1085,7 +1085,7 @@ export default function HomeSearchBox({ listingTab }: HomeSearchBoxProps) {
                                     key={chip.key}
                                     type="button"
                                     onClick={() => removeChip(chip)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition hover:border-(--border-strong) hover:text-(--fg) autos-filter-chip"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button text-sm border transition hover:border-(--border-strong) hover:text-(--fg) autos-filter-chip"
                                 >
                                     {chip.label}
                                     <IconX size={12} />

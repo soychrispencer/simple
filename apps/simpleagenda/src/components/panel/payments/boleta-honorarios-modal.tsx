@@ -152,7 +152,7 @@ export function BoletaHonorariosModal({ paymentId, clientLabel, onClose, onSaved
                     type="button"
                     onClick={() => void save(true)}
                     disabled={saving || data.status !== 'paid'}
-                    className="inline-flex items-center justify-center gap-2 rounded-full px-4 h-10 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                    className="inline-flex items-center justify-center gap-2 rounded-button px-4 h-10 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
                     Marcar como emitida

@@ -259,7 +259,7 @@ function CancelPage() {
                     {slug && (
                         <a
                             href={`/${encodeURIComponent(slug)}`}
-                            className="mt-6 inline-block px-4 py-2 rounded-full text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="mt-6 inline-block px-4 py-2 rounded-button text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Reservar nueva cita
                         </a>
@@ -388,7 +388,7 @@ function CancelPage() {
                                             type="button"
                                             disabled={confirming}
                                             onClick={() => void handleConfirmAttendance()}
-                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-button px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {confirming ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
                                             {confirming ? 'Confirmando…' : 'Confirmar asistencia'}
@@ -472,7 +472,7 @@ function CancelPage() {
                                             type="button"
                                             disabled={notifyingTransfer}
                                             onClick={() => void handleNotifyTransfer()}
-                                            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-button px-3 py-2 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {notifyingTransfer ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} aria-hidden="true" />}
                                             {notifyingTransfer ? 'Avisando…' : 'Ya transferí — avisar al profesional'}
@@ -489,7 +489,7 @@ function CancelPage() {
                                     href={payUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 bg-(--accent) text-(--accent-contrast)"
                                 >
                                     <IconCreditCard size={16} aria-hidden="true" />
                                     {amountLabel ? `Pagar ahora (${amountLabel})` : 'Pagar ahora'}

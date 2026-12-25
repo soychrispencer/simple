@@ -36,7 +36,7 @@ export function AgendaAdsExample() {
                         type="button"
                         aria-pressed={network === item.id}
                         onClick={() => setNetwork(item.id)}
-                        className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${network === item.id ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted'}`}
+                        className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-button text-sm font-semibold transition-colors ${network === item.id ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted'}`}
                     >
                         {item.logo}
                         {item.label}

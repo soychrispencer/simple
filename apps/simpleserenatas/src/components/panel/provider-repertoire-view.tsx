@@ -219,7 +219,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                             <button
                                 type="button"
                                 onClick={() => setLocalSearch('')}
-                                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-bg-subtle hover:text-fg"
+                                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-button text-fg-muted hover:bg-bg-subtle hover:text-fg"
                                 aria-label="Limpiar búsqueda"
                             >
                                 <IconX size={14} />

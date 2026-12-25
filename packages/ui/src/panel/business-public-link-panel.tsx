@@ -334,7 +334,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                     href={previewUrl ?? publicUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-(--button-primary-bg) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
+                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-button bg-(--button-primary-bg) px-2.5 text-xs font-semibold text-(--accent-contrast) transition-opacity hover:opacity-90"
                                 >
                                     {previewUrl || !state.isPublished ? 'Vista previa' : 'Ver página'}
                                     <IconExternalLink size={13} aria-hidden />

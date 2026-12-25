@@ -31,7 +31,7 @@ export function SheetFrame({ label, onClose, children }: { label: string; onClos
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={label}>
             <button type="button" tabIndex={-1} className="rm-backdrop absolute inset-0" onClick={onClose} aria-label="Cerrar" />
             <div ref={panelRef} tabIndex={-1} className="rm-sheet relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl outline-none sm:max-w-lg sm:rounded-2xl">
-                <button type="button" onClick={onClose} className="rm-sheet-close absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full" aria-label="Cerrar">
+                <button type="button" onClick={onClose} className="rm-sheet-close absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-button" aria-label="Cerrar">
                     <IconX size={18} stroke={2} />
                 </button>
                 {children}

@@ -490,7 +490,7 @@ export function PublishComposerForm({
                         {hasValidPoll ? <p className="font-semibold">{storyQuestion.trim()}</p> : null}
                     </div>
                     <div className="flex justify-center gap-2">
-                        {FANS_STORY_BACKGROUNDS.map((g) => <button key={g.id} type="button" onClick={() => setStoryBg(g.id)} aria-label={`Fondo ${g.label}`} aria-pressed={storyBg === g.id} className="size-11 rounded-full border-2 border-white/60 bg-(--story) aria-pressed:border-4 aria-pressed:border-white" style={{ '--story': g.color } as CSSProperties} />)}
+                        {FANS_STORY_BACKGROUNDS.map((g) => <button key={g.id} type="button" onClick={() => setStoryBg(g.id)} aria-label={`Fondo ${g.label}`} aria-pressed={storyBg === g.id} className="size-11 rounded-button border-2 border-white/60 bg-(--story) aria-pressed:border-4 aria-pressed:border-white" style={{ '--story': g.color } as CSSProperties} />)}
                     </div>
                 </div>
             ) : null}

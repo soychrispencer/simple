@@ -30,7 +30,7 @@ export function PublicProfileCatalogTabs({ tabs }: { tabs: PublicProfileCatalogT
                         key={tab.key}
                         type="button"
                         onClick={() => setActiveTab(tab.key)}
-                        className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                        className={`rounded-button px-4 py-2 text-sm font-medium transition-colors ${
                             activeTab === tab.key
                                 ? 'bg-bg-subtle text-fg'
                                 : 'text-fg-muted hover:text-fg'

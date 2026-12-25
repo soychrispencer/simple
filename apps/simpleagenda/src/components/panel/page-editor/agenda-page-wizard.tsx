@@ -364,7 +364,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
                                         type="button"
                                         aria-pressed={serviceIndex === index}
                                         onClick={() => { setServiceIndex(index); setService(option); }}
-                                        className={`h-9 rounded-full border px-3 text-sm font-medium transition ${serviceIndex === index ? 'border-(--accent) bg-(--accent-subtle)/50 text-fg' : 'border-(--border) text-fg-secondary hover:bg-(--bg-subtle)'}`}
+                                        className={`h-9 rounded-button border px-3 text-sm font-medium transition ${serviceIndex === index ? 'border-(--accent) bg-(--accent-subtle)/50 text-fg' : 'border-(--border) text-fg-secondary hover:bg-(--bg-subtle)'}`}
                                     >
                                         {option.name}
                                     </button>

@@ -189,7 +189,7 @@ export default function ConsentSignPage() {
                             type="button"
                             onClick={() => void handleSign()}
                             disabled={submitting}
-                            className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full text-sm font-semibold transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                            className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-button text-sm font-semibold transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                         >
                             {submitting ? <IconLoader2 size={15} className="animate-spin" /> : <IconSignature size={16} />}
                             Firmar consentimiento

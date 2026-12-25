@@ -898,7 +898,7 @@ h4,
     min-height: 2.75rem;
     align-items: center;
     gap: 0.75rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     padding: 0.5rem 1.25rem;
     font-size: var(--text-sm);
     font-weight: 500;
@@ -2517,7 +2517,7 @@ button:disabled,
     width: 2.5rem;
     align-items: center;
     justify-content: center;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     border: 1px solid rgb(255 255 255 / 0.2);
     background: rgb(255 255 255 / 0.08);
     color: #fff;
@@ -2573,7 +2573,7 @@ button:disabled,
     transform: translateY(-50%);
     align-items: center;
     justify-content: center;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     border: 1px solid rgb(255 255 255 / 0.2);
     background: rgb(255 255 255 / 0.1);
     color: #fff;

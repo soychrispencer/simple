@@ -460,7 +460,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="button"
                                         onClick={() => void handleUnassignTag(t.id)}
-                                        className="rounded-full p-0.5 hover:bg-(--bg-subtle) transition-colors"
+                                        className="rounded-button p-0.5 hover:bg-(--bg-subtle) transition-colors"
                                         aria-label={`Quitar etiqueta ${t.name}`}
                                     >
                                         <IconX size={10} />
@@ -470,7 +470,7 @@ export default function ClienteFichaPage() {
                             <button
                                 type="button"
                                 onClick={() => setTagPickerOpen((v) => !v)}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors border border-dashed border-(--border) ${tagPickerOpen ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-button text-xs font-medium transition-colors border border-dashed border-(--border) ${tagPickerOpen ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                                 aria-expanded={tagPickerOpen}
                             >
                                 <IconPlus size={11} />
@@ -490,7 +490,7 @@ export default function ClienteFichaPage() {
                                                 type="button"
                                                 onClick={() => void handleAssignTag(t)}
                                                 disabled={tagBusy}
-                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${TAG_CLASS}`}
+                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-button text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${TAG_CLASS}`}
                                                 style={tagColor(t.color)}
                                             >
                                                 <IconTag size={10} />
@@ -514,7 +514,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="submit"
                                         disabled={!tagInput.trim() || tagBusy}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         {tagBusy ? <IconLoader2 size={11} className="animate-spin" /> : <IconPlus size={11} />}
                                         Crear

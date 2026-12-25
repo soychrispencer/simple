@@ -74,7 +74,7 @@ export default function ListingOwnerActions({
                                     e.stopPropagation();
                                     setOpen((v) => !v);
                                 }}
-                                className="h-9 w-9 rounded-full"
+                                className="h-9 w-9 rounded-button"
                             >
                                 <IconDots size={16} />
                             </PanelIconButton>

@@ -401,7 +401,7 @@ export default function HomeSearchBox({ listingTab, showAdvanced }: HomeSearchBo
                                     type="button"
                                     aria-label="Limpiar búsqueda"
                                     onClick={() => setFilters((current) => ({ ...current, query: '' }))}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full inline-flex items-center justify-center bg-(--bg-muted) text-(--fg-secondary)"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-button inline-flex items-center justify-center bg-(--bg-muted) text-(--fg-secondary)"
                                 >
                                     <IconX size={12} />
                                 </button>

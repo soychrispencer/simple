@@ -778,7 +778,7 @@ function LiveCoStreamContent() {
                             </div>
                             <form onSubmit={handleSendChat} className="flex gap-2">
                                 <input value={chatDraft} onChange={(e) => setChatDraft(e.target.value)} aria-label="Tu mensaje" placeholder="Escribe algo" className="form-input min-w-0 flex-1" />
-                                <button type="submit" className="simple-round rounded-full bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
+                                <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
                             </form>
                         </section>
                     </div>

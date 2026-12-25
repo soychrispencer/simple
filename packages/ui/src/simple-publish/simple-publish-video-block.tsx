@@ -96,7 +96,7 @@ export function SimplePublishVideoBlock({
                             <button
                                 type="button"
                                 onClick={onClearUpload}
-                                className="flex h-9 w-9 items-center justify-center rounded-full border border-(--border) text-(--fg-muted)"
+                                className="flex h-9 w-9 items-center justify-center rounded-button border border-(--border) text-(--fg-muted)"
                                 aria-label="Quitar clip"
                             >
                                 <IconX size={16} />

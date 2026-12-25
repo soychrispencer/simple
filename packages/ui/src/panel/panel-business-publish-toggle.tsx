@@ -111,7 +111,7 @@ export function PanelBusinessPublishToggle({
                         aria-expanded={menuOpen}
                         aria-haspopup="dialog"
                         onClick={() => setMenuOpen((open) => !open)}
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs ${statusBadgeClass}`}
+                        className={`inline-flex items-center gap-1 rounded-button px-2 py-0.5 text-2xs font-semibold transition-opacity hover:opacity-90 sm:px-2.5 sm:py-1 sm:text-xs ${statusBadgeClass}`}
                     >
                         {statusIcon}
                         {label}

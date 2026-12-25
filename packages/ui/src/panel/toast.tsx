@@ -74,7 +74,7 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: () => voi
             <button
                 type="button"
                 onClick={onDismiss}
-                className="shrink-0 rounded-full p-0.5 opacity-60 hover:opacity-100 transition-opacity"
+                className="shrink-0 rounded-button p-0.5 opacity-60 hover:opacity-100 transition-opacity"
                 aria-label="Cerrar"
             >
                 <IconX size={14} />

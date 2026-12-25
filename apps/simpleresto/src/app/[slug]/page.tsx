@@ -85,7 +85,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                     {location.addressLine || phoneHref || location.delivery || location.pickup || location.booking || location.hours ? (
                         <div className="mt-6 flex flex-wrap gap-2">
                             {location.booking ? (
-                                <Link href={`/${location.slug}/reservar`} className="rm-meta inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold underline underline-offset-4">
+                                <Link href={`/${location.slug}/reservar`} className="rm-meta inline-flex min-h-9 items-center gap-1.5 rounded-button px-3 py-1.5 text-sm font-semibold underline underline-offset-4">
                                     <IconCalendarEvent size={16} stroke={1.8} aria-hidden /> <T>Reservar mesa</T>
                                 </Link>
                             ) : null}
@@ -113,7 +113,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                                 </span>
                             ) : null}
                             {phoneHref ? (
-                                <a href={phoneHref} className="rm-meta rm-meta-link inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm">
+                                <a href={phoneHref} className="rm-meta rm-meta-link inline-flex items-center gap-1.5 rounded-button px-3 py-1.5 text-sm">
                                     <IconPhone size={15} stroke={1.8} aria-hidden />
                                     {location.phone}
                                 </a>

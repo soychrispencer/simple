@@ -52,3 +52,11 @@ test('las excepciones antiguas pueden bajar, no subir', () => {
     assert.equal(compare(found, { 'medida-fija': { a: 3 } }).better.length, 1);
     assert.equal(compare([], { 'medida-fija': { a: 1 } }).better.length, 1);
 });
+
+test('los botones comparten la misma curva; las personas y los colores son redondos', () => {
+    const rules = (text) => checkScreen('apps/a/src/x.tsx', `const X = () => ${text};`).map(({ rule }) => rule);
+    assert.deepEqual(rules('<button className="rounded-full px-4">Guardar</button>'), ['boton-redondo']);
+    assert.deepEqual(rules('<button className="rounded-button px-4">Guardar</button>'), []);
+    assert.deepEqual(rules('<button className="size-8 rounded-full bg-(--swatch)" />'), []);
+    assert.deepEqual(rules('<span className="rounded-full px-2">Pagado</span>'), []);
+});

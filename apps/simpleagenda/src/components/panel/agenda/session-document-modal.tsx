@@ -296,7 +296,7 @@ export function SessionDocumentModal({
                             type="button"
                             onClick={handlePrintPdf}
                             disabled={!body.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-(--accent-contrast) transition-opacity disabled:opacity-50 bg-(--accent)"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-(--accent-contrast) transition-opacity disabled:opacity-50 bg-(--accent)"
                         >
                             <IconPrinter size={14} />
                             Imprimir / Guardar PDF
@@ -319,7 +319,7 @@ export function SessionDocumentModal({
                                     key={item}
                                     type="button"
                                     onClick={() => handleSelectKind(item)}
-                                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active
+                                    className={`inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active
                                         ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)'
                                         : 'border-(--border) bg-(--bg) text-(--fg-secondary)'}`}
                                 >

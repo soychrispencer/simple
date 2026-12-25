@@ -19,6 +19,7 @@ export const RULES = {
     'medida-fija': 'Usa la escala de Tailwind o rem: los px no cambian con el tamaño general.',
     'titulo-a-mano': 'El título de una página del panel va en PanelPageHeader.',
     'aviso-del-navegador': 'Usa usePanelConfirm, PanelConfirmDialog o PanelNotice en vez de alert, confirm o prompt.',
+    'boton-redondo': 'Los botones y enlaces llevan todos la misma curva: rounded-button. rounded-full es para personas, estados, contadores e interruptores.',
     'jerga': 'En pantalla se dice «apps», nunca «verticales».',
     'css-color': 'El único color propio de una app es --app-color; lo demás viene del tema.',
     'css-medida': 'Usa rem en el CSS de la app.',
@@ -61,6 +62,11 @@ export function checkScreen(path, text) {
             if (fixed) add('estilo-suelto', start, fixed.getText(source));
         }
         if (isPanel && ts.isJsxOpeningLikeElement(node) && node.tagName.getText(source) === 'h1') add('titulo-a-mano', start, '<h1>');
+        if (ts.isJsxOpeningLikeElement(node) && /^(button|a|Link)$/.test(node.tagName.getText(source))) {
+            const text = node.getText(source);
+            // Una foto de persona o una muestra de color sí son redondas.
+            if (/className=[^>]*\brounded-full\b/.test(text) && !/--swatch|avatar|foto de perfil/i.test(text)) add('boton-redondo', start, text);
+        }
         if (ts.isCallExpression(node)) {
             // `confirm({ title… })` es el nuestro (usePanelConfirm); el del navegador recibe un texto.
             const name = node.expression.getText(source);

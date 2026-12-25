@@ -107,7 +107,7 @@ export default function NpsPublicPage() {
                                 href={googleReviewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)"
+                                className="mt-3 inline-flex items-center gap-2 rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)"
                             >
                                 <IconBrandGoogle size={16} aria-hidden="true" /> Dejar reseña en Google
                             </a>
@@ -116,7 +116,7 @@ export default function NpsPublicPage() {
                     {context.professional ? (
                         <a
                             href={`/${context.professional.slug}`}
-                            className="mt-6 inline-block px-4 py-2 rounded-full text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="mt-6 inline-block px-4 py-2 rounded-button text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Volver al perfil
                         </a>
@@ -244,7 +244,7 @@ export default function NpsPublicPage() {
                         type="button"
                         onClick={handleSubmit}
                         disabled={submitting || stars === null}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-full text-sm font-medium transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-button text-sm font-medium transition-opacity disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                     >
                         {submitting ? (
                             <IconLoader2 size={15} className="animate-spin" />

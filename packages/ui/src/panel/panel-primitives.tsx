@@ -133,7 +133,7 @@ export function PanelSwitch(props: PanelSwitchProps) {
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={joinClasses(
-                'tap-target relative inline-flex shrink-0 items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
+                'tap-target relative inline-flex shrink-0 items-center rounded-button transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
                 dimensions.track,
                 className, checked ? 'bg-[color:var(--signal,var(--accent))]' : 'bg-(--bg-muted)')}
         >

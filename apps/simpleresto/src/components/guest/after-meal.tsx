@@ -91,7 +91,7 @@ export function FeedbackCard({ order, onChange }: { order: PublicOrder; onChange
             <form onSubmit={send} className="mt-3">
                 <div role="radiogroup" aria-label={t('¿Cómo estuvo todo?')} className="flex justify-center gap-1">
                     {RATING_LABEL.map((label, index) => (
-                        <button key={label} type="button" role="radio" aria-checked={rating === index + 1} aria-label={t(label)} className="flex h-12 w-12 items-center justify-center rounded-full text-accent-ink" onClick={() => setRating(index + 1)}>
+                        <button key={label} type="button" role="radio" aria-checked={rating === index + 1} aria-label={t(label)} className="flex h-12 w-12 items-center justify-center rounded-button text-accent-ink" onClick={() => setRating(index + 1)}>
                             {index < rating ? <IconStarFilled size={30} aria-hidden /> : <IconStar size={30} stroke={1.4} aria-hidden />}
                         </button>
                     ))}

@@ -51,7 +51,7 @@ export function ProfessionalRutNotice({ onSaved }: { onSaved: (rut: string) => v
                     type="button"
                     onClick={() => void save()}
                     disabled={saving || !value.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                    className="inline-flex items-center gap-1.5 rounded-button px-3 py-2 text-sm font-semibold disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
                 >
                     {saving ? <IconLoader2 size={14} className="animate-spin" /> : null}
                     Guardar

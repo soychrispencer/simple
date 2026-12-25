@@ -219,7 +219,7 @@ export function OperatorSiteAppearanceEditor({
                             key={option.id}
                             type="button"
                             onClick={() => handleSelectColor(option.id)}
-                            className={`rounded-full px-4 py-2 text-sm font-medium border transition-colors ${active
+                            className={`rounded-button px-4 py-2 text-sm font-medium border transition-colors ${active
                                 ? 'bg-(--accent) text-(--accent-contrast) border-(--accent)'
                                 : 'border-(--border) text-fg-secondary hover:text-fg'}`}
                         >
@@ -512,7 +512,7 @@ export function OperatorSiteAppearanceEditor({
                                     key={device}
                                     type="button"
                                     onClick={() => setPreviewDevice(device)}
-                                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-(--surface) text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
+                                    className={`rounded-button px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-(--surface) text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
                                     aria-pressed={previewDevice === device}
                                 >
                                     {device === 'desktop' ? 'Computador' : 'Celular'}

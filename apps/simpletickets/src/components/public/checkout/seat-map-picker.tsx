@@ -89,7 +89,7 @@ export function SeatMapPicker({ checkout }: { checkout: Pick<Checkout, 'event' |
                                         <button key={seat.id} type="button" disabled={taken} aria-pressed={selected}
                                             aria-label={`${seat.label}${taken ? ', ocupada' : ''}`} title={seat.label}
                                             onClick={() => selectSeats(selected ? seatIds.filter((id) => id !== seat.id) : [...seatIds, seat.id])}
-                                            className={`tabular-nums shrink-0 rounded-full text-sm transition ${large ? 'size-11' : 'size-8'} ${
+                                            className={`tabular-nums shrink-0 rounded-button text-sm transition ${large ? 'size-11' : 'size-8'} ${
                                                 selected ? 'bg-(--accent) font-semibold text-(--accent-contrast)'
                                                     : taken ? 'cursor-not-allowed text-(--fg-muted) opacity-40'
                                                         : 'bg-(--surface) hover:bg-(--app-color) hover:text-black'}`}>

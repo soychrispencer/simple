@@ -87,7 +87,7 @@ export function CreateCatalogSongModal({
                                 <button
                                     key={tag}
                                     type="button"
-                                    className="rounded-full border border-border px-2 py-0.5 text-2xs text-fg-muted hover:border-accent-border"
+                                    className="rounded-button border border-border px-2 py-0.5 text-2xs text-fg-muted hover:border-accent-border"
                                     onClick={() => setTagsInput((prev) => (prev ? `${prev}, ${tag}` : tag))}
                                 >
                                     + {tag}

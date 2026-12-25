@@ -10,7 +10,7 @@ export function ThemeToggle() {
             variant="plain"
             SunIcon={IconSun}
             MoonIcon={IconMoon}
-            className="rm-meta rm-meta-link inline-flex h-9 w-9 items-center justify-center rounded-full"
+            className="rm-meta rm-meta-link inline-flex h-9 w-9 items-center justify-center rounded-button"
         />
     );
 }

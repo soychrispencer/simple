@@ -1717,7 +1717,7 @@
     width: 100%;
     margin-top: auto;
     padding: 0.625rem 1rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--accent-contrast, #fff);
@@ -2269,7 +2269,7 @@
 .os-page[data-os-layout="portfolio"] .os-service-card__cta {
     width: auto;
     align-self: flex-start;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     background: #fff;
     color: #111;
 }
@@ -2368,7 +2368,7 @@
 }
 
 .os-page[data-os-layout="booking"] .os-service-card__cta {
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
 }
 
 /* ── Portafolio: portada + carrusel con peek ─────────────────────────────── */
@@ -2479,7 +2479,7 @@
 .os-page[data-os-layout="portfolio"] .os-service-card--carousel .os-service-card__cta {
     width: 100%;
     align-self: stretch;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     background: var(--accent);
     color: var(--accent-contrast, #fff);
 }

@@ -84,7 +84,7 @@ export function CustomerBenefits({ location, orders, money, disabled, onChanged 
                         <p className="text-sm text-fg-secondary tabular-nums">{loyalty.enabled ? `${customer.points} de ${loyalty.goal} ${unit}` : `${customer.orders} ${customer.orders === 1 ? 'pedido' : 'pedidos'}`}</p>
                     </div>
                     {loyalty.enabled && customer.points >= loyalty.goal && target ? <PanelButton variant="secondary" className="h-10" loading={busy} disabled={off} onClick={() => void apply('reward')}><IconGift size={16} stroke={1.8} /> Usar premio</PanelButton> : null}
-                    <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-label="Quitar cliente de la cuenta" disabled={off} onClick={() => void attach(null)}><IconX size={18} stroke={1.8} /></button>
+                    <button type="button" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button" aria-label="Quitar cliente de la cuenta" disabled={off} onClick={() => void attach(null)}><IconX size={18} stroke={1.8} /></button>
                 </div>
             ) : null}
             {mode === 'search' ? (

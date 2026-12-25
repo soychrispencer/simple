@@ -110,7 +110,7 @@ export default function CertificatePage() {
                     <h1 className="text-xl font-semibold mb-2 text-(--fg)">No se pudo abrir el certificado</h1>
                     <p className="text-sm text-(--fg-muted)">{error}</p>
                     {/Inicia sesión/.test(error) && (
-                        <a href="/panel" className="mt-5 inline-block rounded-full px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)">
+                        <a href="/panel" className="mt-5 inline-block rounded-button px-4 py-2 text-sm font-semibold bg-(--accent) text-(--accent-contrast)">
                             Iniciar sesión
                         </a>
                     )}
@@ -152,7 +152,7 @@ export default function CertificatePage() {
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="inline-flex items-center gap-2 rounded-full px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                        className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                     >
                         <IconPrinter size={16} /> Imprimir o guardar PDF
                     </button>

@@ -58,7 +58,7 @@ export default async function AgendaPoliciesPage({ params }: { params: Promise<{
 
                 <Link
                     href={`/${encodeURIComponent(slug)}`}
-                    className="mt-6 inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)"
+                    className="mt-6 inline-flex h-11 items-center rounded-button px-5 text-sm font-semibold bg-(--button-primary-bg) text-(--button-primary-color)"
                 >
                     Ir a la página de reservas
                 </Link>

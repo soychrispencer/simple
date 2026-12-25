@@ -277,7 +277,7 @@ export function EventWizard({ initialEvent, onSaved }: { initialEvent?: TicketEv
                             <div className="flex flex-wrap gap-3">
                                 {form.gallery.map((url) => (
                                     <div key={url} className="relative"><MediaImage src={url} alt="" className="h-20 w-20 rounded-xl border border-(--border) object-cover" />
-                                        <button type="button" aria-label="Quitar foto" onClick={() => set({ gallery: form.gallery.filter((g) => g !== url) })} className="tap-target absolute -top-2 -right-2 grid size-8 place-items-center rounded-full bg-(--fg) text-(--bg)"><IconX size={16} /></button></div>
+                                        <button type="button" aria-label="Quitar foto" onClick={() => set({ gallery: form.gallery.filter((g) => g !== url) })} className="tap-target absolute -top-2 -right-2 grid size-8 place-items-center rounded-button bg-(--fg) text-(--bg)"><IconX size={16} /></button></div>
                                 ))}
                                 {form.gallery.length < 6 ? <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-(--border) text-(--fg-muted)"><IconPlus size={18} /><span className="sr-only">Agregar fotos</span><input type="file" multiple accept="image/*" className="sr-only" onChange={(e) => void upload(e.target.files, 'gallery')} /></label> : null}
                             </div>

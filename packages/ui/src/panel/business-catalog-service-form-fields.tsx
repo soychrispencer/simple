@@ -154,7 +154,7 @@ export function BusinessCatalogServiceFormFields({
                                 type="button"
                                 aria-pressed={parsedDuration === mins}
                                 onClick={() => onChange('durationMinutes', String(mins))}
-                                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${parsedDuration === mins
+                                className={`rounded-button border px-2.5 py-1 text-xs font-medium transition-colors ${parsedDuration === mins
                                     ? 'border-(--signal,var(--accent)) bg-(--accent-soft)/50 text-accent-ink'
                                     : 'border-border text-fg-secondary hover:text-fg'}`}
                             >

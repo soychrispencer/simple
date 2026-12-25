@@ -71,7 +71,7 @@ export default function OrganizersPage() {
                             <span>Con una comisión de</span>
                             <div className="flex gap-1">
                                 {['8', '10', '12'].map((value) => (
-                                    <button key={value} type="button" aria-pressed={fee === value} onClick={() => setFee(value)} className={`h-11 rounded-full px-4 font-semibold ${fee === value ? 'bg-black text-white' : ''}`}>{value}%</button>
+                                    <button key={value} type="button" aria-pressed={fee === value} onClick={() => setFee(value)} className={`h-11 rounded-button px-4 font-semibold ${fee === value ? 'bg-black text-white' : ''}`}>{value}%</button>
                                 ))}
                             </div>
                         </div>

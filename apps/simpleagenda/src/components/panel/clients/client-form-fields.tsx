@@ -190,7 +190,7 @@ export function ClientFormFields({
                                             role="radio"
                                             aria-checked={active}
                                             onClick={() => set('acquisitionSource', active ? '' : source)}
-                                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                            className={`rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                         >
                                             {AGENDA_ACQUISITION_SOURCE_LABELS[source]}
                                         </button>
@@ -237,7 +237,7 @@ export function ClientFormFields({
                                                 role="radio"
                                                 aria-checked={active}
                                                 onClick={() => set('healthInsurance', active ? '' : insurance)}
-                                                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                                className={`rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                             >
                                                 {AGENDA_HEALTH_INSURANCE_LABELS[insurance]}
                                             </button>

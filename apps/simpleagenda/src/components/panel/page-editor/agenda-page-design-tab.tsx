@@ -117,7 +117,7 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                         type="button"
                                         disabled={!!operation}
                                         onClick={() => changeAppearance('accentColor', 'auto')}
-                                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                                        className={`inline-flex items-center gap-2 rounded-button border px-3 py-1 text-xs font-medium transition ${
                                             accentSelection === 'auto'
                                                 ? 'border-(--accent) bg-(--accent-subtle) text-accent-ink'
                                                 : 'border-(--border) text-fg-secondary hover:text-fg'

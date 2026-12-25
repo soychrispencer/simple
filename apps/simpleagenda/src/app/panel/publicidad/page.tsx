@@ -1150,7 +1150,7 @@ function PublicidadPage() {
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setCreativeMode(opt.id)}
-                                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
+                                                className={`inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                             >
                                                 {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
                                                 {opt.label}
@@ -1211,7 +1211,7 @@ function PublicidadPage() {
                                             setHeadline(preset.headline.slice(0, 40));
                                             setPrimaryText(preset.text.slice(0, 300));
                                         }}
-                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
+                                        className="rounded-button border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
                                     >
                                         {preset.label}
                                     </button>

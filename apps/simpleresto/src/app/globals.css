@@ -600,7 +600,7 @@ a.rp-step:hover { background: var(--bg-muted); }
     gap: 0.625rem;
     min-height: 3.25rem;
     padding: 0 1.25rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-small);
     background: var(--accent);
     color: var(--accent-contrast);
     font-size: 1rem;
@@ -943,7 +943,7 @@ a.rp-step:hover { background: var(--bg-muted); }
 .rm-call[data-sent='true'] { border-color: var(--accent-border); background: var(--accent-soft); }
 .rm-suggestion { display: flex; width: 100%; min-height: 3.5rem; align-items: center; gap: 0.75rem; padding: 0.375rem 0.75rem; background: var(--control); border-radius: var(--radius-small); }
 
-.rm-suggestion-add { display: inline-flex; width: 1.875rem; height: 1.875rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background: var(--accent); color: var(--accent-contrast); }
+.rm-suggestion-add { display: inline-flex; width: 1.875rem; height: 1.875rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-inner); background: var(--accent); color: var(--accent-contrast); }
 .rm-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; max-width: 28.75rem; padding: 0.25rem; border-radius: var(--radius-2xl); background: var(--bg-muted); }
 .rm-mode button { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-small); color: var(--fg-secondary); font-size: 0.9375rem; font-weight: 600; }
 .rm-mode button[aria-checked='true'] { background: var(--surface); color: var(--fg); }

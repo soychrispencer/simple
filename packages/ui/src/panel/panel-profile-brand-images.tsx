@@ -112,7 +112,7 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => coverUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-60"
+            className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-button border border-white/20 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-60"
             aria-label={coverActionLabel}
         >
             {coverUploading ? (
@@ -129,7 +129,7 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => logoUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
+            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-button border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
             aria-label={logoActionLabel}
         >
             {logoUploading ? (

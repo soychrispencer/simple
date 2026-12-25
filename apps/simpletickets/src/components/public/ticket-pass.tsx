@@ -52,7 +52,7 @@ function FullScreenPass({ ticket, event, onClose }: { ticket: PassTicket; event:
     }, [onClose]);
     return (
         <div role="dialog" aria-modal="true" aria-label={`Entrada ${ticket.code}`} className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-white p-6 text-center text-black">
-            <button type="button" autoFocus onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-black/15"><IconX size={20} /></button>
+            <button type="button" autoFocus onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-button border border-black/15"><IconX size={20} /></button>
             <p className="text-lg font-semibold">{event.title}</p>
             <LiveQr ticket={ticket} className="aspect-square w-[min(78vw,55dvh)]" />
             <div>

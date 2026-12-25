@@ -586,7 +586,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             <button
                                 type="button"
                                 data-panel-media-action="true"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold text-(--fg) bg-(--surface)/92"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-button px-2.5 py-1 text-2xs font-semibold text-(--fg) bg-(--surface)/92"
                                 onClick={() => setCover(item.id)}
                             >
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

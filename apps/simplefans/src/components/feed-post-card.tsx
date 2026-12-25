@@ -456,7 +456,7 @@ export function FeedPostCard({
                         ) : null}
                         <form onSubmit={handleAddComment} className="flex gap-2">
                             <input type="text" value={commentDraft} onChange={(e) => setCommentDraft(e.target.value)} aria-label="Tu comentario" placeholder={replyTo ? 'Tu respuesta' : 'Escribe un comentario'} className="form-input min-w-0 flex-1" />
-                            <button type="submit" className="simple-round rounded-full bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar comentario"><IconArrowUp size={20} /></button>
+                            <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar comentario"><IconArrowUp size={20} /></button>
                         </form>
                         {comments.filter((comment) => !comment.parentCommentId || !comments.some((other) => other.id === comment.parentCommentId)).map((comment) => (
                             <div key={comment.id} className="grid gap-3">

@@ -426,7 +426,7 @@ export default function EquipoAgendaPage() {
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <Link
                             href="/panel/configuracion/plan"
-                            className="inline-flex min-h-11 items-center justify-center rounded-full bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
+                            className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
                         >
                             Contratar Negocios
                         </Link>

@@ -88,7 +88,7 @@ function FooterIconLink({
             rel="noreferrer"
             aria-label={link.label}
             title={link.label}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-(--border) bg-(--surface) text-(--fg-muted) transition-colors hover:border-(--border-strong) hover:text-(--fg)"
+            className="inline-flex size-10 items-center justify-center rounded-button border border-(--border) bg-(--surface) text-(--fg-muted) transition-colors hover:border-(--border-strong) hover:text-(--fg)"
         >
             {children}
         </a>

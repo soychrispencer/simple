@@ -400,7 +400,7 @@ function ContactDetail({
                                             onClick={() => void toggleTask(task)}
                                             disabled={taskSaving}
                                             aria-label={task.status === 'done' ? 'Reabrir seguimiento' : 'Marcar seguimiento como listo'}
-                                            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border ${task.status === 'done' ? 'border-accent bg-accent text-accent-contrast' : 'border-(--border) text-transparent hover:border-accent'}`}
+                                            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-button border ${task.status === 'done' ? 'border-accent bg-accent text-accent-contrast' : 'border-(--border) text-transparent hover:border-accent'}`}
                                         >
                                             <IconCheck size={13} stroke={2} />
                                         </button>

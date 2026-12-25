@@ -110,7 +110,7 @@ export function MenuBrowser({
                                 aria-label={t('Buscar en {n} productos', { n: total })}
                             />
                             {query ? (
-                                <button type="button" onClick={() => setQuery('')} className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-full" aria-label={t('Limpiar búsqueda')}>
+                                <button type="button" onClick={() => setQuery('')} className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-button" aria-label={t('Limpiar búsqueda')}>
                                     <IconX size={16} stroke={2} />
                                 </button>
                             ) : null}
@@ -130,7 +130,7 @@ export function MenuBrowser({
                                             href={`#${section.anchor}`}
                                             data-anchor={section.anchor}
                                             data-active={active === section.anchor}
-                                            className="rm-chip inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium"
+                                            className="rm-chip inline-flex h-9 items-center gap-2 rounded-button px-4 text-sm font-medium"
                                         >
                                             {section.name}
                                             <span className="rm-chip-count tabular-nums">{section.products.length}</span>

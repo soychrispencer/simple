@@ -155,7 +155,7 @@ export function ClientConsentsPanel({
                                 type="button"
                                 onClick={() => void handleRequest(service.id)}
                                 disabled={busyId === 'new'}
-                                className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60 text-(--fg) border-(--border)"
+                                className="rounded-button border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-(--surface) disabled:opacity-60 text-(--fg) border-(--border)"
                             >
                                 {service.name}
                             </button>

@@ -829,7 +829,7 @@ export function SubscriptionManager({
                                             href={businessQuoteHref(effectiveLaunchVertical ? PLATFORM_LAUNCH_APP_LABELS[effectiveLaunchVertical] : 'Simple')}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
+                                            className="inline-flex min-h-11 w-full items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)"
                                         >
                                             Cotizar por WhatsApp
                                         </a>
@@ -988,7 +988,7 @@ export function SubscriptionManager({
                                         </PanelButton>
                                     ) : null}
                                     {businessTeamHref ? (
-                                        <a href={businessTeamHref} className="inline-flex min-h-11 items-center justify-center rounded-full bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
+                                        <a href={businessTeamHref} className="inline-flex min-h-11 items-center justify-center rounded-button bg-(--accent) px-4 text-sm font-semibold text-(--accent-contrast,#fff)">
                                             Armar mi equipo
                                         </a>
                                     ) : null}

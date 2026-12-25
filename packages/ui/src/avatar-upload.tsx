@@ -267,7 +267,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                     <button
                         type="button"
                         onClick={openFilePicker}
-                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-opacity hover:opacity-90 bg-(--accent) border-[color:var(--surface,#fff)] text-[color:var(--accent-contrast,#fff)]"
+                        className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-button border-2 shadow-sm transition-opacity hover:opacity-90 bg-(--accent) border-[color:var(--surface,#fff)] text-[color:var(--accent-contrast,#fff)]"
                         aria-label={imageUrl ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}
                     >
                         <IconPlus size={14} stroke={2.5} aria-hidden />
@@ -280,7 +280,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                         <button
                             type="button"
                             onClick={openFilePicker}
-                            className="panel-button rounded-full border px-4 py-2 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="panel-button rounded-button border px-4 py-2 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Cambiar foto
                         </button>

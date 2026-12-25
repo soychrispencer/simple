@@ -278,7 +278,7 @@ export function AgendaWaitlistModal({
                                         aria-pressed={active}
                                         aria-label={day.long}
                                         onClick={() => toggleDay(day.value)}
-                                        className={`h-9 w-9 rounded-full border text-xs font-semibold transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                        className={`h-9 w-9 rounded-button border text-xs font-semibold transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                     >
                                         {day.short}
                                     </button>
@@ -298,7 +298,7 @@ export function AgendaWaitlistModal({
                                         role="radio"
                                         aria-checked={active}
                                         onClick={() => setForm((prev) => ({ ...prev, preferredTime: time }))}
-                                        className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                        className={`rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                     >
                                         {TIME_LABELS[time]}
                                     </button>
