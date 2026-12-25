@@ -231,7 +231,7 @@ export function BusinessCatalogServiceEditor<
     // Mis publicaciones (createHref): crear solo con el + Publicar del header de la app.
     const manageOnly = Boolean(createHref);
     const emptyAction = manageOnly ? undefined : (
-        <PanelButton type="button" onClick={openCreate} disabled={createActionDisabled}>
+        <PanelButton type="button" variant="primary" onClick={openCreate} disabled={createActionDisabled}>
             <IconPlus size={16} />
             {copy.actionLabel}
         </PanelButton>
@@ -239,14 +239,15 @@ export function BusinessCatalogServiceEditor<
 
     return (
         <div className={className}>
-            <BusinessCatalogEditorToolbar
+            {/* Sin servicios, el botón está en la tarjeta de abajo. */}
+            {isEmpty ? null : <BusinessCatalogEditorToolbar
                 summary={summary}
                 actionLabel={copy.actionLabel}
                 onAction={manageOnly ? undefined : openCreate}
                 actionHref={undefined}
                 hideAction={formOpen || manageOnly}
                 actionDisabled={createActionDisabled}
-            />
+            />}
             {listNotice ? <PanelNotice tone="warning">{listNotice}</PanelNotice> : null}
 
             {formOpen && formLayout === 'inline' ? (

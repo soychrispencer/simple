@@ -87,10 +87,12 @@ function RestoHome({ location }: { location: RestoLocation }) {
     const progress = `Puesta en marcha, ${steps.filter((step) => step.done).length} de ${steps.length}`;
 
     // Primero lo que espera a alguien; preparar el local va después.
-    const todos: RestoTodo[] = board?.todos ?? [];
+    // Con la carta vacía no hay qué cobrar: abrir la caja espera a que el local esté listo.
+    const settingUp = Boolean(nextStep) && catalogEnabled && !menuCounts?.sellable && hasSold !== true;
+    const todos: RestoTodo[] = (board?.todos ?? []).filter((todo) => !settingUp || todo.href !== '/panel/caja');
     const waiting = todos.length;
     const [first, ...rest] = todos;
-    const others = [...rest.slice(0, 5), ...(first && nextStep ? [{ icon: nextStep.icon, title: nextStep.title, detail: progress, href: nextStep.href }] : [])];
+    const others = [...rest.slice(0, 5), ...(first && nextStep && !settingUp ? [{ icon: nextStep.icon, title: nextStep.title, detail: progress, href: nextStep.href }] : [])];
     const title = waiting > 0
         ? waiting === 1 ? 'Tienes 1 pendiente' : `Tienes ${waiting} pendientes`
         : nextStep ? 'Deja listo tu local' : 'Todo al día';
@@ -101,17 +103,18 @@ function RestoHome({ location }: { location: RestoLocation }) {
                 <PanelHomeMain>
                     {first ? (
                         <PanelSignalCard text title="Lo primero" value={first.title} detail={first.detail} action={{ href: first.href, label: first.action }} />
-                    ) : nextStep ? (
+                    ) : settingUp ? null : nextStep ? (
                         <PanelSignalCard text title={progress} value={nextStep.title} detail={nextStep.detail} action={{ href: nextStep.href, label: nextStep.action }} />
                     ) : board ? (
                         <PanelSignalCard text title="Ahora" value="Nada por atender" detail="Aquí aparece lo que necesite a alguien" action={{ href: '/panel/pedidos', label: 'Ver pedidos' }} />
                     ) : null}
+                    {settingUp ? <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} /> : null}
                     {others.length > 0 ? <SimpleTaskList LinkComponent={Link} title="Después" tasks={others} /> : null}
-                    {seesSales ? <DayCard location={location} /> : null}
+                    {seesSales && !settingUp ? <DayCard location={location} /> : null}
                 </PanelHomeMain>
 
                 <PanelHomeSide>
-                    {board ? (
+                    {board && !settingUp ? (
                         <PanelFiguresCard
                             title="Tu local ahora"
                             figures={board.figures}

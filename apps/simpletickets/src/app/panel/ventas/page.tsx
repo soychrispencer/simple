@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { IconDownload } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelButton, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelEmptyState, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
 import { salesTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -101,6 +102,16 @@ export default function OrganizerSalesPage() {
         ...(detail.providerFee != null ? [['Tarifa de Mercado Pago', formatClp(detail.providerFee)] as [string, ReactNode]] : []),
         ...(detail.providerPaymentId ? [['Número de pago', detail.providerPaymentId] as [string, ReactNode]] : []),
     ] : [];
+
+    if (data && !loading && !q && status === 'all' && data.orders.length === 0) {
+        return (
+            <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
+                <h1 className="type-page-title">Ventas</h1>
+                <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
+                <PanelCard><PanelEmptyState title="Aún no tienes ventas" description="Cuando alguien compre una entrada, verás aquí quién fue y cuánto recibiste." action={<Link href="/panel/eventos" className="simple-chip simple-chip--soft">Ver mis eventos</Link>} /></PanelCard>
+            </div>
+        );
+    }
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">

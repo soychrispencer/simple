@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { fetchVerticalOnboarding } from '@simple/utils';
 import { availableSerenataRoles } from '@/lib/app-mode';
 import { useSerenata } from '@/context/serenata-context';
 import type { SerenataRole } from '@/lib/app-mode';
 import { serenatasApi } from '@/lib/serenatas-api';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { PanelNotice } from '@simple/ui/panel';
 
 const ROLE_LABELS = {
     client: 'Cliente',
@@ -20,48 +20,15 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
     const { profiles, activeRole, setActiveRole, refresh, loadState } = useSerenata();
     const router = useRouter();
     const pathname = usePathname() ?? '/panel';
+    // La dirección cambia después de montar el panel: por eso se observa y no se lee una sola vez.
+    const requestedRole = useSearchParams()?.get('setup_serenata_role') ?? null;
     const roles = availableSerenataRoles(profiles);
     const missingRoles = (['client', 'musician', 'owner'] as const).filter((role) => !roles.includes(role));
     const [creatingRole, setCreatingRole] = useState<SerenataRole | null>(null);
-    const [setupIntentRole, setSetupIntentRole] = useState<SerenataRole | null>(null);
+    const handledIntent = useRef(false);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (sidebar || loadState !== 'ready') return;
-        const params = new URLSearchParams(window.location.search);
-        const requestedRole = params.get('setup_serenata_role');
-        if (requestedRole !== 'client' && requestedRole !== 'musician' && requestedRole !== 'owner') return;
-
-        params.delete('setup_serenata_role');
-        const query = params.toString();
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-
-        let cancelled = false;
-        void fetchVerticalOnboarding('serenatas').then((onboarding) => {
-            if (
-                cancelled
-                || onboarding?.status !== 'completed'
-                || onboarding.shouldShow
-                || onboarding.answers.serenataRole !== requestedRole
-            ) return;
-            if (profiles[requestedRole]) {
-                setActiveRole(requestedRole);
-                setSetupIntentRole(null);
-                return;
-            }
-            setSetupIntentRole(requestedRole);
-        }).catch(() => {
-            if (!cancelled) setError('No pudimos confirmar tu elección. Recarga el panel para continuar.');
-        });
-        return () => { cancelled = true; };
-    }, [loadState, pathname, profiles, router, setActiveRole, sidebar]);
-
-    useEffect(() => {
-        if (setupIntentRole && profiles[setupIntentRole]) setSetupIntentRole(null);
-    }, [profiles, setupIntentRole]);
-
-    const createProfile = async (role: SerenataRole) => {
-        const continuingWizardTask = setupIntentRole === role;
+    const createProfile = async (role: SerenataRole, fromWelcome = false) => {
         setError(null);
         setCreatingRole(role);
         try {
@@ -75,7 +42,6 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
                 return;
             }
             setActiveRole(role);
-            setSetupIntentRole(null);
             try {
                 await refresh();
             } catch {
@@ -86,7 +52,7 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
                     ? '/panel/mi-negocio'
                     : role === 'musician'
                         ? '/panel/mi-cuenta?account_tab=musician'
-                        : continuingWizardTask
+                        : fromWelcome
                             ? '/mariachis'
                             : '/panel/mi-cuenta?account_tab=data',
             );
@@ -96,6 +62,26 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
             setCreatingRole(null);
         }
     };
+
+    const createProfileRef = useRef(createProfile);
+    createProfileRef.current = createProfile;
+
+    // Viene de la bienvenida: ya eligió su perfil, así que se crea y entra directo.
+    useEffect(() => {
+        if (sidebar || loadState !== 'ready' || handledIntent.current) return;
+        if (requestedRole !== 'client' && requestedRole !== 'musician' && requestedRole !== 'owner') return;
+        handledIntent.current = true;
+
+        void fetchVerticalOnboarding('serenatas').then(async (onboarding) => {
+            const confirmed = onboarding?.status === 'completed' && !onboarding.shouldShow && onboarding.answers.serenataRole === requestedRole;
+            if (confirmed && !profiles[requestedRole]) {
+                await createProfileRef.current(requestedRole, true);
+                return;
+            }
+            if (confirmed) setActiveRole(requestedRole);
+            router.replace(pathname, { scroll: false });
+        }).catch(() => setError('No pudimos preparar tu perfil. Recarga el panel para continuar.'));
+    }, [loadState, pathname, profiles, requestedRole, router, setActiveRole, sidebar]);
 
     const handleRoleChange = async (value: string) => {
         setError(null);
@@ -151,29 +137,12 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
     }
 
     const choosing = loadState === 'ready' && roles.length === 0;
-    if (!setupIntentRole && !choosing && !error) return null;
+    if (!creatingRole && !choosing && !error) return null;
 
     return (
         <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0 lg:pb-4">
-            {setupIntentRole ? (
-                <PanelNotice className="w-full">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold">Elegiste trabajar como {ROLE_LABELS[setupIntentRole]}.</p>
-                            <p className="mt-1 text-sm">Crea ese perfil para continuar. Esto no activa un plan ni genera cobros.</p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap gap-2">
-                            <PanelButton size="sm" disabled={creatingRole !== null} onClick={() => void createProfile(setupIntentRole)}>
-                                {creatingRole === setupIntentRole ? 'Creando…' : `Crear perfil de ${ROLE_LABELS[setupIntentRole].toLowerCase()}`}
-                            </PanelButton>
-                            <PanelButton variant="secondary" size="sm" disabled={creatingRole !== null} onClick={() => setSetupIntentRole(null)}>
-                                Ahora no
-                            </PanelButton>
-                        </div>
-                    </div>
-                </PanelNotice>
-            ) : null}
-            {choosing ? (
+            {creatingRole ? <PanelNotice className="w-full"><p>Preparando tu perfil de {ROLE_LABELS[creatingRole].toLowerCase()}…</p></PanelNotice> : null}
+            {choosing && !creatingRole ? (
                 <label className="flex w-full items-center gap-2">
                     <span className="shrink-0 text-sm text-(--fg-muted)">{label}</span>
                     {select}

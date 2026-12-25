@@ -109,28 +109,12 @@ export function resolvePanelBillingFromCatalog(
     };
 }
 
-export function businessSetupProgress(steps: BusinessSetupStep[]): { completed: number; total: number; percent: number } {
-    const total = steps.length;
-    const completed = steps.filter((step) => step.complete).length;
-    const percent = total === 0 ? 100 : Math.round((completed / total) * 100);
-    return { completed, total, percent };
-}
-
 export function isBusinessSetupComplete(steps: BusinessSetupStep[]): boolean {
     return steps.length > 0 && steps.every((step) => step.complete);
 }
 
 export function nextBusinessSetupStep(steps: BusinessSetupStep[]): BusinessSetupStep | null {
     return steps.find((step) => !step.complete) ?? null;
-}
-
-export function billingAccessBadgeLabel(billing: PanelBillingAccess): string | null {
-    if (billing.status === 'pro') return 'Plan Pro';
-    if (billing.status === 'trial' && billing.daysRemaining !== null) {
-        const days = billing.daysRemaining;
-        return days === 0 ? 'Prueba · termina hoy' : `Prueba · ${days} ${days === 1 ? 'día' : 'días'}`;
-    }
-    return null;
 }
 
 export function businessSetupSubtitle(billing: PanelBillingAccess): string {

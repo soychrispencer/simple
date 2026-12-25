@@ -497,7 +497,7 @@ function SimpleFansFeedContent() {
                 </div>
 
                 {viewMode === 'cards' ? (
-                    <aside className="sticky top-8 hidden gap-4 xl:grid">
+                    <aside className="sticky top-8 hidden gap-4 pt-16 xl:grid">
                         {liveRooms.length > 0 ? (
                             <section className="simple-card simple-card--signal p-5">
                                 <h2 className="text-xl font-semibold tracking-tight">En vivo ahora</h2>

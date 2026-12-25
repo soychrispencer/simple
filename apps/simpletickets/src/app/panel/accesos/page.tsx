@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NoEvents } from '@/components/panel/no-events';
 import { IconAlertTriangle, IconBolt, IconCamera, IconCameraOff, IconCameraRotate, IconCheck, IconPlus, IconVolume, IconVolumeOff, IconWifiOff, IconX } from '@tabler/icons-react';
 import type { TicketAttendeeView, TicketCheckinResult, TicketCheckinView, TicketEventView, TicketWalletView } from '@simple/types';
 import { PanelButton, PanelCard, useToast, PanelTextField, PanelSelectField } from '@simple/ui/panel';
@@ -45,6 +46,7 @@ function playTone(ok: boolean) {
 export default function DoorPage() {
     const { toast } = useToast();
     const [events, setEvents] = useState<TicketEventView[]>([]);
+    const [ready, setReady] = useState(false);
     const [eventId, setEventId] = useState('');
     const [doorId, setDoorId] = useState('');
     const [newDoor, setNewDoor] = useState('');
@@ -65,6 +67,7 @@ export default function DoorPage() {
             const active = list.filter((e) => !['draft', 'cancelled'].includes(e.status));
             // Primero el evento en curso o el próximo.
             const next = [...active].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).find((e) => new Date(e.endsAt) > new Date());
+            setReady(true);
             setEvents(active.length ? active : list);
             setEventId((prev) => prev || list.find((e) => e.id === asked)?.id || next?.id || list[0]?.id || '');
         };
@@ -118,6 +121,8 @@ export default function DoorPage() {
     const cashless = event?.settings?.cashlessEnabled ?? false;
     const modes: Array<{ value: Mode; label: string }> = [{ value: 'in', label: 'Entrada' }, ...(allowReentry ? [{ value: 'out' as const, label: 'Salida' }] : []), ...(cashless ? [{ value: 'wallet' as const, label: 'Consumo' }] : [])];
     const totals = door.overview?.totals;
+
+    if (ready && events.length === 0) return <NoEvents title="Puerta" detail="Aquí escaneas las entradas y ves quién ya entró." />;
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">

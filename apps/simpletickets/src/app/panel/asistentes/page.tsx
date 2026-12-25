@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { NoEvents } from '@/components/panel/no-events';
 import { IconBan, IconDownload } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
 import { usePanelConfirm, useToast } from '@simple/ui/panel';
@@ -63,6 +64,8 @@ export default function OrganizerAttendeesPage() {
             toast(err instanceof Error ? err.message : 'No pudimos anular la entrada', 'error');
         }
     }
+
+    if (!loading && events.length === 0) return <NoEvents title="Asistentes" detail="Crea un evento y aquí verás a quienes compren su entrada." />;
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">

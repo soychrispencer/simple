@@ -356,16 +356,6 @@ a.rp-step:hover { background: var(--bg-muted); }
     box-shadow: var(--shadow-lg);
     animation: rp-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.rp-onboarding-mark {
-    display: inline-flex;
-    width: 56px;
-    height: 56px;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-2xl);
-    background: var(--accent);
-    color: var(--accent-contrast);
-}
 .rp-type-tile {
     display: flex;
     flex-direction: column;
@@ -1188,7 +1178,7 @@ button.form-input { line-height: 1.4; }
 .ro-table[data-state='new_order'], .rk-ticket[data-status='received'], .ro-card[data-status='received'],
 .rk-held > div[data-next='true'], .rp-setup-hero { background: var(--app-color); color: var(--app-color-contrast); }
 :is(.ro-table[data-state='new_order'], .rk-ticket[data-status='received'], .ro-card[data-status='received'], .rp-setup-hero) :is(.text-fg, .text-fg-muted, .text-fg-secondary) { color: inherit; }
-.rw-unread, .ro-pulse, .ro-call, .rm-monogram, .rp-onboarding-mark, .rm-track-icon { background: var(--app-color); color: var(--app-color-contrast); }
+.rw-unread, .ro-pulse, .ro-call, .rm-monogram, .rm-track-icon { background: var(--app-color); color: var(--app-color-contrast); }
 .ro-table-state[data-state='new_order'], .ro-card[data-status='received'] .ro-status, .rk-ticket[data-status='received'] .rk-time:not([data-pace='late']) { background: #0b0b0c; color: #ffffff; }
 /* Lo elegido, en negro: igual que las pestañas de las demás apps. */
 :is(.rt-chip, .rt-method):is([aria-checked='true'], [aria-pressed='true']), .rm-filter[data-active='true'], .rs-courses button[aria-pressed='true'],

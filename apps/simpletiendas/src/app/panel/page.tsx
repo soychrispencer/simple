@@ -39,6 +39,7 @@ export default function SellerHomePage() {
         questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas' } : null,
         ...lowStockProducts.slice(0, 3).map((product) => ({ icon: IconPackage, title: product.title, detail: product.stock === 0 ? 'Sin stock' : product.stock === 1 ? 'Queda 1' : `Quedan ${product.stock}`, href: '/panel/productos' })),
     ] as Array<SimpleTask | null>).filter((task): task is SimpleTask => task !== null);
+    const hasActivity = hasProducts || metrics.totalViews > 0;
     const settingUp = !hasPayments || !hasProducts;
     const headline = settingUp
         ? 'Deja lista tu tienda'
@@ -66,8 +67,8 @@ export default function SellerHomePage() {
             <PanelHomeSide>
                 <PanelFiguresCard
                     title="Tu tienda"
-                    link={{ href: '/panel/estadisticas', label: 'Estadísticas' }}
-                    figures={[
+                    link={hasActivity ? { href: '/panel/estadisticas', label: 'Estadísticas' } : undefined}
+                    figures={!hasActivity ? [] : [
                         { href: '/panel/productos', label: metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos', value: metrics.activeProducts.toLocaleString('es-CL') },
                         { href: '/panel/estadisticas', label: 'Visitas', value: metrics.totalViews.toLocaleString('es-CL') },
                     ]}

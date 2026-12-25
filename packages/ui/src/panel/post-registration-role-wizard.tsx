@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
     getOperatorSubtypes,
     getOperatorTierOptions,
@@ -12,7 +12,6 @@ import {
 } from '@simple/utils';
 import { BrandLogo } from '../brand/index.js';
 import { PanelButton } from './panel-button.js';
-import { PanelCard } from './panel-card.js';
 import { PanelChoiceCard, PanelNotice } from './panel-primitives.js';
 import { PanelField } from './panel-display.js';
 
@@ -37,13 +36,6 @@ type Props = {
 
 type Choice = { id: string; label: string; description: string };
 
-const PRODUCT_LABEL: Record<WorkspaceVertical, string> = {
-    propiedades: 'SimplePropiedades',
-    autos: 'SimpleAutos',
-    agenda: 'SimpleAgenda',
-    serenatas: 'SimpleSerenatas',
-};
-
 const ROLE_PROMPT: Record<Exclude<WorkspaceVertical, 'serenatas'>, string> = {
     propiedades: '¿Cómo trabajas con propiedades?',
     autos: '¿Cómo trabajas con vehículos?',
@@ -53,7 +45,7 @@ const ROLE_PROMPT: Record<Exclude<WorkspaceVertical, 'serenatas'>, string> = {
 const SERENATAS_ROLES: Choice[] = [
     { id: 'client', label: 'Quiero contratar', description: 'Buscar una serenata y organizar una celebración.' },
     { id: 'musician', label: 'Quiero trabajar como músico', description: 'Mostrar mi perfil y recibir oportunidades.' },
-    { id: 'owner', label: 'Administro un mariachi o servicio', description: 'Organizar mi grupo y sus solicitudes.' },
+    { id: 'owner', label: 'Administro un mariachi o servicio', description: 'Organizar mi grupo y sus solicitudes. Incluye 14 días de prueba, sin pagar.' },
 ];
 
 function getFirstTasks(vertical: WorkspaceVertical, answers: PostRegistrationWizardAnswers): Choice[] {
@@ -131,6 +123,76 @@ function handleRadioGroupKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     radios[nextIndex]?.click();
 }
 
+/** Marco de la bienvenida: una pregunta por pantalla y, abajo, un solo botón para seguir. */
+function WizardFrame({ dialogRef, contentRef, headingRef, appId, title, description, step = 0, totalSteps = 1, saving, onSkip, onBack, onKeyDown, error, actionLabel, actionDisabled, onAction, children }: {
+    dialogRef: RefObject<HTMLElement | null>;
+    contentRef: RefObject<HTMLDivElement | null>;
+    headingRef: RefObject<HTMLHeadingElement | null>;
+    appId: `simple${WorkspaceVertical}`;
+    title: string;
+    description: string;
+    step?: number;
+    totalSteps?: number;
+    saving: boolean;
+    onSkip: () => void;
+    onBack?: () => void;
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
+    error: string | null;
+    actionLabel: string;
+    actionDisabled: boolean;
+    onAction: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <section
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="role-onboarding-step-title"
+            aria-describedby="role-onboarding-step-description"
+            tabIndex={-1}
+            onKeyDown={onKeyDown}
+            className="role-onboarding-gate fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto bg-(--bg)"
+        >
+            <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 sm:px-6">
+                <div className="flex items-center justify-between gap-3 py-5">
+                    <BrandLogo appId={appId} size="sm" />
+                    <PanelButton type="button" variant="ghost" onClick={onSkip} disabled={saving}>Ahora no</PanelButton>
+                </div>
+
+                <div ref={contentRef} className="flex-1 pt-6 pb-8 sm:pt-12">
+                    {totalSteps > 1 ? (
+                        <div
+                            className="mb-6 flex w-28 gap-1.5"
+                            role="progressbar"
+                            aria-label="Progreso"
+                            aria-valuemin={1}
+                            aria-valuemax={totalSteps}
+                            aria-valuenow={step + 1}
+                            aria-valuetext={`Paso ${step + 1} de ${totalSteps}`}
+                        >
+                            {Array.from({ length: totalSteps }, (_, index) => (
+                                <span aria-hidden="true" key={index} className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-(--fg)' : 'bg-(--border)'}`} />
+                            ))}
+                        </div>
+                    ) : null}
+                    <h1 id="role-onboarding-step-title" ref={headingRef} tabIndex={-1} className="type-page-title focus:outline-none">{title}</h1>
+                    <p id="role-onboarding-step-description" className="mt-2 mb-7 text-(--fg-muted)">{description}</p>
+                    {children}
+                </div>
+
+                <div className="sticky bottom-0 bg-(--bg) pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+                    {error ? <div role="alert"><PanelNotice tone="error" className="mb-3">{error}</PanelNotice></div> : null}
+                    <div className="flex items-center gap-3">
+                        {onBack ? <PanelButton type="button" variant="secondary" onClick={onBack} disabled={saving} className="min-h-14 px-6">Volver</PanelButton> : null}
+                        <PanelButton type="button" variant="primary" onClick={onAction} loading={saving} disabled={actionDisabled} className="min-h-14 flex-1">{actionLabel}</PanelButton>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
 export function PostRegistrationRoleWizard({
     vertical,
     initialStep = 0,
@@ -147,7 +209,7 @@ export function PostRegistrationRoleWizard({
 }: Props) {
     const isAgendaMinimal = vertical === 'agenda';
     const effectiveAgendaAccountKind: OperatorTier = isPersonalAccount === false ? 'company' : 'individual';
-    const [step, setStep] = useState(Math.max(0, Math.min(initialStep, vertical === 'serenatas' ? 1 : isAgendaMinimal ? 0 : 2)));
+    const [step, setStep] = useState(Math.max(0, Math.min(initialStep, vertical === 'serenatas' || isAgendaMinimal ? 0 : 2)));
     const [accountKind, setAccountKind] = useState<OperatorTier | null>(
         isAgendaMinimal
             ? effectiveAgendaAccountKind
@@ -191,40 +253,21 @@ export function PostRegistrationRoleWizard({
         () => vertical === 'serenatas' || !accountKind ? [] : getOperatorSubtypes(vertical, accountKind),
         [accountKind, vertical],
     );
-    const savedAccountKindSuggestion = vertical !== 'serenatas'
-        && isPersonalAccount === true
-        && typeof initialAccountKind === 'string'
-        && typeof initialAnswers?.accountKind !== 'string'
-        ? tiers.find((option) => option.tier === initialAccountKind)?.label ?? null
-        : null;
-    const savedSubtypeSuggestion = vertical !== 'serenatas'
-        && typeof initialSubtype === 'string'
-        && typeof initialAnswers?.operatorSubtype !== 'string'
-        ? subtypeOptions.find((option) => option.id === initialSubtype)?.label ?? null
-        : null;
-    const savedAccountKindAnswer = vertical !== 'serenatas'
-        && !isSharedBusiness
-        && typeof initialAnswers?.accountKind === 'string'
-        ? tiers.find((option) => option.tier === initialAnswers.accountKind)?.label ?? null
-        : null;
-    const savedSubtypeAnswer = vertical !== 'serenatas'
-        && typeof initialAnswers?.operatorSubtype === 'string'
-        ? subtypeOptions.find((option) => option.id === initialAnswers.operatorSubtype)?.label ?? null
-        : null;
-    const savedSerenataRoleAnswer = vertical === 'serenatas'
-        && (initialAnswers?.serenataRole === 'client' || initialAnswers?.serenataRole === 'musician' || initialAnswers?.serenataRole === 'owner')
-        ? SERENATAS_ROLES.find((option) => option.id === initialAnswers.serenataRole)?.label ?? null
-        : null;
     const selectedCustomSubtype = isOperatorSubtypeOther(subtype);
     const tasks = useMemo(
         () => getFirstTasks(vertical, { accountKind: accountKind ?? 'individual', operatorSubtype: subtype ?? undefined, serenataRole: serenataRole ?? undefined }),
         [accountKind, serenataRole, subtype, vertical],
     );
     const hasValidFirstTask = tasks.some((task) => task.id === firstTask);
-    const savedFirstTaskAnswer = tasks.find((task) => task.id === firstTask)?.label ?? null;
-    const finalStep = vertical === 'serenatas' ? 1 : 2;
+    // En Serenatas cada perfil tiene un solo comienzo posible: no se pregunta.
+    const finalStep = vertical === 'serenatas' ? 0 : 2;
     const totalSteps = finalStep + 1;
-    const activeStepLabel = step === 0 ? 'Tu forma de trabajar' : step === 1 && vertical !== 'serenatas' ? 'Tu actividad' : 'Tu primer paso';
+    const stepTitle = step === 0
+        ? vertical === 'serenatas' ? '¿Qué quieres hacer?' : isSharedBusiness ? 'Configuremos tu empresa' : ROLE_PROMPT[vertical]
+        : step === 1 && vertical !== 'serenatas' ? '¿A qué te dedicas?' : '¿Por dónde empezamos?';
+    const stepDescription = step === 0
+        ? vertical === 'serenatas' ? 'Después puedes sumar otros perfiles a tu cuenta.' : isSharedBusiness ? 'Tu equipo y sus permisos siguen igual.' : 'Puedes cambiarlo cuando quieras.'
+        : step === 1 && vertical !== 'serenatas' ? 'Así ves primero lo que más usas.' : 'Te llevamos directo ahí.';
     const hasActivity = vertical === 'serenatas'
         ? Boolean(serenataRole)
         : Boolean(accountKind && subtype) && (!selectedCustomSubtype || Boolean(subtypeCustom.trim())) && (accountKind !== 'company' || Boolean(resolvedCompanyName.trim()));
@@ -244,6 +287,7 @@ export function PostRegistrationRoleWizard({
     }, []);
 
     useEffect(() => {
+        dialogRef.current?.scrollTo(0, 0);
         stepHeadingRef.current?.focus({ preventScroll: true });
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const animation = stepContentRef.current?.animate(
@@ -258,7 +302,7 @@ export function PostRegistrationRoleWizard({
 
     function getAnswers(): PostRegistrationWizardAnswers {
         if (vertical === 'serenatas') {
-            return { serenataRole: serenataRole ?? undefined, firstTask: hasValidFirstTask ? firstTask : undefined };
+            return { serenataRole: serenataRole ?? undefined, firstTask: serenataRole ? tasks[0]?.id : undefined };
         }
         return {
             accountKind: accountKind ?? undefined,
@@ -362,400 +406,238 @@ export function PostRegistrationRoleWizard({
         && Boolean(subtype)
         && (!selectedCustomSubtype || Boolean(subtypeCustom.trim()));
 
+    async function completeAgendaMinimal() {
+        if (!canSubmitAgendaMinimal || saving) return;
+        setSaving(true);
+        setError(null);
+        try {
+            const result = await onComplete({
+                accountKind: effectiveAgendaAccountKind,
+                operatorSubtype: subtype ?? undefined,
+                operatorSubtypeCustom: selectedCustomSubtype ? subtypeCustom.trim() : '',
+                companyName: effectiveAgendaAccountKind === 'company' ? (resolvedCompanyName.trim() || initialAccountName || 'Mi negocio') : undefined,
+            });
+            if (!result.ok) setError(result.error ?? 'No pudimos guardar tu actividad.');
+        } catch {
+            setError('No pudimos guardar tu actividad. Inténtalo nuevamente.');
+        } finally {
+            setSaving(false);
+        }
+    }
+
     if (isAgendaMinimal) {
         return (
-            <section
-                ref={dialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="role-onboarding-step-title"
-                aria-describedby="role-onboarding-step-description"
-                tabIndex={-1}
+            <WizardFrame
+                dialogRef={dialogRef}
+                contentRef={stepContentRef}
+                headingRef={stepHeadingRef}
+                appId="simpleagenda"
+                title="¿A qué te dedicas?"
+                description="Así tu agenda usa tus palabras. Puedes cambiarlo después."
+                saving={saving}
+                onSkip={() => void defer()}
                 onKeyDown={handleDialogKeyDown}
-                className="role-onboarding-gate fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto px-4 py-6 backdrop-blur-sm bg-(--bg)/92"
+                error={error}
+                actionLabel="Empezar"
+                actionDisabled={!canSubmitAgendaMinimal}
+                onAction={() => void completeAgendaMinimal()}
             >
-                <div ref={stepContentRef} className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                        <BrandLogo appId="simpleagenda" size="sm" />
-                        <PanelButton type="button" variant="ghost" size="sm" onClick={() => void defer()} disabled={saving}>
-                            Omitir
-                        </PanelButton>
-                    </div>
-
-                    <PanelCard size="lg" className="space-y-5 shadow-lg">
-                        <div>
-                            <h1 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="type-public-title focus:outline-none text-(--fg)">
-                                ¿A qué te dedicas?
-                            </h1>
-                            <p id="role-onboarding-step-description" className="mt-1 text-sm text-(--fg-muted)">
-                                Personalizamos tu agenda en un clic. Puedes cambiarlo luego.
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
-                            {agendaSubtypes.map((option) => (
-                                <PanelChoiceCard
-                                    key={option.id}
-                                    selected={subtype === option.id}
-                                    selectionMode="radio"
-                                    tabIndex={subtype === option.id || (!subtype && option.id === agendaSubtypes[0]?.id) ? 0 : -1}
-                                    disabled={saving}
-                                    onClick={() => {
-                                        const normalized = normalizeOperatorSubtype('agenda', effectiveAgendaAccountKind, option.id);
-                                        setSubtype(normalized);
-                                        if (!isOperatorSubtypeOther(normalized)) setSubtypeCustom('');
-                                        setError(null);
-                                    }}
-                                    className="transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                                >
-                                    <span className="block text-sm font-semibold text-(--fg)">{option.label}</span>
-                                    {option.description ? (
-                                        <span className="mt-0.5 block text-xs leading-4 text-(--fg-muted)">{option.description}</span>
-                                    ) : null}
-                                </PanelChoiceCard>
-                            ))}
-                        </div>
-
-                        {selectedCustomSubtype ? (
-                            <PanelField label="Tu actividad o especialidad" required>
-                                <input
-                                    value={subtypeCustom}
-                                    maxLength={160}
-                                    disabled={saving}
-                                    autoFocus
-                                    onChange={(event) => setSubtypeCustom(event.target.value)}
-                                    placeholder="Ej. Nutrición deportiva"
-                                    className="form-input"
-                                />
-                            </PanelField>
-                        ) : null}
-
-                        {error ? <div role="alert"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
-
-                        <div className="flex items-center justify-end pt-1">
-                            <PanelButton
-                                type="button"
-                                variant="primary"
-                                loading={saving}
-                                disabled={!canSubmitAgendaMinimal}
-                                onClick={async () => {
-                                    if (!canSubmitAgendaMinimal || saving) return;
-                                    setSaving(true);
-                                    setError(null);
-                                    try {
-                                        const result = await onComplete({
-                                            accountKind: effectiveAgendaAccountKind,
-                                            operatorSubtype: subtype ?? undefined,
-                                            operatorSubtypeCustom: selectedCustomSubtype ? subtypeCustom.trim() : '',
-                                            companyName: effectiveAgendaAccountKind === 'company' ? (resolvedCompanyName.trim() || initialAccountName || 'Mi negocio') : undefined,
-                                        });
-                                        if (!result.ok) setError(result.error ?? 'No pudimos guardar tu actividad.');
-                                    } catch {
-                                        setError('No pudimos guardar tu actividad. Inténtalo nuevamente.');
-                                    } finally {
-                                        setSaving(false);
-                                    }
-                                }}
-                                className="w-full sm:w-auto"
-                            >
-                                Empezar
-                            </PanelButton>
-                        </div>
-                    </PanelCard>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                    {agendaSubtypes.map((option) => (
+                        <PanelChoiceCard
+                            key={option.id}
+                            selected={subtype === option.id}
+                            selectionMode="radio"
+                            tabIndex={subtype === option.id || (!subtype && option.id === agendaSubtypes[0]?.id) ? 0 : -1}
+                            disabled={saving}
+                            onClick={() => {
+                                const normalized = normalizeOperatorSubtype('agenda', effectiveAgendaAccountKind, option.id);
+                                setSubtype(normalized);
+                                if (!isOperatorSubtypeOther(normalized)) setSubtypeCustom('');
+                                setError(null);
+                            }}
+                            className="transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                        >
+                            <span className="block text-sm font-semibold text-(--fg)">{option.label}</span>
+                            {option.description ? (
+                                <span className="mt-0.5 block text-xs leading-4 text-(--fg-muted)">{option.description}</span>
+                            ) : null}
+                        </PanelChoiceCard>
+                    ))}
                 </div>
-            </section>
+
+                {selectedCustomSubtype ? (
+                    <PanelField label="Tu actividad o especialidad" required>
+                        <input
+                            value={subtypeCustom}
+                            maxLength={160}
+                            disabled={saving}
+                            autoFocus
+                            onChange={(event) => setSubtypeCustom(event.target.value)}
+                            placeholder="Ej. Nutrición deportiva"
+                            className="form-input"
+                        />
+                    </PanelField>
+                ) : null}
+            </WizardFrame>
         );
     }
 
     return (
-        <section
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="role-onboarding-step-title"
-            aria-describedby="role-onboarding-step-description"
-            tabIndex={-1}
+        <WizardFrame
+            dialogRef={dialogRef}
+            contentRef={stepContentRef}
+            headingRef={stepHeadingRef}
+            appId={`simple${vertical}`}
+            title={stepTitle}
+            description={stepDescription}
+            step={step}
+            totalSteps={totalSteps}
+            saving={saving}
+            onSkip={() => void defer()}
+            onBack={step > 0 ? () => void goBack() : undefined}
             onKeyDown={handleDialogKeyDown}
-            className="role-onboarding-gate fixed inset-0 z-[80] overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 bg-(--bg)"
+            error={error}
+            actionLabel={step === finalStep ? 'Entrar' : 'Continuar'}
+            actionDisabled={!canContinue}
+            onAction={() => void advance()}
         >
-            <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center">
-                <div className="mb-5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                        <BrandLogo appId={`simple${vertical}` as 'simplepropiedades' | 'simpleautos' | 'simpleagenda' | 'simpleserenatas'} size="sm" />
-                        <div className="hidden sm:block">
-                            <p className="text-sm font-semibold text-(--fg)">Tu cuenta Simple</p>
-                            <p className="text-xs text-(--fg-muted)">{PRODUCT_LABEL[vertical]}</p>
-                        </div>
-                    </div>
-                    <PanelButton type="button" variant="ghost" onClick={() => void defer()} disabled={saving}>
-                        Ahora no
-                    </PanelButton>
-                </div>
-
-                <PanelCard size="lg" className="overflow-hidden p-0 lg:h-[min(46rem,calc(100dvh-3rem))]">
-                    <div className="grid grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-[0.9fr_1.1fr] lg:grid-rows-[minmax(0,1fr)]">
-                        <div className="hidden flex-col justify-between gap-7 p-6 sm:p-8 lg:flex lg:p-10 bg-[color-mix(in_srgb,var(--accent)_7%,var(--surface))]">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
-                                    Empecemos por lo que necesitas
-                                </p>
-                                <h1 className="type-public-title mt-3 text-(--fg)">
-                                    Dejemos tu espacio a tu medida
-                                </h1>
-                                <p className="mt-3 max-w-md text-sm leading-6 text-(--fg-muted)">
-                                    Responde unas preguntas cortas y te mostraremos primero las herramientas que te sirven. Puedes cambiar tu actividad más adelante.
-                                </p>
-                            </div>
-                            <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
-                                <p className="text-sm font-semibold text-(--fg)">Tu forma de trabajar puede cambiar</p>
-                                <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
-                                    Esta orientación organiza tu punto de partida. No cambia permisos ya asignados ni activa un plan o cobro.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="p-6 pb-28 sm:p-8 sm:pb-28 lg:flex lg:min-h-0 lg:flex-col lg:p-10 lg:pb-0">
-                            <div className="mb-5 lg:hidden">
-                                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-(--accent-ink)">
-                                    Empecemos por lo que necesitas
-                                </p>
-                                <p className="mt-1 text-sm font-semibold text-(--fg)">
-                                    Dejemos tu espacio a tu medida
-                                </p>
-                            </div>
-                            <div className="mb-7 lg:shrink-0">
-                                <div className="mb-3 flex items-center justify-between gap-3">
-                                    <p className="text-sm font-semibold text-(--fg)">Paso {step + 1} de {totalSteps}</p>
-                                    <p className="text-xs text-(--fg-muted)">{activeStepLabel}</p>
-                                </div>
-                                <div
-                                    className="flex gap-2"
-                                    role="progressbar"
-                                    aria-label="Progreso de configuración"
-                                    aria-valuemin={1}
-                                    aria-valuemax={totalSteps}
-                                    aria-valuenow={step + 1}
-                                    aria-valuetext={`Paso ${step + 1} de ${totalSteps}: ${activeStepLabel}`}
+            {step === 0 ? (
+                <>
+                    <div className="grid gap-3" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                        {vertical === 'serenatas' ? SERENATAS_ROLES.map((option) => {
+                            return (
+                                <PanelChoiceCard
+                                    key={option.id}
+                                    selected={serenataRole === option.id}
+                                    selectionMode="radio"
+                                    tabIndex={serenataRole === option.id || (!serenataRole && option.id === SERENATAS_ROLES[0]?.id) ? 0 : -1}
+                                    disabled={saving}
+                                    onClick={() => {
+                                        setSerenataRole(option.id as SerenatasInitialRole);
+                                        setFirstTask('');
+                                    }}
+                                    className="w-full"
                                 >
-                                    {Array.from({ length: totalSteps }, (_, index) => (
-                                        <span aria-hidden="true" key={index} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none ${index <= step ? 'bg-(--accent)' : 'bg-(--border)'}`} />
-                                    ))}
-                                </div>
+                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
+                                </PanelChoiceCard>
+                            );
+                        }) : isSharedBusiness ? (
+                            <div className="simple-card p-5">
+                                <p className="font-semibold text-(--fg)">{companyName || 'Empresa'}</p>
                             </div>
-
-                            <div key={step} ref={stepContentRef} className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-4">
-                                {step === 0 ? (
-                                    <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
-                                            {vertical === 'serenatas'
-                                                ? '¿Qué quieres hacer en SimpleSerenatas?'
-                                                : isSharedBusiness
-                                                    ? 'Estás configurando un espacio de empresa'
-                                                    : ROLE_PROMPT[vertical]}
-                                        </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
-                                            {vertical === 'serenatas'
-                                                ? 'Puedes sumar otros perfiles más adelante con la misma cuenta.'
-                                                : isSharedBusiness
-                                                    ? 'El tipo de este espacio ya está definido. Ahora elegiremos la actividad que mejor describe al equipo.'
-                                                    : 'Elige la opción que más se parece a tu trabajo de hoy.'}
-                                        </p>
-                                        {savedSerenataRoleAnswer ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Tu respuesta guardada: {savedSerenataRoleAnswer}. Puedes confirmarla o elegir otra.
-                                            </p>
-                                        ) : null}
-                                        {savedAccountKindAnswer ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Tu respuesta guardada: {savedAccountKindAnswer}. Puedes confirmarla o cambiarla.
-                                            </p>
-                                        ) : savedAccountKindSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Por la información guardada en tu espacio, te sugerimos {savedAccountKindSuggestion}. Puedes confirmarlo o elegir otra opción.
-                                            </p>
-                                        ) : null}
-                                        <p className="mt-1 text-xs leading-4 lg:hidden text-(--fg-muted)">
-                                            No cambia permisos ya asignados ni activa un plan o cobro.
-                                        </p>
-                                        <div className="mt-5 grid gap-3" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
-                                            {vertical === 'serenatas' ? SERENATAS_ROLES.map((option) => {
-                                                return (
-                                                    <PanelChoiceCard
-                                                        key={option.id}
-                                                        selected={serenataRole === option.id}
-                                                        selectionMode="radio"
-                                                        tabIndex={serenataRole === option.id || (!serenataRole && option.id === SERENATAS_ROLES[0]?.id) ? 0 : -1}
-                                                        disabled={saving}
-                                                        onClick={() => {
-                                                            setSerenataRole(option.id as SerenatasInitialRole);
-                                                            setFirstTask('');
-                                                        }}
-                                                        className="w-full"
-                                                    >
-                                                        <span className="block font-semibold text-(--fg)">{option.label}</span>
-                                                        <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
-                                                    </PanelChoiceCard>
-                                                );
-                                            }) : isSharedBusiness ? (
-                                                <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
-                                                    <p className="font-semibold text-(--fg)">{companyName || 'Empresa'}</p>
-                                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">
-                                                        El equipo y los permisos asignados se mantienen tal como están.
-                                                    </p>
-                                                </div>
-                                            ) : tiers.map((option) => (
-                                                <PanelChoiceCard
-                                                    key={option.tier}
-                                                    selected={accountKind === option.tier}
-                                                    selectionMode="radio"
-                                                    tabIndex={accountKind === option.tier || (!accountKind && option.tier === tiers[0]?.tier) ? 0 : -1}
-                                                    disabled={saving}
-                                                    onClick={() => {
-                                                        setAccountKind(option.tier);
-                                                        setSubtype(null);
-                                                        setSubtypeCustom('');
-                                                        setFirstTask('');
-                                                    }}
-                                                    className="w-full"
-                                                >
-                                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
-                                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
-                                                </PanelChoiceCard>
-                                            ))}
-                                        </div>
-                                        {!isSharedBusiness && accountKind === 'company' && isPersonalAccount === true ? (
-                                            <div className="mt-4 rounded-2xl border p-4 bg-(--surface) border-(--border)">
-                                                {existingBusinessWorkspaceNames.length === 1 ? (
-                                                    <>
-                                                        <p className="font-semibold text-(--fg)">Usaremos {existingBusinessWorkspaceName}</p>
-                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu espacio personal seguirá disponible para cambiar cuando quieras.</p>
-                                                    </>
-                                                ) : existingBusinessWorkspaceNames.length > 1 ? (
-                                                    <>
-                                                        <p className="font-semibold text-(--fg)">Elige primero el espacio de empresa</p>
-                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Pulsa “Ahora no”, cambia al espacio que quieres configurar y vuelve a continuar.</p>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <p className="font-semibold text-(--fg)">Tu cuenta personal se mantiene</p>
-                                                        <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Al terminar, abriremos un espacio de empresa separado. Podrás volver al personal desde el selector.</p>
-                                                        <p className="mt-2 text-xs leading-4 text-(--fg-muted)">Es un espacio de trabajo en Simple; no constituye ni registra legalmente una empresa.</p>
-                                                    </>
-                                                )}
-                                            </div>
-                                        ) : null}
-                                    </>
-                                ) : step === 1 && vertical !== 'serenatas' ? (
-                                    <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
-                                            ¿Qué describe mejor tu actividad?
-                                        </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
-                                            Con esto ordenamos las herramientas que verás primero. No es un permiso ni define quién puede administrar el espacio.
-                                        </p>
-                                        {savedSubtypeAnswer ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Tu respuesta guardada: {savedSubtypeAnswer}. Puedes confirmarla o cambiarla.
-                                            </p>
-                                        ) : savedSubtypeSuggestion ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Según la actividad guardada, te sugerimos {savedSubtypeSuggestion}. Puedes mantenerla o elegir otra.
-                                            </p>
-                                        ) : null}
-                                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
-                                            {subtypeOptions.map((option) => (
-                                                <PanelChoiceCard
-                                                    key={option.id}
-                                                    selected={subtype === option.id}
-                                                    selectionMode="radio"
-                                                    tabIndex={subtype === option.id || (!subtype && option.id === subtypeOptions[0]?.id) ? 0 : -1}
-                                                    disabled={saving}
-                                                    onClick={() => {
-                                                        if (!accountKind) return;
-                                                        const normalized = normalizeOperatorSubtype(vertical, accountKind, option.id);
-                                                        setSubtype(normalized);
-                                                        if (!isOperatorSubtypeOther(normalized)) setSubtypeCustom('');
-                                                        setFirstTask('');
-                                                    }}
-                                                    className="min-h-24"
-                                                >
-                                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
-                                                    {option.description ? <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span> : null}
-                                                </PanelChoiceCard>
-                                            ))}
-                                        </div>
-                                        {accountKind === 'company' ? (
-                                            <PanelField label={vertical === 'autos' ? 'Nombre de tu empresa o automotora' : 'Nombre de tu empresa o espacio'} required>
-                                                <input
-                                                    value={resolvedCompanyName}
-                                                    maxLength={160}
-                                                    disabled={saving || isPersonalAccount === false || Boolean(existingBusinessWorkspaceName)}
-                                                    onChange={(event) => setCompanyName(event.target.value)}
-                                                    placeholder={vertical === 'autos' ? 'Ej. Automotora del Valle' : 'Ej. Inmobiliaria del Valle'}
-                                                    className="form-input"
-                                                />
-                                            </PanelField>
-                                        ) : null}
-                                        {selectedCustomSubtype ? (
-                                            <PanelField label="Cuéntanos brevemente a qué te dedicas" required>
-                                                <input
-                                                    value={subtypeCustom}
-                                                    maxLength={160}
-                                                    disabled={saving}
-                                                    onChange={(event) => setSubtypeCustom(event.target.value)}
-                                                    placeholder="Describe tu actividad"
-                                                    className="form-input"
-                                                />
-                                            </PanelField>
-                                        ) : null}
-                                    </>
-                                ) : (
-                                    <>
-                                        <h2 id="role-onboarding-step-title" ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight focus:outline-none text-(--fg)">
-                                            ¿Qué te gustaría resolver primero?
-                                        </h2>
-                                        <p id="role-onboarding-step-description" className="mt-2 text-sm leading-6 text-(--fg-muted)">
-                                            Elegiremos una primera vista útil. Después podrás acceder al resto de Simple.
-                                        </p>
-                                        {savedFirstTaskAnswer ? (
-                                            <p className="mt-2 text-sm leading-5 text-(--accent-ink)">
-                                                Tu primera tarea guardada: {savedFirstTaskAnswer}. Puedes confirmarla o elegir otra.
-                                            </p>
-                                        ) : null}
-                                        <div className="mt-5 grid gap-3" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
-                                            {tasks.map((task) => (
-                                                <PanelChoiceCard
-                                                    key={task.id}
-                                                    selected={firstTask === task.id}
-                                                    selectionMode="radio"
-                                                    tabIndex={firstTask === task.id || (!firstTask && task.id === tasks[0]?.id) ? 0 : -1}
-                                                    disabled={saving}
-                                                    onClick={() => setFirstTask(task.id)}
-                                                    className="w-full"
-                                                >
-                                                    <span className="block font-semibold text-(--fg)">{task.label}</span>
-                                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{task.description}</span>
-                                                </PanelChoiceCard>
-                                            ))}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-
-                            {error ? <div role="alert" className="lg:shrink-0"><PanelNotice tone="error" className="mt-5">{error}</PanelNotice></div> : null}
-
-                            <div className="fixed inset-x-0 bottom-0 z-20 mt-0 flex flex-wrap items-center justify-between gap-3 border-t px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:static lg:mt-auto lg:shrink-0 lg:border-t lg:px-0 lg:pt-5 lg:pb-4 border-(--border) bg-(--surface)">
-                                <PanelButton type="button" variant="ghost" onClick={() => void goBack()} disabled={saving || step === 0}>
-                                    Volver
-                                </PanelButton>
-                                <PanelButton type="button" variant="primary" onClick={() => void advance()} loading={saving} disabled={!canContinue}>
-                                    {step === finalStep ? 'Preparar mi espacio' : 'Continuar'}
-                                </PanelButton>
-                            </div>
-                        </div>
+                        ) : tiers.map((option) => (
+                            <PanelChoiceCard
+                                key={option.tier}
+                                selected={accountKind === option.tier}
+                                selectionMode="radio"
+                                tabIndex={accountKind === option.tier || (!accountKind && option.tier === tiers[0]?.tier) ? 0 : -1}
+                                disabled={saving}
+                                onClick={() => {
+                                    setAccountKind(option.tier);
+                                    setSubtype(null);
+                                    setSubtypeCustom('');
+                                    setFirstTask('');
+                                }}
+                                className="w-full"
+                            >
+                                <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
+                            </PanelChoiceCard>
+                        ))}
                     </div>
-                </PanelCard>
-            </div>
-        </section>
+                    {!isSharedBusiness && accountKind === 'company' && isPersonalAccount === true ? (
+                        <div className="mt-4 simple-card p-5">
+                            {existingBusinessWorkspaceNames.length === 1 ? (
+                                <>
+                                    <p className="font-semibold text-(--fg)">Usaremos {existingBusinessWorkspaceName}</p>
+                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu espacio personal seguirá disponible para cambiar cuando quieras.</p>
+                                </>
+                            ) : existingBusinessWorkspaceNames.length > 1 ? (
+                                <>
+                                    <p className="font-semibold text-(--fg)">Elige primero el espacio de empresa</p>
+                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Pulsa “Ahora no”, cambia al espacio que quieres configurar y vuelve a continuar.</p>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="font-semibold text-(--fg)">Tu cuenta personal se mantiene</p>
+                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Al terminar, abriremos un espacio de empresa separado. Podrás volver al personal desde el selector.</p>
+                                    <p className="mt-2 text-xs leading-4 text-(--fg-muted)">Es un espacio de trabajo en Simple; no constituye ni registra legalmente una empresa.</p>
+                                </>
+                            )}
+                        </div>
+                    ) : null}
+                </>
+            ) : step === 1 && vertical !== 'serenatas' ? (
+                <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                        {subtypeOptions.map((option) => (
+                            <PanelChoiceCard
+                                key={option.id}
+                                selected={subtype === option.id}
+                                selectionMode="radio"
+                                tabIndex={subtype === option.id || (!subtype && option.id === subtypeOptions[0]?.id) ? 0 : -1}
+                                disabled={saving}
+                                onClick={() => {
+                                    if (!accountKind) return;
+                                    const normalized = normalizeOperatorSubtype(vertical, accountKind, option.id);
+                                    setSubtype(normalized);
+                                    if (!isOperatorSubtypeOther(normalized)) setSubtypeCustom('');
+                                    setFirstTask('');
+                                }}
+                                className="min-h-24"
+                            >
+                                <span className="block font-semibold text-(--fg)">{option.label}</span>
+                                {option.description ? <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span> : null}
+                            </PanelChoiceCard>
+                        ))}
+                    </div>
+                    {accountKind === 'company' ? (
+                        <PanelField label={vertical === 'autos' ? 'Nombre de tu empresa o automotora' : 'Nombre de tu empresa o espacio'} required>
+                            <input
+                                value={resolvedCompanyName}
+                                maxLength={160}
+                                disabled={saving || isPersonalAccount === false || Boolean(existingBusinessWorkspaceName)}
+                                onChange={(event) => setCompanyName(event.target.value)}
+                                placeholder={vertical === 'autos' ? 'Ej. Automotora del Valle' : 'Ej. Inmobiliaria del Valle'}
+                                className="form-input"
+                            />
+                        </PanelField>
+                    ) : null}
+                    {selectedCustomSubtype ? (
+                        <PanelField label="Cuéntanos brevemente a qué te dedicas" required>
+                            <input
+                                value={subtypeCustom}
+                                maxLength={160}
+                                disabled={saving}
+                                onChange={(event) => setSubtypeCustom(event.target.value)}
+                                placeholder="Describe tu actividad"
+                                className="form-input"
+                            />
+                        </PanelField>
+                    ) : null}
+                </>
+            ) : (
+                <>
+                    <div className="grid gap-3" role="radiogroup" aria-labelledby="role-onboarding-step-title" onKeyDown={handleRadioGroupKeyDown}>
+                        {tasks.map((task) => (
+                            <PanelChoiceCard
+                                key={task.id}
+                                selected={firstTask === task.id}
+                                selectionMode="radio"
+                                tabIndex={firstTask === task.id || (!firstTask && task.id === tasks[0]?.id) ? 0 : -1}
+                                disabled={saving}
+                                onClick={() => setFirstTask(task.id)}
+                                className="w-full"
+                            >
+                                <span className="block font-semibold text-(--fg)">{task.label}</span>
+                                <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{task.description}</span>
+                            </PanelChoiceCard>
+                        ))}
+                    </div>
+                </>
+            )}
+        </WizardFrame>
     );
 }

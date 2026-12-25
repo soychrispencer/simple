@@ -8,7 +8,7 @@ import {
     type MarketplaceOperatorAnalytics,
     type SubscriptionCatalogResponse,
 } from '@simple/utils';
-import { MarketplaceOperatorAnalyticsView, PanelButton, PanelCard, PanelPageHeader } from '../panel/index.js';
+import { MarketplaceOperatorAnalyticsView, PanelButton, PanelButtonLink, PanelCard, PanelEmptyState, PanelPageHeader } from '../panel/index.js';
 
 /** Estadísticas del panel: explica qué falta cuando el plan o el rol no las incluyen. */
 export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
@@ -103,6 +103,14 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                             {isCompanyAgent ? 'Volver a mi panel' : isIndividual ? 'Configurar mi actividad' : 'Ver mi plan'}
                         </PanelButton>
                     </Link>
+                </PanelCard>
+            ) : analytics && analytics.summary.totalListings === 0 && analytics.summary.views === 0 ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Aún no hay nada que medir"
+                        description="Publica tu primer aviso y aquí verás cuántos lo visitan y te escriben."
+                        action={<PanelButtonLink variant="primary" href="/panel/publicar">Publicar</PanelButtonLink>}
+                    />
                 </PanelCard>
             ) : (
                 <MarketplaceOperatorAnalyticsView

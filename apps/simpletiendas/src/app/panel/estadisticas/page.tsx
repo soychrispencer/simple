@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TiendaPaymentMethod } from '@simple/types';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelCard, PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { formatClp, paymentMethodLabel } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
@@ -23,6 +23,24 @@ export default function SellerStatsPage() {
     if (!data) return <SimpleLoading />;
 
     const { metrics, topProducts = [], paymentBreakdown = [] } = data;
+    if (metrics.totalViews === 0 && metrics.paidOrdersCount === 0) {
+        const published = metrics.activeProducts > 0;
+        return (
+            <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
+                <PanelPageHeader title="Estadísticas" />
+                <PanelCard>
+                    <PanelEmptyState
+                        title={published ? 'Aún no hay visitas' : 'Aún no hay nada que medir'}
+                        description={published ? 'Comparte tu tienda y aquí verás cuántos la visitan y cuántos compran.' : 'Publica tu primer producto y aquí verás visitas y ventas.'}
+                        action={published
+                            ? <Link href="/panel/difusion" className="simple-chip simple-chip--ink">Compartir mi tienda</Link>
+                            : <Link href="/panel/publicar" className="simple-chip simple-chip--ink">Publicar un producto</Link>}
+                    />
+                </PanelCard>
+            </div>
+        );
+    }
+
     const conversion = metrics.totalViews > 0 ? (metrics.paidOrdersCount / metrics.totalViews) * 100 : 0;
     const stats = [
         { value: formatClp(metrics.averageTicketClp ?? 0), label: 'Compra promedio' },

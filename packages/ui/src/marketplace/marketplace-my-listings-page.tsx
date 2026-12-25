@@ -31,7 +31,7 @@ import {
     generatePanelListingVideo,
 } from '@simple/utils';
 import { SimpleTabs } from '../layout/index.js';
-import { MarketplaceMyCatalogPublications, PanelButtonLink, PanelNotice, PanelPageHeader, PanelSegmentedToggle, usePanelConfirm } from '../panel/index.js';
+import { MarketplaceMyCatalogPublications, PanelButtonLink, PanelCard, PanelEmptyState, PanelNotice, PanelPageHeader, PanelSegmentedToggle, usePanelConfirm } from '../panel/index.js';
 import { OwnerListingCard, type OwnerListingAction, type OwnerListingStatus } from '../listings/index.js';
 
 type FilterKey = 'all' | 'active' | 'review_required' | 'paused' | 'sold' | 'draft';
@@ -501,16 +501,18 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
         };
     };
 
+    const noListings = !loading && listings.length === 0;
+
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
                 title="Mis publicaciones"
                 description={kindTab === 'listings'
-                    ? `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
+                    ? noListings ? undefined : `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
                         ? 'Edita servicios, packs y promociones de tu catálogo'
                         : 'Edita stock, precios y visibilidad de tus productos'}
-                actions={kindTab === 'listings' ? (
+                actions={kindTab === 'listings' && !noListings ? (
                     <PanelButtonLink variant="primary" size="sm" href="/panel/publicar" className="h-9 px-4 text-sm">
                         <IconPlus size={13} /> Nueva publicación
                     </PanelButtonLink>
@@ -525,7 +527,7 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
                     onChange={setKindTab}
                     className="mr-auto max-w-full"
                 />
-                {kindTab === 'listings' ? (
+                {kindTab === 'listings' && !noListings ? (
                     <div className="flex w-full items-center gap-2 sm:w-auto">
                         <div className="min-w-0 flex-1 sm:w-64">
                             <ModernSelect value={filter} onChange={(value) => setFilter(value as typeof filter)} options={filters.map((item) => ({ value: item.id, label: `${item.label}, ${item.count}` }))} ariaLabel="Filtrar publicaciones" />
@@ -554,7 +556,16 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
             {notice ? <PanelNotice className="mb-4">{notice}</PanelNotice> : null}
 
             {loading ? <PanelNotice tone="neutral">Cargando publicaciones…</PanelNotice> : null}
-            {!loading && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
+            {noListings ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Aún no publicas nada"
+                        description="Con unas fotos, el precio y la comuna ya puedes publicar."
+                        action={<PanelButtonLink variant="primary" href="/panel/publicar"><IconPlus size={18} aria-hidden /> Publicar</PanelButtonLink>}
+                    />
+                </PanelCard>
+            ) : null}
+            {!loading && !noListings && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
 
             {!loading && filtered.length > 0 ? (
                 <div

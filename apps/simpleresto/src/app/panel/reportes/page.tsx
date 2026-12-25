@@ -145,7 +145,7 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
 
     return (
         <>
-            <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {hasSales || orders.received > 0 ? <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile label="Ventas" value={<span className="rr-figure">{money(sales.totalMinor)}</span>} hint={<Delta report={report} />} />
                 <StatTile label="Promedio por cobro" value={<span className="rr-figure">{sales.averageMinor === null ? '–' : money(sales.averageMinor)}</span>} hint={plural(sales.paymentCount, 'cobro', 'cobros')} />
                 <StatTile label="Pedidos recibidos" value={<span className="rr-figure">{orders.received}</span>} hint={orders.cancelled ? plural(orders.cancelled, 'anulado', 'anulados') : 'Ninguno anulado'} />
@@ -155,7 +155,7 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                     hint={preparation.orderCount ? `De tomado a listo, en ${plural(preparation.orderCount, 'pedido', 'pedidos')}` : 'Se mide de tomado a listo'}
                    
                 />
-            </div>
+            </div> : null}
 
             {hasSales ? (
                 <>

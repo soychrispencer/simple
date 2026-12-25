@@ -275,6 +275,9 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     const emptyFolderDescription =
         folder === 'inbox' ? text.emptyInbox : folder === 'archived' ? text.emptyArchived : text.emptySpam;
 
+    // Sin conversaciones no hay nada que elegir: una sola tarjeta.
+    const showDetail = Boolean(selectedId || (contextType && contextId) || (!loading && filtered.length > 0));
+
     return (
         <div className={className ?? 'container-app panel-page py-4 lg:pt-0 lg:pb-8'}>
             <PanelPageHeader
@@ -299,7 +302,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                 />
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
+            <div className={`mt-5 grid grid-cols-1 gap-5 ${showDetail ? 'xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]' : ''}`}>
                 <PanelCard size="sm" className="overflow-hidden self-start">
                     {loading ? (
                         <div className="px-4 py-6 text-sm text-(--fg-muted)">
@@ -352,7 +355,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                     )}
                 </PanelCard>
 
-                <PanelCard size="sm" className={!selectedId && !(contextType && contextId) ? 'hidden self-start xl:block' : undefined}>
+                {showDetail ? <PanelCard size="sm" className={!selectedId && !(contextType && contextId) ? 'hidden self-start xl:block' : undefined}>
                     {!selectedId && contextType && contextId ? (
                         <div className="space-y-4">
                             <PanelEmptyState
@@ -462,7 +465,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                             </form>
                         </div>
                     )}
-                </PanelCard>
+                </PanelCard> : null}
             </div>
         </div>
     );

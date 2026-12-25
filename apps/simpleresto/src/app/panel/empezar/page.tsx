@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { IconToolsKitchen2 } from '@tabler/icons-react';
 import { PanelNotice, useToast } from '@simple/ui/panel';
 import { LocationForm } from '@/components/locations/location-form';
 import { useResto } from '@/components/resto-context';
@@ -25,15 +24,13 @@ export default function EmpezarPage() {
 
     return (
         <main className="container-app max-w-2xl py-10 md:py-16">
-            <div className="rp-onboarding-mark" aria-hidden><IconToolsKitchen2 size={26} stroke={1.7} /></div>
-            <p className="rp-eyebrow mt-6">Paso 1 de 1, toma menos de un minuto</p>
-            <h1 className="rp-title mt-2">Configura tu local</h1>
-            <p className="mt-3 text-base leading-relaxed text-fg-secondary">
-                {businessName ? <>Lo crearemos dentro de <strong className="text-fg">{businessName}</strong>. </> : null}
-                Solo necesitamos lo básico; el resto lo ajustas cuando quieras.
+            <h1 className="type-page-title">Abre tu local</h1>
+            <p className="mt-3 text-(--fg-muted)">
+                {businessName ? <>Lo crearemos dentro de {businessName}. </> : null}
+                Con esto basta para empezar; lo demás lo ajustas cuando quieras.
             </p>
 
-            <div className="mt-10"><LocationForm onCreated={(location) => {
+            <div className="mt-7"><LocationForm onCreated={(location) => {
                 upsertLocation(location);
                 setActiveLocationId(location.id);
                 toast(`${location.name} está listo.`, 'success');

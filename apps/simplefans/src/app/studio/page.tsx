@@ -280,7 +280,7 @@ function StudioContent() {
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
                 {loading && !overview ? <StudioSkeleton /> : showCreateForm && (!activeProfile || canManageAgency) ? (
-                    <form onSubmit={handleCreateProfile} className="mx-auto grid w-full max-w-xl gap-6">
+                    <form onSubmit={handleCreateProfile} className="grid w-full max-w-xl gap-6">
                         <h1 className="type-page-title">{activeProfile ? 'Nueva página' : 'Abre tu página'}</h1>
                         {notice ? <p className="simple-notice simple-notice--error" role="alert">{notice}</p> : null}
                         <div className="simple-card grid gap-5 p-5 lg:p-6">
@@ -330,7 +330,7 @@ function StudioContent() {
                         <button type="button" onClick={() => setShowCreateForm(false)} className="simple-chip w-full">Cancelar</button>
                     </form>
                 ) : !activeProfile ? (
-                    <div className="mx-auto grid w-full max-w-xl gap-6">
+                    <div className="grid w-full max-w-xl gap-6">
                         <div><h1 className="type-page-title">Vive de lo que creas</h1><p className="mt-3 text-lg text-(--fg-muted)">Vende suscripciones, packs y pedidos desde tu propia página.</p></div>
                         <ul className="simple-card px-6 py-2">
                             <li className="simple-row">Lo que vendes es tuyo. No cobramos comisión.</li>

@@ -221,7 +221,7 @@ export function ProviderServicesEditor({
             })}
             copy={{
                 emptyTitle: 'Aún no hay servicios',
-                emptyDescription: 'Usa el botón Nuevo servicio arriba a la derecha para publicar tu primer paquete (trío, duración y precio).',
+                emptyDescription: 'Publica tu primer paquete: cuántos músicos, cuánto dura y cuánto cuesta.',
                 modalDescription: 'Lo verán los clientes al contratar una serenata contigo.',
                 createSubmitLabel: 'Crear servicio',
                 editSubmitLabel: 'Guardar cambios',

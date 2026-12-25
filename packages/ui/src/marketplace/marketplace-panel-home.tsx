@@ -103,15 +103,16 @@ export function MarketplacePanelHome({ items, loading, action, emptyTitle, showT
 
             <PanelHomeSide>
                 <PanelFiguresCard
-                    title="Tus avisos"
-                    link={agent ? undefined : { href: statsHref, label: 'Estadísticas' }}
-                    figures={[
+                    title={items.length === 0 ? 'También puedes' : 'Tus avisos'}
+                    link={agent || items.length === 0 ? undefined : { href: statsHref, label: 'Estadísticas' }}
+                    figures={items.length === 0 ? [] : [
                         ...(toRenew > 0 ? [{ href: statsHref, label: 'Visitas', value: views.toLocaleString('es-CL') }] : []),
                         { href: '/panel/contactos', label: 'Contactos', value: contacts.toLocaleString('es-CL') },
                         { href: statsHref, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
                     ]}
                     links={[
-                        ...(agent ? [] : [{ href: '/panel/publicaciones?tab=products', title: 'Productos', detail: 'Precio, stock y fotos' }]),
+                        ...(agent ? [] : [{ href: '/panel/publicaciones?tab=products', title: items.length === 0 ? 'Vender productos' : 'Productos', detail: 'Precio, stock y fotos' }]),
+                        ...(items.length === 0 && !agent ? [{ href: '/panel/mi-negocio', title: 'Completar tu perfil', detail: 'Tu nombre, foto y contacto' }] : []),
                         ...(showTeam ? [{ href: '/panel/equipo', title: 'Equipo', detail: 'Quién entra y qué puede hacer' }] : []),
                     ]}
                 />

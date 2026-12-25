@@ -88,7 +88,7 @@ export function EstadisticasView() {
 
     return (
         <div className="grid gap-5">
-            <FinanceSummaryCards cards={cards} />
+            {hasData ? <FinanceSummaryCards cards={cards} /> : null}
 
             {!hasData ? (
                 <PanelCard size="lg" className="flex flex-col items-center gap-3 text-center py-10">

@@ -97,7 +97,7 @@ export function PanelSignalCard({ title, value, detail, aside, text = false, act
 export type PanelFigure = { label: string; value: ReactNode; detail?: string; /** A dónde lleva; sin destino, solo informa. */ href?: string };
 export type PanelFigureLink = { href: string; title: string; detail?: string };
 
-/** Los números de un vistazo, en una sola tarjeta; debajo, accesos o lo que la app necesite. */
+/** Los números de un vistazo, en una sola tarjeta; debajo, accesos o lo que la app necesite. Sin números todavía, quedan solo los accesos. */
 export function PanelFiguresCard({ title, link, figures, links = [], children }: {
     title: string;
     link?: { href: string; label: string };
@@ -111,7 +111,7 @@ export function PanelFiguresCard({ title, link, figures, links = [], children }:
                 <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
                 {link ? <Link href={link.href} className="text-sm text-(--fg-muted)">{link.label}</Link> : null}
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+            {figures.length > 0 ? <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                 {figures.map((figure, index) => {
                     const className = `simple-stat rounded-none bg-transparent p-0 ${figures.length % 2 === 1 && index === 0 ? 'col-span-2' : ''}`;
                     const content = (
@@ -124,10 +124,10 @@ export function PanelFiguresCard({ title, link, figures, links = [], children }:
                     );
                     return figure.href ? <Link key={figure.label} href={figure.href} className={className}>{content}</Link> : <div key={figure.label} className={className}>{content}</div>;
                 })}
-            </div>
+            </div> : null}
             {children}
             {links.length > 0 ? (
-                <ul className="-mb-2 border-t border-(--border) pt-1">
+                <ul className={figures.length > 0 ? '-mb-2 border-t border-(--border) pt-1' : '-mt-4 -mb-2'}>
                     {links.map((item) => (
                         <li key={item.href} className="simple-row">
                             <Link href={item.href} className="simple-row__main">

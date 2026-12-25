@@ -253,8 +253,6 @@ export {
 } from './panel-business-publish-requirements.js';
 export { MarketplaceBusinessPublishToggle } from './marketplace-business-publish-toggle';
 export {
-    billingAccessBadgeLabel,
-    businessSetupProgress,
     businessSetupSubtitle,
     isBusinessSetupComplete,
     nextBusinessSetupStep,
@@ -268,7 +266,6 @@ export {
     type PanelBillingAccess,
     type PanelBillingStatus,
 } from './business-setup';
-export { PanelBusinessSetupCard, type PanelBusinessSetupCardProps } from './business-setup-card';
 export {
     AGENDA_BUSINESS_TABS,
     SERENATAS_BUSINESS_TABS,

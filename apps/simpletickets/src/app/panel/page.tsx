@@ -71,9 +71,9 @@ export default function TicketsHomePage() {
 
             <PanelHomeSide>
                 <PanelFiguresCard
-                    title="En total"
-                    link={{ href: '/panel/ventas', label: 'Ventas' }}
-                    figures={[
+                    title={data.events.length > 0 ? 'En total' : 'Tu página'}
+                    link={data.events.length > 0 ? { href: '/panel/ventas', label: 'Ventas' } : undefined}
+                    figures={data.events.length === 0 ? [] : [
                         { href: '/panel/ventas', label: summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido', value: formatClp(summary.netCollected) },
                         { href: '/panel/asistentes', label: 'Entradas vendidas', value: summary.paidTickets.toLocaleString('es-CL') },
                         { href: '/panel/eventos', label: 'Eventos', value: data.events.length.toLocaleString('es-CL') },

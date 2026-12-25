@@ -314,7 +314,7 @@ export default function AgendaPage() {
     )).length;
     const title = view !== 'day' || !isToday ? rangeTitle(view, { day: dayDate, week: weekStart, month: monthDate })
         : loading ? 'Hoy'
-            : peopleLeft === 0 ? 'No te quedan citas hoy'
+            : peopleLeft === 0 ? (appointments.some((appt) => appt.status !== 'cancelled' && calendar.tzDateKey(appt.startsAt) === calendar.todayKey) ? 'No te quedan citas hoy' : 'Hoy no tienes citas')
                 : peopleLeft === 1 ? 'Te queda 1 persona hoy' : `Te quedan ${peopleLeft} personas hoy`;
 
     return (

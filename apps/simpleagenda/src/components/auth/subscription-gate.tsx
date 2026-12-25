@@ -2,24 +2,26 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { IconSparkles } from '@tabler/icons-react';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelEmptyState, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleLoading } from '@simple/ui/layout';
 import { isPlatformLaunchActive } from '@simple/utils';
 import { fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
 import Link from 'next/link';
 
-const AGENDA_PRO_ROUTES = [
-    '/panel/analytics',
-    '/panel/clientes/referidos',
-    '/panel/mis-servicios/packs',
-    '/panel/mis-servicios/promociones',
+/** Funciones de Pro: cómo se llaman y para qué sirven. */
+const AGENDA_PRO_PAGES = [
+    { href: '/panel/analytics', title: 'Estadísticas', detail: 'Cuánto ganas cada mes, qué servicio se pide más y qué opinan de ti.' },
+    { href: '/panel/clientes/referidos', title: 'Recomendaciones', detail: 'Premia a quienes te recomiendan y ve quién llegó por ellos.' },
+    { href: '/panel/mis-servicios/packs', title: 'Packs y membresías', detail: 'Vende varias sesiones juntas o un pago mensual.' },
+    { href: '/panel/mis-servicios/promociones', title: 'Promociones', detail: 'Crea descuentos y códigos para llenar horas libres.' },
 ];
 
 export function SubscriptionGate({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() ?? '';
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [loading, setLoading] = useState(true);
-    const isProFeaturePage = AGENDA_PRO_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+    const proPage = AGENDA_PRO_PAGES.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
+    const isProFeaturePage = Boolean(proPage);
 
     useEffect(() => {
         let cancelled = false;
@@ -41,25 +43,24 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
 
     if (isPlatformLaunchActive('agenda')) return <>{children}</>;
 
-    if (loading) return <>{children}</>;
+    // Una función de Pro espera a saber el plan, para no pedir datos que no le corresponden.
+    if (loading) return proPage ? <SimpleLoading /> : <>{children}</>;
 
     const trialActive = profile ? isAgendaTrialPeriod(profile) : false;
     const freeAccount = profile ? !hasAgendaFullAccess(profile) : false;
     if (!profile || (!trialActive && !freeAccount)) return <>{children}</>;
 
-    if (freeAccount && isProFeaturePage) {
+    if (freeAccount && proPage) {
         return (
-            <div className="container-app flex min-h-[55vh] flex-col items-center justify-center py-16 text-center">
-                <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-(--accent-subtle) text-(--accent-ink)">
-                    <IconSparkles size={30} />
-                </div>
-                <h2 className="mb-3 text-2xl font-bold text-fg">Esta función está incluida en Pro</h2>
-                <p className="mx-auto mb-7 max-w-md text-fg-muted">
-                    Tu cuenta y tus datos siguen disponibles en Gratis. Activa Pro para usar estadísticas, packs, promociones, NPS y referidos.
-                </p>
-                <Link href="/panel/configuracion/plan">
-                    <PanelButton variant="primary" className="h-12 px-8">Ver plan Pro</PanelButton>
-                </Link>
+            <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
+                <PanelPageHeader title={proPage.title} />
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Viene con el plan Pro"
+                        description={proPage.detail}
+                        action={<Link href="/panel/configuracion/plan"><PanelButton variant="primary">Ver planes</PanelButton></Link>}
+                    />
+                </PanelCard>
             </div>
         );
     }

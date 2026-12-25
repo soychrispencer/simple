@@ -96,6 +96,10 @@ export function PostRegistrationRoleWizardGate({
                 return;
             }
             if (!nextWizard.shouldShow) {
+                // «Ahora no» vale también en la próxima visita: el panel queda completo.
+                if (nextWizard.status === 'deferred') {
+                    markLegacyWorkspaceReady(vertical, accountContext?.account?.id ?? nextWorkspace?.workspace?.accountId ?? '');
+                }
                 setMode(nextWizard.status === 'deferred' ? 'deferred' : 'normal');
             } else {
                 setMode('wizard');
@@ -202,11 +206,11 @@ export function PostRegistrationRoleWizardGate({
             <PanelShellNotice.Provider value={(
                     <PanelCard size="md" className="flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <p className="font-semibold text-(--fg)">Tu espacio está listo para completar</p>
-                            <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Cuando quieras, te ayudamos a elegir el punto de partida que mejor se adapta a ti.</p>
+                            <p className="font-semibold text-(--fg)">Cuéntanos a qué te dedicas</p>
+                            <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Así ves primero lo que más usas.</p>
                             {bannerError ? <p role="alert" className="mt-2 text-sm text-(--danger)">{bannerError}</p> : null}
                         </div>
-                        <PanelButton type="button" variant="secondary" loading={resumingWizard} onClick={() => void resumeWizard()}>Continuar configuración</PanelButton>
+                        <PanelButton type="button" variant="secondary" loading={resumingWizard} onClick={() => void resumeWizard()}>Responder</PanelButton>
                     </PanelCard>
             )}>
                 {children}

@@ -2174,6 +2174,11 @@ input[type="checkbox"]:not(:checked) {
     box-shadow: inset 0 0 0 2px var(--fg);
 }
 
+/* La bienvenida va sobre el fondo gris, sin tarjeta alrededor. */
+.role-onboarding-gate .panel-choice-card {
+    background: var(--surface);
+}
+
 .panel-content-frame .uppercase {
     letter-spacing: normal;
     text-transform: none;

@@ -24,14 +24,15 @@ import {
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { SimpleLoading } from '@simple/ui/layout';
+import { SimpleLoading, SimpleTaskList } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { PanelHomeAction, PanelHomeHeader, PanelSignalCard, usePanelUndo } from '@simple/ui/panel';
 import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
-import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
+import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
+import { setupTasks } from '@/lib/setup-tasks';
 import { HomeAppointmentRow, HomeNowCard } from '@/components/panel/home/home-today';
 import { HomeStats } from '@/components/panel/home/home-stats';
 import { MonthGoalCard } from '@/components/panel/month-goal-card';
@@ -58,6 +59,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default function PanelHomePage() {
     const vocab = useAgendaVocab();
+    const setup = useAgendaBusinessSetup();
     const [stats, setStats] = useState<AgendaStats | null>(null);
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [loading, setLoading] = useState(true);
@@ -76,11 +78,13 @@ export default function PanelHomePage() {
         setLoadError('');
         try {
             const now = Date.now();
+            const profileRequest = fetchAgendaProfile();
             const [s, p, appts, nps, svcs, due] = await Promise.all([
                 fetchAgendaStats(),
-                fetchAgendaProfile(),
+                profileRequest,
                 fetchAgendaAppointments(new Date(now - 30 * DAY_MS).toISOString(), new Date(now + 60 * DAY_MS).toISOString()).catch(() => null),
-                fetchNpsResponses().catch(() => []),
+                // Las opiniones vienen con Pro.
+                profileRequest.then((data) => (data && hasAgendaFullAccess(data) ? fetchNpsResponses() : [])).catch(() => []),
                 fetchAgendaServices().catch(() => []),
                 fetchAgendaReceivables().then(({ items }) => items).catch(() => null),
             ]);
@@ -230,8 +234,11 @@ export default function PanelHomePage() {
     const leftToday = (nextTodayAppt ? 1 : 0) + laterToday.filter((appt) => appt.status === 'pending' || appt.status === 'confirmed').length;
     // «Atendiste» solo si ya marcó a todos: antes no sabemos quién vino.
     const allAttended = peopleToday > 0 && today.every((appt) => appt.status === 'completed' || appt.status === 'no_show');
-    const headline = loading || appointments === null
+    // Sin servicio u horario todavía no hay agenda que mostrar: lo primero es dejarla lista.
+    const settingUp = !loading && !setup.loading && appointments?.length === 0 && setup.steps.some((step) => (step.id === 'servicios' || step.id === 'horarios') && !step.complete);
+    const headline = loading || setup.loading || appointments === null
         ? greeting ?? 'Inicio'
+        : settingUp ? 'Deja lista tu agenda'
         : peopleToday === 0
             ? 'Hoy no tienes citas'
             : leftToday === peopleToday
@@ -289,8 +296,6 @@ export default function PanelHomePage() {
                 </>}
             />
 
-            {!loadError && !loading && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
-
             {loadError && (
                 <div role="alert" className="simple-notice simple-notice--error">
                     <span>No se pudo cargar el resumen: {loadError}</span>
@@ -314,7 +319,7 @@ export default function PanelHomePage() {
                             </div>
                         )}
 
-                        {loading ? (
+                        {loading || setup.loading ? (
                             <div className="simple-card flex justify-center py-16"><SimpleLoading label="Cargando tu día" /></div>
                         ) : appointments === null ? (
                             <p className="simple-notice">No pudimos cargar tus citas. Puedes verlas en Agenda.</p>
@@ -336,7 +341,7 @@ export default function PanelHomePage() {
                                         detail={`${nextAppt.clientName || 'Cita'}, ${appointmentDetail(nextAppt, services)}`}
                                         action={{ href: `/panel/agenda?appt=${nextAppt.id}`, label: 'Ver cita' }}
                                     />
-                                ) : (
+                                ) : settingUp ? null : (
                                     <PanelSignalCard
                                         title="Agenda libre"
                                         value="Llena tu semana"
@@ -345,6 +350,10 @@ export default function PanelHomePage() {
                                             ? { onClick: () => void handleCopyPublicLink(), label: copiedLink ? 'Enlace copiado' : 'Copiar mi enlace' }
                                             : { href: '/panel/agenda?nueva=1', label: 'Nueva cita' }}
                                     />
+                                )}
+
+                                {setup.steps.length > 0 && !setup.setupComplete && (
+                                    <SimpleTaskList title={settingUp ? 'Para empezar a atender' : 'Te falta'} tasks={setupTasks(settingUp ? setup.steps : setup.steps.filter((step) => !step.complete))} LinkComponent={Link} />
                                 )}
 
                                 {laterToday.length > 0 && (
@@ -417,14 +426,14 @@ export default function PanelHomePage() {
                     </div>
 
                     <div className="grid min-w-0 grid-cols-1 gap-4">
-                        <HomeStats stats={stats} amountDue={amountDue} hideAmountDue={collectFirst} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients}>
+                        {settingUp ? null : <HomeStats stats={stats} amountDue={amountDue} hideAmountDue={collectFirst} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients}>
                             <MonthGoalCard
                                 goal={stats?.monthGoal}
                                 hasProAccess={hasProAccess}
                                 loading={loading}
                                 onSaved={() => void fetchAgendaStats().then(setStats, () => undefined)}
                             />
-                        </HomeStats>
+                        </HomeStats>}
 
                         {profile && !hasProAccess && (
                             <Link href="/panel/configuracion/plan" className="simple-stat">

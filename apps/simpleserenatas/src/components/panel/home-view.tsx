@@ -2,11 +2,13 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { IconBell, IconCheck, IconClock, IconMapPin, IconUsersGroup, type Icon } from '@tabler/icons-react';
+import { IconBell, IconCheck, IconClock, IconId, IconMap, IconMapPin, IconMusic, IconPhoto, IconReceipt2, IconUsersGroup, type Icon } from '@tabler/icons-react';
+import { SimpleTaskList } from '@simple/ui/layout';
 import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
 import { useSerenata, type Section } from '@/context/serenata-context';
 import { useMyMariachi } from '@/hooks/use-my-mariachi';
+import { usePublishRequirements } from '@/hooks/use-publish-requirements';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
 import type { AppMode } from '@/lib/app-mode';
 import { panelSectionHref } from '@/lib/panel-routes';
@@ -30,6 +32,8 @@ type HomeViewProps = {
     refresh: () => Promise<void>;
 };
 
+const SETUP_ICON: Record<string, Icon> = { name: IconId, logo: IconPhoto, cover: IconPhoto, region: IconMapPin, zones: IconMap, services: IconMusic, legal: IconReceipt2 };
+
 const IN_PROGRESS = ['payment_pending', 'pending', 'pending_open', 'accepted_pending_group'];
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -43,7 +47,10 @@ export function HomeView(props: HomeViewProps) {
     const isClient = props.mode === 'client';
     const isOwner = !isClient && props.ownerFeaturesEnabled;
     const { accountUser } = useSerenata();
-    const { mariachi } = useMyMariachi({ enabled: isOwner });
+    const { mariachi, loading: mariachiLoading } = useMyMariachi({ enabled: isOwner });
+    const publish = usePublishRequirements(mariachi, isOwner);
+    // Sin publicar no llegan solicitudes: lo primero es completar el negocio.
+    const settingUp = isOwner && !mariachiLoading && !publish.loading && mariachi?.status !== 'active' && publish.requirements.some((item) => !item.met);
     const fmt = useSerenataPanelFormat(isOwner);
     const timezone = isOwner ? resolveSerenataBusinessTimezone(mariachi) : normalizeTimezone(accountUser?.timezone);
     const today = todayKey(timezone);
@@ -97,8 +104,10 @@ export function HomeView(props: HomeViewProps) {
         pending.push({ key: 'close', icon: IconCheck, title: `${plural(toClose.length, 'serenata', 'serenatas')} por cerrar`, detail: 'Ya pasaron. Márcalas como realizadas o canceladas.', action: 'Cerrar', onClick: () => props.setSection(listSection) });
     }
 
+    const hasSerenatas = (isOwner ? props.ownerSerenatas : props.serenatas).length > 0;
     const headline = todayCount > 0
         ? `Hoy tienes ${plural(todayCount, 'serenata', 'serenatas')}`
+        : settingUp && scheduled.length === 0 && pending.length === 0 ? 'Deja listo tu negocio'
         : isClient && scheduled.length === 0 && pending.length === 0 ? '¿A quién sorprendes?' : 'Hoy no tienes serenatas';
 
     return (
@@ -130,7 +139,7 @@ export function HomeView(props: HomeViewProps) {
                         detail="Elige la fecha, el lugar y las canciones"
                         action={props.openClientRequest ? { onClick: props.openClientRequest, label: 'Pedir una serenata' } : undefined}
                     />
-                ) : (
+                ) : settingUp ? null : (
                     <PanelSignalCard
                         text
                         title="Lo que viene"
@@ -139,6 +148,14 @@ export function HomeView(props: HomeViewProps) {
                         action={{ href: panelSectionHref(isOwner ? 'agenda' : 'invitations'), label: isOwner ? 'Abrir la agenda' : 'Ver invitaciones' }}
                     />
                 )}
+
+                {settingUp ? (
+                    <SimpleTaskList
+                        LinkComponent={Link}
+                        title="Para recibir solicitudes"
+                        tasks={publish.requirements.map((item) => ({ icon: SETUP_ICON[item.id] ?? IconId, title: item.label, href: item.href ?? panelSectionHref('mi-negocio'), done: item.met }))}
+                    />
+                ) : null}
 
                 {pending.length > 0 ? (
                     <HomeList title="Pendientes">
@@ -174,7 +191,7 @@ export function HomeView(props: HomeViewProps) {
                 ) : null}
             </PanelHomeMain>
 
-            <PanelHomeSide>
+            {hasSerenatas ? <PanelHomeSide>
                 <PanelFiguresCard
                     title="Tus serenatas"
                     link={isOwner ? { href: panelSectionHref('estadisticas'), label: 'Estadísticas' } : undefined}
@@ -183,7 +200,7 @@ export function HomeView(props: HomeViewProps) {
                         { href: panelSectionHref(secondStat.section), label: secondStat.label, value: secondStat.value },
                     ]}
                 />
-            </PanelHomeSide>
+            </PanelHomeSide> : null}
         </PanelHome>
     );
 }

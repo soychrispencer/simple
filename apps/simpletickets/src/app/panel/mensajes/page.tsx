@@ -13,6 +13,8 @@ import {
     PanelSelectField,
 } from '@simple/ui/panel';
 import { Empty, messageOf } from '@/components/panel/fields';
+import { NoEvents } from '@/components/panel/no-events';
+import { SimpleLoading } from '@simple/ui/layout';
 import { formatShortDate, plural } from '@/lib/format';
 import { fetchOrganizerEvents } from '@/lib/tickets-api';
 import { createCampaign, fetchCampaigns } from '@/lib/tickets-panel-api';
@@ -22,7 +24,7 @@ const AUDIENCE: Record<TicketCampaignView['audience'], string> = { all: 'Todos l
 export default function CampaignsPage() {
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
-    const [events, setEvents] = useState<TicketEventView[]>([]);
+    const [events, setEvents] = useState<TicketEventView[] | null>(null);
     const [campaigns, setCampaigns] = useState<TicketCampaignView[] | null>(null);
     const [form, setForm] = useState<CreateTicketCampaignInput>({ eventId: '', audience: 'all', subject: '', body: '' });
     const [busy, setBusy] = useState(false);
@@ -30,7 +32,7 @@ export default function CampaignsPage() {
     const load = useCallback(() => fetchCampaigns().then(setCampaigns).catch((err) => { setCampaigns([]); toast(messageOf(err), 'error'); }), [toast]);
     useEffect(() => {
         void load();
-        void fetchOrganizerEvents().then((list) => { const usable = list.filter((e) => e.status !== 'draft'); setEvents(usable); setForm((prev) => ({ ...prev, eventId: prev.eventId || usable[0]?.id || '' })); }).catch((err) => toast(messageOf(err), 'error'));
+        void fetchOrganizerEvents().then((list) => { const usable = list.filter((e) => e.status !== 'draft'); setEvents(usable); setForm((prev) => ({ ...prev, eventId: prev.eventId || usable[0]?.id || '' })); }).catch((err) => { setEvents([]); toast(messageOf(err), 'error'); });
     }, [load, toast]);
     async function send(e: React.FormEvent) {
         e.preventDefault();
@@ -47,6 +49,9 @@ export default function CampaignsPage() {
             setBusy(false);
         }
     }
+    if (!events) return <SimpleLoading />;
+    if (events.length === 0 && !campaigns?.length) return <NoEvents title="Mensajes" detail="Publica un evento y podrás escribirles a quienes van." />;
+
     return (
         <div className="space-y-5">
             <PanelPageHeader title="Mensajes" description="Avisos para quienes van e invitaciones para quienes ya te compraron." />

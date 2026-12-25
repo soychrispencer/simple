@@ -63,30 +63,30 @@ export function buildAgendaSetupSteps(checks: AgendaSetupChecks, clientsLabel: s
     return [
         {
             id: 'servicios',
-            label: '1. Crea tu primer servicio',
-            description: 'Qué ofreces, duración y precio (opcional).',
+            label: 'Crea tu primer servicio',
+            description: 'Qué ofreces y cuánto dura',
             href: '/panel/mis-servicios#agenda-first-service',
             complete: checks.hasServices,
         },
         {
             id: 'horarios',
-            label: '2. Define tu horario',
-            description: 'Días y horas en que atiendes.',
+            label: 'Define tu horario',
+            description: 'Días y horas en que atiendes',
             href: '/panel/disponibilidad',
             complete: checks.hasAvailability,
         },
         {
             id: 'perfil',
-            label: '3. Tu nombre y especialidad',
-            description: `Cómo te verán tus ${clientsLabel} en correos y reservas.`,
+            label: 'Pon tu nombre y especialidad',
+            description: `Así te verán tus ${clientsLabel}`,
             // El nombre se edita en Mi página; el rubro en Configuración › General.
             href: !checks.hasName ? '/panel/mi-pagina#agenda-public-profile' : '/panel/configuracion',
             complete: checks.hasName && checks.hasProfession,
         },
         {
             id: 'publicar',
-            label: 'Publicar tu página (opcional)',
-            description: 'Activa tu link si quieres que reserven solos; igual puedes agendar manualmente hoy.',
+            label: 'Publica tu página',
+            description: 'Para que te reserven solos; es opcional',
             href: checks.hasSlug ? '/panel/mi-pagina' : '/panel/mi-pagina/compartir#agenda-public-link',
             complete: checks.isPublished,
         },

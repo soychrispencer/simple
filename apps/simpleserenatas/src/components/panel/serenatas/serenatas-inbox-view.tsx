@@ -174,10 +174,13 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
         setMode('detail');
     }, [isSolicitudesMode, selectedSerenataId, serenatas]);
 
+    // Sin nada en la lista no hay detalle que mostrar.
+    const showDetail = Boolean(selected) || filteredSorted.length > 0;
+
     return (
         <>
-            <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(380px,0.95fr)_minmax(560px,1.05fr)]">
-                <PanelCard size="lg" className="min-w-0 xl:min-h-[680px]">
+            <div className={`grid min-w-0 grid-cols-1 gap-5 ${showDetail ? 'xl:grid-cols-[minmax(380px,0.95fr)_minmax(560px,1.05fr)]' : ''}`}>
+                <PanelCard size="lg" className={`min-w-0 ${showDetail ? 'xl:min-h-[680px]' : ''}`}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <h2 className="type-section-title text-(--fg)">{isSolicitudesMode ? 'Solicitudes' : 'Serenatas'}</h2>
@@ -294,7 +297,7 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                 <SerenataForm title="Editar serenata" item={selected} groups={groups} refresh={refresh} onDone={(item) => { setSelectedId(item.id); setMode('detail'); }} onCancel={() => setMode('detail')} />
             ) : selected ? (
                 <SerenataDetail item={selected} groups={groups} refresh={refresh} onEdit={() => setMode('edit')} />
-            ) : (
+            ) : !showDetail ? null : (
                 <PanelCard size="lg" className="hidden lg:block">
                     <div className="flex min-h-[420px] flex-col items-center justify-center gap-4 text-center">
                         <EmptyBlock title="Sin serenatas" description="Selecciona una solicitud de la lista para ver su detalle." />
