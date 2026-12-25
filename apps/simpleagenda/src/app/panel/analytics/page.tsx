@@ -1,14 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
     IconUsers,
     IconHeart,
     IconRefresh,
     IconLoader2,
     IconMessage,
-    IconArrowLeft,
 } from '@tabler/icons-react';
 import {
     fetchAgendaAnalytics,
@@ -18,7 +16,7 @@ import {
     type NpsResponseRow,
 } from '@/lib/agenda-api';
 import { formatClp } from '@/lib/format';
-import { PanelStatCard } from '@simple/ui/panel';
+import { PanelPageHeader, PanelStatCard } from '@simple/ui/panel';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelFormatters } from '@simple/auth';
 
@@ -108,20 +106,8 @@ export default function AnalyticsPage() {
 
     if (loading) {
         return (
-            <div className="container-app panel-page space-y-4 py-4 lg:py-8">
-                <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-                    <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
-                </Link>
-                <header className="flex items-center justify-between gap-3 pb-2">
-                    <div>
-                        <h1 className="type-page-title text-(--fg)">
-                            Estadísticas
-                        </h1>
-                        <p className="text-sm mt-0.5 text-(--fg-muted)">
-                            Resumen de los últimos 12 meses.
-                        </p>
-                    </div>
-                </header>
+            <div className="container-app panel-page space-y-4 py-4 lg:pt-0 lg:pb-8">
+                <PanelPageHeader title="Estadísticas" description="Resumen de los últimos 12 meses." />
                 <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={16} className="animate-spin" aria-hidden />
                     Cargando estadísticas...
@@ -132,7 +118,7 @@ export default function AnalyticsPage() {
 
     if (!data) {
         return (
-            <div className="container-app panel-page py-4 lg:py-8">
+            <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
                 <div
                     className="rounded-2xl border p-8 text-center bg-(--surface) border-(--border)"
                 >
@@ -155,30 +141,8 @@ export default function AnalyticsPage() {
     const { byService, topClients, noShowRate, totalCompleted, totalNoShow, totalCancelled, nps: npsStats } = data;
 
     return (
-        <div className="container-app panel-page space-y-4 py-4 lg:py-8">
-            <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-                <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
-            </Link>
-            <header className="flex items-center justify-between gap-3 pb-2">
-                <div>
-                    <h1 className="type-page-title text-(--fg)">
-                        Estadísticas
-                    </h1>
-                    <p className="text-sm mt-0.5 text-(--fg-muted)">
-                        Resumen de los últimos 12 meses.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => void load()}
-                    disabled={refreshing}
-                    className="inline-flex items-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium border-(--border) text-(--fg)"
-                    aria-label="Actualizar estadísticas"
-                >
-                    {refreshing ? <IconLoader2 size={14} className="animate-spin" /> : <IconRefresh size={14} />}
-                    <span className="hidden sm:inline">Actualizar</span>
-                </button>
-            </header>
+        <div className="container-app panel-page space-y-4 py-4 lg:pt-0 lg:pb-8">
+            <PanelPageHeader title="Estadísticas" description="Resumen de los últimos 12 meses." onRefresh={() => void load()} refreshing={refreshing} />
 
             <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <PanelStatCard

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconLink, IconPlus,
+    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconLink,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
@@ -28,11 +28,11 @@ import { SimpleLoading } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { usePanelUndo } from '@simple/ui/panel';
+import { PanelHomeAction, PanelHomeHeader, PanelSignalCard, usePanelUndo } from '@simple/ui/panel';
 import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
-import { HomeAppointmentRow, HomeNowCard, HomeSignalCard } from '@/components/panel/home/home-today';
+import { HomeAppointmentRow, HomeNowCard } from '@/components/panel/home/home-today';
 import { HomeStats } from '@/components/panel/home/home-stats';
 import { MonthGoalCard } from '@/components/panel/month-goal-card';
 
@@ -269,12 +269,10 @@ export default function PanelHomePage() {
 
     return (
         <div className="panel-page container-app min-w-0 max-w-full py-4 pb-6 lg:pt-0 lg:pb-8">
-            <header className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                    <h1 className="type-page-title">{headline}</h1>
-                    <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{dateLabel}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+            <PanelHomeHeader
+                title={headline}
+                description={dateLabel}
+                actions={<>
                     {publicUrl ? (
                         <button
                             type="button"
@@ -287,11 +285,9 @@ export default function PanelHomePage() {
                         </button>
                     ) : null}
                     {/* En celular y tablet, «Nueva» está en la barra de abajo. */}
-                    <Link href="/panel/agenda?nueva=1" className="simple-chip simple-chip--ink hidden lg:inline-flex">
-                        <IconPlus size={18} aria-hidden /> Nueva cita
-                    </Link>
-                </div>
-            </header>
+                    <PanelHomeAction href="/panel/agenda?nueva=1" label="Nueva cita" />
+                </>}
+            />
 
             {!loadError && !loading && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
 
@@ -327,27 +323,27 @@ export default function PanelHomePage() {
                                 {nextTodayAppt ? (
                                     <HomeNowCard appt={nextTodayAppt} services={services} now={now} when={timeLabel(nextTodayAppt.startsAt)} onAttended={() => markAttended(nextTodayAppt)} />
                                 ) : collectFirst ? (
-                                    <HomeSignalCard
+                                    <PanelSignalCard
                                         title="Te falta cobrar"
                                         value={formatClp(amountDue ?? 0)}
                                         detail={toCollect.length === 1 ? `De ${toCollect[0].clientName || 'una cita'}` : `De ${toCollect.length} citas`}
-                                        action={<Link href="/panel/cobros" className="simple-card__button">Cobrar</Link>}
+                                        action={{ href: '/panel/cobros', label: 'Cobrar' }}
                                     />
                                 ) : nextAppt ? (
-                                    <HomeSignalCard
+                                    <PanelSignalCard
                                         title={`Tu próxima cita, ${dayLabel(nextAppt.startsAt)}`}
                                         value={timeLabel(nextAppt.startsAt)}
                                         detail={`${nextAppt.clientName || 'Cita'}, ${appointmentDetail(nextAppt, services)}`}
-                                        action={<Link href={`/panel/agenda?appt=${nextAppt.id}`} className="simple-card__button">Ver cita</Link>}
+                                        action={{ href: `/panel/agenda?appt=${nextAppt.id}`, label: 'Ver cita' }}
                                     />
                                 ) : (
-                                    <HomeSignalCard
+                                    <PanelSignalCard
                                         title="Agenda libre"
                                         value="Llena tu semana"
                                         detail={publicUrl ? 'Comparte tu enlace y te reservan solos' : 'Anota tu próxima cita'}
                                         action={publicUrl
-                                            ? <button type="button" onClick={() => void handleCopyPublicLink()} className="simple-card__button">{copiedLink ? 'Enlace copiado' : 'Copiar mi enlace'}</button>
-                                            : <Link href="/panel/agenda?nueva=1" className="simple-card__button">Nueva cita</Link>}
+                                            ? { onClick: () => void handleCopyPublicLink(), label: copiedLink ? 'Enlace copiado' : 'Copiar mi enlace' }
+                                            : { href: '/panel/agenda?nueva=1', label: 'Nueva cita' }}
                                     />
                                 )}
 

@@ -6,7 +6,7 @@ import { PanelPageHeader } from './panel-display.js';
 import { PanelSectionTabs, type PanelSectionTabItem } from './panel-section-tabs.js';
 import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB } from './account-platforms.js';
 
-const PANEL_ACCOUNT_SHELL_CLASS = 'container-app panel-page min-w-0 py-4 lg:py-8';
+const PANEL_ACCOUNT_SHELL_CLASS = 'container-app panel-page min-w-0 py-4 lg:pt-0 lg:pb-8';
 const PANEL_ACCOUNT_SHELL_EMBEDDED_CLASS = 'w-full min-w-0';
 
 export { MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS } from './business-tabs.js';

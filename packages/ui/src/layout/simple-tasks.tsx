@@ -11,8 +11,8 @@ export function SimpleTaskList({ title, tasks, LinkComponent }: { title: string;
         <section className="simple-card px-5 pt-5 pb-2">
             <h2 className="mb-1 text-xl font-semibold tracking-tight">{title}</h2>
             <ul>
-                {tasks.map((task) => (
-                    <li key={task.title} className="simple-row">
+                {tasks.map((task, index) => (
+                    <li key={`${task.title}-${index}`} className="simple-row">
                         <LinkComponent href={task.href} className="simple-row__main">
                             <span className="simple-row__icon">{task.done ? <IconCheck size={20} aria-hidden /> : <task.icon size={20} aria-hidden />}</span>
                             <span className="min-w-0 flex-1">
@@ -24,15 +24,5 @@ export function SimpleTaskList({ title, tasks, LinkComponent }: { title: string;
                 ))}
             </ul>
         </section>
-    );
-}
-
-/** Un número del inicio que lleva a su detalle. */
-export function SimpleStatLink({ href, value, label, signal = false, LinkComponent }: { href: string; value: ReactNode; label: string; signal?: boolean; LinkComponent: LinkType }) {
-    return (
-        <LinkComponent href={href} className={signal ? 'simple-stat simple-stat--signal' : 'simple-stat'}>
-            <span className="simple-stat__value">{value}</span>
-            <span className="simple-stat__label">{label}</span>
-        </LinkComponent>
     );
 }

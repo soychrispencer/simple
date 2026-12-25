@@ -230,8 +230,13 @@ export function PanelHeaderTabs({ tabs, children }: { tabs: ReactNode; children:
     return <PanelHeaderTabsContext.Provider value={tabs}>{children}</PanelHeaderTabsContext.Provider>;
 }
 
+/** Las pestañas de la sección, para el encabezado de la página. */
+export function usePanelHeaderTabs(): ReactNode {
+    return useContext(PanelHeaderTabsContext);
+}
+
 export function PanelPageHeader(props: PanelPageHeaderProps) {
-    const sectionTabs = useContext(PanelHeaderTabsContext);
+    const sectionTabs = usePanelHeaderTabs();
     const { title, description, actions, backHref, className, size = 'panel', as: Heading = 'h1', onRefresh, refreshing = false } = props;
 
     return (

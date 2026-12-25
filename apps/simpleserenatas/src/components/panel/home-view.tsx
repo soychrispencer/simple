@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { IconBell, IconCheck, IconClock, IconMapPin, IconUsersGroup, type Icon } from '@tabler/icons-react';
-import { SimpleAction } from '@simple/ui/layout';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
 import { useSerenata, type Section } from '@/context/serenata-context';
 import { useMyMariachi } from '@/hooks/use-my-mariachi';
@@ -102,38 +102,43 @@ export function HomeView(props: HomeViewProps) {
         : isClient && scheduled.length === 0 && pending.length === 0 ? '¿A quién sorprendes?' : 'Hoy no tienes serenatas';
 
     return (
-        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
-            <header className="mb-2 lg:col-span-3">
-                <h1 className="type-page-title">{headline}</h1>
-                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel(timezone)}</p>
-            </header>
+        <PanelHome
+            title={headline}
+            description={fmtTodayLabel(timezone)}
+            actions={isClient && next && props.openClientRequest ? <PanelHomeAction mobile label="Pedir otra serenata" onClick={props.openClientRequest} /> : null}
+        >
 
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+            <PanelHomeMain>
                 {!isClient && !isOwner && props.profiles.musician ? <MusicianAvailabilityToggle musician={props.profiles.musician} refresh={props.refresh} /> : null}
 
                 {next ? (
-                    <section className="simple-card simple-card--signal p-6" aria-label="Próxima serenata">
-                        <div className="flex items-baseline justify-between gap-3 text-sm">
-                            <p className="font-semibold">Sigue: {when(next)}</p>
-                            <p>{next.duration} min</p>
-                        </div>
-                        <Link href={panelSectionHref(listSection)} className="mt-5 block">
-                            <h2 className="type-section-title truncate">Para {next.recipientName}</h2>
-                            <p className="mt-1 text-sm">{[next.address, next.comuna].filter(Boolean).join(', ')}</p>
-                        </Link>
-                        {isClient ? null : (
-                            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([next.address, next.comuna].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" className="simple-card__button mt-6">
-                                <IconMapPin size={20} aria-hidden /> Cómo llegar
-                            </a>
-                        )}
-                    </section>
-                ) : null}
-
-                {isClient ? (
-                    <SimpleAction onClick={() => props.openClientRequest?.()} disabled={!props.openClientRequest}>Pedir una serenata</SimpleAction>
-                ) : !next ? (
-                    <SimpleAction href={panelSectionHref(isOwner ? 'agenda' : 'invitations')} LinkComponent={Link}>{isOwner ? 'Abrir la agenda' : 'Ver invitaciones'}</SimpleAction>
-                ) : null}
+                    <PanelSignalCard
+                        text
+                        title={`Sigue: ${when(next)}`}
+                        aside={`${next.duration} min`}
+                        value={`Para ${next.recipientName}`}
+                        detail={[next.address, next.comuna].filter(Boolean).join(', ')}
+                        action={isClient
+                            ? { href: panelSectionHref(listSection), label: 'Ver serenata' }
+                            : { href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([next.address, next.comuna].filter(Boolean).join(', '))}`, external: true, icon: IconMapPin, label: 'Cómo llegar' }}
+                    />
+                ) : isClient ? (
+                    <PanelSignalCard
+                        text
+                        title="Serenatas a domicilio"
+                        value="Sorprende a alguien"
+                        detail="Elige la fecha, el lugar y las canciones"
+                        action={props.openClientRequest ? { onClick: props.openClientRequest, label: 'Pedir una serenata' } : undefined}
+                    />
+                ) : (
+                    <PanelSignalCard
+                        text
+                        title="Lo que viene"
+                        value="Agenda libre"
+                        detail={isOwner ? 'Aquí aparece tu próxima serenata' : 'Aquí aparece la próxima serenata que aceptes'}
+                        action={{ href: panelSectionHref(isOwner ? 'agenda' : 'invitations'), label: isOwner ? 'Abrir la agenda' : 'Ver invitaciones' }}
+                    />
+                )}
 
                 {pending.length > 0 ? (
                     <HomeList title="Pendientes">
@@ -146,7 +151,7 @@ export function HomeView(props: HomeViewProps) {
                                         <span className="simple-row__detail whitespace-normal!">{item.detail}</span>
                                     </span>
                                 </span>
-                                <button type="button" onClick={item.onClick} className="simple-chip simple-chip--ink">{item.action}</button>
+                                <button type="button" onClick={item.onClick} className="simple-chip">{item.action}</button>
                             </li>
                         ))}
                     </HomeList>
@@ -167,20 +172,19 @@ export function HomeView(props: HomeViewProps) {
                         ))}
                     </HomeList>
                 ) : null}
-            </div>
+            </PanelHomeMain>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-                {[
-                    { value: scheduled.length, label: 'Por venir', section: listSection },
-                    secondStat,
-                ].map((stat) => (
-                    <Link key={stat.label} href={panelSectionHref(stat.section)} className="simple-stat">
-                        <span className="simple-stat__value">{stat.value}</span>
-                        <span className="simple-stat__label">{stat.label}</span>
-                    </Link>
-                ))}
-            </div>
-        </div>
+            <PanelHomeSide>
+                <PanelFiguresCard
+                    title="Tus serenatas"
+                    link={isOwner ? { href: panelSectionHref('estadisticas'), label: 'Estadísticas' } : undefined}
+                    figures={[
+                        { href: panelSectionHref(listSection), label: 'Por venir', value: scheduled.length },
+                        { href: panelSectionHref(secondStat.section), label: secondStat.label, value: secondStat.value },
+                    ]}
+                />
+            </PanelHomeSide>
+        </PanelHome>
     );
 }
 

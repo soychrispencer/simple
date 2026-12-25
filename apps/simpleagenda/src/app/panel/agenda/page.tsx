@@ -318,7 +318,7 @@ export default function AgendaPage() {
                 : peopleLeft === 1 ? 'Te queda 1 persona hoy' : `Te quedan ${peopleLeft} personas hoy`;
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <AgendaMobileHeader
                 view={view}
                 day={dayDate}

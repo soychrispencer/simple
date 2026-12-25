@@ -379,7 +379,7 @@ export default function ClienteFichaPage() {
 
     if (loading) {
         return (
-            <div className="container-app panel-page py-4 lg:py-8 flex items-center gap-2 text-sm text-(--fg-muted)">
+            <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8 flex items-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando ficha...
             </div>
         );
@@ -405,7 +405,7 @@ export default function ClienteFichaPage() {
     const totalPaid = completedAppts.reduce((sum, a) => sum + (a.price ? parseFloat(a.price) : 0), 0);
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             {/* Back */}
             <button
                 onClick={() => router.push('/panel/clientes')}

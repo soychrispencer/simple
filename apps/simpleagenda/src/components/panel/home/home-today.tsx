@@ -30,13 +30,13 @@ type RowProps = {
 export function HomeNowCard({ appt, services, now, when, onAttended }: { appt: AgendaAppointment; services: AgendaService[]; now: number; when: string; onAttended: () => void }) {
     const started = new Date(appt.startsAt).getTime() <= now;
     return (
-        <section className="simple-card simple-card--signal p-6" aria-label={started ? 'Cita en curso' : 'Próxima cita'}>
+        <section className="simple-card simple-card--signal p-5" aria-label={started ? 'Cita en curso' : 'Próxima cita'}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
                 <p className="font-semibold">{started ? 'Ahora' : 'Sigue'}, {when}</p>
                 <p>{started ? `Quedan ${durationText(minutesUntil(appt.endsAt, now))}` : `En ${durationText(minutesUntil(appt.startsAt, now))}`}</p>
             </div>
             <Link href={`/panel/agenda?appt=${appt.id}`} className="mt-5 block">
-                <h2 className="type-section-title truncate">{appt.clientName || 'Cita'}</h2>
+                <h2 className="type-section-title line-clamp-2">{appt.clientName || 'Cita'}</h2>
                 <p className="mt-1 truncate text-sm">{appointmentDetail(appt, services)}</p>
             </Link>
             <div className="mt-6">
@@ -50,26 +50,6 @@ export function HomeNowCard({ appt, services, now, when, onAttended }: { appt: A
                     </button>
                 )}
             </div>
-        </section>
-    );
-}
-
-type SignalCardProps = {
-    title: string;
-    /** Lo que se lee primero: un monto o un nombre. */
-    value: string;
-    detail: string;
-    action: ReactNode;
-};
-
-/** El bloque de color de Inicio cuando no queda nadie por atender hoy: lo más útil que sigue. */
-export function HomeSignalCard({ title, value, detail, action }: SignalCardProps) {
-    return (
-        <section className="simple-card simple-card--signal p-6" aria-label={title}>
-            <p className="font-semibold">{title}</p>
-            <p className="mt-2 truncate text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{value}</p>
-            <p className="mt-3 text-sm">{detail}</p>
-            <div className="mt-6">{action}</div>
         </section>
     );
 }

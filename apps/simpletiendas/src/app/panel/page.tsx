@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconArrowRight, IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto, IconReceipt2 } from '@tabler/icons-react';
-import { SimpleAction, SimpleLoading, SimpleStatLink, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto } from '@tabler/icons-react';
+import { SimpleLoading, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
@@ -35,7 +36,6 @@ export default function SellerHomePage() {
         { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', done: hasProducts },
     ];
     const pending = ([
-        orders > 0 ? { icon: IconReceipt2, title: orders === 1 ? '1 pedido por atender' : `${orders} pedidos por atender`, detail: 'Confirma, prepara o despacha', href: '/panel/pedidos' } : null,
         questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas' } : null,
         ...lowStockProducts.slice(0, 3).map((product) => ({ icon: IconPackage, title: product.title, detail: product.stock === 0 ? 'Sin stock' : product.stock === 1 ? 'Queda 1' : `Quedan ${product.stock}`, href: '/panel/productos' })),
     ] as Array<SimpleTask | null>).filter((task): task is SimpleTask => task !== null);
@@ -45,34 +45,35 @@ export default function SellerHomePage() {
         : orders > 0 ? (orders === 1 ? 'Tienes 1 pedido por atender' : `Tienes ${orders} pedidos por atender`) : 'Todo al día';
 
     return (
-        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
-            <header className="mb-2 lg:col-span-3">
-                <h1 className="type-page-title">{headline}</h1>
-                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel(normalizeTimezone(null))}</p>
-            </header>
+        <PanelHome title={headline} description={fmtTodayLabel(normalizeTimezone(null))} actions={<PanelHomeAction href="/panel/publicar" label="Publicar" />}>
 
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+            <PanelHomeMain>
                 {settingUp ? (
                     <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} />
                 ) : (
-                    <Link href="/panel/estadisticas" className="simple-card simple-card--signal block p-6">
-                        <span className="font-semibold">Has vendido</span>
-                        <span className="mt-2 block text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{formatClp(metrics.revenueClp)}</span>
-                        <span className="mt-3 block text-sm">{metrics.paidOrdersCount === 1 ? 'En 1 pedido pagado' : `En ${metrics.paidOrdersCount} pedidos pagados`}</span>
-                    </Link>
+                    <PanelSignalCard
+                        title="Has vendido"
+                        value={formatClp(metrics.revenueClp)}
+                        detail={metrics.paidOrdersCount === 1 ? 'En 1 pedido pagado' : `En ${metrics.paidOrdersCount} pedidos pagados`}
+                        action={orders > 0
+                            ? { href: '/panel/pedidos', label: orders === 1 ? 'Atender el pedido' : `Atender ${orders} pedidos` }
+                            : { href: '/panel/estadisticas', label: 'Ver estadísticas' }}
+                    />
                 )}
                 {pending.length > 0 ? <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={pending} /> : null}
-                <SimpleAction href="/panel/publicar" LinkComponent={Link}>Publicar un producto</SimpleAction>
-            </div>
+            </PanelHomeMain>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-                <SimpleStatLink LinkComponent={Link} href="/panel/productos" value={metrics.activeProducts.toLocaleString('es-CL')} label={metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos'} />
-                <SimpleStatLink LinkComponent={Link} href="/panel/estadisticas" value={metrics.totalViews.toLocaleString('es-CL')} label="Visitas" />
-                <Link href={`/tienda/${store.slug}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
-                    <span className="min-w-0"><span className="block font-semibold">Ver mi tienda</span><span className="block truncate text-sm text-(--fg-muted)">{store.displayName}</span></span>
-                    <IconArrowRight size={20} className="shrink-0" aria-hidden />
-                </Link>
-            </div>
-        </div>
+            <PanelHomeSide>
+                <PanelFiguresCard
+                    title="Tu tienda"
+                    link={{ href: '/panel/estadisticas', label: 'Estadísticas' }}
+                    figures={[
+                        { href: '/panel/productos', label: metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos', value: metrics.activeProducts.toLocaleString('es-CL') },
+                        { href: '/panel/estadisticas', label: 'Visitas', value: metrics.totalViews.toLocaleString('es-CL') },
+                    ]}
+                    links={[{ href: `/tienda/${store.slug}`, title: 'Ver mi tienda', detail: store.displayName }]}
+                />
+            </PanelHomeSide>
+        </PanelHome>
     );
 }

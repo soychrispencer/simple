@@ -412,7 +412,7 @@ export function AccountTeamManager({ vertical, embedded = false, invitationToken
     }
 
     return (
-        <div className={embedded ? 'panel-page' : 'container-app panel-page py-4 lg:py-8'}>
+        <div className={embedded ? 'panel-page' : 'container-app panel-page py-4 lg:pt-0 lg:pb-8'}>
             {embedded ? null : (
                 <PanelPageHeader
                     title="Equipo"

@@ -45,16 +45,16 @@ export function DayCard({ location }: { location: RestoLocation }) {
     }
 
     return (
-        <section className="rp-surface mt-8 grid grid-cols-1 overflow-hidden lg:grid-cols-2" aria-labelledby="tu-dia">
-            <div className="min-w-0 p-6 sm:p-8">
-                <h2 id="tu-dia" className="rp-eyebrow">Tu día</h2>
+        <section className="simple-card grid grid-cols-1 overflow-hidden xl:grid-cols-2" aria-labelledby="tu-dia">
+            <div className="min-w-0 p-5">
+                <h2 id="tu-dia" className="text-xl font-semibold tracking-tight">Tu día</h2>
                 <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{money(forecast.actualMinor)}</p>
                 <p className="mt-1 text-sm text-fg-secondary">
                     {!forecast.enough ? 'Con tres semanas de ventas verás cuánto esperar cada día.' : gap === null ? `Se esperan ${money(forecast.expectedMinor)} hoy.` : <><strong className="font-semibold text-fg">{gap === 0 ? 'Justo lo esperado' : `${Math.abs(gap)}% ${gap > 0 ? 'sobre' : 'bajo'} lo esperado`}</strong> a esta hora. Para hoy se esperan {money(forecast.expectedMinor)}.</>}
                 </p>
                 {forecast.enough ? <HourBars forecast={forecast} money={money} /> : null}
             </div>
-            <div className="flex min-w-0 flex-col gap-4 border-t border-border p-6 sm:p-8 lg:border-l lg:border-t-0">
+            <div className="flex min-w-0 flex-col gap-4 border-t border-border p-5 xl:border-l xl:border-t-0">
                 {summary ? (
                     <>
                         <div><p className="text-sm text-fg-muted">Resumen de las {clockLabel(summary.createdAt, location.timezone)}</p><p className="mt-1 text-lg font-semibold leading-snug tracking-tight">{summary.headline}</p></div>
@@ -71,7 +71,7 @@ export function DayCard({ location }: { location: RestoLocation }) {
                     <div className="my-auto grid justify-items-start gap-4">
                         <span className="rp-quick-icon"><IconSparkles size={20} stroke={1.8} /></span>
                         <div><p className="text-lg font-semibold tracking-tight">El día en pocas palabras</p><p className="mt-1 text-sm text-fg-secondary">{ai.available ? 'Qué pasó, por qué y qué hacer, a partir de tus ventas, tu inventario y tus opiniones.' : 'La asistencia con IA está apagada en este local.'}</p></div>
-                        {ai.available ? <PanelButton variant="primary" className="h-11 px-5" loading={busy} disabled={forecast.actualMinor === 0} onClick={() => void summarize()}>{forecast.actualMinor === 0 ? 'Disponible con la primera venta' : 'Resumir mi día'}</PanelButton> : null}
+                        {ai.available ? <PanelButton variant="secondary" className="h-11 px-5" loading={busy} disabled={forecast.actualMinor === 0} onClick={() => void summarize()}>{forecast.actualMinor === 0 ? 'Disponible con la primera venta' : 'Resumir mi día'}</PanelButton> : null}
                     </div>
                 )}
             </div>

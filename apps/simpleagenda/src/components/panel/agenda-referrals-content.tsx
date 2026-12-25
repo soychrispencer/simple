@@ -137,7 +137,7 @@ export function AgendaReferralsContent() {
 
     if (loading) {
         return (
-            <div className="container-app panel-page min-w-0 py-4 lg:py-8">
+            <div className="container-app panel-page min-w-0 py-4 lg:pt-0 lg:pb-8">
                 <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}
                 </Link>
@@ -154,7 +154,7 @@ export function AgendaReferralsContent() {
     }
 
     return (
-        <div className="container-app panel-page min-w-0 space-y-6 py-4 lg:py-8">
+        <div className="container-app panel-page min-w-0 space-y-6 py-4 lg:pt-0 lg:pb-8">
             <div>
                 <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}

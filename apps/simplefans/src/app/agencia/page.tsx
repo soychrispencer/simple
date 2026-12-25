@@ -288,7 +288,7 @@ function AgencyContent() {
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
-                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Todos tus creadores en un solo lugar" description="Entra para ver cómo le va a cada uno y repartir el trabajo con tu equipo." onCtaClick={() => openAuth('login')} /></div>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Todos tus creadores en un solo lugar" description="Entra para ver cómo le va a cada uno y repartir el trabajo con tu equipo." onCtaClick={() => openAuth('login')} /></div>
             </FansShell>
         );
     }

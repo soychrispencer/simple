@@ -83,7 +83,7 @@ function ExploreDirectoryContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:py-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
                 <h1 className="type-page-title">Explorar</h1>
 
                 <div className="simple-search relative!" role="search">

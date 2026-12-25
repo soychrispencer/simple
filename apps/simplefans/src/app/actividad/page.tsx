@@ -155,7 +155,7 @@ function ActividadContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:py-8">
+            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:pt-0 lg:pb-8">
                 {!authLoading && !user ? (
                     <GuestAccessCard title="Mi actividad" description="Entra para ver tus suscripciones, lo que guardaste y lo que has comprado." onCtaClick={() => openAuth('login')} />
                 ) : (

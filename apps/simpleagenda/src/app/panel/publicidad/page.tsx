@@ -940,7 +940,7 @@ function PublicidadPage() {
         return null;
     };
 
-    if (loadError) return <div className="container-app panel-page py-4 lg:py-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
+    if (loadError) return <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
     if (!overview) {
         return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm text-fg-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
@@ -1396,7 +1396,7 @@ function PublicidadPage() {
     );
 
     return (
-        <div className="container-app panel-page flex flex-col gap-5 py-4 lg:py-8">
+        <div className="container-app panel-page flex flex-col gap-5 py-4 lg:pt-0 lg:pb-8">
             {!creating ? (
                 <PanelPageHeader
                     title="Publicidad"

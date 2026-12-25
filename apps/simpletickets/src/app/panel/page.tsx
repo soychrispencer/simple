@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconArrowRight, IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
-import { SimpleAction, SimpleLoading, SimpleStatLink, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
+import { SimpleLoading, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel } from '@simple/utils';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
@@ -44,45 +45,45 @@ export default function TicketsHomePage() {
     const left = next ? next.ticketTypes.reduce((sum, type) => sum + type.quantity, 0) - next.ticketsSold : 0;
 
     return (
-        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
-            <header className="mb-2 lg:col-span-3">
-                <h1 className="type-page-title">{settingUp ? 'Prepara tu primer evento' : isToday ? 'Hoy es el día' : next ? 'Tu próximo evento' : 'Todo al día'}</h1>
-                <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{fmtTodayLabel('America/Santiago')}</p>
-            </header>
+        <PanelHome
+            title={settingUp ? 'Prepara tu primer evento' : isToday ? 'Hoy es el día' : next ? 'Tu próximo evento' : 'Todo al día'}
+            description={fmtTodayLabel('America/Santiago')}
+            actions={<PanelHomeAction mobile href="/panel/eventos/nuevo" label="Crear evento" />}
+        >
 
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">
+            <PanelHomeMain>
                 {settingUp ? <SimpleTaskList title="Para empezar a vender" tasks={steps} LinkComponent={Link} /> : null}
                 {next ? (
-                    <Link href={`/panel/eventos/${encodeURIComponent(next.id)}`} className="simple-card simple-card--signal block p-6">
-                        <span className="block text-xl font-semibold tracking-tight">{next.title}</span>
-                        <span className="mt-1 block text-sm">{formatShortDate(next.startsAt, next.timezone)}, {next.venueName}</span>
-                        <span className="mt-8 block text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{next.ticketsSold.toLocaleString('es-CL')}</span>
-                        <span className="mt-2 block text-sm">{next.ticketsSold === 1 ? 'entrada vendida' : 'entradas vendidas'}{left > 0 ? `, quedan ${left.toLocaleString('es-CL')}` : ''}</span>
-                    </Link>
-                ) : null}
+                    <PanelSignalCard
+                        title={next.title}
+                        aside={formatShortDate(next.startsAt, next.timezone)}
+                        value={next.ticketsSold.toLocaleString('es-CL')}
+                        detail={`${next.ticketsSold === 1 ? 'entrada vendida' : 'entradas vendidas'}${left > 0 ? `, quedan ${left.toLocaleString('es-CL')}` : ''}, en ${next.venueName}`}
+                        action={isToday
+                            ? { href: `/panel/accesos?eventId=${encodeURIComponent(next.id)}`, icon: IconQrcode, label: 'Abrir la puerta' }
+                            : { href: `/panel/eventos/${encodeURIComponent(next.id)}`, label: 'Ver evento' }}
+                    />
+                ) : settingUp ? null : (
+                    <PanelSignalCard text title="Lo que viene" value="Sin eventos por venir" detail="Crea el siguiente y compártelo" action={{ href: '/panel/eventos/nuevo', label: 'Crear evento' }} />
+                )}
                 {pending.length > 0 ? <SimpleTaskList title="Pendientes" tasks={pending} LinkComponent={Link} /> : null}
-                {next && isToday
-                    ? <SimpleAction href={`/panel/accesos?eventId=${encodeURIComponent(next.id)}`} LinkComponent={Link}>Abrir la puerta</SimpleAction>
-                    : <SimpleAction href="/panel/eventos/nuevo" LinkComponent={Link}>Crear un evento</SimpleAction>}
-            </div>
+            </PanelHomeMain>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-                <div className="col-span-2 grid lg:col-span-1"><SimpleStatLink href="/panel/ventas" value={formatClp(summary.netCollected)} label={summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido'} LinkComponent={Link} /></div>
-                <SimpleStatLink href="/panel/asistentes" value={summary.paidTickets.toLocaleString('es-CL')} label="Entradas vendidas" LinkComponent={Link} />
-                <SimpleStatLink href="/panel/eventos" value={data.events.length.toLocaleString('es-CL')} label="Eventos" LinkComponent={Link} />
-                {next ? (
-                    <Link href={`/panel/accesos?eventId=${encodeURIComponent(next.id)}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
-                        <span className="flex items-center gap-3 font-semibold"><IconQrcode size={20} aria-hidden />Escanear entradas</span>
-                        <IconArrowRight size={20} className="shrink-0" aria-hidden />
-                    </Link>
-                ) : null}
-                {organizer.slug ? (
-                    <Link href={`/organizador/${encodeURIComponent(organizer.slug)}`} className="simple-card simple-card--small col-span-2 flex items-center justify-between gap-3 p-5 lg:col-span-1">
-                        <span className="min-w-0"><span className="block font-semibold">Ver mi página</span><span className="block truncate text-sm text-(--fg-muted)">{organizer.displayName}, {plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}</span></span>
-                        <IconArrowRight size={20} className="shrink-0" aria-hidden />
-                    </Link>
-                ) : null}
-            </div>
-        </div>
+            <PanelHomeSide>
+                <PanelFiguresCard
+                    title="En total"
+                    link={{ href: '/panel/ventas', label: 'Ventas' }}
+                    figures={[
+                        { href: '/panel/ventas', label: summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido', value: formatClp(summary.netCollected) },
+                        { href: '/panel/asistentes', label: 'Entradas vendidas', value: summary.paidTickets.toLocaleString('es-CL') },
+                        { href: '/panel/eventos', label: 'Eventos', value: data.events.length.toLocaleString('es-CL') },
+                    ]}
+                    links={[
+                        ...(next && !isToday ? [{ href: `/panel/accesos?eventId=${encodeURIComponent(next.id)}`, title: 'Escanear entradas' }] : []),
+                        ...(organizer.slug ? [{ href: `/organizador/${encodeURIComponent(organizer.slug)}`, title: 'Ver mi página', detail: `${organizer.displayName}, ${plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}` }] : []),
+                    ]}
+                />
+            </PanelHomeSide>
+        </PanelHome>
     );
 }

@@ -583,14 +583,14 @@ function MessagesContent() {
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
-                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Mensajes" description="Entra para conversar con tus creadores." onCtaClick={() => openAuth('login')} /></div>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Mensajes" description="Entra para conversar con tus creadores." onCtaClick={() => openAuth('login')} /></div>
             </FansShell>
         );
     }
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:py-8">
+            <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
                 <div className={`flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
                     <h1 className="type-page-title">Mensajes</h1>
                     {canManageBroadcast && studioProfile ? (

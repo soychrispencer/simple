@@ -81,7 +81,7 @@ export default function PanelHomePage() {
             : { href: '/panel/publicar', label: 'Publicar una propiedad' };
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             {!workspaceLoading && !workspaceReady ? (
                 <PanelPageHeader title="Configura tu espacio" description="Cuéntanos cómo trabajas para ver primero las herramientas que necesitas." />
             ) : (

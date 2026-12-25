@@ -271,14 +271,14 @@ function StudioContent() {
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
-                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Vive de lo que creas" description="Abre tu página, pon tus precios y cobra directo en tu cuenta. Los primeros 14 días son gratis." ctaLabel="Crear mi cuenta" onCtaClick={() => openAuth('register')} /></div>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Vive de lo que creas" description="Abre tu página, pon tus precios y cobra directo en tu cuenta. Los primeros 14 días son gratis." ctaLabel="Crear mi cuenta" onCtaClick={() => openAuth('register')} /></div>
             </FansShell>
         );
     }
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:py-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
                 {loading && !overview ? <StudioSkeleton /> : showCreateForm && (!activeProfile || canManageAgency) ? (
                     <form onSubmit={handleCreateProfile} className="mx-auto grid w-full max-w-xl gap-6">
                         <h1 className="type-page-title">{activeProfile ? 'Nueva página' : 'Abre tu página'}</h1>

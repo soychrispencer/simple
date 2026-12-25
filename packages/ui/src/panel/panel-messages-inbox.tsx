@@ -276,7 +276,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
         folder === 'inbox' ? text.emptyInbox : folder === 'archived' ? text.emptyArchived : text.emptySpam;
 
     return (
-        <div className={className ?? 'container-app panel-page py-4 lg:py-8'}>
+        <div className={className ?? 'container-app panel-page py-4 lg:pt-0 lg:pb-8'}>
             <PanelPageHeader
                 title={text.title}
                 description={text.description}

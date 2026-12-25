@@ -43,7 +43,7 @@ export function PanelSettingsShell({
     const activeItem = activeGroup?.items.find((item) => item.key === activeKey);
 
     return (
-        <div className={joinClasses('container-app panel-page py-4 lg:py-8 min-w-0', className)}>
+        <div className={joinClasses('container-app panel-page py-4 lg:pt-0 lg:pb-8 min-w-0', className)}>
             <PanelPageHeader title={title} actions={actions} />
 
             <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">

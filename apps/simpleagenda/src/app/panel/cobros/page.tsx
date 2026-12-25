@@ -214,7 +214,7 @@ export default function PorCobrarPage() {
     };
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <header className="mb-5">
                 <h1 className="type-page-title">
                     {loading || loadError ? 'Cobros' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}

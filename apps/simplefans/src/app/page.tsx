@@ -355,7 +355,7 @@ function SimpleFansFeedContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`container-app py-4 lg:py-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-10 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
+            <div className={`container-app py-4 lg:pt-0 lg:pb-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
                 <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
                     <h1 className="sr-only">Inicio</h1>
 
@@ -497,7 +497,7 @@ function SimpleFansFeedContent() {
                 </div>
 
                 {viewMode === 'cards' ? (
-                    <aside className="sticky top-8 hidden gap-8 xl:grid">
+                    <aside className="sticky top-8 hidden gap-4 xl:grid">
                         {liveRooms.length > 0 ? (
                             <section className="simple-card simple-card--signal p-5">
                                 <h2 className="text-xl font-semibold tracking-tight">En vivo ahora</h2>
@@ -510,9 +510,9 @@ function SimpleFansFeedContent() {
                             </section>
                         ) : null}
                         {mySubs.length > 0 ? (
-                            <section>
-                                <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Tus suscripciones</h2><Link href="/actividad?section=subs" className="simple-link">Ver todas</Link></div>
-                                <ul className="simple-card mt-3 px-5 py-2">
+                            <section className="simple-card px-5 pt-5 pb-2">
+                                <div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Tus suscripciones</h2><Link href="/actividad?section=subs" className="text-sm text-(--fg-muted)">Ver todas</Link></div>
+                                <ul>
                                     {mySubs.map((sub) => {
                                         const days = Math.max(0, Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86_400_000));
                                         return (
@@ -528,16 +528,16 @@ function SimpleFansFeedContent() {
                             </section>
                         ) : null}
                         {suggestions.length > 0 ? (
-                            <section>
-                                <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Para descubrir</h2><Link href="/explorar" className="simple-link">Ver todos</Link></div>
-                                <ul className="simple-card mt-3 px-5 py-2">
+                            <section className="simple-card px-5 pt-5 pb-2">
+                                <div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Para descubrir</h2><Link href="/explorar" className="text-sm text-(--fg-muted)">Ver todos</Link></div>
+                                <ul>
                                     {suggestions.slice(0, 4).map((creator) => (
                                         <li key={creator.id} className="simple-row">
                                             <Link href={`/creador/${creator.handle}`} className="simple-row__main">
                                                 <CreatorAvatar src={creator.avatarUrl} name={creator.displayName} />
                                                 <span className="min-w-0"><span className="simple-row__title">{creator.displayName}</span><span className="simple-row__detail">{typeof creator.minPriceAmount === 'number' ? `${formatFansMoney(convertFansAmount(creator.minPriceAmount, creator.currency, currency), currency)} al mes` : 'Gratis'}</span></span>
                                             </Link>
-                                            <button type="button" className="simple-round simple-round--muted" onClick={() => void handleFollowRecommended(creator.id)} aria-label={`Seguir a ${creator.displayName}`}><IconPlus size={20} /></button>
+                                            <button type="button" className="simple-chip" onClick={() => void handleFollowRecommended(creator.id)} aria-label={`Seguir a ${creator.displayName}`}>Seguir</button>
                                         </li>
                                     ))}
                                 </ul>

@@ -8,7 +8,7 @@ import { PanelPageHeader } from './panel-display.js';
 import { PanelSectionTabs, type PanelSectionTabItem } from './panel-section-tabs.js';
 import { BUSINESS_PAGE_DEFAULTS } from './business-copy.js';
 
-const PANEL_BUSINESS_SHELL_CLASS = 'container-app panel-page py-4 lg:py-8 min-w-0';
+const PANEL_BUSINESS_SHELL_CLASS = 'container-app panel-page py-4 lg:pt-0 lg:pb-8 min-w-0';
 const PANEL_BUSINESS_SHELL_EMBEDDED_CLASS = 'w-full min-w-0';
 
 export type PanelBusinessSubsectionBack = {

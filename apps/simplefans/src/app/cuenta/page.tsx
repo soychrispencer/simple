@@ -387,14 +387,14 @@ function CuentaContent() {
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
-                <div className="container-app py-4 lg:py-8"><GuestAccessCard title="Mi cuenta" description="Entra para ver tus datos, avisos y seguridad." onCtaClick={() => openAuth('login')} /></div>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Mi cuenta" description="Entra para ver tus datos, avisos y seguridad." onCtaClick={() => openAuth('login')} /></div>
             </FansShell>
         );
     }
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:py-8">
+            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:pt-0 lg:pb-8">
                 <h1 className="type-page-title">Mi cuenta</h1>
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
