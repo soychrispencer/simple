@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
-    IconCreditCard,
     IconPlus,
     IconLoader2,
     IconCheck,
@@ -14,7 +13,6 @@ import {
     IconBrandWhatsapp,
     IconAlertTriangle,
     IconDownload,
-    IconChartBar,
     IconLock,
     IconReceipt,
     IconFileInvoice,
@@ -37,7 +35,7 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, PanelChoiceCard, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, FinancePeriodFilter, PanelChoiceCard, PanelEmptyState, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -163,7 +161,6 @@ export default function PagadosPage() {
             .sort((a, b) => new Date(b.paidAt ?? b.createdAt).getTime() - new Date(a.paidAt ?? a.createdAt).getTime()),
         [payments],
     );
-    const totalPendingAmount = useMemo(() => pending.reduce((s, p) => s + Number(p.amount), 0), [pending]);
 
     const periodStart = useMemo(() => startOfPeriod(period), [period]);
 
@@ -403,9 +400,9 @@ export default function PagadosPage() {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
+                    <h1 className="type-page-title">{!loading && isPro ? `Has cobrado ${formatClp(totalInPeriod)}` : 'Cobros'}</h1>
                     <p className="text-sm mt-0.5 agenda-pagos-muted">
-                        Lo que te deben, lo que te pagaron y cómo te pagan.
+                        {!loading && isPro ? `${PERIOD_LABELS[period]}, ${paidInPeriod.length} ${paidInPeriod.length === 1 ? 'cobro' : 'cobros'}` : 'Lo que te pagaron'}
                     </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -413,20 +410,19 @@ export default function PagadosPage() {
                         <button
                             onClick={handleExportCsv}
                             aria-label="Descargar histórico en CSV"
-                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-pagos-btn-outline justify-center h-10 rounded-button text-sm font-medium"
+                            className="simple-round"
                             title="Descargar histórico en CSV"
                         >
-                            <IconDownload size={14} />
-                            <span className="hidden sm:inline">CSV</span>
+                            <IconDownload size={20} aria-hidden />
                         </button>
                     )}
                     <button
                         onClick={() => setShowCreate(true)}
                         aria-label="Registrar cobro"
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-pagos-btn-accent justify-center h-10 rounded-button text-sm font-medium"
+                        className="simple-chip simple-chip--ink"
                     >
-                        <IconPlus size={15} />
-                        <span>Registrar<span className="hidden sm:inline"> cobro</span></span>
+                        <IconPlus size={18} aria-hidden />
+                        Registrar cobro
                     </button>
                 </div>
             </div>
@@ -441,30 +437,22 @@ export default function PagadosPage() {
                 </div>
             )}
 
-            {/* Period filter */}
-            <div className={`flex items-center gap-1.5 mb-4 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 ${isPro ? '' : 'hidden'}`} role="tablist" aria-label="Período del panel">
-                {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => {
-                    const active = period === p;
-                    return (
-                        <button
-                            key={p}
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setPeriod(p)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition-colors agenda-pagos-tab ${active ? 'agenda-pagos-tab--active' : ''}`}
-                        >
-                            {PERIOD_LABELS[p]}
-                        </button>
-                    );
-                })}
-            </div>
+            {isPro ? (
+                <div className="mb-4">
+                    <FinancePeriodFilter
+                        options={(Object.keys(PERIOD_LABELS) as Period[]).map((key) => ({ key, label: PERIOD_LABELS[key] }))}
+                        value={period}
+                        onChange={(key) => setPeriod(key as Period)}
+                    />
+                </div>
+            ) : null}
 
             {!loading && !hasProfessionalRut && settledPayments.some((p) => p.appointmentId) && (
                 <ProfessionalRutNotice onSaved={() => setHasProfessionalRut(true)} />
             )}
 
             {!loading && !isPro && (
-                <div className="mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
+                <div className="mb-6 flex items-start gap-3 simple-card p-5 text-sm">
                     <IconLock size={16} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                     <p className="agenda-pagos-muted">
                         Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold text-(--accent-ink)">Ver planes</Link>
@@ -473,11 +461,10 @@ export default function PagadosPage() {
             )}
 
             {/* Summary cards */}
-            <div className={`grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 ${isPro ? '' : 'hidden'}`}>
+            <div className={`grid grid-cols-2 gap-3 mb-6 max-lg:[&>:first-child]:col-span-2 lg:grid-cols-3 ${isPro ? '' : 'hidden'}`}>
                 {loading ? null : (
                     <>
                         <PanelStatCard label={`Cobrado, ${PERIOD_LABELS[period].toLowerCase()}`} value={formatClp(totalInPeriod)} />
-                        <PanelStatCard label="Por cobrar" value={formatClp(totalPendingAmount)} meta={overdueIds.size > 0 ? `${overdueIds.size} atrasados` : undefined} />
                         <PanelStatCard label="Cobros realizados" value={paidInPeriod.length} />
                         <PanelStatCard label="Promedio por cobro" value={formatClp(avgInPeriod)} />
                     </>
@@ -485,17 +472,17 @@ export default function PagadosPage() {
             </div>
 
             {!loading && isPro && cashBox ? (
-                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
-                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">Caja · efectivo</p>
+                <div className="mb-6 simple-card p-5">
+                    <p className="text-lg font-semibold tracking-tight">Caja en efectivo</p>
                     <dl className="mt-2 grid grid-cols-2 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Hoy</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(cashBox.todayTotal)}</dd>
+                            <dd className="text-xl font-semibold tracking-tight">{formatClp(cashBox.todayTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(cashBox.periodTotal)}</dd>
+                            <dd className="text-xl font-semibold tracking-tight">{formatClp(cashBox.periodTotal)}</dd>
                             <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
                         </div>
                     </dl>
@@ -504,22 +491,22 @@ export default function PagadosPage() {
             ) : null}
 
             {!loading && isPro && mercadoPagoInPeriod ? (
-                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
-                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
-                        Mercado Pago · {PERIOD_LABELS[period].toLowerCase()}
+                <div className="mb-6 simple-card p-5">
+                    <p className="text-lg font-semibold tracking-tight">
+                        Mercado Pago, {PERIOD_LABELS[period].toLowerCase()}
                     </p>
                     <dl className="mt-2 grid grid-cols-3 gap-3">
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Bruto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(mercadoPagoInPeriod.gross)}</dd>
+                            <dd className="text-xl font-semibold tracking-tight">{formatClp(mercadoPagoInPeriod.gross)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
+                            <dd className="text-xl font-semibold tracking-tight">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
                         </div>
                         <div>
                             <dt className="text-xs agenda-pagos-muted">Neto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(mercadoPagoInPeriod.net)}</dd>
+                            <dd className="text-xl font-semibold tracking-tight">{formatClp(mercadoPagoInPeriod.net)}</dd>
                         </div>
                     </dl>
                     <p className="mt-2 text-xs agenda-pagos-muted">
@@ -532,14 +519,13 @@ export default function PagadosPage() {
             {!loading && isPro && payments.some((p) => p.status === 'paid') && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-8">
                     {/* 6-month bars */}
-                    <div className="lg:col-span-2 p-4 rounded-2xl border agenda-pagos-surface">
+                    <div className="lg:col-span-2 simple-card p-5">
                         <div className="flex items-center gap-2 mb-3">
-                            <IconChartBar size={14} className="agenda-pagos-muted" />
-                            <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
+                            <p className="text-lg font-semibold tracking-tight">
                                 Últimos 6 meses
                             </p>
                         </div>
-                        <div className="flex items-end gap-2 h-28">
+                        <div className="flex h-28 gap-2">
                             {monthlySeries.buckets.map((b, i) => {
                                 const heightPct = (b.total / monthlySeries.max) * 100;
                                 const isCurrent = i === monthlySeries.buckets.length - 1;
@@ -561,8 +547,8 @@ export default function PagadosPage() {
                     </div>
 
                     {/* Method breakdown */}
-                    <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                        <p className="text-xs font-semibold uppercase tracking-wider mb-3 text-(--fg-muted)">
+                    <div className="simple-card p-5">
+                        <p className="mb-3 text-lg font-semibold tracking-tight">
                             Por método
                         </p>
                         {methodBreakdown.length === 0 ? (
@@ -591,34 +577,26 @@ export default function PagadosPage() {
 
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (
-                <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface) border-(--border)"
-                >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
-                        <IconCreditCard size={24} />
-                    </div>
-                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">Aún no hay pagos registrados</h2>
-                    <p className="text-sm max-w-sm text-(--fg-muted)">
-                        Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.
-                        {pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}
-                    </p>
-                </div>
+                <PanelEmptyState
+                    title="Aún no hay pagos registrados"
+                    description={`Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.${pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}`}
+                />
             ) : (
-                <div className="rounded-2xl border overflow-hidden border-(--border)">
+                <div className="simple-card overflow-hidden">
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
-                            className={`flex items-center gap-4 p-4 bg-(--surface) ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
+                            className={`flex flex-wrap items-center gap-4 px-5 py-4 ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                         >
                             <div
-                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-secondary)"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--bg-subtle)"
                             >
-                                {payment.method === 'cash' ? <IconCash size={16} /> : <IconBuildingBank size={16} />}
+                                {payment.method === 'cash' ? <IconCash size={20} /> : <IconBuildingBank size={20} />}
                             </div>
 
-                            <div className="flex-1 min-w-0">
+                            <div className="min-w-[12rem] flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold text-(--fg)">
+                                    <p className="text-xl font-semibold tracking-tight">
                                         {formatClp(payment.amount)}
                                     </p>
                                     <PanelStatusBadge label={STATUS_LABELS[payment.status] ?? payment.status} tone={STATUS_TONES[payment.status]} />
@@ -641,14 +619,15 @@ export default function PagadosPage() {
                                     ) : null}
                                 </div>
                                 <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                    {clientName(payment.clientId) ?? '—'}
-                                    {payment.notes ? ` · ${payment.notes}` : ''}
-                                    {' · '}
-                                    {payment.paidAt ? `Pagado ${fmtDate(payment.paidAt)}` : `Creado ${fmtDate(payment.createdAt)}`}
+                                    {[
+                                        clientName(payment.clientId),
+                                        payment.notes,
+                                        payment.paidAt ? fmtDate(payment.paidAt) : `anotado el ${fmtDate(payment.createdAt)}`,
+                                    ].filter(Boolean).join(', ')}
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                                 {payment.status === 'pending' && (() => {
                                     const reminderHref = buildReminderHref(payment);
                                     return reminderHref ? (
@@ -657,11 +636,11 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
+                                            className="simple-chip simple-chip--soft"
                                             title="Enviar recordatorio por WhatsApp"
                                         >
-                                            <IconBrandWhatsapp size={15} />
-                                            <span className="hidden sm:inline">Recordar</span>
+                                            <IconBrandWhatsapp size={18} aria-hidden />
+                                            Recordar
                                         </a>
                                     ) : null;
                                 })()}
@@ -670,10 +649,10 @@ export default function PagadosPage() {
                                         onClick={() => void handleMarkPaid(payment)}
                                         disabled={markingPaid === payment.id}
                                         aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                        className="simple-chip simple-chip--soft disabled:opacity-60"
                                     >
                                         {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
-                                        <span className="hidden sm:inline">Pagado</span>
+                                        Pagado
                                     </button>
                                 )}
                                 {payment.appointmentId && payment.status === 'paid' ? (
@@ -683,10 +662,10 @@ export default function PagadosPage() {
                                         rel="noopener noreferrer"
                                         aria-label="Comprobante para reembolso"
                                         title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
+                                        className="simple-chip simple-chip--soft"
                                     >
-                                        <IconReceipt size={14} />
-                                        <span className="hidden sm:inline">Comprobante</span>
+                                        <IconReceipt size={18} aria-hidden />
+                                        Comprobante
                                     </a>
                                 ) : null}
                                 {payment.status === 'paid' ? (
@@ -695,29 +674,29 @@ export default function PagadosPage() {
                                         onClick={() => setBoletaPaymentId(payment.id)}
                                         aria-label="Boleta de honorarios"
                                         title={payment.boletaIssuedAt ? 'Boleta de honorarios (emitida)' : 'Datos para emitir la boleta de honorarios en el SII'}
-                                        className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) border-(--border) ${payment.boletaIssuedAt ? 'text-(--fg-muted)' : 'text-(--fg-secondary)'}`}
+                                        className="simple-chip simple-chip--soft"
                                     >
-                                        <IconFileInvoice size={14} />
-                                        <span className="hidden sm:inline">Boleta</span>
+                                        <IconFileInvoice size={18} aria-hidden />
+                                        Boleta
                                     </button>
                                 ) : null}
                                 <button
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
+                                    className="simple-round simple-round--muted"
                                     title="Editar cobro"
                                 >
-                                    <IconEdit size={14} />
+                                    <IconEdit size={20} aria-hidden />
                                 </button>
                                 <button
                                     type="button"
                                     aria-label="Eliminar cobro"
                                     onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted) border-(--border)"
+                                    className="simple-round simple-round--muted"
                                     title="Eliminar cobro"
                                 >
-                                    <IconTrash size={13} />
+                                    <IconTrash size={20} aria-hidden />
                                 </button>
                             </div>
                         </div>

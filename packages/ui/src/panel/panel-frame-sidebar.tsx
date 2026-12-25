@@ -30,7 +30,7 @@ type PanelFrameSidebarProps = {
     accountSlot?: ReactNode;
     /** Controles propios de la app, dentro del menú de la cuenta. */
     tools?: ReactNode;
-    /** Con qué perfil o espacio se trabaja, sobre la cuenta. */
+    /** Con qué perfil o espacio se trabaja, dentro del menú de la cuenta. */
     context?: ReactNode;
 };
 
@@ -122,7 +122,6 @@ export function PanelFrameSidebar({
                         <PanelNavItems items={pinnedItems} activeHref={activeHref} />
                     </nav>
                 ) : null}
-                {!collapsed ? context : null}
                 {guest && !collapsed ? (
                     <>
                         {accountSlot}
@@ -135,7 +134,7 @@ export function PanelFrameSidebar({
                     <div ref={accountRef} className="relative">
                         {accountOpen ? (
                             <div className="simple-side__menu" id="panel-account-menu">
-                                {collapsed && context ? <div className="p-2">{context}</div> : null}
+                                {context ? <div className="p-2">{context}</div> : null}
                                 {guest ? <div className="p-2">{accountSlot}</div> : null}
                                 <PanelAccountActions
                                     accountHref={guest ? null : accountHref}

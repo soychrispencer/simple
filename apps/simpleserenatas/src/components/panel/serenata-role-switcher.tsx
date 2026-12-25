@@ -15,7 +15,7 @@ const ROLE_LABELS = {
     owner: 'Dueño',
 } as const;
 
-/** En computador se elige en el menú lateral (`sidebar`); en el celular, arriba del contenido. */
+/** Se cambia en el menú de la cuenta (`sidebar`). Sobre el contenido solo aparece cuando falta elegir el primero. */
 export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean }) {
     const { profiles, activeRole, setActiveRole, refresh, loadState } = useSerenata();
     const router = useRouter();
@@ -150,8 +150,11 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
         );
     }
 
+    const choosing = loadState === 'ready' && roles.length === 0;
+    if (!setupIntentRole && !choosing && !error) return null;
+
     return (
-        <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0">
+        <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0 lg:pb-4">
             {setupIntentRole ? (
                 <PanelNotice className="w-full">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -170,10 +173,12 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
                     </div>
                 </PanelNotice>
             ) : null}
-            <label className="flex w-full items-center gap-2 lg:hidden">
-                <span className="shrink-0 text-xs text-(--fg-muted)">{label}</span>
-                {select}
-            </label>
+            {choosing ? (
+                <label className="flex w-full items-center gap-2">
+                    <span className="shrink-0 text-sm text-(--fg-muted)">{label}</span>
+                    {select}
+                </label>
+            ) : null}
             {error ? <p role="alert" className="max-w-full text-right text-xs text-(--danger)">{error}</p> : null}
         </div>
     );

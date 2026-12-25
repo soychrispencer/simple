@@ -202,6 +202,7 @@ export function PanelShell({
                             </button>
                         </div>
                         {accountSlot ? <div className="mb-4">{accountSlot}</div> : null}
+                        {frame.context ? <div className="mb-4">{frame.context}</div> : null}
                         <nav aria-label="Secciones">
                             {commandPalette ? (
                                 <button type="button" onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }} className="simple-side__item">

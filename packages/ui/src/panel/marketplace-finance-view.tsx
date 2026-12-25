@@ -4,21 +4,14 @@ import { useEffect, useState } from 'react';
 import { IconLoader2, IconTrendingUp } from '@tabler/icons-react';
 import {
     FinanceSummaryCards,
-    FinancePeriodFilter,
     FinanceBarChart,
     PanelCard,
     PanelNotice,
+    PanelPageHeader,
     type FinanceSummaryCard,
     type BarChartData,
-    type PeriodOption,
 } from '@simple/ui/panel';
 import { fetchMarketplaceOperatorAnalytics, type MarketplaceOperatorAnalytics } from '@simple/utils';
-
-const PERIOD_OPTIONS: PeriodOption[] = [
-    { key: 'month', label: 'Este mes' },
-    { key: '30d', label: '30 días' },
-    { key: '90d', label: '90 días' },
-];
 
 const TITLES: Record<string, { title: string; description: string }> = {
     autos: {
@@ -34,7 +27,6 @@ const TITLES: Record<string, { title: string; description: string }> = {
 export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'propiedades' }) {
     const [analytics, setAnalytics] = useState<MarketplaceOperatorAnalytics | null>(null);
     const [loading, setLoading] = useState(true);
-    const [period, setPeriod] = useState('month');
 
     useEffect(() => {
         void (async () => {
@@ -49,12 +41,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
     if (loading) {
         return (
             <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-                <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                    <div className="min-w-0">
-                        <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
-                        <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
-                    </div>
-                </div>
+                <PanelPageHeader title={copy.title} description={copy.description} />
                 <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
                     <IconLoader2 size={14} className="animate-spin" /> Cargando datos...
                 </div>
@@ -65,12 +52,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
     if (!analytics) {
         return (
             <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-                <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                    <div className="min-w-0">
-                        <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
-                        <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
-                    </div>
-                </div>
+                <PanelPageHeader title={copy.title} description={copy.description} />
                 <PanelNotice tone="neutral">
                     No pudimos cargar los datos. Intenta recargar la página.
                 </PanelNotice>
@@ -107,20 +89,9 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                <div className="min-w-0">
-                    <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
-                    <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
-                </div>
-            </div>
+            <PanelPageHeader title={copy.title} description={copy.description} />
 
             <div className="grid gap-5">
-                <FinancePeriodFilter
-                    options={PERIOD_OPTIONS}
-                    value={period}
-                    onChange={setPeriod}
-                />
-
                 <FinanceSummaryCards cards={cards} />
 
                 {!hasData ? (
@@ -139,7 +110,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
                     </PanelCard>
                 ) : sectionData.length > 0 ? (
                     <PanelCard size="md">
-                        <h3 className="text-sm font-semibold mb-3 text-(--fg)">Visitas por sección</h3>
+                        <h3 className="mb-4 text-lg font-semibold tracking-tight">Visitas por sección</h3>
                         <FinanceBarChart data={sectionData} />
                     </PanelCard>
                 ) : null}

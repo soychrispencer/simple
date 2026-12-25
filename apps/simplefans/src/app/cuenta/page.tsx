@@ -394,7 +394,7 @@ function CuentaContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:pt-0 lg:pb-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,56rem)] gap-6 py-4 lg:pt-0 lg:pb-8">
                 <h1 className="type-page-title">Mi cuenta</h1>
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 

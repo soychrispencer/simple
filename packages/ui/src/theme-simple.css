@@ -1230,17 +1230,50 @@ body {
         outline-offset: 2px;
     }
 
-    .simple-notifications {
-        position: absolute;
-        top: calc(100% + 0.5rem);
-        right: 0;
-        z-index: 50;
-        width: 20rem;
-        overflow: hidden;
-        border-radius: var(--radius-small);
-        background: var(--surface);
-        color: var(--fg);
-        box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+    .simple-notifications { padding: 0.75rem; }
+
+    .simple-notifications__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem 0.75rem;
+    }
+
+    .simple-notifications__list {
+        max-height: min(65dvh, 28rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .simple-notifications__item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        border-radius: 1.25rem;
+        padding: 0.75rem;
+        transition: background-color var(--motion-touch) var(--motion-ease);
+    }
+
+    a.simple-notifications__item:hover { background: var(--bg-subtle); }
+
+    .simple-notifications__icon {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 999px;
+        background: var(--bg-subtle);
+    }
+
+    .simple-notifications__dot {
+        flex-shrink: 0;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-top: 0.5rem;
+        border-radius: 999px;
+        background: var(--app-color);
     }
 
     .simple-apps {
@@ -2111,6 +2144,35 @@ input[type="checkbox"]:not(:checked) {
 .panel-content-frame .bg-\(--surface\).border-\(--border\) { border-color: transparent; }
 
 :is(.panel-card, .simple-card, .panel-content-frame .bg-\(--surface\)) .bg-\(--surface\).border-\(--border\) { border-color: var(--border); }
+
+/* Estados vacíos, avisos y opciones: la misma familia de tarjetas, sin contorno. */
+.panel-empty-state {
+    border: 0;
+    border-radius: var(--radius-2xl);
+    padding: 2.5rem 1.5rem;
+}
+
+.panel-notice { border-color: transparent; }
+.panel-notice:is(.panel-notice--info, .panel-notice--warning) { background: var(--surface); }
+:is(.panel-card, .simple-card, .modal-panel) .panel-notice:is(.panel-notice--info, .panel-notice--neutral) { background: var(--bg-subtle); }
+
+:is(.panel-card, .simple-card) .panel-button--secondary {
+    --panel-btn-bg: var(--bg-subtle);
+    --panel-btn-border: transparent;
+    --panel-btn-hover-bg: var(--bg-muted);
+    --panel-btn-hover-border: transparent;
+}
+
+.panel-choice-card {
+    border-color: transparent;
+    background: var(--bg-subtle);
+}
+
+.panel-choice-card--selected {
+    border-color: transparent;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--fg);
+}
 
 .panel-content-frame .uppercase {
     letter-spacing: normal;

@@ -8,7 +8,7 @@ import {
     type MarketplaceOperatorAnalytics,
     type SubscriptionCatalogResponse,
 } from '@simple/utils';
-import { MarketplaceOperatorAnalyticsView, PanelButton, PanelCard, PanelPageHeader, PanelPillNav } from '../panel/index.js';
+import { MarketplaceOperatorAnalyticsView, PanelButton, PanelCard, PanelPageHeader } from '../panel/index.js';
 
 /** Estadísticas del panel: explica qué falta cuando el plan o el rol no las incluyen. */
 export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
@@ -64,17 +64,6 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
             <PanelPageHeader
                 title="Estadísticas"
                 description="Métricas de tu operación y publicaciones"
-                actions={
-                    <PanelPillNav
-                        items={['Actual'].map((period) => ({ key: period, label: period }))}
-                        activeKey="Actual"
-                        onChange={() => undefined}
-                        showMobileDropdown={false}
-                        breakpoint="sm"
-                        size="sm"
-                        ariaLabel="Rango de estadísticas"
-                    />
-                }
             />
 
             {!loading && catalogUnavailable ? (

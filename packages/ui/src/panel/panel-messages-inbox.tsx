@@ -283,7 +283,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
                 actions={headerActions ?? searchField}
             />
 
-            <div className="mt-5">
+            <div>
                 <PanelPillNav
                     items={[
                         { key: 'inbox', label: 'Recibidos' },

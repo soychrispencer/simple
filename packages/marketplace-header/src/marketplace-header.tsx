@@ -5,12 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@simple/ui/theme';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
-    IconBell, IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconMessage, IconChevronDown,
+    IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconChevronDown,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelButton, PanelNotificationBell, type PanelNotificationItem } from '@simple/ui/panel';
 
 export type MarketplacePanelNavItem = {
   href: string;
@@ -34,9 +34,14 @@ export type PanelNotification = {
   categoryLabel?: string;
 };
 
-function notificationListIcon(type: PanelNotification['type']) {
-  if (type === 'message_thread') return IconMessage;
-  return IconSparkles;
+function notificationKind({ type, href, categoryLabel = '' }: PanelNotification): PanelNotificationItem['kind'] {
+  if (/invitaci|alta /i.test(categoryLabel)) return 'people';
+  if (type === 'message_thread') return 'message';
+  if (/cancelad|rechazad|expirad/i.test(categoryLabel)) return 'cancel';
+  if (/\/(compras|pedidos)/.test(href)) return 'order';
+  if (href.startsWith('/producto/')) return 'price';
+  if (/solicitud|serenata|oferta|recordatorio|cierre/i.test(categoryLabel)) return 'calendar';
+  return 'other';
 }
 
 function HeaderAccountAvatar({
@@ -144,7 +149,7 @@ export type MarketplaceHeaderProps = {
     onGuestRegister?: () => void;
 };
 
-/** Campana con las novedades de la cuenta; también se usa en el menú lateral del panel. */
+/** Campana con las novedades de la cuenta; también se usa en el panel. */
 export function MarketplaceNotificationBell({
   fetchPanelNotifications,
   panelLinkPrefetch = true,
@@ -152,10 +157,7 @@ export function MarketplaceNotificationBell({
   onMarkAllNotificationsRead,
 }: Pick<MarketplaceHeaderProps, 'fetchPanelNotifications' | 'panelLinkPrefetch' | 'onNotificationOpened' | 'onMarkAllNotificationsRead'>) {
   const pathname = usePathname() ?? '';
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<PanelNotification[]>([]);
-  const notificationsRef = useRef<HTMLDivElement | null>(null);
-  const unreadNotifications = notifications.length;
 
   useEffect(() => {
     let active = true;
@@ -172,115 +174,27 @@ export function MarketplaceNotificationBell({
     };
   }, [pathname, fetchPanelNotifications]);
 
-  useEffect(() => {
-    setNotificationsOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if (!notificationsRef.current?.contains(event.target as Node)) setNotificationsOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNotificationsOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
+  // Estas apps solo entregan las que faltan por leer.
+  const items = useMemo<PanelNotificationItem[]>(() => notifications.map((item) => ({
+    id: item.id,
+    kind: notificationKind(item),
+    title: item.title,
+    label: item.categoryLabel,
+    createdAt: item.createdAt,
+    href: item.href,
+    unread: true,
+  })), [notifications]);
 
   return (
-    <div className="relative" ref={notificationsRef}>
-      <button
-        type="button"
-        onClick={() => {
-          setNotificationsOpen((prev) => !prev);
-        }}
-        className="relative header-icon-chip"
-        aria-label="Notificaciones"
-        aria-expanded={notificationsOpen}
-      >
-        <IconBell size={16} stroke={1.9} />
-        {unreadNotifications > 0 ? (
-          <span className="simple-count">
-            {unreadNotifications > 9 ? '9+' : unreadNotifications}
-          </span>
-        ) : null}
-      </button>
-
-      {notificationsOpen ? (
-        <div
-          className="header-popover header-popover--wide p-3 animate-slide-down"
-        >
-          <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
-            <p className="text-sm font-semibold text-(--fg)">
-              Notificaciones
-            </p>
-            <span className="shrink-0 text-xs text-(--fg-muted)">
-              {unreadNotifications} sin leer
-            </span>
-          </div>
-          <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto overscroll-contain px-0.5">
-            {notifications.length === 0 ? (
-              <div className="rounded-lg px-3 py-5 text-sm leading-relaxed text-(--fg-muted)">
-                Sin novedades por ahora.
-              </div>
-            ) : (
-              notifications.map((item) => {
-                const ItemIcon = notificationListIcon(item.type);
-                return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  prefetch={panelLinkPrefetch}
-                  onClick={() => {
-                    void onNotificationOpened?.(item);
-                    setNotificationsOpen(false);
-                  }}
-                  className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-(--bg-subtle)"
-                >
-                  <span
-                    className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card bg-(--bg-subtle) text-(--fg-muted)"
-                  >
-                    <ItemIcon size={17} stroke={1.75} />
-                  </span>
-                  <span className="min-w-0 flex-1 space-y-1">
-                    {item.categoryLabel ? (
-                      <p className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
-                        {item.categoryLabel}
-                      </p>
-                    ) : null}
-                    <p className="text-sm leading-relaxed text-(--fg)">
-                      {item.title}
-                    </p>
-                    <p className="text-xs leading-relaxed text-(--fg-muted)">
-                      {item.time}
-                    </p>
-                  </span>
-                </Link>
-                );
-              })
-            )}
-          </div>
-          {onMarkAllNotificationsRead && notifications.length > 0 ? (
-            <div className="mt-2 border-t border-(--border) pt-2">
-              <button
-                type="button"
-                className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg)"
-                onClick={() => {
-                  void onMarkAllNotificationsRead();
-                  setNotificationsOpen(false);
-                }}
-              >
-                Marcar todas como leídas
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    <PanelNotificationBell
+      items={items}
+      prefetch={panelLinkPrefetch}
+      onItemOpened={(id) => {
+        const item = notifications.find((candidate) => candidate.id === id);
+        if (item) void onNotificationOpened?.(item);
+      }}
+      onMarkAllRead={onMarkAllNotificationsRead ? () => void onMarkAllNotificationsRead() : undefined}
+    />
   );
 }
 
@@ -645,7 +559,7 @@ export function MarketplaceHeader({
           </div>
           ) : null}
 
-          {isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
+          {isLoggedIn && appSwitcher && /^\/panel(\/|$)/.test(pathname) ? null : isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
             // Con la barra de abajo (appSwitcher), la acción principal ya está ahí.
             showPrimaryAction && !appSwitcher ? (
               /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */

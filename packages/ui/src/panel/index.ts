@@ -724,3 +724,4 @@ export {
     PanelHome, PanelHomeHeader, PanelHomeMain, PanelHomeSide, PanelHomeAction, PanelSignalCard, PanelFiguresCard,
     type PanelFigure, type PanelFigureLink, type PanelSignalCardProps,
 } from './panel-home.js';
+export { PanelNotificationBell, type PanelNotificationBellProps, type PanelNotificationItem } from './panel-notification-bell';

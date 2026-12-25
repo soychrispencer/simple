@@ -126,15 +126,8 @@
 .booking-muted-box { border-color: var(--border); background: var(--bg-subtle); color: var(--fg-muted); }
 
 /* Panel cobros (pagos) */
-.agenda-pagos-title { color: var(--fg); }
 .agenda-pagos-muted { color: var(--fg-muted); }
 .agenda-pagos-surface { border-color: transparent; background: var(--surface); }
-.agenda-pagos-btn-outline { border-color: var(--border); color: var(--fg-secondary); }
-.agenda-pagos-tab { border-color: var(--border); background: var(--surface); color: var(--fg-secondary); }
-.agenda-pagos-tab--active { border-color: var(--signal); background: var(--signal); color: var(--signal-contrast); }
-.agenda-pagos-stat-accent { color: var(--accent-ink); }
-.agenda-pagos-stat-warning { color: var(--color-warning); }
-.agenda-pagos-stat-fg { color: var(--fg); }
 
 /* Panel agenda (calendario) */
 /* El "+" de "Nueva cita" hereda el color del texto del botón: antes se forzaba a lima
@@ -148,14 +141,7 @@
 .agenda-panel-accent-soft { border-color: var(--accent-border); background: var(--accent-soft); color: var(--fg); }
 /* Botones armados a mano: mismos colores y radio que PanelButton (sin CSS por página). */
 .agenda-panel-btn-accent,
-.agenda-pagos-btn-accent {
-    background: var(--button-primary-bg);
-    color: var(--button-primary-color);
-    border: 1px solid var(--button-primary-border);
-    border-radius: var(--radius-button);
-}
 .agenda-panel-btn-accent:hover:not(:disabled),
-.agenda-pagos-btn-accent:hover:not(:disabled) { background: var(--button-primary-hover-bg); opacity: 1; }
 .agenda-panel-btn-outline { border-color: transparent; background: var(--surface); color: var(--fg); border-radius: var(--radius-button); }
 .agenda-panel-btn-outline:hover:not(:disabled) { background: var(--bg-muted); }
 /* Sobre una tarjeta blanca el botón secundario va en gris. */

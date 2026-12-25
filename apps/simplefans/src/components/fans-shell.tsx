@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
     IconActivity,
-    IconBell,
     IconCompass,
     IconHome,
     IconUserHeart,
@@ -27,7 +26,9 @@ import {
     openPanelMobileMenu,
     type PanelShellProps,
     PanelScrollModal,
+    PanelNotificationBell,
     useEscapeClose,
+    type PanelNotificationItem,
 } from '@simple/ui/panel';
 import { SimpleAction, SimpleBar } from '@simple/ui/layout';
 import { ThemeToggleButton } from '@simple/ui/theme';
@@ -52,6 +53,14 @@ import { HeaderSelect } from '@/components/fans-ui';
 const PUBLISH_HREF = '#publish';
 
 /** En la barra del celular, «Publicar» abre el formulario en vez de navegar. */
+/** Qué ícono lleva cada aviso. */
+function notificationKind(kind: string): PanelNotificationItem['kind'] {
+    if (/sub|collab/.test(kind)) return 'people';
+    if (/payment|tip|unlock|renewal|goal/.test(kind)) return 'payment';
+    if (/comment|broadcast$|request/.test(kind)) return 'message';
+    return 'other';
+}
+
 function FansBottomNavLink({
     href,
     className,
@@ -100,7 +109,6 @@ export function FansShell({
     const { user, openAuth, logout } = useAuth();
     const [menuOpen, setMenuOpen] = useState(false);
     const [switcherOpen, setSwitcherOpen] = useState(false);
-    const [notifOpen, setNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState<FansNotification[]>([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
     const [unreadMessages, setUnreadMessages] = useState(0);
@@ -201,10 +209,7 @@ export function FansShell({
         };
     }, [user, openAuth, router, creatorOverview, loadCreatorOverview]);
 
-    useEscapeClose(menuOpen || notifOpen, () => {
-        setMenuOpen(false);
-        setNotifOpen(false);
-    });
+    useEscapeClose(menuOpen, () => setMenuOpen(false));
 
     useEffect(() => {
         if (!globalToast) return;
@@ -346,46 +351,19 @@ export function FansShell({
     ) : null;
 
     const notificationsButton = user ? (
-        <div className="relative">
-            <button
-                type="button"
-                onClick={() => {
-                    setMenuOpen(false);
-                    setNotifOpen((open) => !open);
-                }}
-                className="header-icon-chip relative"
-                aria-label="Notificaciones"
-                aria-expanded={notifOpen}
-            >
-                <IconBell size={20} stroke={1.8} />
-                {unreadNotifications > 0 ? (
-                    <span className="simple-count">
-                        {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                    </span>
-                ) : null}
-            </button>
-            {notifOpen ? (
-                <div className="header-popover header-popover--wide p-3">
-                    <div className="mb-2 flex items-baseline justify-between gap-3 px-2">
-                        <p className="text-xl font-semibold tracking-tight">Avisos</p>
-                        {unreadNotifications > 0 ? <button type="button" onClick={() => void handleMarkAllRead()} className="simple-link">Marcar leídos</button> : null}
-                    </div>
-                    <div className="max-h-[min(65dvh,28rem)] overflow-y-auto">
-                        {notifications.length === 0 ? (
-                            <p className="px-2 py-4 text-(--fg-muted)">Sin novedades por ahora.</p>
-                        ) : notifications.map((item) => (
-                            <Link key={item.id} href={item.href || '/'} onClick={() => setNotifOpen(false)} className="flex gap-3 rounded-[1.25rem] px-3 py-3 transition-colors hover:bg-(--bg-subtle)">
-                                <span className={`mt-2 size-2 shrink-0 rounded-full ${item.isRead ? '' : 'bg-(--app-color)'}`} aria-hidden />
-                                <span className="min-w-0">
-                                    <span className="block font-semibold">{item.title}</span>
-                                    {item.body ? <span className="line-clamp-2 block text-sm text-(--fg-muted)">{item.body}</span> : null}
-                                </span>
-                            </Link>
-                        ))}
-                    </div>
-                </div>
-            ) : null}
-        </div>
+        <PanelNotificationBell
+            items={notifications.map((item) => ({
+                id: item.id,
+                kind: notificationKind(item.kind),
+                title: item.title,
+                body: item.body,
+                createdAt: new Date(item.createdAt).getTime(),
+                href: item.href || '/',
+                unread: !item.isRead,
+            }))}
+            unreadCount={unreadNotifications}
+            onMarkAllRead={() => void handleMarkAllRead()}
+        />
     ) : null;
 
     return (
@@ -403,7 +381,6 @@ export function FansShell({
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setNotifOpen(false);
                                         setMenuOpen((open) => !open);
                                     }}
                                     aria-label="Tu cuenta"

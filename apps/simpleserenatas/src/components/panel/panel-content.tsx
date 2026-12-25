@@ -102,7 +102,7 @@ export function PanelContent(props: PanelContentProps) {
         return (
             <PanelSectionPage title="Mariachis" description="Busca y contrata mariachis para tu evento.">
                 <PanelNotice tone="warning">
-                    Para explorar mariachis, cambia a tu perfil de cliente en “Trabajando como”.
+                    Para explorar mariachis, toca tu nombre en el menú y cambia a tu perfil de cliente.
                 </PanelNotice>
             </PanelSectionPage>
         );
@@ -156,7 +156,7 @@ export function PanelContent(props: PanelContentProps) {
             return (
                 <PanelSectionPage title="Guardados" description="Los mariachis que marcaste con el corazón.">
                     <PanelNotice tone="warning">
-                        Para ver tus guardados, cambia a tu perfil de cliente en “Trabajando como”.
+                        Para ver tus guardados, toca tu nombre en el menú y cambia a tu perfil de cliente.
                     </PanelNotice>
                 </PanelSectionPage>
             );

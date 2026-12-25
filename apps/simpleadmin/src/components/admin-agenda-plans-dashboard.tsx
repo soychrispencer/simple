@@ -223,6 +223,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
                         </div>
                         <p className="text-(--fg-muted)">{planNameLabel(item)}</p>
                         <PanelStatusBadge
+                            className="justify-self-start"
                             label={agendaPlanOriginLabel(agendaPlanOrigin(item), item.planExpiresAt)}
                             tone={agendaPlanOriginTone(agendaPlanOrigin(item))}
                         />

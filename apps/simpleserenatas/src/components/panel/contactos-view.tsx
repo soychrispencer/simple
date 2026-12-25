@@ -1,5 +1,6 @@
 'use client';
 
+import { fmtDateMedium } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -394,8 +395,8 @@ export function ContactosView() {
                                     </p>
                                 </div>
                                 <span className="shrink-0 text-xs text-fg-muted">
-                                    Última: {statusLabel(contact.lastStatus)}
-                                    {contact.lastEventDate ? ` · ${contact.lastEventDate}` : ''}
+                                    Última: {statusLabel(contact.lastStatus).toLowerCase()}
+                                    {contact.lastEventDate ? `, ${fmtDateMedium(`${contact.lastEventDate.slice(0, 10)}T12:00:00`)}` : ''}
                                 </span>
                             </button>
                         </li>

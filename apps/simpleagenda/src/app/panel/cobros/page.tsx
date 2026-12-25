@@ -7,13 +7,12 @@ import {
     IconArrowBackUp,
     IconBrandWhatsapp,
     IconCheck,
-    IconCircleCheck,
     IconLoader2,
     IconLock,
     IconMail,
 } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { ClpInput, PanelSectionTabs } from '@simple/ui/panel';
+import { PanelEmptyState, ClpInput, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -259,16 +258,11 @@ export default function PorCobrarPage() {
             {loading ? (
                 <div className="simple-card flex justify-center py-16"><SimpleLoading label="Cargando tus cobros" /></div>
             ) : items.length === 0 ? (
-                <div className="rounded-2xl border flex flex-col items-center justify-center py-20 text-center px-6 bg-(--surface) border-(--border)">
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
-                        <IconCircleCheck size={26} />
-                    </div>
-                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">No tienes cobros pendientes</h2>
-                    <p className="text-sm max-w-sm text-(--fg-muted)">
-                        Aquí aparecen las transferencias por confirmar y las citas atendidas de los últimos {windowDays} días que aún no registras como pagadas.
-                    </p>
-                    <Link href="/panel/cobros/pagados" className="mt-4 text-sm font-semibold text-(--accent-ink)">Ver lo que te pagaron</Link>
-                </div>
+                <PanelEmptyState
+                    title="No tienes cobros pendientes"
+                    description={`Aquí aparecen las transferencias por confirmar y las citas atendidas de los últimos ${windowDays} días que aún no registras como pagadas.`}
+                    action={<Link href="/panel/cobros/pagados" className="simple-chip simple-chip--soft">Ver lo que te pagaron</Link>}
+                />
             ) : (
                 <>
                     <div className="flex flex-col gap-6">
@@ -369,7 +363,7 @@ export default function PorCobrarPage() {
                                                             type="button"
                                                             onClick={() => openPay(item)}
                                                             disabled={busy}
-                                                            className="simple-chip simple-chip--ink ml-auto disabled:opacity-60"
+                                                            className="simple-chip simple-chip--soft ml-auto font-semibold! disabled:opacity-60"
                                                         >
                                                             {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={18} aria-hidden />}
                                                             {kind === 'confirm' ? 'Confirmar' : 'Pagado'}

@@ -71,7 +71,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
             type="button"
             disabled={!onBoost}
             onClick={handleBoost}
-            className="simple-chip simple-chip--ink min-w-0 flex-1 justify-center gap-1.5"
+            className="simple-chip simple-chip--soft min-w-0 flex-1 justify-center gap-1.5"
         >
             <IconRocket size={16} className="shrink-0" />
             Impulsar
