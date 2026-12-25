@@ -144,7 +144,6 @@ test.describe('SimplePropiedades: panel local por segmento y rol', () => {
         await expect(page.getByRole('link', { name: 'Contactos', exact: true })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Mensajes', exact: true })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Mi negocio', exact: true })).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Finanzas', exact: true })).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Estadísticas', exact: true })).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Equipo', exact: true })).toHaveCount(0);
 
@@ -156,7 +155,6 @@ test.describe('SimplePropiedades: panel local por segmento y rol', () => {
         await expect(accountNavigation.getByRole('link', { name: 'Mensajes', exact: true })).toBeVisible();
         await expect(accountNavigation.getByRole('link', { name: 'Mi cuenta', exact: true })).toBeVisible();
         await expect(accountNavigation.getByRole('link', { name: 'Publicidad', exact: true })).toHaveCount(0);
-        await expect(accountNavigation.getByRole('link', { name: 'Finanzas', exact: true })).toHaveCount(0);
         await expect(accountNavigation.getByRole('link', { name: 'Estadísticas', exact: true })).toHaveCount(0);
         await expect(accountNavigation.getByRole('link', { name: 'Mi negocio', exact: true })).toHaveCount(0);
 
@@ -170,7 +168,6 @@ test.describe('SimplePropiedades: panel local por segmento y rol', () => {
         await expect(autosAccountNavigation.getByRole('link', { name: 'Mensajes', exact: true })).toBeVisible();
         await expect(autosAccountNavigation.getByRole('link', { name: 'Mi cuenta', exact: true })).toBeVisible();
         await expect(autosAccountNavigation.getByRole('link', { name: 'Publicidad', exact: true })).toHaveCount(0);
-        await expect(autosAccountNavigation.getByRole('link', { name: 'Finanzas', exact: true })).toHaveCount(0);
         await expect(autosAccountNavigation.getByRole('link', { name: 'Estadísticas', exact: true })).toHaveCount(0);
         await expect(autosAccountNavigation.getByRole('link', { name: 'Mi negocio', exact: true })).toHaveCount(0);
     });

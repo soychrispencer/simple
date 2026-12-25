@@ -4,7 +4,6 @@ import type { ComponentType } from 'react';
 import {
     IconLayoutDashboard,
     IconChartBar,
-    IconCash,
     IconListDetails,
     IconRocket,
     IconMessageCircle,
@@ -15,7 +14,7 @@ import { isMarketplaceLaunchMode } from '@simple/utils';
 import type { PanelAccountKind } from './business-setup';
 import { cleanPanelPath } from './resolve-active-nav';
 
-type MarketplacePanelVisibility = 'all' | 'admin_plus' | 'professional_plus';
+type MarketplacePanelVisibility = 'all' | 'professional_plus';
 
 export type MarketplacePanelNavItem = {
     href: string;
@@ -34,7 +33,6 @@ const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
     { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
     { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
     { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-    { href: '/panel/finanzas', label: 'Finanzas', icon: IconCash, visibility: 'admin_plus' },
     { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBuildingStore, section: BUSINESS },
     { href: '/panel/publicidad', label: 'Publicidad', icon: IconRocket, section: BUSINESS },
     { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus', section: BUSINESS },
@@ -50,10 +48,6 @@ function canSee(
     if (!itemVisibility || itemVisibility === 'all') return true;
     if (isCompanyAgent) return false;
     if (isMarketplaceLaunchMode()) return true;
-
-    if (itemVisibility === 'admin_plus') {
-        return !isPersonalAccount && (accountRole === 'owner' || accountRole === 'admin');
-    }
 
     return (isPersonalAccount && accountKind === 'independent')
         || (!isPersonalAccount && (accountRole === 'owner' || accountRole === 'admin'));
