@@ -13,7 +13,7 @@
     width: fit-content;
     max-width: 100%;
     min-width: min(13rem, 100%);
-    border-radius: 1.75rem;
+    border-radius: var(--radius-block);
     background: var(--signal, var(--accent));
     color: var(--ticket-ink);
 }

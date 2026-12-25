@@ -142,7 +142,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                 </div>
                 <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
                     <p className="line-clamp-2 text-center text-xs text-white">{headline || name}</p>
-                    <span className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black">Reservar</span>
+                    <span className="rounded-button bg-white px-4 py-1.5 text-xs font-semibold text-black">Reservar</span>
                 </div>
             </div>
         );

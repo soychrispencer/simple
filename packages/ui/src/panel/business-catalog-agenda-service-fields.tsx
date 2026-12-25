@@ -210,7 +210,7 @@ export function BusinessCatalogAgendaServiceFields({
                                     {sessionDates.length > 1 ? (
                                         <button
                                             type="button"
-                                            className="flex size-10 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-(--bg-muted) hover:text-fg"
+                                            className="flex size-10 shrink-0 items-center justify-center rounded-button text-fg-muted hover:bg-(--bg-muted) hover:text-fg"
                                             aria-label={`Quitar la fecha ${index + 1}`}
                                             onClick={() => onChange('sessionDates', sessionDates.filter((_, i) => i !== index))}
                                         >

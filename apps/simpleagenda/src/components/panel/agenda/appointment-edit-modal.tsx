@@ -152,7 +152,7 @@ export function AppointmentEditModal({ appointment, profile, onSaved, onClose }:
                                 className="field-input"
                             >
                                 {hasMp && <option value="mp">Mercado Pago</option>}
-                                {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
+                                {hasTransfer && <option value="transfer">Transferencia</option>}
                                 {hasLink && <option value="link">Link de pago</option>}
                                 <option value="cash">Efectivo / en consulta</option>
                             </select>

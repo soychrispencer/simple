@@ -8,9 +8,9 @@
     --sp-display: var(--font-display, var(--font-sans, system-ui));
     --sp-container: 76rem;
     --sp-gutter: clamp(1.25rem, 4vw, 2.5rem);
-    --sp-radius: 1.75rem;
-    --sp-radius-md: 1.25rem;
-    --sp-radius-sm: 0.875rem;
+    --sp-radius: var(--radius-block);
+    --sp-radius-md: var(--radius-small);
+    --sp-radius-sm: var(--radius-lg);
     --sp-tint: color-mix(in srgb, var(--accent) 5%, var(--bg));
     --sp-line: color-mix(in srgb, var(--fg) 9%, transparent);
     --sp-card: var(--surface);
@@ -89,7 +89,7 @@
     min-height: 2.75rem;
     padding: 0 1.25rem;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--radius-button);
     font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: -0.005em;
@@ -136,6 +136,11 @@
     min-height: 3.75rem;
     padding: 0.375rem 0.375rem 0.375rem 1.5rem;
     box-shadow: none;
+}
+
+/* Con la flecha en el color de la app sigue siendo cápsula. */
+.sp-btn:has(.sp-btn__circle) {
+    border-radius: 9999px;
 }
 
 .sp-btn__circle {
@@ -187,7 +192,7 @@
     height: 2.5rem;
     flex-shrink: 0;
     border: 1px solid var(--sp-line);
-    border-radius: 999px;
+    border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--surface) 60%, transparent);
     color: var(--fg);
     cursor: pointer;
@@ -1501,7 +1506,7 @@
     width: 2.75rem;
     height: 2.75rem;
     border: 1px solid var(--sp-line);
-    border-radius: 999px;
+    border-radius: var(--radius-button);
     color: var(--fg);
     transition: border-color 0.2s ease, color 0.2s ease;
 }

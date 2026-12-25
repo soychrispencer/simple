@@ -569,7 +569,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             type="button"
                             aria-label={`Eliminar ${label}`}
                             data-panel-media-action="true"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(17,24,39,0.76)] text-white"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-button bg-[rgba(17,24,39,0.76)] text-white"
                             onClick={() => removeItem(item.id)}
                         >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">

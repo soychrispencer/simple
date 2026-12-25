@@ -43,7 +43,7 @@ export default function ListingOwnerActions({
                         e.stopPropagation();
                         primary.onSelect();
                     }}
-                    className={`h-9 rounded-full px-4 text-2xs font-semibold ${stretchPrimary ? 'flex-1' : ''}`}
+                    className={`h-9 rounded-button px-4 text-2xs font-semibold ${stretchPrimary ? 'flex-1' : ''}`}
                 >
                     {primary.label}
                 </PanelButton>
