@@ -223,6 +223,17 @@ function monthRange(year: number, month: number): { from: string; to: string } {
     return { from: `${year}-${pad(month + 1)}-01`, to: `${year}-${pad(month + 1)}-${pad(lastDay)}` };
 }
 
+/** El aviso queda a la vista aunque el formulario sea largo. */
+function BookingError({ className, children }: { className: string; children: string }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useEffect(() => { ref.current?.scrollIntoView({ block: 'center' }); }, [children]);
+    return (
+        <div ref={ref} role="alert" className={`flex items-center gap-2 rounded-xl p-3 text-sm booking-error-banner ${className}`}>
+            <IconAlertCircle size={16} className="shrink-0" aria-hidden /> {children}
+        </div>
+    );
+}
+
 export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingFlow({ profile, embedded = false, hasCustomAccent = false, showIdleHint = true }, ref) {
     const searchParams = useSearchParams();
     const returnedPayment = searchParams.get('payment');
@@ -1767,9 +1778,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                 </div>
 
                                 {submitError && (
-                                    <div className="mb-3 flex items-center gap-2 p-3 rounded-xl text-sm booking-error-banner">
-                                        <IconAlertCircle size={14} /> {submitError}
-                                    </div>
+                                    <BookingError className="mb-3">{submitError}</BookingError>
                                 )}
 
                                 <button
@@ -1910,7 +1919,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                     </button>
                                 )}
                                 {isConfirmed && confirmedAppt && selectedSlot && (
-                                    <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>:only-child]:col-span-full">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
                                             className="flex items-center justify-center gap-2 border px-3 booking-btn-secondary min-h-11 rounded-button text-sm font-semibold">
@@ -1965,9 +1974,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
 
                         {/* Error banner for non-payment steps */}
                         {submitError && step !== 'payment' && (
-                            <div className="flex items-center gap-2 p-3 rounded-xl text-sm mt-4 booking-error-banner">
-                                <IconAlertCircle size={14} /> {submitError}
-                            </div>
+                            <BookingError className="mt-4">{submitError}</BookingError>
                         )}
             </PanelScrollModal>
 
