@@ -20,7 +20,16 @@
     --radius-lg: 0.75rem;
     --radius: 0.75rem;
     --radius-button: 0.75rem;
+    --radius-action: 1rem;
+    --radius-action-mark: 0.625rem;
+    /* El negro queda para la acción principal: el filtro elegido va en gris. */
+    --filter-on: color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --filter-on-text: var(--fg);
+    --tool-bg: transparent;
+    --dots-bg: transparent;
 }
+
+.dark { --filter-on: color-mix(in srgb, var(--fg) 26%, var(--bg)); }
 
 /*
  * .field-input — alias de .form-input (theme-base) para panel y reservas públicas.

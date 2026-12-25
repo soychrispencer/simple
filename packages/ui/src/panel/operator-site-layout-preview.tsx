@@ -30,7 +30,7 @@ function BookingLayoutPreview({ imageUrl, name, profession, accentColor }: Previ
                 <span className="mb-1 text-[0.5625rem] font-semibold uppercase tracking-[.12em] text-(--mute)">Reserva online</span>
                 <strong className="truncate text-sm leading-tight text-(--ink)">{name}</strong>
                 <span className="mt-0.5 truncate text-[0.625rem] text-(--mute)">{profession}</span>
-                <span className="mt-2 inline-flex w-fit rounded-full px-2.5 py-1 text-[0.5625rem] font-semibold text-white bg-(--swatch)" style={{ '--swatch': accentColor } as CSSProperties}>Ver horas disponibles</span>
+                <span className="mt-2 inline-flex w-fit rounded-button px-2.5 py-1 text-[0.5625rem] font-semibold text-white bg-(--swatch)" style={{ '--swatch': accentColor } as CSSProperties}>Ver horas disponibles</span>
                 <div className="mt-2 flex gap-1" aria-hidden="true">
                     {[0, 1, 2].map((key) => <span key={key} className="h-1.5 flex-1 rounded-full bg-(--ink)/10" />)}
                 </div>

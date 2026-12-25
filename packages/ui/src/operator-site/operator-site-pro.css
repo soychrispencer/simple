@@ -130,7 +130,7 @@
     box-shadow: 0 16px 36px -12px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
-/* Acción principal: cápsula con la flecha en el color de la app. */
+/* Acción principal: con la flecha en el color de la app. */
 .sp-btn--action {
     justify-content: space-between;
     min-height: 3.75rem;
@@ -138,9 +138,8 @@
     box-shadow: none;
 }
 
-/* Con la flecha en el color de la app sigue siendo cápsula. */
 .sp-btn:has(.sp-btn__circle) {
-    border-radius: 9999px;
+    border-radius: var(--radius-action);
 }
 
 .sp-btn__circle {
@@ -150,7 +149,7 @@
     height: 3rem;
     flex-shrink: 0;
     margin-left: auto;
-    border-radius: 999px;
+    border-radius: var(--radius-action-mark);
     background: var(--app-color, var(--accent-contrast));
     color: var(--app-color-contrast, var(--accent));
 }

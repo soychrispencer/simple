@@ -36,6 +36,8 @@
     --radius-card: var(--radius-small);
     --radius-panel: var(--radius-large);
     --radius-button: 9999px;
+    --radius-action: 9999px;
+    --radius-action-mark: 9999px;
     --radius-md: 0.625rem;
     --radius-lg: 0.875rem;
     --radius-xl: var(--radius-small);
@@ -99,9 +101,9 @@
     --panel-stat-icon-color: var(--fg);
     --panel-stat-accent-icon-background: var(--app-color);
     --panel-stat-accent-icon-color: var(--app-color-contrast);
-    --panel-tab-active-bg: var(--accent);
-    --panel-tab-active-color: var(--accent-contrast);
-    --panel-tab-active-border: var(--accent);
+    --panel-tab-active-bg: var(--filter-on, var(--accent));
+    --panel-tab-active-color: var(--filter-on-text, var(--accent-contrast));
+    --panel-tab-active-border: var(--filter-on, var(--accent));
 
     /* El rojo queda solo para errores; los demás avisos van en neutro. */
     --color-error: #c0261a;
@@ -177,9 +179,9 @@
     --button-primary-hover-color: var(--accent-contrast);
     --field-focus-border: var(--accent);
     --field-focus-ring: transparent;
-    --panel-tab-active-bg: var(--accent);
-    --panel-tab-active-color: var(--accent-contrast);
-    --panel-tab-active-border: var(--accent);
+    --panel-tab-active-bg: var(--filter-on, var(--accent));
+    --panel-tab-active-color: var(--filter-on-text, var(--accent-contrast));
+    --panel-tab-active-border: var(--filter-on, var(--accent));
 
     --color-error: #ff9a8f;
     --color-error-text: #ff9a8f;
@@ -347,7 +349,7 @@ body {
 
 /* En la capa de componentes: así las utilidades (hidden, lg:…) pueden ajustarlas. */
 @layer components {
-    /* ── Botón principal: cápsula con el círculo del color de la app ───────── */
+    /* ── Botón principal: la flecha va sobre el color de la app ────────────── */
     .simple-action {
         display: flex;
         width: 100%;
@@ -355,7 +357,7 @@ body {
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        border-radius: 9999px;
+        border-radius: var(--radius-action);
         padding: 0.5rem 0.5rem 0.5rem 1.75rem;
         background: var(--accent);
         color: var(--accent-contrast);
@@ -380,7 +382,7 @@ body {
         flex-shrink: 0;
         align-items: center;
         justify-content: center;
-        border-radius: 9999px;
+        border-radius: var(--radius-action-mark);
         background: var(--app-color);
         color: var(--app-color-contrast);
         transition: transform var(--motion-change) var(--motion-ease);
@@ -436,8 +438,8 @@ body {
     .simple-chip--soft { background: var(--bg-subtle); }
 
     .simple-chip:is([aria-pressed="true"], [aria-current="true"], [aria-selected="true"]) {
-        background: var(--accent);
-        color: var(--accent-contrast);
+        background: var(--filter-on, var(--accent));
+        color: var(--filter-on-text, var(--accent-contrast));
         font-weight: 600;
     }
 
@@ -462,7 +464,7 @@ body {
     }
 
     .simple-switcher__item svg { width: 1.125rem; height: 1.125rem; }
-    .simple-switcher__item[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+    .simple-switcher__item[aria-pressed="true"] { background: var(--filter-on, var(--accent)); color: var(--filter-on-text, var(--accent-contrast)); }
 
     .simple-chip__count {
         font-size: 0.875rem;
@@ -757,6 +759,10 @@ body {
     .simple-menu__list--left { right: auto; left: 0; }
     .simple-menu__title { padding: 0.5rem 0.75rem; font-weight: 600; }
 
+    /* Los tres puntos de una fila. */
+    .simple-menu__dots { background: var(--dots-bg, var(--bg-muted)); }
+    .simple-menu__dots:is(:hover, [aria-expanded="true"]) { background: var(--bg-muted); }
+
     .simple-menu__item {
         display: flex;
         min-height: 2.75rem;
@@ -884,8 +890,8 @@ body {
     .simple-count--bar { top: -0.375rem; right: -0.75rem; }
 
     .simple-round[aria-pressed="true"] {
-        background: var(--accent);
-        color: var(--accent-contrast);
+        background: var(--filter-on, var(--accent));
+        color: var(--filter-on-text, var(--accent-contrast));
     }
 
     /* Acción de texto: sin fondo, pero con espacio para el dedo. */
@@ -1183,8 +1189,6 @@ body {
             gap: 0.5rem;
         }
 
-        .simple-frame__tools .header-icon-chip { background: var(--surface); }
-        .simple-frame__tools .header-icon-chip:hover { background: var(--bg-muted); }
         .simple-frame .panel-title-row { padding-right: var(--tools); }
     }
 
@@ -1376,7 +1380,7 @@ body {
     font-weight: 400;
 }
 
-.panel-filter-chip[data-active="true"] { background: var(--fg); color: var(--bg); font-weight: 600; }
+.panel-filter-chip[data-active="true"] { background: var(--filter-on, var(--fg)); color: var(--filter-on-text, var(--bg)); font-weight: 600; }
 .panel-filter-chip[data-active="true"] .panel-filter-chip__count { background: color-mix(in oklab, currentColor 20%, transparent); }
 
 /* El panel deja aire para la barra de abajo. */
@@ -1426,8 +1430,9 @@ body {
 }
 
 .panel-pill[data-active] {
-    background: var(--accent);
-    color: var(--accent-contrast);
+    border-color: transparent;
+    background: var(--filter-on, var(--accent));
+    color: var(--filter-on-text, var(--accent-contrast));
 }
 
 /* Una casilla vacía se distingue del fondo. */
@@ -1728,7 +1733,7 @@ input[type="checkbox"]:not(:checked) {
         color: var(--fg-muted);
     }
 
-    .simple-view[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+    .simple-view[aria-pressed="true"] { background: var(--filter-on, var(--accent)); color: var(--filter-on-text, var(--accent-contrast)); }
 
     /* Fila de tarjetas que se desliza hasta el borde de la pantalla. */
     .simple-listing-row {
@@ -2036,10 +2041,14 @@ input[type="checkbox"]:not(:checked) {
     height: 3rem;
     border-color: transparent;
     border-radius: var(--radius-button);
-    background: var(--surface);
+    background: var(--tool-bg, var(--surface));
     color: var(--fg);
 }
 
+/* La cuenta es una persona: redonda y con fondo. */
+.header-icon-chip--person { border-radius: 9999px; background: var(--surface); }
+
+.header-icon-chip[aria-expanded="true"],
 .header-icon-chip:hover {
     border-color: transparent;
     background: var(--bg-muted);

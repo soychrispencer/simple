@@ -50,7 +50,7 @@ export function PanelFrameTools({ notificationSlot, avatar, userName, roleLabel,
                 <button
                     type="button"
                     onClick={() => setOpen((current) => !current)}
-                    className="header-icon-chip overflow-hidden"
+                    className="header-icon-chip header-icon-chip--person overflow-hidden"
                     aria-label={guestSlot ? 'Entrar' : `Tu cuenta, ${userName}`}
                     aria-expanded={open}
                 >

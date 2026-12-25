@@ -444,7 +444,7 @@ export function MarketplaceHeader({
                   setAccountOpen((prev) => !prev);
                   setMenuOpen(false);
                 }}
-                className="header-icon-chip overflow-hidden"
+                className="header-icon-chip header-icon-chip--person overflow-hidden"
                 aria-label="Panel de usuario"
                 aria-expanded={accountOpen}
               >

@@ -58,7 +58,7 @@ export function SimpleMenu({ items, label, title, disabled, soft = true, classNa
 
     return (
         <div className={joinClasses('simple-menu', className)}>
-            <button ref={buttonRef} type="button" disabled={disabled} aria-label={label} aria-haspopup="menu" aria-expanded={open} className={joinClasses('simple-round', soft && 'simple-round--muted')} onClick={toggle}><IconDots size={20} /></button>
+            <button ref={buttonRef} type="button" disabled={disabled} aria-label={label} aria-haspopup="menu" aria-expanded={open} className={joinClasses('simple-round', soft && 'simple-menu__dots')} onClick={toggle}><IconDots size={20} /></button>
             {open ? (
                 <>
                     <button type="button" tabIndex={-1} aria-label="Cerrar opciones" className="simple-menu__backdrop" onClick={close} />
