@@ -1,6 +1,7 @@
 'use client';
 
-import { PanelSectionTabs, type PanelSectionTabItem } from '@simple/ui/panel';
+import type { ReactNode } from 'react';
+import { PanelHeaderTabs, PanelSectionTabs, type PanelSectionTabItem } from '@simple/ui/panel';
 import type { AdminSessionUser } from '@/lib/api';
 
 export type AdminSectionKey = 'inicio' | 'cuentas' | 'operacion' | 'crecimiento' | 'configuracion';
@@ -50,21 +51,22 @@ export function getAdminSectionTabs(
     }
 }
 
-export function AdminSectionBar({
+/** Muestra la página con las pestañas de su sección debajo del título. */
+export function AdminSection({
     section,
     activeKey,
     role,
+    children,
 }: {
+    children: ReactNode;
     section: AdminSectionKey;
     activeKey: string;
     role: AdminSessionUser['role'];
 }) {
     const items = getAdminSectionTabs(section, role);
-    if (items.length <= 1) return null;
+    if (items.length <= 1) return children;
 
     return (
-        <div className="mb-5">
-            <PanelSectionTabs items={items} activeKey={activeKey} ariaLabel={`Subsecciones de ${section}`} />
-        </div>
+        <PanelHeaderTabs tabs={<PanelSectionTabs items={items} activeKey={activeKey} ariaLabel={`Subsecciones de ${section}`} />}>{children}</PanelHeaderTabs>
     );
 }

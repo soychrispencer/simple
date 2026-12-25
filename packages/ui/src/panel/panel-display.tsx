@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState, type MouseEventHandler, type ReactNode } from 'react';
+import React, { createContext, useContext, useId, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { IconRefresh, IconUser } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';
@@ -160,7 +160,7 @@ export function PanelListHeader(props: PanelListHeaderProps) {
 
     return (
         <div
-            className={joinClasses('hidden md:grid px-4 py-2.5 text-xs font-medium uppercase tracking-wider', className, 'bg-(--bg-muted) text-(--fg-muted)')}
+            className={joinClasses('hidden md:grid border-b border-(--border) px-4 py-3 text-sm text-(--fg-muted)', className)}
         >
             {children}
         </div>
@@ -223,7 +223,15 @@ export function PanelIconButton(props: PanelIconButtonProps) {
     );
 }
 
+const PanelHeaderTabsContext = createContext<ReactNode>(null);
+
+/** Pestañas de la sección: el título de la página las muestra debajo, en todas las apps igual. */
+export function PanelHeaderTabs({ tabs, children }: { tabs: ReactNode; children: ReactNode }) {
+    return <PanelHeaderTabsContext.Provider value={tabs}>{children}</PanelHeaderTabsContext.Provider>;
+}
+
 export function PanelPageHeader(props: PanelPageHeaderProps) {
+    const sectionTabs = useContext(PanelHeaderTabsContext);
     const { title, description, actions, backHref, className, size = 'panel', as: Heading = 'h1', onRefresh, refreshing = false } = props;
 
     return (
@@ -254,13 +262,14 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                         {title}
                     </Heading>}
                     {description ? (
-                        <p className="mt-1 text-sm break-words text-(--fg-muted)">
+                        <p className="mt-2 text-sm break-words text-(--fg-muted)">
                             {description}
                         </p>
                     ) : null}
                 </div>
                 {actions ? <div className="flex w-full min-w-0 flex-wrap items-center gap-2 whitespace-nowrap sm:w-auto sm:justify-end lg:shrink-0 lg:flex-nowrap">{actions}</div> : null}
             </div>
+            {sectionTabs && Heading === 'h1' ? <div className="mt-5 lg:mt-6">{sectionTabs}</div> : null}
         </div>
     );
 }
@@ -336,28 +345,14 @@ export function PanelActions(props: PanelActionsProps) {
 }
 
 export function PanelStatCard(props: PanelStatCardProps) {
-    const { label, value, meta, icon, accent = false, trend } = props;
-    const trendTone = accent ? 'accent' : trend?.tone ?? 'neutral';
+    const { label, value, meta, accent = false, trend } = props;
 
     return (
-        <div className={`rounded-card border p-4 ${accent ? 'border-(--accent-surface) bg-(--accent-surface)' : 'border-(--border) bg-(--surface)'}`}>
-            {icon || trend ? <div className="mb-3 flex items-center justify-between gap-3">
-                {icon ? (
-                    <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-xl ${accent ? 'bg-[color:var(--panel-stat-accent-icon-background,var(--accent-surface-tint))] text-[color:var(--panel-stat-accent-icon-color,var(--accent-surface-fg))]' : 'bg-[color:var(--panel-stat-icon-background,var(--bg-muted))] text-[color:var(--panel-stat-icon-color,var(--fg-muted))]'}`}
-                    >
-                        {icon}
-                    </div>
-                ) : <span />}
-                {trend ? (
-                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-2xs font-medium panel-stat-trend--${trendTone}`}>
-                        {trend.label}
-                    </span>
-                ) : null}
-            </div> : null}
-            <p className={`text-2xl font-semibold tabular-nums ${accent ? 'text-[color:var(--panel-stat-accent-value,var(--signal,var(--accent-surface-fg)))]' : 'text-(--fg)'}`}>{value}</p>
-            <p className={`mt-1 text-xs ${accent ? 'text-(--accent-surface-fg)' : 'text-(--fg-muted)'}`}>{label}</p>
-            {meta ? <p className={`mt-2 text-xs ${accent ? 'text-(--accent-surface-fg)' : 'text-(--fg-secondary)'}`}>{meta}</p> : null}
+        <div className={joinClasses('simple-stat', accent && 'simple-stat--signal')}>
+            <p className="simple-stat__value">{value}</p>
+            <p className="simple-stat__label">{label}</p>
+            {meta ? <p className="simple-stat__label">{meta}</p> : null}
+            {trend ? <span className={`mt-1 inline-flex items-center self-start rounded-full px-2 py-1 text-2xs font-medium panel-stat-trend--${accent ? 'accent' : trend.tone ?? 'neutral'}`}>{trend.label}</span> : null}
         </div>
     );
 }

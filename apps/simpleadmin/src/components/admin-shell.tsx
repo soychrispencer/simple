@@ -102,7 +102,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
 
     return (
         <div className="min-h-dvh bg-(--bg) text-(--fg)">
-            <MarketplaceHeader
+            <div className="lg:hidden"><MarketplaceHeader
                 brandAppId="simpleadmin"
                 appSwitcher
                 publicLinks={[]}
@@ -112,7 +112,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                 homeHref="/"
                 showPrimaryAction={false}
                 onLogout={handleLogout}
-            />
+            /></div>
 
             <PanelShell
                 navItems={adminNav}

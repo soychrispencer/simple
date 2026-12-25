@@ -72,6 +72,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
                     />
                 ),
                 onLogout: () => void logout(),
+                context: <SerenataRoleSwitcher sidebar />,
             }}
             chromeEnabled
             isVerified={user?.status === 'verified'}

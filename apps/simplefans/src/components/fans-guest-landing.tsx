@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconMoon, IconPlus, IconShieldCheck, IconSun, IconUserPlus, IconWallet } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { BrandLogo } from '@simple/ui/brand';
-import { ThemeToggleButton } from '@simple/ui/theme';
+import { MarketplaceHeader } from '@simple/marketplace-header';
 import { SimpleAction } from '@simple/ui/layout';
 import {
     FANS_CURRENCY_RATES,
@@ -26,6 +25,12 @@ type DevDemoAccount = {
     handle: string | null;
     creatorKind: string;
 };
+
+const NAV = [
+    { href: '/#creadores', label: 'Cuánto ganas' },
+    { href: '/#explorar', label: 'Explorar' },
+    { href: '/#faq', label: 'Preguntas' },
+];
 
 const FAQS = [
     {
@@ -67,7 +72,6 @@ export function FansGuestLanding({
 
     // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
     const [monthlySales, setMonthlySales] = useState(1000);
-    const [headerScrolled, setHeaderScrolled] = useState(false);
     const keptElsewhere = Math.round(monthlySales * 0.8);
     const keptHere = Math.max(0, monthlySales - 9);
 
@@ -83,15 +87,6 @@ export function FansGuestLanding({
             if (res.ok) setExploreCreators((res.creators ?? []).slice(0, 8));
             setExploreLoading(false);
         });
-    }, []);
-
-    useEffect(() => {
-        const onScroll = () => {
-            setHeaderScrolled(window.scrollY > 8);
-        };
-        onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
     async function handleDevSwitch(userId: string) {
@@ -120,23 +115,20 @@ export function FansGuestLanding({
         });
     };
 
-    const nav = [
-        { href: '#creadores', label: 'Cuánto ganas' },
-        { href: '#explorar', label: 'Explorar' },
-        { href: '#faq', label: 'Preguntas' },
-    ];
-
     return (
         <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
-            <header className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}>
-                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2">
-                    <Link href="/"><BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" /></Link>
-                    <nav aria-label="Secciones" className="hidden items-center gap-2 lg:flex">
-                        {nav.map((item) => <a key={item.href} href={item.href} className="header-nav-link inline-flex items-center px-4 py-2.5">{item.label}</a>)}
-                    </nav>
-                    <div className="flex items-center gap-2">
+            <MarketplaceHeader
+                brandAppId="simplefans"
+                desktopNavigationAt="lg"
+                publicLinks={NAV}
+                getPanelNavItems={() => []}
+                isPanelNavActive={() => false}
+                fetchPanelNotifications={async () => []}
+                onGuestRegister={openFanSignup}
+                extraAction={(
+                    <>
                         {devAccounts.length > 0 ? (
-                            <HeaderSelect wrapperClassName="hidden xl:inline-flex" className="max-w-44" aria-label="Ver como una persona de ejemplo" disabled={switching} value="" onChange={(e) => void handleDevSwitch(e.target.value)}>
+                            <HeaderSelect wrapperClassName="hidden 2xl:inline-flex" className="max-w-44" aria-label="Ver como una persona de ejemplo" disabled={switching} value="" onChange={(e) => void handleDevSwitch(e.target.value)}>
                                 <option value="">Ver como…</option>
                                 {devAccounts.map((account) => <option key={account.id} value={account.id}>{account.handle ? `@${account.handle}` : account.name}</option>)}
                             </HeaderSelect>
@@ -144,11 +136,9 @@ export function FansGuestLanding({
                         <HeaderSelect wrapperClassName="hidden md:inline-flex" aria-label="Moneda en que ves los precios" value={currency} onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}>
                             {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
                         </HeaderSelect>
-                        <span className="hidden sm:inline-flex"><ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={20} className="header-icon-chip" /></span>
-                        <button type="button" className="simple-chip" onClick={() => openAuth('login')}>Entrar</button>
-                    </div>
-                </div>
-            </header>
+                    </>
+                )}
+            />
 
             <main className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-20 pb-16 lg:gap-32 lg:pb-28">
                 <section className="container-app simple-enter grid items-center gap-8 pt-6 lg:grid-cols-2 lg:gap-16 lg:pt-12">

@@ -400,6 +400,29 @@ body {
         font-weight: 600;
     }
 
+    :is(.panel-card, .simple-card) .simple-chip:not([aria-pressed="true"], [aria-current="true"], [aria-selected="true"], .simple-chip--ink) { background: var(--bg-subtle); }
+
+    /* Dos o tres dibujos para cambiar la vista: tarjetas o lista. */
+    .simple-switcher {
+        display: inline-flex;
+        flex-shrink: 0;
+        border-radius: 9999px;
+        background: var(--surface);
+    }
+
+    .simple-switcher__item {
+        display: flex;
+        width: 2.75rem;
+        height: 2.75rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        color: var(--fg-muted);
+    }
+
+    .simple-switcher__item svg { width: 1.125rem; height: 1.125rem; }
+    .simple-switcher__item[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+
     .simple-chip__count {
         font-size: 0.875rem;
         font-weight: 400;
@@ -515,6 +538,9 @@ body {
         padding: 1.25rem;
         background: var(--surface);
     }
+
+    .simple-stat--signal { background: var(--app-color); color: var(--app-color-contrast); }
+    .simple-stat--signal .simple-stat__label { color: inherit; }
 
     .simple-stat__value {
         overflow-wrap: anywhere;
@@ -1002,6 +1028,8 @@ body {
     .simple-side__currency:hover { background: #2c2c31; }
     .simple-side__currency svg { color: #a9a9b1; }
 
+    .simple-side__select { width: 100%; min-height: 2.75rem; border-radius: 9999px; padding-inline: 1rem; background: #1a1a1d; color: #ffffff; }
+
     /* Avisos sin leer: sobre negro, el globo lleva el color de la app. */
     .simple-side .header-icon-chip > .simple-count { background: var(--app-color); color: #0b0b0c; }
 
@@ -1012,7 +1040,7 @@ body {
         gap: 0.75rem;
     }
 
-    .simple-side .brand-logo__wordmark { color: #ffffff; }
+    .simple-side .brand-logo__wordmark { color: #ffffff; font-size: 1.125rem; }
 
     .simple-side .simple-round,
     .simple-side__account > :first-child {
@@ -1781,6 +1809,8 @@ input[type="checkbox"]:not(:checked) {
 }
 
 .simple-side .header-icon-chip {
+    width: 2.5rem;
+    height: 2.5rem;
     background: #1a1a1d;
     color: #ffffff;
 }
@@ -1953,4 +1983,44 @@ select { text-overflow: ellipsis; }
 /* La campana del menú lateral abre su lista hacia el contenido. */
 @media (min-width: 1024px) {
     .simple-side .header-popover { left: 0; right: auto; color: var(--fg); }
+}
+
+.header-nav-link { font-weight: 500; }
+.marketplace-header .panel-button--secondary { border-color: transparent; }
+
+/* ── Computador: botones a la medida del texto ─────────────────────────────
+   En el celular miden 48 para el dedo; con mouse van más compactos y con la misma letra que el menú. */
+@media (min-width: 1024px) {
+    .marketplace-header :is(.header-nav-link, .panel-button, .simple-chip),
+    .site-header .simple-chip {
+        min-height: 2.5rem;
+        font-size: 0.9375rem;
+        font-weight: 500;
+    }
+
+    .marketplace-header :is(.panel-button, .simple-chip),
+    .site-header .simple-chip {
+        height: 2.5rem;
+        padding-inline: 1.125rem;
+    }
+
+    .marketplace-header .header-icon-chip {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .marketplace-header .header-icon-chip svg {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+
+    .panel-content-frame :is(.panel-button:not([class*="w-9"], [class*="w-10"], [class*="size-"]), .simple-chip, .panel-pill) {
+        min-height: 2.75rem;
+        font-size: 0.9375rem;
+    }
+
+    .panel-content-frame .simple-round {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
 }

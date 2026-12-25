@@ -304,6 +304,9 @@ importers:
       '@simple/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@simple/marketplace-header':
+        specifier: workspace:*
+        version: link:../../packages/marketplace-header
       '@simple/ui':
         specifier: workspace:*
         version: link:../../packages/ui

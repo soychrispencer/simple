@@ -4,7 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AdminProtectedPage } from '@/components/admin-protected-page';
 import { AdminOverviewDashboard } from '@/components/admin-overview-dashboard';
-import { AdminSectionBar } from '@/components/admin-section-nav';
+import { AdminSection } from '@/components/admin-section-nav';
 
 function LegacyUserQueryRedirect() {
     const router = useRouter();
@@ -28,8 +28,9 @@ export default function AdminDashboardPage() {
                     <Suspense fallback={null}>
                         <LegacyUserQueryRedirect />
                     </Suspense>
-                    <AdminSectionBar section="inicio" activeKey="resumen" role={user.role} />
-                    <AdminOverviewDashboard />
+                    <AdminSection section="inicio" activeKey="resumen" role={user.role}>
+                        <AdminOverviewDashboard />
+                    </AdminSection>
                 </>
             )}
         </AdminProtectedPage>

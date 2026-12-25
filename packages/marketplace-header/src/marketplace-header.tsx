@@ -140,6 +140,8 @@ export type MarketplaceHeaderProps = {
     panelLinkPrefetch?: boolean;
     guestLoginLabel?: string;
     guestRegisterLabel?: string;
+    /** Registro propio de la app; si no se entrega, abre el registro común. */
+    onGuestRegister?: () => void;
 };
 
 /** Campana con las novedades de la cuenta; también se usa en el menú lateral del panel. */
@@ -307,6 +309,7 @@ export function MarketplaceHeader({
     panelLinkPrefetch = true,
     guestLoginLabel = 'Iniciar sesión',
     guestRegisterLabel = 'Crear cuenta',
+    onGuestRegister,
 }: MarketplaceHeaderProps) {
   const desktopNavigationClass = desktopNavigationAt === 'xl' ? 'hidden xl:flex' : desktopNavigationAt === 'lg' ? 'hidden lg:flex' : 'hidden md:flex';
   const mobileNavigationClass = desktopNavigationAt === 'xl' ? 'relative xl:hidden' : desktopNavigationAt === 'lg' ? 'relative lg:hidden' : 'relative md:hidden';
@@ -376,6 +379,8 @@ export function MarketplaceHeader({
   // Solo desde la portada: en una publicación o en la página de un profesional, se queda donde está.
   const entryOptions = pathname === '/' || pathname.startsWith('/para/') ? { goToPanel: true } : undefined;
 
+  const handleRegister = onGuestRegister ?? (() => openAuth('register', entryOptions));
+
   const handlePrimaryAction = () => {
     if (requireAuth(() => router.push(primaryActionHref))) {
       router.push(primaryActionHref);
@@ -394,8 +399,12 @@ export function MarketplaceHeader({
           <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
             <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
           </button>
-        ) : null}
-        <Link href={homeHref} className={`items-center gap-2 group shrink-0 ${appSwitcher ? 'hidden lg:flex' : 'flex'}`}>
+        ) : (
+          <Link href={homeHref} className="flex shrink-0 items-center lg:hidden">
+            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+          </Link>
+        )}
+        <Link href={homeHref} className="hidden shrink-0 items-center gap-2 group lg:flex">
           <BrandLogo appId={brandAppId} />
         </Link>
         {switcherOpen ? <AppSwitcher currentAppId={brandAppId} onClose={() => setSwitcherOpen(false)} /> : null}
@@ -625,10 +634,10 @@ export function MarketplaceHeader({
               </PanelButton>
             ) : (
               <div className="flex items-center gap-2">
-                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm header-login-button">
+                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestLoginLabel}
                 </PanelButton>
-                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
+                <PanelButton onClick={handleRegister} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestRegisterLabel}
                 </PanelButton>
               </div>
@@ -691,14 +700,14 @@ export function MarketplaceHeader({
                         openAuth('login', entryOptions);
                       }}
                       variant="secondary"
-                      className="w-full h-10 text-sm header-login-button"
+                      className="w-full h-10 text-sm"
                     >
                       {guestLoginLabel}
                     </PanelButton>
                     <PanelButton
                       onClick={() => {
                         setMenuOpen(false);
-                        openAuth('register', entryOptions);
+                        handleRegister();
                       }}
                       variant="primary"
                       className="w-full h-10 text-sm"

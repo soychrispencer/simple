@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { IconEye, IconHeart, IconMessageCircle, IconTrendingUp, IconUser, IconUsers } from '@tabler/icons-react';
+import { IconUser, IconUsers } from '@tabler/icons-react';
 import type { MarketplaceOperatorAnalytics } from '@simple/utils';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
 import { PanelCard } from './panel-card.js';
@@ -32,10 +32,10 @@ export function MarketplaceOperatorAnalyticsView({
     const conversionLabel = summary.conversionRate != null ? `${summary.conversionRate}%` : '0%';
 
     const stats = [
-        { label: 'Visitas', value: summary.views.toLocaleString('es-CL'), icon: <IconEye size={16} /> },
-        { label: 'Favoritos', value: summary.favorites.toLocaleString('es-CL'), icon: <IconHeart size={16} /> },
-        { label: 'Contactos', value: summary.leads.toLocaleString('es-CL'), icon: <IconMessageCircle size={16} /> },
-        { label: 'Conversión', value: conversionLabel, icon: <IconTrendingUp size={16} /> },
+        { label: 'Visitas', value: summary.views.toLocaleString('es-CL') },
+        { label: 'Favoritos', value: summary.favorites.toLocaleString('es-CL') },
+        { label: 'Contactos', value: summary.leads.toLocaleString('es-CL') },
+        { label: 'Conversión', value: conversionLabel },
     ];
 
     return (
@@ -93,7 +93,7 @@ export function MarketplaceOperatorAnalyticsView({
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {stats.map((item) => (
-                    <PanelStatCard key={item.label} label={item.label} value={item.value} icon={item.icon} />
+                    <PanelStatCard key={item.label} label={item.label} value={item.value} />
                 ))}
             </div>
 

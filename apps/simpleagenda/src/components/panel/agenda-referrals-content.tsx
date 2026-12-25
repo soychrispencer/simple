@@ -2,17 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-    IconArrowLeft,
-    IconPlus,
-    IconLoader2,
-    IconCheck,
-    IconUserPlus,
-    IconTrash,
-    IconAlertCircle,
-    IconUsers,
-    IconGift,
-} from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconLoader2, IconUserPlus, IconTrash } from '@tabler/icons-react';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -185,10 +175,10 @@ export function AgendaReferralsContent() {
             </PanelNotice>
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <PanelStatCard label="Total" value={String(stats.total)} icon={<IconUsers size={16} />} />
-                <PanelStatCard label="Pendientes" value={String(stats.pending)} icon={<IconAlertCircle size={16} />} />
-                <PanelStatCard label="Convertidos" value={String(stats.converted)} icon={<IconCheck size={16} />} />
-                <PanelStatCard label="Conversión" value={`${conversionRate}%`} icon={<IconGift size={16} />} />
+                <PanelStatCard label="Total" value={String(stats.total)} />
+                <PanelStatCard label="Pendientes" value={String(stats.pending)} />
+                <PanelStatCard label="Convertidos" value={String(stats.converted)} />
+                <PanelStatCard label="Conversión" value={`${conversionRate}%`} />
             </div>
 
             <PanelCard size="md">

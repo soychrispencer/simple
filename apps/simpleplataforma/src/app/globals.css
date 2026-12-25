@@ -14,11 +14,12 @@
     max-width: 90rem;
     flex-direction: column;
     margin-inline: auto;
-    padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, 5%) 0;
+    padding: env(safe-area-inset-top) var(--container-pad) 0;
 }
 
 .site-header {
     display: flex;
+    min-height: 4.5rem;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -32,7 +33,7 @@
     color: var(--fg);
 }
 
-.site-mark svg { width: 3rem; height: 2.75rem; }
+.site-mark svg { width: 2.75rem; height: 2.5rem; }
 
 .site-footer {
     display: flex;

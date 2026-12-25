@@ -80,6 +80,7 @@ export {
     PanelList,
     PanelListHeader,
     PanelListRow,
+    PanelHeaderTabs,
     PanelPageHeader,
     PanelStatCard,
     PanelSummaryCard,

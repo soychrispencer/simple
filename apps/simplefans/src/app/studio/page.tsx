@@ -278,7 +278,7 @@ function StudioContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:py-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:py-8">
                 {loading && !overview ? <StudioSkeleton /> : showCreateForm && (!activeProfile || canManageAgency) ? (
                     <form onSubmit={handleCreateProfile} className="mx-auto grid w-full max-w-xl gap-6">
                         <h1 className="type-page-title">{activeProfile ? 'Nueva página' : 'Abre tu página'}</h1>

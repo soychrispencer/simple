@@ -45,14 +45,14 @@ export type PanelShellProps = {
     accountHref?: string | null;
     /** Texto de la tarjeta de la foto (por defecto «Mi cuenta»). */
     accountLabel?: string;
-    /** Buscador rápido (Ctrl+K): secciones, ajustes y búsqueda remota opcional. */
+    /** Buscador rápido (Ctrl+K). Si no se entrega, busca entre las secciones del menú; con `null` no se muestra. */
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
     /** Estilo del menú lateral de escritorio: `card` (por defecto) o `plain` (solo la lista). */
     sidebarVariant?: 'card' | 'plain';
     /** Marco negro de computador con el menú a la izquierda (identidad 2026). Reemplaza al menú lateral y al encabezado. */
-    frame?: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; brandHref?: string; tools?: ReactNode };
+    frame?: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; brandHref?: string; tools?: ReactNode; context?: ReactNode };
 };
 
 function PanelNavList({
@@ -120,7 +120,7 @@ export function PanelShell({
     activeHref: activeHrefOverride,
     accountHref = null,
     accountLabel = 'Mi cuenta',
-    commandPalette = null,
+    commandPalette: commandPaletteProp,
     accountSlot,
     sidebarVariant = 'card',
     frame,
@@ -136,6 +136,14 @@ export function PanelShell({
     const showChrome = chromeEnabled;
     const hasBottomNav = showChrome && bottomNav != null;
     const userName = user?.name?.trim() || 'Usuario';
+    const commandPalette = useMemo<PanelCommandPaletteProps | null>(() => {
+        if (commandPaletteProp !== undefined) return commandPaletteProp;
+        if (!frame || navItems.length === 0) return null;
+        return {
+            items: navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
+            placeholder: 'Buscar una sección',
+        };
+    }, [commandPaletteProp, frame, navItems]);
 
     useEffect(() => {
         const storedCollapsed = window.localStorage.getItem(collapsedStorageKey);
@@ -187,6 +195,7 @@ export function PanelShell({
                     brandHref={frame.brandHref}
                     accountSlot={accountSlot}
                     tools={frame.tools}
+                    context={frame.context}
                 />
             ) : showChrome ? (
                 <Sidebar
@@ -220,7 +229,7 @@ export function PanelShell({
                         >
                             <div className="mb-3 flex items-center justify-between gap-2 px-1">
                                 <span className="text-sm text-(--fg-muted)">
-                                    {mobileDrawerTitle} · {roleLabel}
+                                    {mobileDrawerTitle}, {roleLabel}
                                 </span>
                                 <button
                                     type="button"
@@ -246,7 +255,7 @@ export function PanelShell({
                                             {userName}
                                         </span>
                                         <span className="block truncate text-xs text-(--fg-muted)">
-                                            {accountLabel} · {roleLabel}
+                                            {accountLabel}, {roleLabel}
                                         </span>
                                     </span>
                                     <IconSettings size={16} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />

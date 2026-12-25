@@ -276,34 +276,23 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
 }
 
 export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
-    const { items, activeKey, onChange, className, size = 'sm', iconOnly = false } = props;
-    const buttonClass = iconOnly
-        ? size === 'md'
-            ? 'h-9 w-9 justify-center px-0'
-            : 'h-8 w-8 justify-center px-0'
-        : size === 'md'
-            ? 'h-9 px-3'
-            : 'h-8 px-2.5';
+    const { items, activeKey, onChange, className, iconOnly = false } = props;
 
     return (
-        <div
-            className={joinClasses('inline-flex items-center gap-0.5 rounded-xl p-0.5', className, 'bg-(--bg-muted)')}
-        >
-            {items.map((item) => {
-                const isActive = item.key === activeKey;
-                return (
-                    <button
-                        key={item.key}
-                        type="button"
-                        aria-label={item.ariaLabel || item.label}
-                        onClick={() => onChange(item.key)}
-                        className={joinClasses('inline-flex items-center gap-1.5 rounded-button text-sm font-medium transition-colors', buttonClass, isActive ? 'bg-[color:var(--panel-tab-active-bg,var(--button-primary-bg))] text-[color:var(--panel-tab-active-color,var(--button-primary-color))] shadow-[0_0_0_1px_var(--panel-tab-active-border,var(--button-primary-border))]' : 'bg-transparent text-(--fg-muted) hover:text-(--fg)')}
-                    >
-                        {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
-                        {!iconOnly ? <span>{item.label}</span> : null}
-                    </button>
-                );
-            })}
+        <div className={joinClasses(iconOnly ? 'simple-switcher' : 'simple-scroll-row', className)} role="group">
+            {items.map((item) => (
+                <button
+                    key={item.key}
+                    type="button"
+                    aria-label={item.ariaLabel || item.label}
+                    aria-pressed={item.key === activeKey}
+                    onClick={() => onChange(item.key)}
+                    className={iconOnly ? 'simple-switcher__item' : 'simple-chip'}
+                >
+                    {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
+                    {!iconOnly ? <span>{item.label}</span> : null}
+                </button>
+            ))}
         </div>
     );
 }
