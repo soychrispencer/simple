@@ -183,9 +183,6 @@ function StudioContent() {
         || activeProfile?.saasPlan === 'studio'
         || activeProfile?.saasPlan === 'pro',
     );
-    const pendingCustomRequestsCount = (overview?.customRequests ?? []).filter(
-        (r: any) => r.status === 'pending' || r.status === 'in_progress',
-    ).length;
     useEffect(() => {
         if (!user) return;
         const onCreated = () => {
@@ -444,7 +441,6 @@ function StudioContent() {
                                 collections={overview.collections ?? []}
                                 promoLinks={overview.promoLinks ?? []}
                                 vipPasses={overview.vipPasses ?? []}
-                                pendingOrdersCount={pendingCustomRequestsCount}
                                 displayCurrency={currency}
                                 canEditContent={canEditContent}
                                 canViewStore={canViewGrowth}
@@ -454,8 +450,6 @@ function StudioContent() {
                                     switchTab('growth', section);
                                 }}
                                 onGoToFinanzas={() => switchTab('payouts')}
-                                paymentsHref={PAYMENTS_HREF}
-                                onNewPost={() => openPublishModal({ profileId: activeProfile.id })}
                             />
                         ) : null}
 

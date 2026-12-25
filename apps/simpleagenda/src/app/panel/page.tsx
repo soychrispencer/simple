@@ -25,7 +25,7 @@ import {
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { SimpleLoading, SimpleTaskList } from '@simple/ui/layout';
+import { SimpleListCard, SimpleLoading, SimpleTaskList } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -370,47 +370,26 @@ export default function PanelHomePage() {
                             </>
                         )}
 
-                        {!loading && attention.length > 0 && (
-                            <section className="simple-card px-5 pb-2 pt-5" aria-labelledby="home-attention">
-                                <div className="mb-1 flex items-baseline justify-between gap-3">
-                                    <h2 id="home-attention" className="text-xl font-semibold tracking-tight">Pendientes</h2>
-                                    {attention.length > 3 ? <Link href="/panel/agenda" className="text-sm text-(--fg-muted)">Ver los {attention.length}</Link> : null}
-                                </div>
-                                <ul>
-                                    {attention.slice(0, 3).map((item) => {
-                                        const Icon = attentionIcon[item.kind];
-                                        return (
-                                            <li key={item.key} className="simple-row">
-                                                <Link href={item.href} className="simple-row__main">
-                                                    <span className="simple-row__icon"><Icon size={20} aria-hidden /></span>
-                                                    <span className="min-w-0 flex-1">
-                                                        <span className="simple-row__title simple-row__title--wrap">{item.title}</span>
-                                                        <span className="simple-row__detail">{item.detail}</span>
-                                                    </span>
-                                                </Link>
-                                                <button type="button" onClick={() => runAction(item.action)} className="simple-chip">{item.actionLabel}</button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </section>
+                        {loading ? null : (
+                            <SimpleTaskList
+                                title="Pendientes"
+                                limit={3}
+                                seeAll={{ href: '/panel/agenda', label: `Ver los ${attention.length}` }}
+                                tasks={attention.map((item) => ({ key: item.key, icon: attentionIcon[item.kind], title: item.title, detail: item.detail, href: item.href, action: item.actionLabel, onAction: () => runAction(item.action) }))}
+                                LinkComponent={Link}
+                            />
                         )}
 
                         {!loading && earlierToday.length > 0 && (
-                            <section className="simple-card px-5 pb-2 pt-5" aria-labelledby="home-earlier">
-                                <h2 id="home-earlier" className="mb-1 text-xl font-semibold tracking-tight">Más temprano</h2>
-                                <ol>
+                            <SimpleListCard title="Más temprano" ordered>
                                     {earlierToday.map((appt) => (
                                         <HomeAppointmentRow key={appt.id} appt={appt} services={services} when={timeLabel(appt.startsAt)} past clientLabel={vocab.client} onAttended={markAttended} />
                                     ))}
-                                </ol>
-                            </section>
+                            </SimpleListCard>
                         )}
 
                         {!loading && nextDays.length > 0 && (
-                            <section className="simple-card px-5 pb-2 pt-5" aria-labelledby="home-upcoming">
-                                <h2 id="home-upcoming" className="mb-1 text-xl font-semibold tracking-tight">Próximos días</h2>
-                                <ol>
+                            <SimpleListCard title="Lo que viene" ordered>
                                     {nextDays.map((appt) => (
                                         <HomeAppointmentRow
                                             key={appt.id}
@@ -421,8 +400,7 @@ export default function PanelHomePage() {
                                             clientLabel={vocab.client}
                                         />
                                     ))}
-                                </ol>
-                            </section>
+                            </SimpleListCard>
                         )}
                     </div>
 

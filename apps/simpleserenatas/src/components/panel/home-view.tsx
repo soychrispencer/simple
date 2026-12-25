@@ -1,9 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { IconBell, IconCheck, IconClock, IconId, IconMap, IconMapPin, IconMusic, IconPhoto, IconReceipt2, IconUsersGroup, type Icon } from '@tabler/icons-react';
-import { SimpleTaskList } from '@simple/ui/layout';
+import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
 import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
 import { useSerenata, type Section } from '@/context/serenata-context';
@@ -12,6 +11,7 @@ import { usePublishRequirements } from '@/hooks/use-publish-requirements';
 import { useSerenataPanelFormat } from '@/hooks/use-serenata-panel-format';
 import type { AppMode } from '@/lib/app-mode';
 import { panelSectionHref } from '@/lib/panel-routes';
+import { publicMariachiPath } from '@/lib/public-mariachi-routes';
 import { eventDateYmd, isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } from '@/lib/serenata-dates';
 import { isOwnerHomePendingMetric } from '@/lib/serenata-pending';
 import type { Invitation, Profiles, Serenata } from '@/lib/serenatas-api';
@@ -24,7 +24,7 @@ type HomeViewProps = {
     profiles: Profiles;
     serenatas: Serenata[];
     ownerSerenatas: Serenata[];
-    ownerUpcomingSerenatas: Serenata[];
+    ownerWorkSerenatas: Serenata[];
     ownerClosureSerenatas: Serenata[];
     invitations: Invitation[];
     setSection: (section: Section, query?: Record<string, string | null | undefined>) => void;
@@ -55,7 +55,7 @@ export function HomeView(props: HomeViewProps) {
     const timezone = isOwner ? resolveSerenataBusinessTimezone(mariachi) : normalizeTimezone(accountUser?.timezone);
     const today = todayKey(timezone);
 
-    const scheduled = (isOwner ? props.ownerUpcomingSerenatas : props.serenatas).filter((item) => isUpcomingScheduled(item, timezone)).sort(byEvent);
+    const scheduled = (isOwner ? props.ownerWorkSerenatas : props.serenatas).filter((item) => isUpcomingScheduled(item, timezone)).sort(byEvent);
     const todayCount = scheduled.filter((item) => eventDateYmd(item.eventDate) === today).length;
     const [next, ...later] = scheduled;
     const toClose = isOwner ? props.ownerClosureSerenatas : props.serenatas.filter((item) => needsClosure(item, timezone));
@@ -69,7 +69,7 @@ export function HomeView(props: HomeViewProps) {
         item.eventTime?.slice(0, 5),
     ].filter(Boolean).join(', ');
 
-    const pending: Array<{ key: string; icon: Icon; title: string; detail: string; action: string; onClick: () => void }> = [];
+    const pending: SimpleTask[] = [];
     if (isOwner) {
         for (const item of props.ownerSerenatas) {
             const needsTeam = item.status === 'accepted_pending_group';
@@ -80,12 +80,12 @@ export function HomeView(props: HomeViewProps) {
                 title: needsTeam ? `Armar el equipo para ${item.recipientName}` : `Responder a ${item.recipientName}`,
                 detail: [when(item), item.comuna, item.price ? money(item.price) : null].filter(Boolean).join(', '),
                 action: needsTeam ? 'Armar' : 'Revisar',
-                onClick: () => props.setSection('solicitudes', needsTeam ? undefined : { filter: 'pending' }),
+                onAction: () => props.setSection('solicitudes', needsTeam ? undefined : { filter: 'pending' }),
             });
         }
     } else if (isClient) {
         for (const item of props.serenatas.filter((entry) => IN_PROGRESS.includes(entry.status)).sort(byEvent)) {
-            pending.push({ key: item.id, icon: IconClock, title: `Serenata para ${item.recipientName}`, detail: `${when(item)}, ${clientSerenataStatusLabel(item.status).toLowerCase()}`, action: 'Ver', onClick: () => props.setSection('serenatas') });
+            pending.push({ key: item.id, icon: IconClock, title: `Serenata para ${item.recipientName}`, detail: `${when(item)}, ${clientSerenataStatusLabel(item.status).toLowerCase()}`, action: 'Ver', onAction: () => props.setSection('serenatas') });
         }
     } else {
         for (const item of props.invitations.filter((entry) => entry.status === 'invited')) {
@@ -96,15 +96,19 @@ export function HomeView(props: HomeViewProps) {
                 title: `${item.groupName} te invitó a tocar`,
                 detail: [date ? fmt.formatDate(date) : null, item.eventTime?.slice(0, 5), item.comuna, item.instrument].filter(Boolean).join(', '),
                 action: 'Responder',
-                onClick: () => props.setSection('invitations'),
+                onAction: () => props.setSection('invitations'),
             });
         }
     }
     if (toClose.length > 0) {
-        pending.push({ key: 'close', icon: IconCheck, title: `${plural(toClose.length, 'serenata', 'serenatas')} por cerrar`, detail: 'Ya pasaron. Márcalas como realizadas o canceladas.', action: 'Cerrar', onClick: () => props.setSection(listSection) });
+        pending.push({ key: 'close', icon: IconCheck, title: `${plural(toClose.length, 'serenata', 'serenatas')} por cerrar`, detail: 'Ya pasaron. Márcalas como realizadas o canceladas.', action: 'Cerrar', onAction: () => props.setSection(listSection) });
     }
 
-    const hasSerenatas = (isOwner ? props.ownerSerenatas : props.serenatas).length > 0;
+    // Misma cuenta que Estadísticas: lo ya realizado.
+    const monthEarned = props.ownerWorkSerenatas
+        .filter((item) => item.status === 'completed' && eventDateYmd(item.eventDate)?.slice(0, 7) === today.slice(0, 7))
+        .reduce((sum, item) => sum + (item.price ?? 0), 0);
+    const hasSerenatas = (isOwner ? [...props.ownerSerenatas, ...props.ownerWorkSerenatas] : props.serenatas).length > 0;
     const headline = todayCount > 0
         ? `Hoy tienes ${plural(todayCount, 'serenata', 'serenatas')}`
         : settingUp && scheduled.length === 0 && pending.length === 0 ? 'Deja listo tu negocio'
@@ -157,25 +161,10 @@ export function HomeView(props: HomeViewProps) {
                     />
                 ) : null}
 
-                {pending.length > 0 ? (
-                    <HomeList title="Pendientes">
-                        {pending.slice(0, 4).map((item) => (
-                            <li key={item.key} className="simple-row">
-                                <span className="simple-row__main">
-                                    <span className="simple-row__icon"><item.icon size={20} aria-hidden /></span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="simple-row__title simple-row__title--wrap">{item.title}</span>
-                                        <span className="simple-row__detail whitespace-normal!">{item.detail}</span>
-                                    </span>
-                                </span>
-                                <button type="button" onClick={item.onClick} className="simple-chip">{item.action}</button>
-                            </li>
-                        ))}
-                    </HomeList>
-                ) : null}
+                <SimpleTaskList title="Pendientes" tasks={pending} limit={4} seeAll={{ href: panelSectionHref(isOwner ? 'solicitudes' : listSection), label: `Ver los ${pending.length}` }} LinkComponent={Link} />
 
                 {later.length > 0 ? (
-                    <HomeList title="Después" action={<Link href={panelSectionHref(listSection)} className="text-sm text-(--fg-muted)">Ver todas</Link>}>
+                    <SimpleListCard title="Lo que viene" seeAll={{ href: panelSectionHref(listSection), label: 'Ver todas' }} LinkComponent={Link}>
                         {later.slice(0, 5).map((item) => (
                             <li key={item.id} className="simple-row">
                                 <Link href={panelSectionHref(listSection)} className="simple-row__main">
@@ -187,7 +176,7 @@ export function HomeView(props: HomeViewProps) {
                                 </Link>
                             </li>
                         ))}
-                    </HomeList>
+                    </SimpleListCard>
                 ) : null}
             </PanelHomeMain>
 
@@ -195,24 +184,14 @@ export function HomeView(props: HomeViewProps) {
                 <PanelFiguresCard
                     title="Tus serenatas"
                     link={isOwner ? { href: panelSectionHref('estadisticas'), label: 'Estadísticas' } : undefined}
+                    links={isOwner && mariachi?.slug && mariachi.status === 'active' ? [{ href: publicMariachiPath(mariachi.slug), title: 'Ver mi página', detail: mariachi.name }] : []}
                     figures={[
+                        ...(isOwner && monthEarned > 0 ? [{ href: panelSectionHref('finanzas'), label: 'Ganado este mes', value: money(monthEarned) }] : []),
                         { href: panelSectionHref(listSection), label: 'Por venir', value: scheduled.length },
                         { href: panelSectionHref(secondStat.section), label: secondStat.label, value: secondStat.value },
                     ]}
                 />
             </PanelHomeSide> : null}
         </PanelHome>
-    );
-}
-
-function HomeList({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-    return (
-        <section className="simple-card px-5 pt-5 pb-2">
-            <div className="mb-1 flex items-baseline justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-                {action}
-            </div>
-            <ul>{children}</ul>
-        </section>
     );
 }

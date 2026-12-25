@@ -70,6 +70,8 @@ export function useAgendaCalendar({
         tzDateKey,
         tzMinutes,
         appointmentsOn: (key: string) => [...(appointmentsByDay[key] ?? [])].sort(byStart),
+        /** Citas y sesiones de grupo de ese día. */
+        countOn: (key: string) => (appointmentsByDay[key]?.length ?? 0) + (groupsByDay[key]?.length ?? 0),
         groupsOn: (key: string) => [...(groupsByDay[key] ?? [])].sort(byStart),
         /** Un bloqueo puede abarcar varios días. */
         blocksOn: (key: string): DayBlock[] => blockedSlots.flatMap((slot) => {

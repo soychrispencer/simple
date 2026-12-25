@@ -506,7 +506,7 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
-                title="Mis publicaciones"
+                title="Publicaciones"
                 description={kindTab === 'listings'
                     ? noListings ? undefined : `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
@@ -514,7 +514,7 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
                         : 'Edita stock, precios y visibilidad de tus productos'}
                 actions={kindTab === 'listings' && !noListings ? (
                     <PanelButtonLink variant="primary" size="sm" href="/panel/publicar" className="h-9 px-4 text-sm">
-                        <IconPlus size={13} /> Nueva publicación
+                        <IconPlus size={18} /> Publicar
                     </PanelButtonLink>
                 ) : undefined}
             />

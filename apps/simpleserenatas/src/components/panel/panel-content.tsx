@@ -16,7 +16,6 @@ const AgendaView = dynamic(() => import('@/components/panel/agenda-view').then((
 const ProfileView = dynamic(() => import('@/components/panel/account-view').then((mod) => mod.ProfileView));
 const HomeView = dynamic(() => import('@/components/panel/home-view').then((mod) => mod.HomeView));
 const InvitationsView = dynamic(() => import('@/components/panel/invitations-view').then((mod) => mod.InvitationsView));
-const MapView = dynamic(() => import('@/components/panel/map-view').then((mod) => mod.MapView));
 const ContactosView = dynamic(() => import('@/components/panel/contactos-view').then((mod) => mod.ContactosView));
 const ClientSerenatasView = dynamic(() =>
     import('@/components/panel/serenatas-view').then((mod) => mod.ClientSerenatasView),
@@ -56,7 +55,7 @@ export type PanelContentProps = {
     accountUser: SerenatasUser | null;
     serenatas: Serenata[];
     ownerSerenatas: Serenata[];
-    ownerUpcomingSerenatas: Serenata[];
+    ownerWorkSerenatas: Serenata[];
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
     packages: SerenataPackage[];
@@ -129,18 +128,12 @@ export function PanelContent(props: PanelContentProps) {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
             <PanelSectionPage
                 title="Solicitudes"
-                description="Revisa nuevas solicitudes, acepta y organiza el equipo que tocará."
             >
                 <SerenatasView
                     serenatas={props.ownerSerenatas.filter(appearsInOwnerSolicitudes)}
                     groups={props.groups}
-                    musicians={props.musicians}
-                    packages={props.packages}
                     selectedSerenataId={props.selectedSerenataId}
-                    action={props.accountSuspended ? null : props.panelAction}
-                    clearAction={props.clearPanelAction}
                     refresh={props.refresh}
-                    isSolicitudesMode
                     onAgendaDeepLink={(serenataId) => {
                         props.setSection('agenda', { serenata: serenataId });
                     }}
@@ -216,28 +209,25 @@ export function PanelContent(props: PanelContentProps) {
         return <PanelMessagesInbox vertical="serenatas" />;
     }
 
-    if (props.section === 'agenda') {
+    if (props.section === 'agenda' || props.section === 'map') {
         return (
-            <PanelSectionPage title="Agenda" description="Resumen de tus serenatas programadas y ganancias.">
-                <AgendaView
-                    mode={props.mode}
-                    ownerFeaturesEnabled={props.ownerFeaturesEnabled}
-                    profiles={props.profiles}
-                    date={props.agendaDate}
-                    setDate={props.setAgendaDate}
-                    items={props.agendaItems}
-                    groups={props.groups}
-                    packages={props.packages}
-                    refresh={props.refresh}
-                    refreshAgenda={props.refreshAgenda}
-                    agendaLoading={props.agendaLoading}
-                    action={props.accountSuspended ? null : props.panelAction}
-                    clearAction={props.clearPanelAction}
-                    closurePendingTotal={
-                        props.ownerFeaturesEnabled ? props.ownerClosureSerenatas.length : 0
-                    }
-                />
-            </PanelSectionPage>
+            <AgendaView
+                view={props.section === 'map' && props.ownerFeaturesEnabled ? 'map' : 'day'}
+                onViewChange={(view) => props.setSection(view === 'map' ? 'map' : 'agenda')}
+                ownerFeaturesEnabled={props.ownerFeaturesEnabled}
+                date={props.agendaDate}
+                setDate={props.setAgendaDate}
+                items={props.agendaItems}
+                routeItems={props.routeItems}
+                all={props.ownerFeaturesEnabled ? props.ownerWorkSerenatas : props.serenatas}
+                closures={props.ownerFeaturesEnabled ? props.ownerClosureSerenatas : []}
+                groups={props.groups}
+                refresh={props.refresh}
+                refreshAgenda={props.refreshAgenda}
+                agendaLoading={props.agendaLoading}
+                action={props.accountSuspended ? null : props.panelAction}
+                clearAction={props.clearPanelAction}
+            />
         );
     }
 
@@ -256,7 +246,7 @@ export function PanelContent(props: PanelContentProps) {
                 description={SERENATAS_FINANCE_PAGE.description}
             >
                 <FinanzasView
-                    serenatas={props.ownerSerenatas}
+                    serenatas={props.ownerWorkSerenatas}
                     groups={props.groups}
                     accountUser={props.accountUser}
                     refresh={props.refresh}
@@ -273,24 +263,7 @@ export function PanelContent(props: PanelContentProps) {
                 title="Estadísticas"
                 description="Resumen de serenatas, ingresos y calificaciones."
             >
-                <EstadisticasView />
-            </PanelSectionPage>
-        ) : (
-            <PanelHomePage {...props} />
-        );
-    }
-
-    if (props.section === 'map') {
-        return props.mode === 'work' && props.ownerFeaturesEnabled ? (
-            <PanelSectionPage
-                title="Mapa y rutas"
-                description="Visualiza la ruta sugerida y los puntos de encuentro del día."
-            >
-                <MapView
-                    date={props.agendaDate}
-                    setDate={props.setAgendaDate}
-                    items={props.routeItems}
-                />
+                <EstadisticasView requests={props.ownerSerenatas} work={props.ownerWorkSerenatas} />
             </PanelSectionPage>
         ) : (
             <PanelHomePage {...props} />
@@ -321,7 +294,7 @@ function PanelHomePage(props: PanelContentProps) {
             profiles={props.profiles}
             serenatas={props.serenatas}
             ownerSerenatas={props.ownerSerenatas}
-            ownerUpcomingSerenatas={props.ownerUpcomingSerenatas}
+            ownerWorkSerenatas={props.ownerWorkSerenatas}
             ownerClosureSerenatas={props.ownerClosureSerenatas}
             invitations={props.invitations}
             setSection={props.setSection}

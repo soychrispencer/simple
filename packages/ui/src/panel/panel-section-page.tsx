@@ -6,7 +6,7 @@ import { PanelPageHeader } from './panel-display.js';
 
 export type PanelSectionPageProps = {
     title: string;
-    description: string;
+    description?: string;
     children: ReactNode;
     actions?: ReactNode;
     className?: string;

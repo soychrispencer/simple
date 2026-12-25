@@ -80,8 +80,8 @@ interface SerenataContextType {
     serenatas: Serenata[];
     /** Bandeja dueño (`GET /serenatas?as=owner`): solicitudes y cierre, sin programadas. */
     ownerSerenatas: Serenata[];
-    /** Serenatas confirmadas del dueño que vienen, desde hoy. */
-    ownerUpcomingSerenatas: Serenata[];
+    /** Confirmadas y realizadas del último año en adelante (`work=1`). */
+    ownerWorkSerenatas: Serenata[];
     /** Serenatas que requieren cierre manual (`needsClosure=1`). */
     ownerClosureSerenatas: Serenata[];
     groups: SerenataGroup[];
@@ -144,7 +144,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenataResponse,
                 ownerSerenataResponse,
                 ownerClosureResponse,
-                ownerUpcomingResponse,
+                ownerWorkResponse,
                 groupResponse,
                 invitationResponse,
             ] = await Promise.all([
@@ -161,7 +161,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                     ? serenatasApi.serenatas(undefined, 'owner', { needsClosure: true })
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
-                    ? serenatasApi.serenatas(undefined, 'owner', { upcoming: true })
+                    ? serenatasApi.serenatas(undefined, 'owner', { work: true })
                     : Promise.resolve({ ok: true, items: [] as Serenata[] }),
                 nextProfiles.owner
                     ? serenatasApi.groups()
@@ -170,6 +170,10 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                     ? serenatasApi.invitations()
                     : Promise.resolve({ ok: true, items: [] as Invitation[] }),
             ]);
+
+            // Un corte no es lo mismo que no tener nada: sin esto se vería $0 ganado. SWR reintenta solo.
+            const failed = [ownerSerenataResponse, ownerWorkResponse, ownerClosureResponse].find((response) => !response.ok);
+            if (failed) throw new Error('No pudimos cargar tus serenatas. Reintentando…');
 
             const ownerItems = ownerSerenataResponse.ok ? ownerSerenataResponse.items : [];
             const ownerClosureItems = ownerClosureResponse.ok ? ownerClosureResponse.items : [];
@@ -181,7 +185,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
                 musicianSerenatas: musicianSerenataResponse.ok ? musicianSerenataResponse.items : [],
                 ownerSerenatas: nextProfiles.owner ? ownerItems : [],
                 ownerClosureSerenatas: nextProfiles.owner ? ownerClosureItems : [],
-                ownerUpcomingSerenatas: nextProfiles.owner && ownerUpcomingResponse.ok ? ownerUpcomingResponse.items : [],
+                ownerWorkSerenatas: nextProfiles.owner && ownerWorkResponse.ok ? ownerWorkResponse.items : [],
                 groups: groupResponse.ok ? groupResponse.items : [],
                 packages: packagesResponse.ok ? packagesResponse.items : [],
                 musicians: musicianResponse.ok ? musicianResponse.items : [],
@@ -422,7 +426,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
         changeSection,
         serenatas: visibleSerenatas,
         ownerSerenatas: data?.ownerSerenatas ?? [],
-        ownerUpcomingSerenatas: data?.ownerUpcomingSerenatas ?? [],
+        ownerWorkSerenatas: data?.ownerWorkSerenatas ?? [],
         ownerClosureSerenatas: data?.ownerClosureSerenatas ?? [],
         groups: data?.groups ?? [],
         packages: data?.packages ?? [],

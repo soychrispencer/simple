@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
-import { SimpleLoading, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { SimpleLoading, SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
 import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
 import { fmtTodayLabel } from '@simple/utils';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
@@ -27,8 +27,8 @@ export default function TicketsHomePage() {
 
     const { summary, organizer, payment } = data;
     const now = Date.now();
-    const next = data.events.filter((event) => ['published', 'sold_out', 'sales_paused'].includes(event.status) && Date.parse(event.endsAt) >= now)
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+    const [next, ...later] = data.events.filter((event) => ['published', 'sold_out', 'sales_paused'].includes(event.status) && Date.parse(event.endsAt) >= now)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const drafts = data.events.filter((event) => event.status === 'draft');
     const settingUp = data.events.every((event) => event.status === 'draft');
     const isToday = Boolean(next && Date.parse(next.startsAt) - now < DAY);
@@ -39,8 +39,8 @@ export default function TicketsHomePage() {
         { icon: IconPencil, title: 'Publícalo', detail: drafts[0] ? `${drafts[0].title} está en borrador` : 'Queda en la cartelera y listo para compartir', href: drafts[0] ? `/panel/eventos/${encodeURIComponent(drafts[0].id)}` : '/panel/eventos/nuevo' },
     ];
     const pending: SimpleTask[] = settingUp ? [] : [
-        ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion?s=pagos' }] : []),
-        ...drafts.slice(0, 3).map((event) => ({ icon: IconPencil, title: event.title, detail: 'En borrador, falta publicarlo', href: `/panel/eventos/${encodeURIComponent(event.id)}` })),
+        ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion?s=pagos', action: 'Conectar' }] : []),
+        ...drafts.slice(0, 3).map((event) => ({ icon: IconPencil, title: event.title, detail: 'En borrador, falta publicarlo', href: `/panel/eventos/${encodeURIComponent(event.id)}`, action: 'Terminar' })),
     ];
     const left = next ? next.ticketTypes.reduce((sum, type) => sum + type.quantity, 0) - next.ticketsSold : 0;
 
@@ -66,7 +66,22 @@ export default function TicketsHomePage() {
                 ) : settingUp ? null : (
                     <PanelSignalCard text title="Lo que viene" value="Sin eventos por venir" detail="Crea el siguiente y compártelo" action={{ href: '/panel/eventos/nuevo', label: 'Crear evento' }} />
                 )}
-                {pending.length > 0 ? <SimpleTaskList title="Pendientes" tasks={pending} LinkComponent={Link} /> : null}
+                <SimpleTaskList title="Pendientes" tasks={pending} LinkComponent={Link} />
+                {later.length > 0 ? (
+                    <SimpleListCard title="Lo que viene" seeAll={{ href: '/panel/eventos', label: 'Ver todos' }} LinkComponent={Link}>
+                        {later.slice(0, 4).map((event) => (
+                            <li key={event.id} className="simple-row">
+                                <Link href={`/panel/eventos/${encodeURIComponent(event.id)}`} className="simple-row__main">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="simple-row__title">{event.title}</span>
+                                        <span className="simple-row__detail">{formatShortDate(event.startsAt, event.timezone)}, {event.venueName}</span>
+                                    </span>
+                                    <span className="simple-row__end">{plural(event.ticketsSold, 'vendida', 'vendidas')}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </SimpleListCard>
+                ) : null}
             </PanelHomeMain>
 
             <PanelHomeSide>

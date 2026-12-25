@@ -4,7 +4,7 @@ import { SimpleLoading } from '@simple/ui/layout';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
 import { appointmentDetail, dayTimeline, getWeekStart, minutesLabel, overlapColumns } from './agenda-helpers';
-import { AgendaWeekStrip } from './agenda-week-strip';
+import { PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaViewProps } from './use-agenda-calendar';
 
 const HOUR_HEIGHT = 80;
@@ -63,7 +63,7 @@ export function AgendaDayView({
 
     return (
         <section className="simple-card p-5" aria-label="Horario del día">
-            <AgendaWeekStrip weekStart={getWeekStart(date)} selectedKey={dayKey} calendar={calendar} onPick={onOpenDay} className="agenda-strip mb-6" />
+            <PanelWeekStrip weekStart={getWeekStart(date)} selectedKey={dayKey} todayKey={calendar.todayKey} countOn={calendar.countOn} unit={['cita', 'citas']} onPick={onOpenDay} className="mb-6" />
 
             {loading ? <div className="flex justify-center py-24"><SimpleLoading label="Cargando el día" /></div> : (
                 <div className="agenda-timeline">

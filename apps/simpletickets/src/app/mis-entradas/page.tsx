@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { IconChevronRight, IconQrcode } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { SimpleLoading } from '@simple/ui/layout';
+import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
 import { PanelTextField } from '@simple/ui/panel';
 import { TicketsPage } from '@/components/layout/tickets-page';
 import { fetchMyTicketOrders, recoverTicketOrdersByEmail, type BuyerOrderSummary } from '@/lib/tickets-api';
@@ -63,9 +63,7 @@ export default function MyTicketsPage() {
 function OrderList({ title, orders }: { title: string; orders: BuyerOrderSummary[] }) {
     if (orders.length === 0) return null;
     return (
-        <section className="simple-card px-5 pt-5 pb-2">
-            <h2 className="mb-1 text-xl font-semibold tracking-tight">{title}</h2>
-            <ul>
+        <SimpleListCard title={title}>
                 {orders.map((order) => (
                     <li key={order.publicId} className="simple-row">
                         <Link href={order.orderUrl} className="simple-row__main">
@@ -79,8 +77,7 @@ function OrderList({ title, orders }: { title: string; orders: BuyerOrderSummary
                         </Link>
                     </li>
                 ))}
-            </ul>
-        </section>
+        </SimpleListCard>
     );
 }
 

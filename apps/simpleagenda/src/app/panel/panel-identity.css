@@ -1,15 +1,6 @@
 /* Inicio en móvil: las 3 cifras en una sola fila compacta en vez de una por fila. */
 
 /* ── Agenda en computador y tablet ─────────────────────────────────────── */
-.agenda-strip {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.5rem;
-}
-
-.agenda-strip .simple-day { min-height: 4.25rem; }
-.agenda-strip .simple-day:not([aria-pressed="true"]) { background: var(--bg-subtle); }
-
 /* El día, hora por hora (80 px por hora, igual que HOUR_HEIGHT). */
 .agenda-timeline {
     --lead: 4rem;

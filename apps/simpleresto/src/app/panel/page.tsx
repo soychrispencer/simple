@@ -92,7 +92,7 @@ function RestoHome({ location }: { location: RestoLocation }) {
     const todos: RestoTodo[] = (board?.todos ?? []).filter((todo) => !settingUp || todo.href !== '/panel/caja');
     const waiting = todos.length;
     const [first, ...rest] = todos;
-    const others = [...rest.slice(0, 5), ...(first && nextStep && !settingUp ? [{ icon: nextStep.icon, title: nextStep.title, detail: progress, href: nextStep.href }] : [])];
+    const others = [...rest.slice(0, 5), ...(first && nextStep && !settingUp ? [{ icon: nextStep.icon, title: nextStep.title, detail: progress, href: nextStep.href, action: 'Hacerlo' }] : [])];
     const title = waiting > 0
         ? waiting === 1 ? 'Tienes 1 pendiente' : `Tienes ${waiting} pendientes`
         : nextStep ? 'Deja listo tu local' : 'Todo al día';
@@ -109,7 +109,7 @@ function RestoHome({ location }: { location: RestoLocation }) {
                         <PanelSignalCard text title="Ahora" value="Nada por atender" detail="Aquí aparece lo que necesite a alguien" action={{ href: '/panel/pedidos', label: 'Ver pedidos' }} />
                     ) : null}
                     {settingUp ? <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} /> : null}
-                    {others.length > 0 ? <SimpleTaskList LinkComponent={Link} title="Después" tasks={others} /> : null}
+                    <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={others} />
                     {seesSales && !settingUp ? <DayCard location={location} /> : null}
                 </PanelHomeMain>
 

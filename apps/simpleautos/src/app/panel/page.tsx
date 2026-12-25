@@ -71,6 +71,7 @@ export default function PanelHomePage() {
                 <PanelPageHeader title="Configura tu espacio" description="Cuéntanos cómo trabajas para ver primero las herramientas que necesitas." />
             ) : (
                 <MarketplacePanelHome
+                    vertical="autos"
                     items={items}
                     loading={loading || workspaceLoading}
                     action={action}

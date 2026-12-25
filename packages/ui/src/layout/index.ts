@@ -28,4 +28,4 @@ export { SimpleAction, SimpleLoading } from './simple-action';
 export { SimpleTabs, type SimpleTabItem } from './simple-tabs';
 export { SimpleMenu, type SimpleMenuItem } from './simple-menu';
 export { SimplePage } from './simple-page';
-export { SimpleTaskList, type SimpleTask } from './simple-tasks';
+export { SimpleListCard, SimpleTaskList, type SimpleTask } from './simple-tasks';

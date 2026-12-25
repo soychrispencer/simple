@@ -36,8 +36,8 @@ export default function SellerHomePage() {
         { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', done: hasProducts },
     ];
     const pending = ([
-        questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas' } : null,
-        ...lowStockProducts.slice(0, 3).map((product) => ({ icon: IconPackage, title: product.title, detail: product.stock === 0 ? 'Sin stock' : product.stock === 1 ? 'Queda 1' : `Quedan ${product.stock}`, href: '/panel/productos' })),
+        questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas', action: 'Responder' } : null,
+        ...lowStockProducts.slice(0, 3).map((product) => ({ icon: IconPackage, title: product.title, detail: product.stock === 0 ? 'Sin stock' : product.stock === 1 ? 'Queda 1' : `Quedan ${product.stock}`, href: '/panel/productos', action: 'Reponer' })),
     ] as Array<SimpleTask | null>).filter((task): task is SimpleTask => task !== null);
     const hasActivity = hasProducts || metrics.totalViews > 0;
     const settingUp = !hasPayments || !hasProducts;
@@ -51,17 +51,24 @@ export default function SellerHomePage() {
             <PanelHomeMain>
                 {settingUp ? (
                     <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} />
-                ) : (
+                ) : orders > 0 ? (
+                    <PanelSignalCard
+                        title="Por atender"
+                        value={orders === 1 ? '1 pedido' : `${orders} pedidos`}
+                        detail="Confirma el pago y prepara el envío"
+                        action={{ href: '/panel/pedidos', label: orders === 1 ? 'Atender el pedido' : 'Atender los pedidos' }}
+                    />
+                ) : metrics.paidOrdersCount > 0 ? (
                     <PanelSignalCard
                         title="Has vendido"
                         value={formatClp(metrics.revenueClp)}
                         detail={metrics.paidOrdersCount === 1 ? 'En 1 pedido pagado' : `En ${metrics.paidOrdersCount} pedidos pagados`}
-                        action={orders > 0
-                            ? { href: '/panel/pedidos', label: orders === 1 ? 'Atender el pedido' : `Atender ${orders} pedidos` }
-                            : { href: '/panel/estadisticas', label: 'Ver estadísticas' }}
+                        action={{ href: '/panel/estadisticas', label: 'Ver estadísticas' }}
                     />
+                ) : (
+                    <PanelSignalCard text title="Tu tienda está abierta" value="Consigue tu primera venta" detail="Comparte el enlace por WhatsApp e Instagram" action={{ href: '/panel/difusion', label: 'Compartir mi tienda' }} />
                 )}
-                {pending.length > 0 ? <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={pending} /> : null}
+                <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={pending} />
             </PanelHomeMain>
 
             <PanelHomeSide>
@@ -69,6 +76,7 @@ export default function SellerHomePage() {
                     title="Tu tienda"
                     link={hasActivity ? { href: '/panel/estadisticas', label: 'Estadísticas' } : undefined}
                     figures={!hasActivity ? [] : [
+                        ...(orders > 0 ? [{ href: '/panel/estadisticas', label: 'Vendido', value: formatClp(metrics.revenueClp) }] : []),
                         { href: '/panel/productos', label: metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos', value: metrics.activeProducts.toLocaleString('es-CL') },
                         { href: '/panel/estadisticas', label: 'Visitas', value: metrics.totalViews.toLocaleString('es-CL') },
                     ]}

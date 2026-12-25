@@ -34,6 +34,7 @@ import {
 } from '@/lib/publish-bus';
 import { PublishComposerForm } from '@/components/publish-composer';
 import { HeaderSelect } from '@/components/fans-ui';
+import { creatorToday, setCreatorToday } from '@/lib/creator-today';
 import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
 const PUBLISH_HREF = '#publish';
@@ -138,6 +139,7 @@ export function FansShell({
         if (!user) {
             setCreatorOverview(null);
             setCachedCreatorProfile(null);
+            setCreatorToday(null);
             return null;
         }
         const qs = profileId ? `?profileId=${encodeURIComponent(profileId)}` : '';
@@ -145,6 +147,7 @@ export function FansShell({
         if (res.ok) {
             setCreatorOverview(res);
             lastOverview = { userId: user.id, overview: res };
+            setCreatorToday(creatorToday(res));
             const profile = res.activeProfile;
             const role = (profile?.studioRole ?? res.studioRole ?? 'owner') as string;
             const canEdit = Boolean(profile && ['owner', 'manager', 'editor'].includes(role));

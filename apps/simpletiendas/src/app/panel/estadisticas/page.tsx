@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TiendaPaymentMethod } from '@simple/types';
-import { SimpleLoading } from '@simple/ui/layout';
+import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
 import { PanelCard, PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
 import { formatClp, paymentMethodLabel } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
@@ -69,11 +69,8 @@ export default function SellerStatsPage() {
             </dl>
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
-                <section className="simple-card px-5 pt-5 pb-2">
-                    <h2 className="mb-1 text-xl font-semibold tracking-tight">Tus productos</h2>
-                    {topProducts.length === 0 ? <p className="pb-4 text-(--fg-muted)">Publica uno para ver sus visitas y ventas.</p> : (
-                        <ul>
-                            {topProducts.map((product) => (
+                <SimpleListCard title="Tus productos">
+                    {topProducts.length === 0 ? <li className="pb-4 text-(--fg-muted)">Publica uno para ver sus visitas y ventas.</li> : topProducts.map((product) => (
                                 <li key={product.id}>
                                     <Link href={`/producto/${product.slug}`} className="simple-row">
                                         <span className="min-w-0 flex-1">
@@ -84,15 +81,10 @@ export default function SellerStatsPage() {
                                     </Link>
                                 </li>
                             ))}
-                        </ul>
-                    )}
-                </section>
+                </SimpleListCard>
 
-                <section className="simple-card px-5 pt-5 pb-2">
-                    <h2 className="mb-1 text-xl font-semibold tracking-tight">Cómo te pagan</h2>
-                    {paymentBreakdown.length === 0 ? <p className="pb-4 text-(--fg-muted)">Aún no hay pedidos pagados.</p> : (
-                        <ul>
-                            {paymentBreakdown.map((row) => (
+                <SimpleListCard title="Cómo te pagan">
+                    {paymentBreakdown.length === 0 ? <li className="pb-4 text-(--fg-muted)">Aún no hay pedidos pagados.</li> : paymentBreakdown.map((row) => (
                                 <li key={row.paymentMethod} className="simple-row">
                                     <span className="min-w-0 flex-1">
                                         <span className="simple-row__title">{paymentMethodLabel(row.paymentMethod as TiendaPaymentMethod)}</span>
@@ -101,9 +93,7 @@ export default function SellerStatsPage() {
                                     <span className="font-semibold">{formatClp(row.revenueClp)}</span>
                                 </li>
                             ))}
-                        </ul>
-                    )}
-                </section>
+                </SimpleListCard>
             </div>
         </div>
     );

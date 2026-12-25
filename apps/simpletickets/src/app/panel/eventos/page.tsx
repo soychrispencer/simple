@@ -50,13 +50,16 @@ export default function OrganizerEventsPage() {
 
     if (!events) return <SimpleLoading label="Cargando tus eventos" />;
     const count = (key: View) => events.filter((event) => viewOf(event) === key).length;
-    const shown = events.filter((event) => viewOf(event) === view);
+    const shown = events
+        .filter((event) => viewOf(event) === view)
+        // Lo que viene, por fecha; lo que ya pasó, lo último primero.
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt) * (view === 'past' ? -1 : 1));
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
             <header className="panel-title-row flex items-center justify-between gap-3">
                 <h1 className="type-page-title">Eventos</h1>
-                <Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden />Crear</Link>
+                <Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Crear evento</Link>
             </header>
             {events.length === 0 ? (
                 <div className="simple-card grid gap-5 p-6 lg:max-w-xl">

@@ -10,13 +10,13 @@ import { SellerOrderCard, type OrderAction } from '@/components/orders/seller-or
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 const TABS = [
-    { id: 'all', label: 'Todas' },
+    { id: 'all', label: 'Todos' },
     { id: 'awaiting_transfer_review', label: 'Revisar pago' },
     { id: 'paid', label: 'Por preparar' },
-    { id: 'shipped', label: 'Enviadas' },
+    { id: 'shipped', label: 'Enviados' },
     { id: 'ready_for_pickup', label: 'Por retirar' },
-    { id: 'delivered', label: 'Entregadas' },
-    { id: 'cancelled', label: 'Canceladas' },
+    { id: 'delivered', label: 'Entregados' },
+    { id: 'cancelled', label: 'Cancelados' },
 ];
 
 export default function SellerOrdersPage() {

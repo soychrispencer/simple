@@ -38,15 +38,18 @@ function pendingItem(partial: Partial<Serenata> = {}): Serenata {
 }
 
 describe('solicitud-wait-time', () => {
-    it('formatea duración mm:ss', () => {
-        expect(formatSolicitudDuration(125_000)).toBe('2:05');
+    it('dice la duración en palabras', () => {
+        expect(formatSolicitudDuration(125_000)).toBe('2 min');
+        expect(formatSolicitudDuration(3 * 3_600_000 + 300_000)).toBe('3 h 5 min');
+        expect(formatSolicitudDuration(22.4 * 3_600_000)).toBe('22 h');
+        expect(formatSolicitudDuration(50 * 3_600_000)).toBe('2 días');
     });
 
     it('calcula espera y plazo restante', () => {
         const now = Date.parse('2026-05-26T10:30:00.000Z');
         const state = getSolicitudWaitState(pendingItem(), now);
-        expect(state?.elapsedLabel).toBe('30:00');
-        expect(state?.remainingLabel).toBe('1:30:00');
+        expect(state?.elapsedLabel).toBe('30 min');
+        expect(state?.remainingLabel).toBe('1 h 30 min');
         expect(state?.urgency).toBe('ok');
     });
 
@@ -56,7 +59,7 @@ describe('solicitud-wait-time', () => {
         expect(state?.urgency).toBe('danger');
         // Mantiene el retraso para ordenar primero las solicitudes más vencidas.
         expect(state?.remainingMs).toBe(-3_600_000);
-        expect(state?.remainingLabel).toBe('0:00');
+        expect(state?.remainingLabel).toBe('0 min');
     });
 
     it('ordena por urgencia (plazo vencido primero)', () => {

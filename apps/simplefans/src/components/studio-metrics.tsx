@@ -1,7 +1,8 @@
 'use client';
 
-import { PanelFiguresCard, PanelHomeMain, PanelHomeSide, PanelSignalCard, type PanelSignalCardProps } from '@simple/ui/panel';
-import { useMemo, useState, type ReactNode } from 'react';
+import { PanelFiguresCard, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
+import { SimpleListCard } from '@simple/ui/layout';
+import { useMemo, useState } from 'react';
 import {
     convertFansAmount,
     formatFansMoney,
@@ -22,7 +23,6 @@ type Props = {
     collections: any[];
     promoLinks: any[];
     vipPasses: any[];
-    pendingOrdersCount: number;
     displayCurrency: FansCurrencyCode;
     canEditContent?: boolean;
     canViewStore?: boolean;
@@ -30,9 +30,6 @@ type Props = {
     onGoToPosts: () => void;
     onGoToStore: (subTab?: 'catalog' | 'campaigns' | 'orders') => void;
     onGoToFinanzas?: () => void;
-    /** Dónde se elige cómo te pagan. */
-    paymentsHref: string;
-    onNewPost?: () => void;
 };
 
 export function StudioMetricsDashboard({
@@ -44,7 +41,6 @@ export function StudioMetricsDashboard({
     collections = [],
     promoLinks = [],
     vipPasses = [],
-    pendingOrdersCount,
     displayCurrency,
     canEditContent = true,
     canViewStore = true,
@@ -52,8 +48,6 @@ export function StudioMetricsDashboard({
     onGoToPosts,
     onGoToStore,
     onGoToFinanzas,
-    paymentsHref,
-    onNewPost,
 }: Props) {
     const [chartRange, setChartRange] = useState<'7d' | '30d'>('7d');
     const baseCurrency = ((profile?.currency as FansCurrencyCode) || 'USD');
@@ -129,67 +123,11 @@ export function StudioMetricsDashboard({
     const activeSubscribers = analytics?.activeSubscribers ?? storeMetrics.tierSubscribers;
     const totalGross = wallet?.grossTotal ?? ((analytics?.byType?.subscription ?? 0) + (analytics?.byType?.ppv ?? 0) + (analytics?.byType?.tip ?? 0));
 
-    const checklist = useMemo(() => {
-        const steps = [
-            {
-                id: 'kyc',
-                label: 'Verifica tu identidad',
-                done: profile?.verificationStatus === 'verified',
-                href: '/cuenta?tab=verification',
-            },
-            {
-                id: 'payout',
-                label: 'Elige cómo te pagan',
-                done: Boolean(
-                    profile?.mpConnected
-                    || profile?.usdcConnected
-                    || (profile?.acceptsTransfer && profile?.bankTransferData)
-                    || (profile?.acceptsPaymentLink && profile?.paymentLinkUrl),
-                ),
-                href: canViewFinanzas ? paymentsHref : undefined,
-            },
-            {
-                id: 'catalog',
-                label: 'Crea tu primera suscripción',
-                done: tiers.length > 0 || collections.length > 0,
-                onClick: canViewStore ? () => onGoToStore('catalog') : undefined,
-            },
-            {
-                id: 'post',
-                label: 'Sube tu primera publicación',
-                done: posts.length > 0,
-                onClick: canEditContent ? (onNewPost ?? onGoToPosts) : undefined,
-            },
-        ];
-        const doneCount = steps.filter((s) => s.done).length;
-        return { steps, doneCount, allDone: doneCount === steps.length };
-    }, [
-        profile?.verificationStatus,
-        profile?.mpConnected,
-        profile?.usdcConnected,
-        profile?.acceptsTransfer,
-        profile?.bankTransferData,
-        profile?.acceptsPaymentLink,
-        profile?.paymentLinkUrl,
-        tiers.length,
-        collections.length,
-        posts.length,
-        canViewFinanzas,
-        canViewStore,
-        canEditContent,
-        paymentsHref,
-        onGoToStore,
-        onNewPost,
-        onGoToPosts,
-    ]);
-
     const chartSeries = chartRange === '30d' && analytics?.dailySeries30d?.length
         ? analytics.dailySeries30d
         : (analytics?.dailySeries ?? []);
 
     const monthLabel = new Date().toLocaleDateString('es-CL', { month: 'long' });
-    const pendingPayments = analytics?.pendingManualPayments ?? 0;
-    const nextStep = checklist.steps.find((step) => !step.done);
     const maxGross = Math.max(1, ...chartSeries.map((day) => day.gross));
     const chartTotal = chartSeries.reduce((sum, day) => sum + day.gross, 0);
     const campaignRows = [
@@ -202,42 +140,10 @@ export function StudioMetricsDashboard({
     const hasSales = [...(analytics?.dailySeries30d ?? []), ...(analytics?.dailySeries ?? [])].some((day) => day.gross > 0);
     const sales = analytics && canViewFinanzas ? fmt(analytics.monthNet ?? 0) : null;
 
-    // Un solo protagonista: lo que falta para vender, lo que espera respuesta o las ventas del mes.
-    const signal: (PanelSignalCardProps & { kind: 'setup' | 'payments' | 'sales' }) | null = nextStep
-        ? {
-            kind: 'setup',
-            text: true,
-            title: `Paso ${checklist.doneCount + 1} de ${checklist.steps.length}`,
-            value: nextStep.label,
-            action: nextStep.href ? { href: nextStep.href, label: 'Hacerlo ahora' } : nextStep.onClick ? { onClick: nextStep.onClick, label: 'Hacerlo ahora' } : undefined,
-        }
-        : pendingPayments > 0 && onGoToFinanzas
-            ? { kind: 'payments', title: 'Pagos por confirmar', value: pendingPayments, detail: 'Tus fans esperan que confirmes para ver lo que compraron', action: { onClick: onGoToFinanzas, label: 'Revisar pagos' } }
-            : sales
-                ? { kind: 'sales', title: `Ventas de ${monthLabel}`, value: sales, detail: `Llevas ${fmt(totalGross)} en total`, action: onGoToFinanzas ? { onClick: onGoToFinanzas, label: 'Ver mis pagos' } : undefined }
-                : null;
-    const pending = [
-        ...(pendingPayments > 0 && onGoToFinanzas && signal?.kind !== 'payments' ? [{ title: `${pendingPayments} ${pendingPayments === 1 ? 'pago por confirmar' : 'pagos por confirmar'}`, action: 'Revisar', onClick: onGoToFinanzas }] : []),
-        ...(pendingOrdersCount > 0 && canViewStore ? [{ title: `${pendingOrdersCount} ${pendingOrdersCount === 1 ? 'pedido por entregar' : 'pedidos por entregar'}`, action: 'Ver', onClick: () => onGoToStore('orders') }] : []),
-    ];
-
     return (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
             <PanelHomeMain>
-                {signal ? <PanelSignalCard {...signal} /> : null}
-
-                {pending.length > 0 ? (
-                    <StudioCard title="Pendientes">
-                        <ul>
-                            {pending.map((item) => (
-                                <li key={item.title} className="simple-row justify-between">
-                                    <span className="simple-row__title simple-row__title--wrap">{item.title}</span>
-                                    <button type="button" onClick={item.onClick} className="simple-chip shrink-0">{item.action}</button>
-                                </li>
-                            ))}
-                        </ul>
-                    </StudioCard>
-                ) : null}
+                {sales ? <PanelSignalCard title={`Ventas de ${monthLabel}`} value={sales} detail={`Llevas ${fmt(totalGross)} en total`} action={onGoToFinanzas ? { onClick: onGoToFinanzas, label: 'Ver mis pagos' } : undefined} /> : null}
 
                 {analytics && canViewFinanzas && hasSales ? (
                     <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5">
@@ -272,8 +178,7 @@ export function StudioMetricsDashboard({
                 ) : null}
 
                 {postMetrics.topPosts.length > 0 ? (
-                    <StudioCard title="Lo que mejor funciona" onSeeAll={canEditContent ? onGoToPosts : undefined}>
-                        <ul>
+                    <SimpleListCard title="Lo que mejor funciona" seeAll={canEditContent ? { label: 'Ver todo', onClick: onGoToPosts } : undefined}>
                             {postMetrics.topPosts.map((post) => {
                                 const revenue = Number(post.revenueAmount ?? 0);
                                 const unlocks = Number(post.unlocksCount ?? 0);
@@ -284,13 +189,11 @@ export function StudioMetricsDashboard({
                                     </li>
                                 );
                             })}
-                        </ul>
-                    </StudioCard>
+                    </SimpleListCard>
                 ) : null}
 
                 {tiers.length > 0 ? (
-                    <StudioCard title="Suscripciones" onSeeAll={canViewStore ? () => onGoToStore('catalog') : undefined}>
-                        <ul>
+                    <SimpleListCard title="Suscripciones" seeAll={canViewStore ? { label: 'Ver todo', onClick: () => onGoToStore('catalog') } : undefined}>
                             {tiers.map((tier) => {
                                 const revenue = Number(tier.revenueAmount ?? ((tier.subscribersCount ?? 0) * tier.priceAmount));
                                 return (
@@ -300,8 +203,7 @@ export function StudioMetricsDashboard({
                                     </li>
                                 );
                             })}
-                        </ul>
-                    </StudioCard>
+                    </SimpleListCard>
                 ) : null}
             </PanelHomeMain>
 
@@ -309,7 +211,6 @@ export function StudioMetricsDashboard({
                 <PanelFiguresCard
                     title="Tu página"
                     figures={[
-                        ...(sales && signal?.kind !== 'sales' ? [{ label: `Ventas de ${monthLabel}`, value: sales }] : []),
                         { label: activeSubscribers === 1 ? 'Suscriptor' : 'Suscriptores', value: activeSubscribers.toLocaleString('es-CL') },
                         { label: 'Nuevos este mes', value: (analytics?.newSubscribersThisMonth ?? 0).toLocaleString('es-CL') },
                         { label: postMetrics.totalViews === 1 ? 'Vista' : 'Vistas', value: postMetrics.totalViews.toLocaleString('es-CL') },
@@ -317,9 +218,9 @@ export function StudioMetricsDashboard({
                     ]}
                 />
                 {campaignRows.length > 0 && canViewStore ? (
-                    <StudioCard title="Tus campañas" onSeeAll={() => onGoToStore('campaigns')}>
-                        <dl>{campaignRows.map((row) => <div key={row.label} className="simple-row justify-between"><dt>{row.label}</dt><dd className="font-semibold">{row.value}</dd></div>)}</dl>
-                    </StudioCard>
+                    <SimpleListCard title="Tus campañas" seeAll={{ label: 'Ver todo', onClick: () => onGoToStore('campaigns') }}>
+                        {campaignRows.map((row) => <li key={row.label} className="simple-row justify-between"><span>{row.label}</span><span className="font-semibold">{row.value}</span></li>)}
+                    </SimpleListCard>
                 ) : null}
             </PanelHomeSide>
         </div>
@@ -328,16 +229,4 @@ export function StudioMetricsDashboard({
 
 function plural(count: number, one: string, many: string) {
     return `${count.toLocaleString('es-CL')} ${count === 1 ? one : many}`;
-}
-
-function StudioCard({ title, onSeeAll, children }: { title: string; onSeeAll?: () => void; children: ReactNode }) {
-    return (
-        <section className="simple-card px-5 pt-5 pb-2">
-            <div className="mb-1 flex items-baseline justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-                {onSeeAll ? <button type="button" onClick={onSeeAll} className="text-sm text-(--fg-muted)">Ver todo</button> : null}
-            </div>
-            {children}
-        </section>
-    );
 }

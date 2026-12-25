@@ -3,7 +3,7 @@ import { IconBan, IconPlus } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { addDays, appointmentDetail, blockRangeLabel } from './agenda-helpers';
-import { AgendaWeekStrip } from './agenda-week-strip';
+import { PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaViewProps } from './use-agenda-calendar';
 
 export function AgendaWeekView({
@@ -15,7 +15,7 @@ export function AgendaWeekView({
 
     return (
         <section className="simple-card p-5" aria-label="Semana">
-            <AgendaWeekStrip weekStart={weekStart} selectedKey={calendar.todayKey} calendar={calendar} onPick={onOpenDay} className="agenda-strip agenda-week" />
+            <PanelWeekStrip weekStart={weekStart} selectedKey={calendar.todayKey} todayKey={calendar.todayKey} countOn={calendar.countOn} unit={['cita', 'citas']} onPick={onOpenDay} className="agenda-week" />
 
             {loading ? <div className="flex justify-center py-24"><SimpleLoading label="Cargando la semana" /></div> : (
                 <>

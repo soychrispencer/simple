@@ -742,6 +742,16 @@ body {
         line-height: 1.2;
     }
 
+    /* Una semana completa dentro de una tarjeta. */
+    .simple-week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .simple-week .simple-day { min-height: 4.25rem; }
+    .simple-week .simple-day:not([aria-pressed="true"]) { background: var(--bg-subtle); }
+
     /* En una fila que se desliza: ancho fijo y gris, porque va dentro de una ventana blanca. */
     .simple-day--strip {
         flex: 0 0 3.75rem;

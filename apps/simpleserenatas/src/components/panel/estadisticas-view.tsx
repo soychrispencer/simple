@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { IconLoader2, IconMusic } from '@tabler/icons-react';
+import { useMemo } from 'react';
+import { IconMusic } from '@tabler/icons-react';
 import {
     FinanceSummaryCards,
     FinanceBarChart,
@@ -9,20 +9,12 @@ import {
     type FinanceSummaryCard,
     type BarChartData,
 } from '@simple/ui/panel';
-import { serenatasApi, type Serenata } from '@/lib/serenatas-api';
+import type { Serenata } from '@/lib/serenatas-api';
 import { money } from '@/components/panel/shared';
 
-export function EstadisticasView() {
-    const [serenatas, setSerenatas] = useState<Serenata[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        void (async () => {
-            const response = await serenatasApi.serenatas();
-            setSerenatas(response.ok ? response.items : []);
-            setLoading(false);
-        })();
-    }, []);
+export function EstadisticasView({ requests, work }: { requests: Serenata[]; work: Serenata[] }) {
+    // Solicitudes y trabajo llegan por separado; una misma serenata puede venir en los dos.
+    const serenatas = useMemo(() => [...new Map([...requests, ...work].map((item) => [item.id, item])).values()], [requests, work]);
 
     const stats = useMemo(() => {
         const completed = serenatas.filter((s) => s.status === 'completed');
@@ -44,7 +36,7 @@ export function EstadisticasView() {
             .sort(([a], [b]) => a.localeCompare(b))
             .slice(-6)
             .map(([month, data]) => ({
-                label: new Date(month + '-01').toLocaleDateString('es-CL', { month: 'short' }),
+                label: new Date(`${month}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'short' }),
                 value: data.revenue,
             }));
 
@@ -58,14 +50,6 @@ export function EstadisticasView() {
 
     const hasData = stats.completed.length > 0 || serenatas.length > 0;
 
-    if (loading) {
-        return (
-            <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
-                <IconLoader2 size={14} className="animate-spin" /> Cargando estadísticas...
-            </div>
-        );
-    }
-
     const cards: FinanceSummaryCard[] = [
         {
             label: 'Serenatas',
@@ -78,7 +62,7 @@ export function EstadisticasView() {
         {
             label: 'Calificación',
             value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '—',
-            hint: stats.completed.length > 0 ? `${stats.completed.length} completadas` : undefined,
+
         },
         {
             label: 'Solicitudes',
@@ -121,7 +105,7 @@ export function EstadisticasView() {
                         <FinanceBarChart
                             data={[
                                 { label: 'Propias', value: stats.bySource.own },
-                                { label: 'Plataforma', value: stats.bySource.platform },
+                                { label: 'Por Simple', value: stats.bySource.platform },
                             ]}
                         />
                     </PanelCard>

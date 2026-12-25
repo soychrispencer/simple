@@ -27,7 +27,6 @@ const TREE: Partial<Record<Section, PanelSectionId>> = {
     invitations: 'invitaciones',
     agenda: 'agenda',
     serenatas: 'serenatas',
-    map: 'mapa',
     servicios: 'servicios',
     contactos: 'clientes',
     mensajes: 'mensajes',
@@ -40,7 +39,7 @@ const TREE: Partial<Record<Section, PanelSectionId>> = {
 };
 
 const CLIENT_SECTIONS: Section[] = ['home', 'mariachis', 'serenatas', 'mensajes', 'guardados', 'profile'];
-const OWNER_SECTIONS: Section[] = ['home', 'solicitudes', 'agenda', 'map', 'servicios', 'contactos', 'mensajes', 'finanzas', 'publicidad', 'estadisticas', 'mi-negocio', 'profile'];
+const OWNER_SECTIONS: Section[] = ['home', 'solicitudes', 'agenda', 'servicios', 'contactos', 'mensajes', 'finanzas', 'publicidad', 'estadisticas', 'mi-negocio', 'profile'];
 const MUSICIAN_SECTIONS: Section[] = ['home', 'invitations', 'agenda', 'serenatas', 'mensajes', 'profile'];
 
 function navFor(sections: Section[]): PanelNavItem[] {
@@ -154,6 +153,8 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
             ) {
                 return true;
             }
+            // El mapa es una vista de la agenda.
+            if (hrefSection === 'agenda' && currentSection === 'map') return true;
             return hrefSection === currentSection;
         }
         if (pathname === url.pathname) return true;

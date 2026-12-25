@@ -20,9 +20,11 @@ import {
 import { CATEGORIES, type FansCategory } from '@/lib/categories';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
+import { CreatorMonth, CreatorPending } from '@/components/creator-today-card';
+import { useCreatorToday } from '@/lib/creator-today';
 import { ExploreCreatorCard } from '@/components/explore-creator-card';
 import { FansGuestLanding } from '@/components/fans-guest-landing';
-import { SimpleLoading, SimpleTabs } from '@simple/ui/layout';
+import { SimpleListCard, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { useEscapeClose } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, FeedSkeleton } from '@/components/fans-ui';
@@ -125,6 +127,7 @@ function SimpleFansFeedContent() {
     const [checkoutTarget, setCheckoutTarget] = useState<CheckoutTarget | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [upsellOffer, setUpsellOffer] = useState<(FansUpsellTier & { creator?: FansCreatorSummary }) | null>(null);
+    const today = useCreatorToday();
     const [creatorQuick, setCreatorQuick] = useState<CreatorQuickProfile | null>(() => getCachedCreatorProfile());
 
     useEffect(() => {
@@ -359,6 +362,8 @@ function SimpleFansFeedContent() {
                 <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
                     <h1 className="sr-only">Inicio</h1>
 
+                    {today && today.pending.length > 0 ? <div className="xl:hidden"><CreatorPending today={today} /></div> : null}
+
                     {stories.length > 0 || creatorQuick ? (
                         <section aria-label="Historias de hoy" className="simple-scroll-row -mx-(--container-pad) gap-4! px-(--container-pad) py-1">
                             {creatorQuick ? (
@@ -498,6 +503,7 @@ function SimpleFansFeedContent() {
 
                 {viewMode === 'cards' ? (
                     <aside className="sticky top-8 hidden gap-4 pt-16 xl:grid">
+                        {today ? <><CreatorPending today={today} /><CreatorMonth today={today} currency={currency} /></> : null}
                         {liveRooms.length > 0 ? (
                             <section className="simple-card simple-card--signal p-5">
                                 <h2 className="text-xl font-semibold tracking-tight">En vivo ahora</h2>
@@ -510,9 +516,7 @@ function SimpleFansFeedContent() {
                             </section>
                         ) : null}
                         {mySubs.length > 0 ? (
-                            <section className="simple-card px-5 pt-5 pb-2">
-                                <div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Tus suscripciones</h2><Link href="/actividad?section=subs" className="text-sm text-(--fg-muted)">Ver todas</Link></div>
-                                <ul>
+                            <SimpleListCard title="Tus suscripciones" seeAll={{ href: '/actividad?section=subs', label: 'Ver todas' }} LinkComponent={Link}>
                                     {mySubs.map((sub) => {
                                         const days = Math.max(0, Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86_400_000));
                                         return (
@@ -524,13 +528,10 @@ function SimpleFansFeedContent() {
                                             </li>
                                         );
                                     })}
-                                </ul>
-                            </section>
+                            </SimpleListCard>
                         ) : null}
                         {suggestions.length > 0 ? (
-                            <section className="simple-card px-5 pt-5 pb-2">
-                                <div className="mb-1 flex items-baseline justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight">Para descubrir</h2><Link href="/explorar" className="text-sm text-(--fg-muted)">Ver todos</Link></div>
-                                <ul>
+                            <SimpleListCard title="Para descubrir" seeAll={{ href: '/explorar', label: 'Ver todos' }} LinkComponent={Link}>
                                     {suggestions.slice(0, 4).map((creator) => (
                                         <li key={creator.id} className="simple-row">
                                             <Link href={`/creador/${creator.handle}`} className="simple-row__main">
@@ -540,8 +541,7 @@ function SimpleFansFeedContent() {
                                             <button type="button" className="simple-chip" onClick={() => void handleFollowRecommended(creator.id)} aria-label={`Seguir a ${creator.displayName}`}>Seguir</button>
                                         </li>
                                     ))}
-                                </ul>
-                            </section>
+                            </SimpleListCard>
                         ) : null}
                     </aside>
                 ) : null}

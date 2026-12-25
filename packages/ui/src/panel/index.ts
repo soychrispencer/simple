@@ -64,6 +64,7 @@ export {
     type PanelUndoAction,
 } from './panel-undo-provider';
 export { PanelInstallAppProvider, PanelInstallAppCard } from './panel-install-app';
+export { PanelWeekStrip } from './panel-week-strip';
 export { PanelHelpTip } from './panel-help-tip';
 export { PanelSortableList, type PanelSortableItem } from './panel-sortable-list';
 export { PanelUsageTracker, normalizePanelUsagePath, type PanelUsageVertical } from './panel-usage-tracker';

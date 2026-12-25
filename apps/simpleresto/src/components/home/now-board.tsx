@@ -12,7 +12,7 @@ import { inventoryApi } from '@/lib/inventory-api';
 import { restoTillApi, type RestoLocation, type RestoShift } from '@/lib/resto-api';
 
 /** Un pendiente del local; `action` es lo que dice su botón cuando es el primero. */
-export type RestoTodo = SimpleTask & { action: string };
+export type RestoTodo = SimpleTask & { action: string; href: string };
 
 /** Lo que pasa en este momento y lo que espera a alguien. Todo sale de datos en vivo; `null` mientras carga. */
 export function useNowBoard({ location, canCharge, worksStock }: { location: RestoLocation; canCharge: boolean; worksStock: boolean }): { todos: RestoTodo[]; figures: PanelFigure[] } | null {
@@ -45,12 +45,12 @@ export function useNowBoard({ location, canCharge, worksStock }: { location: Res
     const due = live.orders.reduce((sum, order) => sum + (order.status !== 'cancelled' && order.status !== 'closed' ? order.dueMinor : 0), 0);
 
     const todos: RestoTodo[] = [
-        ...live.calls.map((call) => ({ icon: IconBell, action: 'Ir a las mesas', title: `${live.tables.find((table) => table.id === call.tableId)?.name ?? 'Una mesa'} ${call.kind === 'bill' ? 'pide la cuenta' : 'llama al garzón'}`, detail: elapsedLabel(call.createdAt, now), href: '/panel/mesas' })),
-        ...live.orders.filter((order) => order.status === 'ready').map((order) => ({ icon: IconCheck, action: 'Ir a pedidos', title: `Pedido #${order.number} listo para entregar`, detail: `${orderPlace(order)}, ${elapsedLabel(order.readyAt ?? order.placedAt, now)}`, href: '/panel/pedidos' })),
-        ...live.orders.filter((order) => order.status === 'received' && !order.held && (!order.scheduledFor || Date.parse(order.scheduledFor) - now < 30 * 60_000)).map((order) => ({ icon: IconReceipt2, action: 'Ir a pedidos', title: `Pedido #${order.number} sin tomar`, detail: `${orderPlace(order)}, ${order.scheduledFor ? 'para retirar pronto' : elapsedLabel(dueSince(order), now)}`, href: '/panel/pedidos' })),
-        ...live.orders.filter((order) => isNextCourse(order, live.orders)).map((order) => ({ icon: IconToolsKitchen2, action: 'Ir a las mesas', title: `${orderPlace(order)}: marchar el ${courseLabel(order.course)}`, detail: `Ya recibieron lo anterior, ${order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}`, href: '/panel/mesas' })),
-        ...(till && shift === null ? [{ icon: IconCash, action: 'Abrir la caja', title: 'La caja está cerrada', detail: 'Ábrela para empezar a cobrar.', href: '/panel/caja' }] : []),
-        ...(short.length ? [{ icon: IconPackage, action: 'Ver inventario', title: short.length === 1 ? `Queda poco: ${short[0]}` : `${short.length} ingredientes por reponer`, detail: short.length === 1 ? 'Revisa qué comprar.' : `${short.slice(0, 3).join(', ')}${short.length > 3 ? ' y más' : ''}`, href: '/panel/inventario' }] : []),
+        ...live.calls.map((call) => ({ icon: IconBell, action: 'Atender', title: `${live.tables.find((table) => table.id === call.tableId)?.name ?? 'Una mesa'} ${call.kind === 'bill' ? 'pide la cuenta' : 'llama al garzón'}`, detail: elapsedLabel(call.createdAt, now), href: '/panel/mesas' })),
+        ...live.orders.filter((order) => order.status === 'ready').map((order) => ({ icon: IconCheck, action: 'Entregar', title: `Pedido #${order.number} listo para entregar`, detail: `${orderPlace(order)}, ${elapsedLabel(order.readyAt ?? order.placedAt, now)}`, href: '/panel/pedidos' })),
+        ...live.orders.filter((order) => order.status === 'received' && !order.held && (!order.scheduledFor || Date.parse(order.scheduledFor) - now < 30 * 60_000)).map((order) => ({ icon: IconReceipt2, action: 'Tomar', title: `Pedido #${order.number} sin tomar`, detail: `${orderPlace(order)}, ${order.scheduledFor ? 'para retirar pronto' : elapsedLabel(dueSince(order), now)}`, href: '/panel/pedidos' })),
+        ...live.orders.filter((order) => isNextCourse(order, live.orders)).map((order) => ({ icon: IconToolsKitchen2, action: 'Marchar', title: `${orderPlace(order)}: marchar el ${courseLabel(order.course)}`, detail: `Ya recibieron lo anterior, ${order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')}`, href: '/panel/mesas' })),
+        ...(till && shift === null ? [{ icon: IconCash, action: 'Abrir', title: 'La caja está cerrada', detail: 'Ábrela para empezar a cobrar.', href: '/panel/caja' }] : []),
+        ...(short.length ? [{ icon: IconPackage, action: 'Reponer', title: short.length === 1 ? `Queda poco: ${short[0]}` : `${short.length} ingredientes por reponer`, detail: short.length === 1 ? 'Revisa qué comprar.' : `${short.slice(0, 3).join(', ')}${short.length > 3 ? ' y más' : ''}`, href: '/panel/inventario' }] : []),
     ];
     const figures: PanelFigure[] = [
         ...(till ? [{ href: '/panel/caja', label: 'Por cobrar', value: money(due) }] : []),

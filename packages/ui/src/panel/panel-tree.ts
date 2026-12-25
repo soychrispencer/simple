@@ -12,7 +12,6 @@ import {
     IconHome,
     IconListDetails,
     IconLivePhoto,
-    IconMap,
     IconMessageCircle,
     IconMusic,
     IconPackage,
@@ -55,7 +54,6 @@ const SECTIONS = {
     pedidos: { label: 'Pedidos', icon: IconListDetails },
     agenda: { label: 'Agenda', icon: IconCalendarEvent },
     serenatas: { label: 'Serenatas', icon: IconMusic },
-    mapa: { label: 'Mapa', icon: IconMap },
     eventos: { label: 'Eventos', icon: IconCalendarEvent },
     puerta: { label: 'Puerta', icon: IconQrcode },
     // Lo que ofreces.

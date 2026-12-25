@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { IconRefresh } from '@tabler/icons-react';
+import { SimpleListCard } from '@simple/ui/layout';
 import { PanelFiguresCard, PanelHome, PanelHomeMain, PanelHomeSide, PanelNotice, PanelSignalCard, PanelStatusBadge, SkeletonList } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { fetchAdminOverview, type AdminOverviewResponse } from '@/lib/api';
@@ -89,12 +90,7 @@ type AccountItem = { id: string; name: string; email: string; detail: string; ba
 
 function AccountList({ title, link, accounts }: { title: string; link: { href: string; label: string }; accounts: AccountItem[] }) {
     return (
-        <section className="simple-card px-5 pt-5 pb-2">
-            <div className="mb-1 flex items-baseline justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-                <Link href={link.href} className="text-sm text-(--fg-muted)">{link.label}</Link>
-            </div>
-            <ul>
+        <SimpleListCard title={title} seeAll={link} LinkComponent={Link}>
                 {accounts.map((account) => (
                     <li key={account.id} className="simple-row">
                         <Link href={`/cuentas?q=${encodeURIComponent(account.email)}&user=${encodeURIComponent(account.id)}`} className="simple-row__main">
@@ -106,7 +102,6 @@ function AccountList({ title, link, accounts }: { title: string; link: { href: s
                         </Link>
                     </li>
                 ))}
-            </ul>
-        </section>
+        </SimpleListCard>
     );
 }

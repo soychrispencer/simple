@@ -1,43 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { PanelStatusBadge } from '@simple/ui/panel';
 import type { Serenata } from '@/lib/serenatas-api';
-import { getSolicitudWaitState, type SolicitudWaitUrgency } from '@/lib/solicitud-wait-time';
+import { getSolicitudWaitState } from '@/lib/solicitud-wait-time';
 
-const urgencyClass: Record<SolicitudWaitUrgency, string> = {
-    ok: 'solicitud-wait solicitud-wait--ok',
-    warning: 'solicitud-wait solicitud-wait--warning',
-    danger: 'solicitud-wait solicitud-wait--danger',
-};
+const TONE = { ok: 'neutral', warning: 'warning', danger: 'danger' } as const;
 
+/** Hace cuánto espera el cliente o cuánto plazo queda para responderle. */
 export function SolicitudWaitTimer({ item }: { item: Serenata }) {
     const [, setTick] = useState(0);
-
     useEffect(() => {
-        const timer = window.setInterval(() => setTick((value: number) => value + 1), 1000);
+        const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
         return () => window.clearInterval(timer);
     }, []);
 
     const state = getSolicitudWaitState(item);
     if (!state) return null;
-
-    const suffix =
-        state.urgency === 'danger'
-            ? ' · plazo vencido'
-            : state.urgency === 'warning' && state.remainingLabel
-              ? ` · ${state.remainingLabel}`
-              : null;
-
-    return (
-        <span
-            className={urgencyClass[state.urgency]}
-            role="timer"
-            aria-live="polite"
-            aria-label={`Esperando ${state.elapsedLabel}${suffix ?? ''}`}
-        >
-            <span className="solicitud-wait-dot" aria-hidden />
-            Esperando <span className="solicitud-wait-time">{state.elapsedLabel}</span>
-            {suffix ? <span className="solicitud-wait-suffix">{suffix}</span> : null}
-        </span>
-    );
+    const label = state.urgency === 'danger' ? 'Se venció el plazo'
+        : state.urgency === 'warning' && state.remainingLabel ? `Te quedan ${state.remainingLabel}`
+        : `Espera hace ${state.elapsedLabel}`;
+    return <PanelStatusBadge size="sm" tone={TONE[state.urgency]} label={label} />;
 }

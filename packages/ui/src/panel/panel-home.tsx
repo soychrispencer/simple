@@ -107,7 +107,7 @@ export function PanelFiguresCard({ title, link, figures, links = [], children }:
     children?: ReactNode;
 }) {
     return (
-        <section className="simple-card grid gap-5 p-5" aria-label={title}>
+        <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5" aria-label={title}>
             <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
                 {link ? <Link href={link.href} className="text-sm text-(--fg-muted)">{link.label}</Link> : null}

@@ -1,7 +1,7 @@
 import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react';
 import { localDateKey } from '@simple/utils';
 import { addDays, capitalize, getWeekStart, type ViewMode } from './agenda-helpers';
-import { AgendaWeekStrip } from './agenda-week-strip';
+import { PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaCalendar } from './use-agenda-calendar';
 
 type AgendaMobileHeaderProps = {
@@ -64,7 +64,7 @@ export function AgendaMobileHeader({
             </div>
 
             {isMonth ? null : (
-                <AgendaWeekStrip weekStart={getWeekStart(day)} selectedKey={localDateKey(day)} calendar={calendar} onPick={onDayChange} className="mt-2 flex gap-1.5" />
+                <PanelWeekStrip weekStart={getWeekStart(day)} selectedKey={localDateKey(day)} todayKey={calendar.todayKey} countOn={calendar.countOn} unit={['cita', 'citas']} onPick={onDayChange} compact className="mt-2" />
             )}
         </header>
     );
