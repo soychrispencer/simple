@@ -469,6 +469,10 @@ body {
         color: var(--app-color-contrast);
     }
 
+    /* Lo que ya está resuelto se atenúa y deja a la vista lo pendiente. */
+    .simple-row :is(.simple-row__title, .simple-row__lead) { transition: color var(--motion-change) var(--motion-ease); }
+    .simple-row[data-done] :is(.simple-row__title, .simple-row__lead) { color: var(--fg-muted); font-weight: 400; }
+
     .simple-row[data-current] + .simple-row { border-top-color: transparent; }
     .simple-row[data-current] .simple-row__detail { color: inherit; }
     .simple-row[data-off] { color: var(--fg-muted); text-decoration: line-through; }

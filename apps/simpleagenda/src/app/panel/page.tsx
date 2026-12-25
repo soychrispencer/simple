@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconCopy, IconPlus,
+    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconLink, IconPlus,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
@@ -19,18 +19,20 @@ import {
     toggleNpsReviewVisibility,
     type AgendaAppointment,
     type AgendaProfile,
+    type AgendaReceivable,
     type AgendaService,
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { SimpleLoading } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelUndo } from '@simple/ui/panel';
+import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { AgendaOnboardingRail } from '@/components/panel/agenda-onboarding-rail';
-import { HomeAppointmentRow, HomeNowCard } from '@/components/panel/home/home-today';
+import { HomeAppointmentRow, HomeNowCard, HomeSignalCard } from '@/components/panel/home/home-today';
 import { HomeStats } from '@/components/panel/home/home-stats';
 import { MonthGoalCard } from '@/components/panel/month-goal-card';
 
@@ -61,7 +63,7 @@ export default function PanelHomePage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [appointments, setAppointments] = useState<AgendaAppointment[] | null>(null);
-    const [amountDue, setAmountDue] = useState<number | null>(null);
+    const [receivables, setReceivables] = useState<AgendaReceivable[] | null>(null);
     const [services, setServices] = useState<AgendaService[]>([]);
     const [reviews, setReviews] = useState<NpsResponseRow[]>([]);
     const [actionError, setActionError] = useState('');
@@ -80,14 +82,14 @@ export default function PanelHomePage() {
                 fetchAgendaAppointments(new Date(now - 30 * DAY_MS).toISOString(), new Date(now + 60 * DAY_MS).toISOString()).catch(() => null),
                 fetchNpsResponses().catch(() => []),
                 fetchAgendaServices().catch(() => []),
-                fetchAgendaReceivables().then(({ items }) => totalReceivables(items)).catch(() => null),
+                fetchAgendaReceivables().then(({ items }) => items).catch(() => null),
             ]);
             setStats(s);
             setProfile(p);
             setAppointments(appts);
             setReviews(nps);
             setServices(svcs);
-            setAmountDue(due);
+            setReceivables(due);
         } catch (error) {
             setLoadError(error instanceof Error ? error.message : 'Revisa tu conexión e inténtalo de nuevo.');
         } finally {
@@ -115,10 +117,24 @@ export default function PanelHomePage() {
         setAppointments((prev) => prev?.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)) ?? prev);
     };
 
+    /** Después de marcar algo, los números del mes se ponen al día solos. */
+    const refreshNumbers = () => {
+        void fetchAgendaStats().then(setStats, () => undefined);
+        void fetchAgendaReceivables().then(({ items }) => setReceivables(items), () => undefined);
+    };
+
     const runAction = (action: Undoable) => {
         setActionError('');
         action.apply();
-        undo.run({ message: action.message, commit: action.commit, revert: action.revert });
+        undo.run({
+            message: action.message,
+            revert: action.revert,
+            commit: async () => {
+                const result = await action.commit();
+                if (result.ok) refreshNumbers();
+                return result;
+            },
+        });
     };
 
     const setStatus = (appt: AgendaAppointment, status: string, message: string): Undoable => ({
@@ -211,11 +227,20 @@ export default function PanelHomePage() {
     const laterToday = today.filter((appt) => appt.id !== nextTodayAppt?.id && new Date(appt.endsAt).getTime() > now);
     const earlierToday = today.filter((appt) => new Date(appt.endsAt).getTime() <= now);
     const peopleToday = today.filter((appt) => appt.status !== 'no_show').length;
+    const leftToday = (nextTodayAppt ? 1 : 0) + laterToday.filter((appt) => appt.status === 'pending' || appt.status === 'confirmed').length;
+    // «Atendiste» solo si ya marcó a todos: antes no sabemos quién vino.
+    const allAttended = peopleToday > 0 && today.every((appt) => appt.status === 'completed' || appt.status === 'no_show');
     const headline = loading || appointments === null
         ? greeting ?? 'Inicio'
         : peopleToday === 0
             ? 'Hoy no tienes citas'
-            : `Hoy atiendes a ${peopleToday} ${peopleToday === 1 ? 'persona' : 'personas'}`;
+            : leftToday === peopleToday
+                ? `Hoy atiendes a ${peopleToday} ${peopleToday === 1 ? 'persona' : 'personas'}`
+                : leftToday > 0
+                    ? `Te ${leftToday === 1 ? 'queda 1 cita' : `quedan ${leftToday} citas`}`
+                    : allAttended
+                        ? `Hoy atendiste a ${peopleToday} ${peopleToday === 1 ? 'persona' : 'personas'}`
+                        : `Hoy tuviste ${peopleToday} ${peopleToday === 1 ? 'cita' : 'citas'}`;
     const publicUrl = profile?.slug && profile?.isPublished ? `https://simpleagenda.app/${profile.slug}` : null;
     const handleCopyPublicLink = async () => {
         if (!publicUrl) return;
@@ -234,19 +259,38 @@ export default function PanelHomePage() {
                 && dateKey(new Date(appt.startsAt), activeTimezone) !== todayDate;
         })
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    // ── Bloque de color: la cita que sigue; si no queda ninguna hoy, lo que falta cobrar; si no, la próxima ──
+    const toCollect = (receivables ?? []).filter((item) => item.kind !== 'online');
+    const amountDue = receivables === null ? null : totalReceivables(receivables);
+    const collectFirst = !nextTodayAppt && hasProAccess && (amountDue ?? 0) > 0;
+    const nextAppt = !nextTodayAppt && !collectFirst ? upcomingAppts[0] ?? null : null;
+    const nextDays = upcomingAppts.filter((appt) => appt.id !== nextAppt?.id).slice(0, 3);
     const markAttended = (appt: AgendaAppointment) => runAction(setStatus(appt, 'completed', `${appt.clientName || 'Cita'}: asistió`));
 
     return (
-        <div className="panel-page container-app min-w-0 max-w-full py-4 pb-6 lg:py-8 lg:pb-8">
-            <header className="mb-6 flex items-start justify-between gap-4">
+        <div className="panel-page container-app min-w-0 max-w-full py-4 pb-6 lg:pt-0 lg:pb-8">
+            <header className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                     <h1 className="type-page-title">{headline}</h1>
                     <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{dateLabel}</p>
                 </div>
-                {/* En celular y tablet, «Nueva» está en la barra de abajo. */}
-                <Link href="/panel/agenda?nueva=1" className="simple-chip simple-chip--ink hidden lg:inline-flex">
-                    <IconPlus size={18} aria-hidden /> Nueva cita
-                </Link>
+                <div className="flex shrink-0 items-center gap-2">
+                    {publicUrl ? (
+                        <button
+                            type="button"
+                            onClick={() => void handleCopyPublicLink()}
+                            className={copiedLink ? 'simple-chip' : 'simple-round'}
+                            aria-label={copiedLink ? 'Enlace copiado' : 'Copiar mi enlace de reservas'}
+                            title="Copiar mi enlace de reservas"
+                        >
+                            {copiedLink ? <><IconCheck size={20} aria-hidden /> Copiado</> : <IconLink size={20} aria-hidden />}
+                        </button>
+                    ) : null}
+                    {/* En celular y tablet, «Nueva» está en la barra de abajo. */}
+                    <Link href="/panel/agenda?nueva=1" className="simple-chip simple-chip--ink hidden lg:inline-flex">
+                        <IconPlus size={18} aria-hidden /> Nueva cita
+                    </Link>
+                </div>
             </header>
 
             {!loadError && !loading && !profile?.isPublished && <AgendaOnboardingRail className="mb-4" />}
@@ -280,8 +324,31 @@ export default function PanelHomePage() {
                             <p className="simple-notice">No pudimos cargar tus citas. Puedes verlas en Agenda.</p>
                         ) : (
                             <>
-                                {nextTodayAppt && (
+                                {nextTodayAppt ? (
                                     <HomeNowCard appt={nextTodayAppt} services={services} now={now} when={timeLabel(nextTodayAppt.startsAt)} onAttended={() => markAttended(nextTodayAppt)} />
+                                ) : collectFirst ? (
+                                    <HomeSignalCard
+                                        title="Te falta cobrar"
+                                        value={formatClp(amountDue ?? 0)}
+                                        detail={toCollect.length === 1 ? `De ${toCollect[0].clientName || 'una cita'}` : `De ${toCollect.length} citas`}
+                                        action={<Link href="/panel/cobros" className="simple-card__button">Cobrar</Link>}
+                                    />
+                                ) : nextAppt ? (
+                                    <HomeSignalCard
+                                        title={`Tu próxima cita, ${dayLabel(nextAppt.startsAt)}`}
+                                        value={timeLabel(nextAppt.startsAt)}
+                                        detail={`${nextAppt.clientName || 'Cita'}, ${appointmentDetail(nextAppt, services)}`}
+                                        action={<Link href={`/panel/agenda?appt=${nextAppt.id}`} className="simple-card__button">Ver cita</Link>}
+                                    />
+                                ) : (
+                                    <HomeSignalCard
+                                        title="Agenda libre"
+                                        value="Llena tu semana"
+                                        detail={publicUrl ? 'Comparte tu enlace y te reservan solos' : 'Anota tu próxima cita'}
+                                        action={publicUrl
+                                            ? <button type="button" onClick={() => void handleCopyPublicLink()} className="simple-card__button">{copiedLink ? 'Enlace copiado' : 'Copiar mi enlace'}</button>
+                                            : <Link href="/panel/agenda?nueva=1" className="simple-card__button">Nueva cita</Link>}
+                                    />
                                 )}
 
                                 {laterToday.length > 0 && (
@@ -294,11 +361,6 @@ export default function PanelHomePage() {
                                     </section>
                                 )}
 
-                                {!nextTodayAppt && (
-                                    <SimpleAction href="/panel/agenda?nueva=1" LinkComponent={Link} detail={today.length > 0 ? 'Ya terminaste por hoy' : undefined}>
-                                        Agendar una cita
-                                    </SimpleAction>
-                                )}
                             </>
                         )}
 
@@ -320,7 +382,7 @@ export default function PanelHomePage() {
                                                         <span className="simple-row__detail">{item.detail}</span>
                                                     </span>
                                                 </Link>
-                                                <button type="button" onClick={() => runAction(item.action)} className="simple-chip simple-chip--ink">{item.actionLabel}</button>
+                                                <button type="button" onClick={() => runAction(item.action)} className="simple-chip">{item.actionLabel}</button>
                                             </li>
                                         );
                                     })}
@@ -339,11 +401,11 @@ export default function PanelHomePage() {
                             </section>
                         )}
 
-                        {!loading && upcomingAppts.length > 0 && (
+                        {!loading && nextDays.length > 0 && (
                             <section className="simple-card px-5 pb-2 pt-5" aria-labelledby="home-upcoming">
                                 <h2 id="home-upcoming" className="mb-1 text-xl font-semibold tracking-tight">Próximos días</h2>
                                 <ol>
-                                    {upcomingAppts.slice(0, 3).map((appt) => (
+                                    {nextDays.map((appt) => (
                                         <HomeAppointmentRow
                                             key={appt.id}
                                             appt={appt}
@@ -359,13 +421,14 @@ export default function PanelHomePage() {
                     </div>
 
                     <div className="grid min-w-0 grid-cols-1 gap-4">
-                        <HomeStats stats={stats} amountDue={amountDue} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients} />
-                        <MonthGoalCard
-                            goal={stats?.monthGoal}
-                            hasProAccess={hasProAccess}
-                            loading={loading}
-                            onSaved={() => void fetchAgendaStats().then(setStats, () => undefined)}
-                        />
+                        <HomeStats stats={stats} amountDue={amountDue} hideAmountDue={collectFirst} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients}>
+                            <MonthGoalCard
+                                goal={stats?.monthGoal}
+                                hasProAccess={hasProAccess}
+                                loading={loading}
+                                onSaved={() => void fetchAgendaStats().then(setStats, () => undefined)}
+                            />
+                        </HomeStats>
 
                         {profile && !hasProAccess && (
                             <Link href="/panel/configuracion/plan" className="simple-stat">
@@ -375,12 +438,6 @@ export default function PanelHomePage() {
                             </Link>
                         )}
 
-                        {publicUrl ? (
-                            <button type="button" onClick={() => void handleCopyPublicLink()} className="simple-chip min-h-14 w-full">
-                                {copiedLink ? <IconCheck size={20} aria-hidden /> : <IconCopy size={20} aria-hidden />}
-                                {copiedLink ? 'Enlace copiado' : 'Copiar mi enlace de reservas'}
-                            </button>
-                        ) : null}
                     </div>
                 </div>
             )}

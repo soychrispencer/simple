@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { IconBrandWhatsapp, IconCash, IconCheck, IconVideo } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCheck, IconVideo } from '@tabler/icons-react';
 import { appointmentDetail, isUnpaidAppointment } from '@/components/panel/agenda/agenda-helpers';
 import type { AgendaAppointment, AgendaService } from '@/lib/agenda-api';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
@@ -54,14 +54,35 @@ export function HomeNowCard({ appt, services, now, when, onAttended }: { appt: A
     );
 }
 
+type SignalCardProps = {
+    title: string;
+    /** Lo que se lee primero: un monto o un nombre. */
+    value: string;
+    detail: string;
+    action: ReactNode;
+};
+
+/** El bloque de color de Inicio cuando no queda nadie por atender hoy: lo más útil que sigue. */
+export function HomeSignalCard({ title, value, detail, action }: SignalCardProps) {
+    return (
+        <section className="simple-card simple-card--signal p-6" aria-label={title}>
+            <p className="font-semibold">{title}</p>
+            <p className="mt-2 truncate text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{value}</p>
+            <p className="mt-3 text-sm">{detail}</p>
+            <div className="mt-6">{action}</div>
+        </section>
+    );
+}
+
 /** Una cita en la lista del día, con un solo botón a la derecha según lo que toque hacer. */
 export function HomeAppointmentRow({ appt, services, when, whenText, past = false, clientLabel, onAttended }: RowProps) {
     const name = appt.clientName || 'Cita';
     const open = appt.status === 'pending' || appt.status === 'confirmed';
     const phone = resolveClientWhatsAppPhone(appt.clientPhone, null);
+    const done = past && !open && (appt.status === 'no_show' || !isUnpaidAppointment(appt));
 
     return (
-        <li className="simple-row">
+        <li className="simple-row" data-done={done || undefined}>
             <Link href={`/panel/agenda?appt=${appt.id}`} className="simple-row__main">
                 <span className="simple-row__lead">{when}</span>
                 <span className="min-w-0 flex-1">
@@ -70,13 +91,9 @@ export function HomeAppointmentRow({ appt, services, when, whenText, past = fals
                 </span>
             </Link>
             {past && open && onAttended ? (
-                <button type="button" className="simple-round simple-round--muted" aria-label={`${name}: asistió`} title="Asistió" onClick={() => onAttended(appt)}>
-                    <IconCheck size={20} aria-hidden />
-                </button>
+                <button type="button" className="simple-chip" aria-label={`Asistió ${name}`} onClick={() => onAttended(appt)}>Asistió</button>
             ) : appt.status === 'completed' && isUnpaidAppointment(appt) ? (
-                <Link href={`/panel/agenda?appt=${appt.id}`} className="simple-round simple-round--muted" aria-label={`Cobrar a ${name}`} title="Cobrar">
-                    <IconCash size={20} aria-hidden />
-                </Link>
+                <Link href={`/panel/agenda?appt=${appt.id}`} className="simple-chip" aria-label={`Cobrar a ${name}`}>Cobrar</Link>
             ) : !past && phone ? (
                 <a
                     href={buildWhatsAppClickUrl(phone, `Hola ${name.split(' ')[0]}, te escribo por tu cita ${whenText ? `del ${whenText}` : `de las ${when}`}.`)}

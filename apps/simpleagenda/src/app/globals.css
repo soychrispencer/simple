@@ -165,11 +165,6 @@
 .agenda-panel-popover { border-color: var(--border); background: var(--surface); box-shadow: var(--shadow-md); }
 
 /* Panel home (dashboard) */
-.agenda-home-fg { color: var(--fg); }
-.agenda-home-muted { color: var(--fg-muted); }
-.agenda-home-accent { color: var(--accent-ink); }
-.agenda-home-progress-track { background: var(--border); }
-.agenda-home-progress-fill { background: var(--signal); }
 .booking-required { color: var(--accent-ink); }
 .booking-day { background: transparent; color: var(--fg); cursor: pointer; font-weight: 400; opacity: 1;  border-radius: 0.75rem; }
 .booking-day:hover:not(.booking-day--disabled):not(.booking-day--selected) { background: var(--bg-subtle); }
