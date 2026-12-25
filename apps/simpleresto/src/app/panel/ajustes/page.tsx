@@ -2,12 +2,12 @@
 
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
     PanelButton,
     PanelField,
     PanelNotice,
-    PanelPageFrame,
+    PanelSettingsShell,
     PanelSelect,
     PanelSwitch,
     useToast,
@@ -28,7 +28,6 @@ import { WhatsappCard } from '@/components/settings/whatsapp-card';
 import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
 import { useResto } from '@/components/resto-context';
-import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { StationsCard } from '@/components/settings/stations-card';
 import { ApprovalCard } from '@/components/settings/approval-card';
 import { SettingsRow, SettingsSection } from '@/components/ui/settings-section';
@@ -86,7 +85,6 @@ export default function Page() {
 }
 
 function AjustesPage() {
-    const router = useRouter();
     const requested = useSearchParams().get('s');
     const { activeLocation, upsertLocation, can, reload } = useResto();
     const { toast } = useToast();
@@ -212,24 +210,16 @@ function AjustesPage() {
     const dirty = 'error' in pendingChanges || Object.keys(pendingChanges).length > 0;
 
     return (
-        <PanelPageFrame>
-            <RestoPageHeader
-                title="Configuración"
-            />
-
+        <PanelSettingsShell
+            groups={[{ label: 'Tu local', items: groups.map((item) => ({ key: item.id, label: item.label, href: `/panel/ajustes?s=${item.id}` })) }]}
+            activeKey={group}
+            description={groups.find((item) => item.id === group)?.hint}
+        >
             {!canManage ? (
-                <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
+                <PanelNotice tone="info">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
             ) : null}
 
-            <div className="rn-settings mt-6">
-                <nav className="rn-groups" aria-label="Grupos de ajustes">
-                    {groups.map((item) => (
-                        <button key={item.id} type="button" aria-current={item.id === group} onClick={() => router.replace(`/panel/ajustes?s=${item.id}`, { scroll: false })}>
-                            {item.label}<small>{item.hint}</small>
-                        </button>
-                    ))}
-                </nav>
-                <div className="rp-settings min-w-0">
+            <div className="rp-settings min-w-0">
                 {group === 'local' ? (
                     <>
                 <form onSubmit={handleSave} noValidate>
@@ -435,8 +425,7 @@ function AjustesPage() {
                 ) : null}
                     </>
                 ) : null}
-                </div>
             </div>
-        </PanelPageFrame>
+        </PanelSettingsShell>
     );
 }

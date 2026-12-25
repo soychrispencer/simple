@@ -8,9 +8,11 @@ import { fetchSubscriptionCatalog } from '@simple/utils';
 import type { SimpleAppId } from '@simple/config';
 import { SimpleBar } from '../layout/simple-bar';
 import { PanelAccountSwitcher } from './account-switcher';
-import { applyMarketplaceMiNegocioNavBadge } from './marketplace-mi-negocio-access';
+import { MARKETPLACE_ACCOUNT_SECTION_TABS } from './account-shell';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs';
 import { getMarketplacePanelNavItems, isMarketplacePanelNavActive } from './marketplace-panel-nav';
 import { openPanelMobileMenu, PanelShell } from './panel-shell';
+import { PanelSettingsGroups } from './panel-settings-shell';
 import { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
 import { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-navigation';
@@ -44,6 +46,10 @@ function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean
         />
     );
 }
+
+const ACCOUNT_GROUP = { label: 'Tu cuenta', items: MARKETPLACE_ACCOUNT_SECTION_TABS };
+const AGENT_SETTINGS = [ACCOUNT_GROUP];
+const SETTINGS = [{ label: 'Tu negocio', items: MARKETPLACE_BUSINESS_TABS }, ACCOUNT_GROUP];
 
 const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
 const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuenta']);
@@ -88,13 +94,9 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     }, [user?.id]);
 
     const navItems = useMemo(() => {
-        const items = applyMarketplaceMiNegocioNavBadge(
-            getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden })),
-            billing,
-            vertical,
-        );
+        const items = getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden }));
         return workspaceSetupReady ? items : items.filter((item) => SETUP_NAV_HREFS.has(item.href));
-    }, [accountRole, billing, isPersonalAccount, vertical, workspaceSetupReady]);
+    }, [accountRole, billing, isPersonalAccount, workspaceSetupReady]);
     const activeHref = useMemo(
         () => navItems.find((item) => isMarketplacePanelNavActive(pathname, item.href))?.href ?? null,
         [navItems, pathname],
@@ -126,10 +128,10 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}
         >
-            <>
+            <PanelSettingsGroups.Provider value={!isPersonalAccount && accountRole === 'agent' ? AGENT_SETTINGS : SETTINGS}>
                 <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
                 {children}
-            </>
+            </PanelSettingsGroups.Provider>
         </PanelShell>
     );
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { IconChevronLeft } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes.js';
 import { PanelPageHeader } from './panel-display.js';
 import { PanelSectionTabs, type PanelSectionTabItem } from './panel-section-tabs.js';
+import { PanelSettingsGroups, PanelSettingsShell } from './panel-settings-shell.js';
 import { BUSINESS_PAGE_DEFAULTS } from './business-copy.js';
 
 const PANEL_BUSINESS_SHELL_CLASS = 'container-app panel-page py-4 lg:pt-0 lg:pb-8 min-w-0';
@@ -57,6 +58,15 @@ export function PanelBusinessShell({
     className,
     onTabChange,
 }: PanelBusinessShellProps) {
+    const settingsGroups = useContext(PanelSettingsGroups);
+    if (settingsGroups && tabs.length > 0) {
+        return (
+            <PanelSettingsShell groups={settingsGroups} activeKey={activeKey} description={description} actions={actions} className={className}>
+                {children}
+            </PanelSettingsShell>
+        );
+    }
+
     return (
         <div
             className={joinClasses(

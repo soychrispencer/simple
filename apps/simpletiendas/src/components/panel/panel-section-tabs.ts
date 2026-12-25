@@ -9,11 +9,11 @@ export const tiendasSettingsStoreTabs: PanelSectionTabItem[] = [
 
 /** Tu cuenta personal. */
 export const tiendasAccountSectionTabs: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Tus datos', href: '/panel/mi-cuenta' },
-    { key: 'ubicacion', label: 'Direcciones', href: '/panel/mi-cuenta/ubicacion' },
-    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
-    { key: 'preferencias', label: 'Apariencia', href: '/panel/mi-cuenta/preferencias' },
+    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
     { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
+    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
+    { key: 'ubicacion', label: 'Direcciones', href: '/panel/mi-cuenta/ubicacion' },
+    { key: 'preferencias', label: 'Apariencia', href: '/panel/mi-cuenta/preferencias' },
     ACCOUNT_PLATFORMS_TAB,
     ACCOUNT_HELP_TAB,
 ];

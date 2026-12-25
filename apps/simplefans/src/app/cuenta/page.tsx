@@ -8,13 +8,14 @@ import {
     IconUpload,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { SimpleAction, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
+import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
 import {
     PanelAccountPersonalDataSection,
     PanelAccountPersonalNotificationsConnected,
     PanelField,
     PanelSwitch,
     bindAccountProfileSection,
+    PanelSettingsShell,
 } from '@simple/ui/panel';
 import { AccountThemePreferenceSection } from '@simple/ui/theme';
 import { resolveAccountAvatarUrl } from '@simple/utils';
@@ -348,12 +349,16 @@ function CuentaContent() {
         void loadOverview();
     }
 
-    const accountTabs: Array<{ id: CuentaTab; label: string; visible: boolean }> = [
-        { id: 'personal', label: 'Perfil', visible: true },
-        { id: 'security', label: 'Seguridad', visible: true },
-        { id: 'notifications', label: 'Avisos', visible: true },
-        { id: 'verification', label: 'Verificación', visible: Boolean(activeProfile) },
-        { id: 'plan', label: 'Plan', visible: Boolean(activeProfile) },
+    const settingsGroups = [
+        { label: 'Tu cuenta', items: [
+            { key: 'personal', label: 'Datos personales', href: '/cuenta' },
+            { key: 'security', label: 'Seguridad', href: '/cuenta?tab=security' },
+            { key: 'notifications', label: 'Notificaciones', href: '/cuenta?tab=notifications' },
+        ] },
+        ...(activeProfile ? [{ label: 'Tu página', items: [
+            { key: 'verification', label: 'Verificación', href: '/cuenta?tab=verification' },
+            { key: 'plan', label: 'Plan', href: '/cuenta?tab=plan' },
+        ] }] : []),
     ];
 
     const boundAccountProps = bindAccountProfileSection({
@@ -394,13 +399,11 @@ function CuentaContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid grid-cols-[minmax(0,56rem)] gap-6 py-4 lg:pt-0 lg:pb-8">
-                <h1 className="type-page-title">Configuración</h1>
+            <PanelSettingsShell groups={settingsGroups} activeKey={tab} onSelect={(key) => switchTab(key as CuentaTab)}>
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
                 {loading && !overview ? <SimpleLoading /> : (
                     <>
-                        <SimpleTabs label="Secciones de configuración" items={accountTabs.filter((item) => item.visible).map(({ id, label }) => ({ id, label }))} value={tab} onChange={switchTab} />
                         {activeProfile && (tab === 'verification' || tab === 'plan') && (overview?.profiles?.length ?? 0) > 1 ? (
                             <select aria-label="Página" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select bg-(--surface)!">
                                 {overview.profiles.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}
@@ -558,7 +561,7 @@ function CuentaContent() {
                         ) : <p className="text-(--fg-muted)">Solo el dueño de la página o quien lleva sus finanzas puede cambiar el plan.</p>) : null}
                     </>
                 )}
-            </div>
+            </PanelSettingsShell>
 
             <CheckoutBottomSheet
                 target={checkoutTarget}

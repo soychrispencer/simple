@@ -144,7 +144,7 @@ export async function sendSerenataAgendaEmail(
         body: input.message,
         buttonLabel: 'Abrir panel',
         actionUrl: panelUrl(input.panelPath ?? '/panel/agenda'),
-        footnote: 'Puedes desactivar estos correos en Mi negocio → Configuraciones.',
+        footnote: 'Puedes desactivar estos correos en Configuración → Pagos y políticas.',
     });
     await touchUserLastNotificationAt(prefs.userId, 'email');
     await logUserNotificationDelivery(prefs.userId, 'email', 'agenda', input.title);

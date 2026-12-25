@@ -264,7 +264,7 @@ export function PanelProfileBrandImages({
                             {resolvedSubtitle ?? 'Servicio destacado'}
                         </p>
                         <p className="mt-1 text-xs text-(--fg-muted)">
-                            Configura servicios en Mi negocio
+                            Configura servicios en Configuración
                         </p>
                     </div>
                 </div>

@@ -101,8 +101,9 @@ export function getAccountPillItems(
         ...(mode === 'work' && role === 'musician' && Boolean(profiles.musician)
             ? [{ key: 'musician' as const, label: 'Perfil público' }]
             : []),
-        { key: 'ubicacion', label: 'Ubicación' },
+        { key: 'security', label: 'Seguridad' },
         { key: 'notifications', label: 'Notificaciones' },
+        { key: 'ubicacion', label: 'Ubicación' },
         { key: 'appearance', label: 'Apariencia' },
         { key: 'integrations', label: 'Integraciones' },
     ];
@@ -112,7 +113,6 @@ export function getAccountPillItems(
     )) {
         items.push({ key: 'subscription', label: 'Suscripción' });
     }
-    items.push({ key: 'security', label: 'Seguridad' });
     return items;
 }
 

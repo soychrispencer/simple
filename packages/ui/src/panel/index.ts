@@ -36,7 +36,7 @@ export {
     type PanelCommandItem,
     type PanelCommandPaletteProps,
 } from './panel-command-palette';
-export { PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellProps } from './panel-settings-shell';
+export { PanelSettingsGroups, PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellProps } from './panel-settings-shell';
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
@@ -121,9 +121,7 @@ export {
     MARKETPLACE_SUBSCRIPTION_LAUNCH_NOTICE,
 } from './business-copy';
 export {
-    applyMarketplaceMiNegocioNavBadge,
     marketplaceMiNegocioHasProAccess,
-    marketplaceMiNegocioNavBadge,
 } from './marketplace-mi-negocio-access';
 export { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 export { MarketplacePanelShell } from './marketplace-panel-shell';
@@ -149,7 +147,6 @@ export {
     DEFAULT_ACCOUNT_SECTION_TABS,
     MARKETPLACE_ACCOUNT_SECTION_TABS,
     MARKETPLACE_ACCOUNT_SAVED_TAB,
-    MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS,
     buildAccountSectionTabs,
     type PanelAccountShellProps,
 } from './account-shell';
@@ -266,11 +263,8 @@ export {
     type PanelBillingStatus,
 } from './business-setup';
 export {
-    AGENDA_BUSINESS_TABS,
     SERENATAS_BUSINESS_TABS,
-    MARKETPLACE_AUTOS_BUSINESS_TABS,
-    MARKETPLACE_PROPIEDADES_BUSINESS_TABS,
-    getMarketplaceBusinessTabs,
+    MARKETPLACE_BUSINESS_TABS,
 } from './business-tabs';
 export {
     BUSINESS_PAGE_DEFAULTS,

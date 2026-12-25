@@ -26,14 +26,14 @@ export function MarketplacePublishProfileCta({
                     <div>
                         <p className="text-sm font-semibold text-(--fg)">¿Vendes de forma profesional?</p>
                         <p className="mt-1 text-sm text-(--fg-secondary)">
-                            Completa tu perfil en Mi negocio (particular, profesional o empresa). Pro activa tu ficha
+                            Completa tu perfil en Configuración (particular, profesional o empresa). Pro activa tu ficha
                             pública y más avisos; el tipo de operador no se bloquea por plan.
                         </p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         <Link href={miNegocioHref}>
                             <PanelButton type="button" variant="primary">
-                                Ir a Mi negocio
+                                Ir a Configuración
                             </PanelButton>
                         </Link>
                         <Link href={subscriptionHref}>

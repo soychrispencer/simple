@@ -1,20 +1,18 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import type { PanelSectionTabItem } from './panel-section-tabs.js';
-import { PanelSettingsShell } from './panel-settings-shell.js';
+import { PanelSettingsGroups, PanelSettingsShell } from './panel-settings-shell.js';
 import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB } from './account-platforms.js';
-
-export { MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS } from './business-tabs.js';
 
 export const DEFAULT_ACCOUNT_SECTION_TABS: PanelSectionTabItem[] = [
     { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
-    { key: 'ubicacion', label: 'Ubicación', href: '/panel/mi-cuenta/ubicacion' },
+    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
     { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
+    { key: 'ubicacion', label: 'Ubicación', href: '/panel/mi-cuenta/ubicacion' },
     { key: 'apariencia', label: 'Apariencia', href: '/panel/mi-cuenta/apariencia' },
     { key: 'integraciones', label: 'Integraciones', href: '/panel/mi-cuenta/integraciones' },
     { key: 'suscripcion', label: 'Suscripción', href: '/panel/mi-cuenta/suscripcion' },
-    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
 ];
 
 export const MARKETPLACE_ACCOUNT_SAVED_TAB: PanelSectionTabItem = {
@@ -56,10 +54,16 @@ export type PanelAccountShellProps = {
     onTabChange?: (key: string) => void;
 };
 
-/** Configuración en las apps donde solo reúne tu cuenta: la misma pantalla que en las demás. */
+/** Las secciones de tu cuenta dentro de Configuración. */
 export function PanelAccountShell({ activeKey, tabs = DEFAULT_ACCOUNT_SECTION_TABS, description, actions, children, onTabChange }: PanelAccountShellProps) {
+    const groups = useContext(PanelSettingsGroups) ?? [{ label: 'Tu cuenta', items: tabs }];
+    const select = onTabChange && ((key: string) => {
+        if (!tabs.some((tab) => tab.key === key)) return false;
+        onTabChange(key);
+        return true;
+    });
     return (
-        <PanelSettingsShell groups={[{ label: 'Tu cuenta', items: tabs }]} activeKey={activeKey} description={description} actions={actions} onSelect={onTabChange}>
+        <PanelSettingsShell groups={groups} activeKey={activeKey} description={description} actions={actions} onSelect={select}>
             {children}
         </PanelSettingsShell>
     );

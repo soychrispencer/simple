@@ -460,7 +460,7 @@ async function resolveSerenataServiceContext(
     if (!legacySerenataPackagesEnabled() && !legacyPackage) {
         return {
             ok: false as const,
-            error: 'Selecciona un servicio activo de Mi negocio → Servicios.',
+            error: 'Selecciona un servicio activo de tu sección Servicios.',
             status: 400,
         };
     }

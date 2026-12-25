@@ -3,7 +3,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconChartBar, IconHome, IconListDetails, IconSettings, IconShoppingBagPlus, IconToolsKitchen2, IconUsers } from '@tabler/icons-react';
+import { IconCash, IconHome, IconListDetails, IconSettings, IconShoppingBagPlus, IconToolsKitchen2, IconUsers, IconUsersGroup } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { SimpleBar } from '@simple/ui/layout';
 import { MarketplaceHeader } from '@simple/marketplace-header';
@@ -18,7 +18,7 @@ import { buildAreas, findArea, settingsHref, visibleSettings, type NavAreaId } f
 const ROLE_LABEL = { owner: 'Dueño', staff: 'Equipo' } as const;
 const ONBOARDING_PATH = '/panel/empezar';
 
-const AREA_ICONS: Record<NavAreaId, typeof IconHome> = { home: IconHome, sell: IconShoppingBagPlus, orders: IconListDetails, menu: IconToolsKitchen2, customers: IconUsers, business: IconChartBar };
+const AREA_ICONS: Record<NavAreaId, typeof IconHome> = { home: IconHome, sell: IconShoppingBagPlus, orders: IconListDetails, menu: IconToolsKitchen2, customers: IconUsers, finance: IconCash, team: IconUsersGroup };
 
 /** Flags que exige cada sección; sin ellos, su URL directa vuelve al inicio. */
 const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [

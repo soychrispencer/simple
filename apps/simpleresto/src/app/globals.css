@@ -1098,17 +1098,6 @@ button.form-input { line-height: 1.4; }
 
 /* Áreas del panel: secciones en pestañas y grupos de ajustes */
 .rn-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.rn-settings { display: grid; gap: 8px; }
-@media (min-width: 1024px) { .rn-settings { grid-template-columns: 220px minmax(0, 1fr); gap: 40px; } }
-.rn-groups { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.rn-groups button { flex-shrink: 0; padding: 10px 14px; border-radius: var(--radius-small); color: var(--fg-secondary); font-size: 0.9375rem; font-weight: 500; text-align: left; transition: background 150ms, color 150ms; }
-.rn-groups button small { display: none; margin-top: 1px; color: var(--fg-muted); font-size: 0.875rem; font-weight: 400; }
-.rn-groups button:hover { color: var(--fg); background: var(--bg-subtle); }
-.rn-groups button[aria-current='true'] { color: var(--fg); background: var(--bg-muted); font-weight: 600; }
-@media (min-width: 1024px) {
-    .rn-groups { position: sticky; top: 24px; flex-direction: column; align-self: start; }
-    .rn-groups button small { display: block; }
-}
 .rn-content .panel-page { padding-top: 1rem; }
 @media (min-width: 1024px) { .rn-content .panel-page { padding-top: 0; } }
 .rn-content .resto-header + * { margin-top: 1.25rem; }
@@ -1207,10 +1196,6 @@ button.form-input { line-height: 1.4; }
 .rp-empty-icon { background: var(--app-color); color: var(--app-color-contrast); }
 .rp-settings-section h2 { font-size: 1.25rem; }
 .rp-setup-hero .rp-step-marker:not([data-state='done']) { border-color: transparent; background: #ffffff; color: #0b0b0c; }
-.rn-groups button[aria-current='true'] { background: var(--accent); color: var(--accent-contrast); }
-.rn-groups button[aria-current='true'] small { color: inherit; opacity: 0.75; }
-.rn-groups button { min-height: 44px; border-radius: var(--radius-small); }
-@media (max-width: 1023px) { .rn-groups button { border-radius: 9999px; padding-inline: 18px; } }
 .rf-table[data-state='to_collect'] rect { fill: var(--surface); stroke: var(--fg); stroke-width: 0.8; }
 
 /* Sobre el color de Resto todo se lee en negro, también con el tema oscuro. */

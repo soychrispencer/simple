@@ -5,15 +5,15 @@ const every = Object.fromEntries(['ordering', 'pos', 'catalog', 'settlement', 'k
 const owner = { flags: every, hasKitchen: true, hasInventory: true, seesSales: true, seesCustomers: true, manyLocations: true };
 
 describe('menú del panel', () => {
-    it('con todo activo son seis áreas y ninguna sección se repite', () => {
+    it('con todo activo son siete áreas y ninguna sección se repite', () => {
         const areas = buildAreas(owner);
-        expect(areas.map((area) => area.label)).toEqual(['Inicio', 'Vender', 'Pedidos', 'Carta', 'Clientes', 'Negocio']);
+        expect(areas.map((area) => area.label)).toEqual(['Inicio', 'Vender', 'Pedidos', 'Carta', 'Clientes', 'Finanzas', 'Equipo']);
         const hrefs = areas.flatMap((area) => area.tabs.map((tab) => tab.href));
         expect(new Set(hrefs).size).toBe(hrefs.length);
     });
     it('sin módulos queda solo Inicio y un área sin secciones no aparece', () => {
         expect(buildAreas({ flags: {}, hasKitchen: false, hasInventory: false, seesSales: false, seesCustomers: false, manyLocations: false }).map((area) => area.id)).toEqual(['home']);
-        expect(buildAreas({ ...owner, seesSales: false, manyLocations: false }).find((area) => area.id === 'business')?.tabs.map((tab) => tab.label)).toEqual(['Equipo']);
+        expect(buildAreas({ ...owner, seesSales: false, manyLocations: false }).some((area) => area.id === 'finance')).toBe(false);
     });
     it('encuentra el área de una página, también de sus subpáginas', () => {
         const areas = buildAreas(owner);

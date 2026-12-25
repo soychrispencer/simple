@@ -12,10 +12,9 @@ import {
     IconChartBar,
     IconCash,
     IconSettings,
-    IconBriefcase,
     IconBookmark,
     IconMessageCircle,
-    IconRocket,
+    IconSpeakerphone,
     IconListDetails,
 } from '@tabler/icons-react';
 import { serenatasApi, type Profiles } from '@/lib/serenatas-api';
@@ -91,7 +90,7 @@ export function getPanelNavItems(
         {
             id: 'home',
             href: panelSectionHref('home'),
-            label: mode === 'client' ? 'Mi portal' : 'Inicio',
+            label: 'Inicio',
             icon: IconHome,
         },
     ];
@@ -114,9 +113,8 @@ export function getPanelNavItems(
         items.push({ id: 'contactos', href: panelSectionHref('contactos'), label: 'Contactos', icon: IconAddressBook });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
         items.push({ id: 'finanzas', href: panelSectionHref('finanzas'), label: 'Finanzas', icon: IconCash });
-        items.push({ id: 'mi-negocio', href: panelSectionHref('mi-negocio'), label: 'Mi negocio', icon: IconBriefcase, section: BUSINESS });
-        items.push({ id: 'servicios', href: panelSectionHref('servicios'), label: 'Mis servicios', icon: IconListDetails, section: BUSINESS });
-        items.push({ id: 'publicidad', href: panelSectionHref('publicidad'), label: 'Publicidad', icon: IconRocket, section: BUSINESS });
+        items.push({ id: 'servicios', href: panelSectionHref('servicios'), label: 'Servicios', icon: IconListDetails, section: BUSINESS });
+        items.push({ id: 'publicidad', href: panelSectionHref('publicidad'), label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS });
         items.push({ id: 'estadisticas', href: panelSectionHref('estadisticas'), label: 'Estadísticas', icon: IconChartBar, section: BUSINESS });
     } else if (profiles.musician) {
         items.push({ id: 'invitations', href: panelSectionHref('invitations'), label: 'Invitaciones', icon: IconUsersGroup });
@@ -125,7 +123,7 @@ export function getPanelNavItems(
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
     }
 
-    items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true });
+    items.push({ id: 'profile', href: panelSectionHref(isOwner ? 'mi-negocio' : 'profile'), label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true });
 
     return items;
 }
@@ -178,7 +176,8 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
             if (hrefSection === 'servicios' && currentSection === 'servicios') {
                 return true;
             }
-            if (hrefSection === 'mi-negocio' && (currentSection === 'mi-negocio' || currentSection === 'groups')) {
+            // Configuración reúne tu negocio y tu cuenta.
+            if (['profile', 'mi-negocio'].includes(hrefSection) && ['profile', 'mi-negocio', 'groups'].includes(currentSection)) {
                 return true;
             }
             if (

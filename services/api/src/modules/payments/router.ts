@@ -1222,7 +1222,7 @@ export function createPaymentsRouter(deps: PaymentsRouterDeps) {
                 return c.json({
                     ok: false,
                     error: marketplaceBillingContext.accountKind === 'individual'
-                        ? 'Este espacio está configurado para uso particular y conserva el plan gratuito. Cambia la actividad a profesional o empresa desde Mi negocio para contratar un plan de trabajo.'
+                        ? 'Este espacio está configurado para uso particular y conserva el plan gratuito. Cambia la actividad a profesional o empresa desde Configuración para contratar un plan de trabajo.'
                         : 'El plan Empresa está disponible para espacios configurados como inmobiliaria o empresa.',
                 }, 403);
             }

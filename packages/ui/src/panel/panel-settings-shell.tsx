@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { joinClasses } from '../shared/join-classes.js';
 import { PanelPageHeader } from './panel-display.js';
 import type { PanelSectionTabItem } from './panel-section-tabs.js';
@@ -12,6 +12,12 @@ export type PanelSettingsGroup = {
     label: string;
     items: PanelSectionTabItem[];
 };
+
+/**
+ * Bloques de Configuración de la app. Los entrega el marco del panel, así cada página de tu negocio
+ * o de tu cuenta muestra la misma lista completa.
+ */
+export const PanelSettingsGroups = createContext<PanelSettingsGroup[] | null>(null);
 
 export type PanelSettingsShellProps = {
     groups: PanelSettingsGroup[];
@@ -23,8 +29,8 @@ export type PanelSettingsShellProps = {
     actions?: ReactNode;
     children: ReactNode;
     className?: string;
-    /** Cambia de sección sin salir de la página. */
-    onSelect?: (key: string) => void;
+    /** Cambia de sección sin salir de la página. Devuelve `false` si esa sección está en otra página. */
+    onSelect?: (key: string) => boolean | void;
 };
 
 /**
@@ -60,8 +66,7 @@ export function PanelSettingsShell({
                         onChange={(event) => {
                             const next = groups.flatMap((group) => group.items).find((item) => item.key === event.target.value);
                             if (!next || next.disabled) return;
-                            if (onSelect) onSelect(next.key);
-                            else router.push(next.href);
+                            if (!onSelect || onSelect(next.key) === false) router.push(next.href);
                         }}
                     >
                         {groups.map((group) => (
@@ -77,7 +82,7 @@ export function PanelSettingsShell({
                 </div>
 
                 <nav aria-label={title} className="hidden lg:block">
-                    <div className="sticky top-24 space-y-5">
+                    <div className="sticky top-4 space-y-5">
                         {groups.map((group) => (
                             <div key={group.label} className="space-y-1">
                                 <p className="px-3 pb-1 text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
@@ -90,7 +95,7 @@ export function PanelSettingsShell({
                                             key={item.key}
                                             href={item.href}
                                             scroll={false}
-                                            onClick={onSelect ? (event) => { event.preventDefault(); onSelect(item.key); } : undefined}
+                                            onClick={onSelect ? (event) => { if (onSelect(item.key) !== false) event.preventDefault(); } : undefined}
                                             aria-current={active ? 'page' : undefined}
                                             className={`flex h-9 items-center rounded-lg px-3 text-sm transition-colors hover:bg-(--bg-subtle) ${active ? 'bg-(--bg-subtle) text-(--fg) font-semibold' : 'text-(--fg-secondary) font-medium'}`}
                                         >

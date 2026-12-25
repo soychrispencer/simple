@@ -3,7 +3,7 @@
 import type { PublicProfileVertical } from '@simple/utils';
 import { BusinessOperatorServicesEditor } from './business-operator-services-editor.js';
 import { MARKETPLACE_BUSINESS_SERVICIOS_PAGE } from './business-copy.js';
-import { getMarketplaceBusinessTabs } from './business-tabs.js';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
 import { MarketplaceBusinessPublishToggle } from './marketplace-business-publish-toggle.js';
 import { PanelMiNegocioShell } from './panel-mi-negocio-shell.js';
 
@@ -13,7 +13,7 @@ export function createMarketplaceMiNegocioServiciosPage(vertical: PublicProfileV
         return (
             <PanelMiNegocioShell
                 activeKey="servicios"
-                tabs={getMarketplaceBusinessTabs(vertical)}
+                tabs={MARKETPLACE_BUSINESS_TABS}
                 title={MARKETPLACE_BUSINESS_SERVICIOS_PAGE.title}
                 description={MARKETPLACE_BUSINESS_SERVICIOS_PAGE.description}
                 publishToggle={<MarketplaceBusinessPublishToggle vertical={vertical} />}

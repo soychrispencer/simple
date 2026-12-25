@@ -1,7 +1,7 @@
 import {
     IconCalendarEvent,
     IconHome,
-    IconMail,
+    IconMessageCircle,
     IconQrcode,
     IconReceipt,
     IconSettings,
@@ -28,11 +28,11 @@ export function getTicketsPanelNavItems(): TicketsPanelNavItem[] {
     return [
         { href: '/panel', label: 'Inicio', icon: IconHome },
         { href: '/panel/eventos', label: 'Eventos', icon: IconCalendarEvent },
-        { href: '/panel/ventas', label: 'Ventas', icon: IconReceipt },
-        { href: '/panel/asistentes', label: 'Asistentes', icon: IconUsers },
         { href: '/panel/accesos', label: 'Puerta', icon: IconQrcode },
+        { href: '/panel/asistentes', label: 'Asistentes', icon: IconUsers },
+        { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
+        { href: '/panel/ventas', label: 'Ventas', icon: IconReceipt },
         { href: '/panel/promociones', label: 'Promociones', icon: IconTag, section: BUSINESS },
-        { href: '/panel/mensajes', label: 'Mensajes', icon: IconMail, section: BUSINESS },
         { href: '/panel/opiniones', label: 'Opiniones', icon: IconStar, section: BUSINESS },
         { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
     ];

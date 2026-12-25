@@ -11,7 +11,7 @@ export type NavContext = {
     manyLocations: boolean;
 };
 export type NavTab = { href: string; label: string; keywords?: string };
-export type NavAreaId = 'home' | 'sell' | 'orders' | 'menu' | 'customers' | 'business';
+export type NavAreaId = 'home' | 'sell' | 'orders' | 'menu' | 'customers' | 'finance' | 'team';
 export type NavArea = { id: NavAreaId; label: string; tabs: NavTab[] };
 
 export function buildAreas({ flags, hasKitchen, hasInventory, seesSales, seesCustomers, manyLocations }: NavContext): NavArea[] {
@@ -55,15 +55,15 @@ export function buildAreas({ flags, hasKitchen, hasInventory, seesSales, seesCus
             ],
         },
         {
-            id: 'business',
-            label: 'Negocio',
+            id: 'finance',
+            label: 'Finanzas',
             tabs: [
                 ...when(ordering && flags.settlement && seesSales, { href: '/panel/reportes', label: 'Reportes', keywords: 'ventas estadisticas' }),
-                ...when(ordering && flags.settlement && seesSales, { href: '/panel/finanzas', label: 'Finanzas', keywords: 'gastos proveedores deudas cuenta corriente fiado ganancia flujo auditoria' }),
-                ...when(flags.team, { href: '/panel/equipo', label: 'Equipo', keywords: 'turnos horas personas' }),
+                ...when(ordering && flags.settlement && seesSales, { href: '/panel/finanzas', label: 'Ganancias y deudas', keywords: 'gastos proveedores deudas cuenta corriente fiado ganancia flujo auditoria' }),
                 ...when(manyLocations && seesSales, { href: '/panel/locales', label: 'Locales', keywords: 'sucursales' }),
             ],
         },
+        { id: 'team', label: 'Equipo', tabs: when(flags.team, { href: '/panel/equipo', label: 'Equipo', keywords: 'turnos horas personas' }) },
     ];
     return areas.filter((area) => area.tabs.length > 0);
 }

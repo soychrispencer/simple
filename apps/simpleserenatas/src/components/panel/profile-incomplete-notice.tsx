@@ -46,7 +46,7 @@ function profileMissingLabels(mode: AppMode, profiles: Profiles, activeRole?: Se
     const missing: string[] = [];
     if (isOwnerRole(mode, profiles, activeRole)) {
         const comunas = profiles.owner?.workingComunas ?? [];
-        if (comunas.length === 0) missing.push('zonas de trabajo en Mi negocio');
+        if (comunas.length === 0) missing.push('zonas de trabajo en Configuración');
         return missing;
     }
     const musician = profiles.musician;
@@ -67,7 +67,7 @@ function profileCompleteHref(mode: AppMode, profiles: Profiles, activeRole?: Ser
 }
 
 function profileCompleteLinkLabel(mode: AppMode, profiles: Profiles, activeRole?: SerenataRole): string {
-    if (isOwnerRole(mode, profiles, activeRole)) return 'Ir a Mi negocio';
+    if (isOwnerRole(mode, profiles, activeRole)) return 'Ir a Configuración';
     return 'Ir a Configuración';
 }
 
