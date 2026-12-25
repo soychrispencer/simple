@@ -10,6 +10,7 @@ import {
     fetchAgendaProfile,
     fetchAgendaReceivables,
     fetchAgendaServices,
+    dueReceivables,
     totalReceivables,
     fetchAgendaStats,
     fetchNpsResponses,
@@ -267,8 +268,8 @@ export default function PanelHomePage() {
         })
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     // ── Bloque de color: la cita que sigue; si no queda ninguna hoy, lo que falta cobrar; si no, la próxima ──
-    const toCollect = (receivables ?? []).filter((item) => item.kind !== 'online');
-    const amountDue = receivables === null ? null : totalReceivables(receivables);
+    const toCollect = dueReceivables(receivables ?? []);
+    const amountDue = receivables === null ? null : totalReceivables(toCollect);
     const collectFirst = !nextTodayAppt && hasProAccess && (amountDue ?? 0) > 0;
     const nextAppt = !nextTodayAppt && !collectFirst ? upcomingAppts[0] ?? null : null;
     const nextDays = upcomingAppts.filter((appt) => appt.id !== nextAppt?.id).slice(0, 3);

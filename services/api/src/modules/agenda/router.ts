@@ -42,6 +42,7 @@ import {
     verifyCustomDomainDns,
 } from './custom-domain.js';
 import { buildAgendaOAuthState, verifyAgendaOAuthState } from './oauth-state.js';
+import { loadAgendaReceivables, RECEIVABLES_WINDOW_DAYS } from './receivables.js';
 import { statusPatchAfterPayment } from './payment-confirmation.js';
 import { resolveAgendaProfessionalTimezone } from '../../lib/sync-user-timezone.js';
 import { agendaAuditEvents, agendaConsentSignatures, agendaWaitlistEntries } from '../../db/schema.js';
@@ -303,7 +304,6 @@ function parseConsentSignature(raw: unknown): { ok: true; signerName: string; si
 }
 
 /** Por cobrar mira las citas de los últimos 60 días (y las futuras con pago anticipado). */
-const RECEIVABLES_WINDOW_DAYS = 60;
 const ADVANCE_PAYMENT_MODES = ['full', 'deposit'] as const;
 const DEPOSIT_TYPES = ['percent', 'fixed'] as const;
 
@@ -3222,7 +3222,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
         // Datos para los filtros rápidos: próxima cita, última atención, pagos pendientes y packs activos.
         // Las horas se guardan en UTC sin zona; se comparan contra «ahora» en UTC y se devuelven en ISO.
-        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; pendingPayments: number; visits: number; paidTotal: number; owedTotal: number }>();
+        const statsByClient = new Map<string, { nextAppointmentAt: string | null; lastVisitAt: string | null; visits: number; paidTotal: number }>();
+        const owedByClient = new Map<string, { count: number; total: number }>();
         const activePacksByClient = new Map<string, number>();
         if (clientIds.length > 0) {
             const nowUtc = sql`(now() at time zone 'UTC')`;
@@ -3231,15 +3232,19 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 clientId: agendaAppointments.clientId,
                 nextAppointmentAt: iso(sql`min(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} in ('pending', 'confirmed') and ${agendaAppointments.startsAt} > ${nowUtc})`),
                 lastVisitAt: iso(sql`max(${agendaAppointments.startsAt}) filter (where ${agendaAppointments.status} = 'completed' and ${agendaAppointments.startsAt} <= ${nowUtc})`),
-                pendingPayments: sql<number>`(count(*) filter (where ${agendaAppointments.paymentStatus} = 'pending' and ${agendaAppointments.status} <> 'cancelled'))::int`,
                 visits: sql<number>`(count(*) filter (where ${agendaAppointments.status} = 'completed'))::int`,
                 paidTotal: sql<string>`coalesce(sum(${agendaAppointments.price}) filter (where ${agendaAppointments.paymentStatus} = 'paid' and ${agendaAppointments.status} <> 'cancelled'), 0)`,
-                owedTotal: sql<string>`coalesce(sum(${agendaAppointments.price} - case when ${agendaAppointments.paymentStatus} = 'partial' then coalesce(${agendaAppointments.depositAmount}, 0) else 0 end) filter (where ${agendaAppointments.paymentStatus} in ('pending', 'partial') and ${agendaAppointments.status} <> 'cancelled'), 0)`,
             }).from(agendaAppointments)
                 .where(and(eq(agendaAppointments.professionalId, profile.id), inArray(agendaAppointments.clientId, clientIds)))
                 .groupBy(agendaAppointments.clientId);
             for (const row of statRows) {
-                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, pendingPayments: Number(row.pendingPayments) || 0, visits: Number(row.visits) || 0, paidTotal: Number(row.paidTotal) || 0, owedTotal: Number(row.owedTotal) || 0 });
+                if (row.clientId) statsByClient.set(row.clientId, { nextAppointmentAt: row.nextAppointmentAt, lastVisitAt: row.lastVisitAt, visits: Number(row.visits) || 0, paidTotal: Number(row.paidTotal) || 0 });
+            }
+            // Misma cuenta que Finanzas: solo lo ya atendido.
+            for (const item of await loadAgendaReceivables(profile.id)) {
+                if (!item.clientId || !item.isDue) continue;
+                const owed = owedByClient.get(item.clientId) ?? { count: 0, total: 0 };
+                owedByClient.set(item.clientId, { count: owed.count + 1, total: owed.total + item.amountDue });
             }
             const packRows = await db.select({
                 clientId: agendaClientPacks.clientId,
@@ -3259,11 +3264,11 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             tagIds: tagsByClient[cl.id] ?? [],
             nextAppointmentAt: statsByClient.get(cl.id)?.nextAppointmentAt ?? null,
             lastVisitAt: statsByClient.get(cl.id)?.lastVisitAt ?? null,
-            pendingPayments: statsByClient.get(cl.id)?.pendingPayments ?? 0,
+            pendingPayments: owedByClient.get(cl.id)?.count ?? 0,
             visits: statsByClient.get(cl.id)?.visits ?? 0,
             // Los ingresos son parte de Pro, igual que en las estadísticas.
             paidTotal: isFreePlan(profile) ? null : statsByClient.get(cl.id)?.paidTotal ?? 0,
-            owedTotal: statsByClient.get(cl.id)?.owedTotal ?? 0,
+            owedTotal: owedByClient.get(cl.id)?.total ?? 0,
             activePacks: activePacksByClient.get(cl.id) ?? 0,
         })) });
     });
@@ -6422,140 +6427,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
         if (!profile) return c.json({ ok: true, items: [] });
-        const since = new Date(Date.now() - RECEIVABLES_WINDOW_DAYS * 86_400_000);
-        const now = new Date();
-        const rows = await db.select({
-            appointment: agendaAppointments,
-            serviceName: agendaServices.name,
-            clientFirstName: agendaClients.firstName,
-            clientLastName: agendaClients.lastName,
-            clientPhone: agendaClients.phone,
-            clientWhatsapp: agendaClients.whatsapp,
-            clientEmail: agendaClients.email,
-        }).from(agendaAppointments)
-            .leftJoin(agendaServices, eq(agendaAppointments.serviceId, agendaServices.id))
-            .leftJoin(agendaClients, eq(agendaAppointments.clientId, agendaClients.id))
-            .where(and(
-                eq(agendaAppointments.professionalId, profile.id),
-                gte(agendaAppointments.startsAt, since),
-                inArray(agendaAppointments.paymentStatus, ['pending', 'partial', 'not_required']),
-                inArray(agendaAppointments.status, ['pending', 'confirmed', 'completed', 'no_show']),
-                sql`coalesce(${agendaAppointments.price}, 0) > 0`,
-            ))
-            .orderBy(asc(agendaAppointments.startsAt))
-            .limit(400);
-        const appointmentIds = rows.map((row: any) => row.appointment.id);
-        const paidRows = appointmentIds.length > 0
-            ? await db.select({
-                appointmentId: agendaPayments.appointmentId,
-                total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)`,
-            }).from(agendaPayments)
-                .where(and(
-                    eq(agendaPayments.professionalId, profile.id),
-                    eq(agendaPayments.status, 'paid'),
-                    inArray(agendaPayments.appointmentId, appointmentIds),
-                ))
-                .groupBy(agendaPayments.appointmentId)
-            : [];
-        const paidByAppointment = new Map<string, number>(paidRows.map((row: any) => [row.appointmentId, Number(row.total)]));
-        const transferNotifiedRows = appointmentIds.length > 0
-            ? await db.select({
-                entityId: agendaAuditEvents.entityId,
-                createdAt: agendaAuditEvents.createdAt,
-            }).from(agendaAuditEvents)
-                .where(and(
-                    eq(agendaAuditEvents.professionalId, profile.id),
-                    eq(agendaAuditEvents.entityType, 'appointment'),
-                    eq(agendaAuditEvents.action, 'transfer_notified'),
-                    inArray(agendaAuditEvents.entityId, appointmentIds),
-                ))
-                .orderBy(desc(agendaAuditEvents.createdAt))
-            : [];
-        const transferNotifiedByAppointment = new Map<string, Date>();
-        for (const ev of transferNotifiedRows) {
-            if (!transferNotifiedByAppointment.has(ev.entityId)) {
-                transferNotifiedByAppointment.set(ev.entityId, ev.createdAt);
-            }
-        }
-        const items: Array<Record<string, unknown>> = [];
-        for (const row of rows) {
-            const appt = row.appointment;
-            const price = Number(appt.price);
-            const paidSoFar = paidByAppointment.get(appt.id) ?? 0;
-            const deposit = appt.depositAmount !== null ? Number(appt.depositAmount) : null;
-            const started = appt.startsAt <= now;
-            let kind: 'confirm' | 'online' | 'balance' | null = null;
-            let amountDue = 0;
-            if (appt.paymentStatus === 'pending') {
-                if (appt.status === 'no_show') continue;
-                kind = appt.bookingPaymentMethod === 'mp' ? 'online' : 'confirm';
-                amountDue = Math.max(0, (deposit ?? price) - paidSoFar);
-            } else if (started && appt.status !== 'no_show' && appt.status !== 'pending') {
-                // Ya se atendió: falta el saldo (con o sin abono pagado).
-                kind = 'balance';
-                amountDue = Math.max(0, price - paidSoFar);
-            }
-            if (!kind || amountDue <= 0) continue;
-            const clientName = [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || appt.clientName || null;
-            items.push({
-                kind,
-                appointmentId: appt.id,
-                paymentId: null,
-                clientId: appt.clientId ?? null,
-                clientName,
-                clientPhone: row.clientWhatsapp || row.clientPhone || appt.clientPhone || null,
-                clientEmail: (appt.clientEmail ?? row.clientEmail ?? '').trim() || null,
-                transferNotifiedAt: transferNotifiedByAppointment.get(appt.id) ?? null,
-                serviceName: row.serviceName ?? null,
-                startsAt: appt.startsAt,
-                status: appt.status,
-                bookingPaymentMethod: appt.bookingPaymentMethod ?? null,
-                price,
-                depositAmount: deposit,
-                paidSoFar,
-                amountDue,
-                currency: appt.currency,
-                createdAt: appt.createdAt,
-            });
-        }
-        // Cobros registrados a mano, pendientes y sin una cita que ya esté en la lista.
-        const listed = new Set(items.map((item) => item.appointmentId));
-        const manual = await db.select({
-            payment: agendaPayments,
-            clientFirstName: agendaClients.firstName,
-            clientLastName: agendaClients.lastName,
-            clientPhone: agendaClients.phone,
-            clientWhatsapp: agendaClients.whatsapp,
-            clientEmail: agendaClients.email,
-        }).from(agendaPayments)
-            .leftJoin(agendaClients, eq(agendaPayments.clientId, agendaClients.id))
-            .where(and(eq(agendaPayments.professionalId, profile.id), eq(agendaPayments.status, 'pending')))
-            .orderBy(asc(agendaPayments.createdAt))
-            .limit(200);
-        for (const row of manual) {
-            const pay = row.payment;
-            if (pay.appointmentId && listed.has(pay.appointmentId)) continue;
-            items.push({
-                kind: 'manual',
-                appointmentId: pay.appointmentId ?? null,
-                paymentId: pay.id,
-                clientId: pay.clientId ?? null,
-                clientName: [row.clientFirstName, row.clientLastName].filter(Boolean).join(' ').trim() || null,
-                clientPhone: row.clientWhatsapp || row.clientPhone || null,
-                clientEmail: (row.clientEmail ?? '').trim() || null,
-                transferNotifiedAt: null,
-                serviceName: pay.notes ?? null,
-                startsAt: null,
-                status: null,
-                bookingPaymentMethod: pay.method ?? null,
-                price: Number(pay.amount),
-                depositAmount: null,
-                paidSoFar: 0,
-                amountDue: Number(pay.amount),
-                currency: pay.currency,
-                createdAt: pay.createdAt,
-            });
-        }
+        const items = await loadAgendaReceivables(profile.id);
         return c.json({ ok: true, items, windowDays: RECEIVABLES_WINDOW_DAYS });
     });
 

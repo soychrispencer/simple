@@ -146,7 +146,7 @@ export default function AnalyticsPage() {
 
             <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <PanelStatCard
-                    label="Ingresos 12m"
+                    label="Ganado en 12 meses"
                     value={formatClp(totalRevenue12m)}
                     meta={avgRevenue > 0 ? `Promedio ${formatClp(avgRevenue)}/mes` : undefined}
                 />
@@ -161,8 +161,8 @@ export default function AnalyticsPage() {
                     meta={totalNoShow > 0 ? `${totalNoShow} de ${totalCompleted + totalNoShow}` : 'Todos asistieron'}
                 />
                 <PanelStatCard
-                    label="NPS"
-                    value={npsStats.score !== null ? String(npsStats.score) : '—'}
+                    label="Satisfacción"
+                    value={npsStats.avg !== null ? `${npsStats.avg.toFixed(1)} de 10` : '—'}
                     meta={npsStats.count > 0 ? `${npsStats.count} respuesta${npsStats.count === 1 ? '' : 's'}` : 'Sin datos'}
                 />
             </section>
@@ -268,7 +268,7 @@ export default function AnalyticsPage() {
                 </SectionCard>
             </div>
 
-            <SectionCard title="Satisfacción (NPS)" right={<IconHeart size={14} className="text-(--fg-muted)" />}>
+            <SectionCard title="Satisfacción" right={<IconHeart size={14} className="text-(--fg-muted)" />}>
                 {npsStats.count === 0 ? (
                     <div className="text-sm py-6 text-center text-(--fg-muted)">
                         Aún no hay respuestas. Envía la encuesta al completar una cita.
@@ -276,14 +276,13 @@ export default function AnalyticsPage() {
                 ) : (
                     <div className="space-y-4">
                         <div className="grid grid-cols-3 gap-3">
-                            <PanelStatCard label="Promotores" value={npsStats.promoters} />
-                            <PanelStatCard label="Pasivos" value={npsStats.passives} />
-                            <PanelStatCard label="Detractores" value={npsStats.detractors} />
+                            <PanelStatCard label="Muy contentos" value={npsStats.promoters} />
+                            <PanelStatCard label="Conformes" value={npsStats.passives} />
+                            <PanelStatCard label="Descontentos" value={npsStats.detractors} />
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-(--fg-muted)">
                             <span>Promedio: <strong className="text-(--fg)">{npsStats.avg !== null ? npsStats.avg.toFixed(1) : '—'}</strong>/10</span>
-                            <span>Score NPS: <strong className="text-(--fg)">{npsStats.score !== null ? npsStats.score : '—'}</strong></span>
                         </div>
 
                         {lastComments.length > 0 ? (

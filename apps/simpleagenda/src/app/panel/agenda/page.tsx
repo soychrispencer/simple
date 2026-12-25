@@ -25,11 +25,13 @@ import { AppointmentDetailModal } from '@/components/panel/agenda/appointment-de
 import { useAgendaCalendar, type AgendaViewProps } from '@/components/panel/agenda/use-agenda-calendar';
 import {
     deleteBlockedSlot,
+    dueReceivables,
     fetchAgendaAppointments,
     fetchAgendaAvailability,
     fetchAgendaClients,
     fetchAgendaLocations,
     fetchAgendaProfile,
+    fetchAgendaReceivables,
     fetchAgendaServices,
     fetchWaitlist,
     hasAgendaFullAccess,
@@ -39,6 +41,7 @@ import {
     type AgendaClient,
     type AgendaLocation,
     type AgendaProfile,
+    type AgendaReceivable,
     type AgendaService,
     type BlockedSlot,
     type WaitlistEntry,
@@ -79,6 +82,7 @@ export default function AgendaPage() {
     const [profile, setProfile] = useState<AgendaProfile | null>(null);
     const [blockedSlots, setBlockedSlots] = useState<BlockedSlot[]>([]);
     const [weekRules, setWeekRules] = useState<WeekRule[]>([]);
+    const [unpaid, setUnpaid] = useState<AgendaReceivable[]>([]);
     const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -111,7 +115,12 @@ export default function AgendaPage() {
         ? visibleRange('week', { day: dayDate, week: getWeekStart(dayDate), month: monthDate })
         : visibleRange(view, { day: dayDate, week: weekStart, month: monthDate });
 
+    const refreshUnpaid = useCallback(() => {
+        void fetchAgendaReceivables().then(({ items }) => setUnpaid(dueReceivables(items)), () => undefined);
+    }, []);
+
     const load = useCallback(async () => {
+        refreshUnpaid();
         setLoading(true);
         setLoadError('');
         try {
@@ -133,7 +142,7 @@ export default function AgendaPage() {
         } finally {
             setLoading(false);
         }
-    }, [from, to]);
+    }, [from, to, refreshUnpaid]);
 
     useEffect(() => { void load(); }, [load]);
 
@@ -255,6 +264,7 @@ export default function AgendaPage() {
         undo.run({
             message: `${appt.clientName || 'Cita'}: asistió`,
             commit: () => patchAppointmentStatus(appt.id, 'completed'),
+            onCommitted: refreshUnpaid,
             revert: () => setStatus(appt.status),
         });
     };
@@ -388,6 +398,7 @@ export default function AgendaPage() {
                         <AgendaDayView date={dayDate} waitlistCount={waitlist.length} onOfferFreeTime={offerFreeTime} {...viewProps} />
                         {loading ? null : <AgendaDayAside
                             appointments={appointments}
+                            unpaid={unpaid}
                             weekStart={getWeekStart(dayDate)}
                             selectedKey={dayKey}
                             calendar={calendar}
@@ -422,6 +433,7 @@ export default function AgendaPage() {
                         const { id } = selectedAppt;
                         setSelectedAppt((prev) => (prev?.id === id ? { ...prev, ...changes } : prev));
                         setAppointments((prev) => prev.map((appt) => (appt.id === id ? { ...appt, ...changes } : appt)));
+                        refreshUnpaid();
                     }}
                     onAppointmentsChange={setAppointments}
                     onClientsChange={setClients}

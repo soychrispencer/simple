@@ -530,7 +530,7 @@ function Hero(props: HeroProps) {
                             {roleLine ? <p className="sp-hero__identity-role">{roleLine}</p> : null}
                         </div>
                     </div>
-                    <h1 className={`sp-hero__statement${statement.length > 70 ? ' sp-hero__statement--long' : ''}`}>{statement}</h1>
+                    <h1 className={`sp-hero__statement${statement.length > 70 ? ' sp-hero__statement--long' : ''}${headline ? '' : ' sp-hero__statement--name'}`}>{statement}</h1>
                     {subheadline ? <p className="sp-hero__sub">{subheadline}</p> : null}
                     <HeroActions whatsappHref={whatsappHref} onBook={onBook} />
                     {nextAvailable ? <NextAvailablePill next={nextAvailable} /> : null}

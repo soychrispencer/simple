@@ -2000,14 +2000,11 @@
     }
 }
 
-/* En el celular la foto abre la página y el nombre va sobre ella. */
+/* En el celular la foto abre la página, limpia, y el nombre va debajo: nunca tapa la cara. */
 @media (max-width: 959px) {
     .sp-hero__web { gap: 0; padding-top: 0.5rem; }
-    .sp-hero__web-copy { display: contents; }
-    .sp-hero__web-copy > * { margin-inline: var(--sp-gutter); }
-    .sp-hero__web-media,
-    .sp-hero__identity { grid-area: 1 / 1; }
-    .sp-hero__web-media { padding-inline: 0.75rem; }
+    .sp-hero__web-media { order: -1; padding-inline: 0.75rem; }
+    .sp-hero__web-copy { align-items: stretch; padding-top: 1.5rem; }
 
     .sp-hero__web-frame {
         aspect-ratio: 4 / 5;
@@ -2017,23 +2014,14 @@
         box-shadow: none;
     }
 
-    .sp-hero__web-frame::after {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.3) 38%, transparent 62%);
-        content: '';
-    }
-
-    .sp-hero__identity {
-        z-index: 1;
-        align-self: end;
-        margin: 0 2.25rem 1.75rem;
-        color: #fff;
-    }
-
+    .sp-hero__identity { margin-bottom: 0; }
+    /* Sin frase, el título es el nombre: va primero y al mismo tamaño. */
+    .sp-hero__statement--name { order: -1; }
     .sp-hero__identity-avatar { display: none; }
 
-    .sp-hero__identity-name {
+    .sp-hero__identity-name,
+    .sp-hero__statement.sp-hero__statement--name {
+        margin-top: 0;
         font-size: 2.75rem;
         font-weight: 600;
         line-height: 1.02;
@@ -2041,7 +2029,7 @@
         text-wrap: balance;
     }
 
-    .sp-hero__identity-role { margin-top: 0.5rem; color: rgb(255 255 255 / 0.86); font-size: 1rem; }
+    .sp-hero__identity-role { margin-top: 0.5rem; font-size: 1rem; }
 
     .sp-hero__web-badge {
         top: 1rem;

@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { IconChevronRight } from '@tabler/icons-react';
 import { formatClp, localDateKey } from '@simple/utils';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import type { AgendaAppointment, AgendaService } from '@/lib/agenda-api';
-import { addDays, appointmentServiceName, isUnpaidAppointment } from './agenda-helpers';
+import { totalReceivables, type AgendaAppointment, type AgendaReceivable, type AgendaService } from '@/lib/agenda-api';
+import { addDays, appointmentServiceName } from './agenda-helpers';
 import type { AgendaCalendar } from './use-agenda-calendar';
 
 type AgendaDayAsideProps = {
     appointments: AgendaAppointment[];
+    /** Lo ya atendido que falta cobrar: la misma cuenta que Finanzas. */
+    unpaid: AgendaReceivable[];
     weekStart: Date;
     selectedKey: string;
     calendar: AgendaCalendar;
@@ -27,7 +29,7 @@ function untilLabel(minutes: number): string {
 
 /** Al lado del día: quién viene después, lo ganado en la semana y lo que falta resolver. */
 export function AgendaDayAside({
-    appointments, weekStart, selectedKey, calendar, services, waitlistCount, showIncome, onSelectAppointment, onOpenWaitlist, onShowUnconfirmed,
+    appointments, unpaid, weekStart, selectedKey, calendar, services, waitlistCount, showIncome, onSelectAppointment, onOpenWaitlist, onShowUnconfirmed,
 }: AgendaDayAsideProps) {
     const vocab = useAgendaVocab();
     const now = Date.now();
@@ -48,8 +50,6 @@ export function AgendaDayAside({
     const earned = days.reduce((sum, day) => sum + day.total, 0);
     const best = Math.max(...days.map((day) => day.total), 1);
 
-    const unpaid = appointments.filter((appt) => appt.status !== 'cancelled' && appt.status !== 'no_show' && new Date(appt.endsAt).getTime() <= now && isUnpaidAppointment(appt));
-    const unpaidTotal = unpaid.reduce((sum, appt) => sum + Number(appt.price ?? 0) - (appt.paymentStatus === 'partial' ? Number(appt.depositAmount ?? 0) : 0), 0);
     const unconfirmed = appointments.filter((appt) => appt.status === 'pending' && new Date(appt.startsAt).getTime() > now).length;
     const count = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
     const nothingPending = unpaid.length === 0 && waitlistCount === 0 && unconfirmed === 0;
@@ -90,8 +90,8 @@ export function AgendaDayAside({
                         {unpaid.length > 0 ? (
                             <li className="simple-row">
                                 <Link href="/panel/cobros" className="simple-row__main">
-                                    <span className="min-w-0 flex-1">{count(unpaid.length, 'cita sin cobrar', 'citas sin cobrar')}</span>
-                                    <span className="font-semibold tabular-nums">{formatClp(unpaidTotal)}</span>
+                                    <span className="min-w-0 flex-1">{count(unpaid.length, 'cobro pendiente', 'cobros pendientes')}</span>
+                                    <span className="font-semibold tabular-nums">{formatClp(totalReceivables(unpaid))}</span>
                                 </Link>
                             </li>
                         ) : null}

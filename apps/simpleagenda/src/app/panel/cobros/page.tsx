@@ -20,6 +20,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaProfile,
     fetchAgendaReceivables,
+    dueReceivables,
     totalReceivables,
     hasAgendaFullAccess,
     markAppointmentPaid,
@@ -36,12 +37,19 @@ import {
     resolveClientWhatsAppPhone,
 } from '@/lib/whatsapp-click';
 
-const SECTION_ORDER: Array<AgendaReceivable['kind']> = ['confirm', 'balance', 'manual', 'online'];
+/** Primero lo que te deben; al final, la plata de las citas que vienen. */
+type SectionKey = AgendaReceivable['kind'] | 'upcoming';
+const SECTION_ORDER: SectionKey[] = ['confirm', 'balance', 'manual', 'upcoming', 'online'];
+const sectionOf = (item: AgendaReceivable): SectionKey => (item.kind === 'confirm' && !item.isDue ? 'upcoming' : item.kind);
 
-const SECTION_COPY: Record<AgendaReceivable['kind'], { title: string; hint: string }> = {
+const SECTION_COPY: Record<SectionKey, { title: string; hint: string }> = {
     confirm: {
         title: 'Por confirmar',
-        hint: 'Pagos anticipados o abonos que dijeron haber hecho (transferencia, link) o que quedaron por coordinar. Revisa tu cuenta y confírmalos.',
+        hint: 'Citas que ya pasaron y siguen sin pago confirmado. Revisa tu cuenta y confírmalas.',
+    },
+    upcoming: {
+        title: 'De citas que vienen',
+        hint: 'Pagos por adelantado que aún no confirmas. No se suman a lo que te deben.',
     },
     balance: {
         title: 'Citas ya atendidas',
@@ -109,13 +117,21 @@ export default function PorCobrarPage() {
     useEffect(() => { void load(); }, [load]);
 
     const grouped = useMemo(() => {
-        const map = new Map<AgendaReceivable['kind'], AgendaReceivable[]>();
-        for (const item of items) map.set(item.kind, [...(map.get(item.kind) ?? []), item]);
+        const map = new Map<SectionKey, AgendaReceivable[]>();
+        // Quien avisó que transfirió va primero: solo falta revisar la cuenta.
+        for (const item of [...items].sort((a, b) => Number(Boolean(b.transferNotifiedAt)) - Number(Boolean(a.transferNotifiedAt)))) {
+            map.set(sectionOf(item), [...(map.get(sectionOf(item)) ?? []), item]);
+        }
         return SECTION_ORDER.filter((kind) => map.has(kind)).map((kind) => ({ kind, items: map.get(kind)! }));
     }, [items]);
 
-    const actionable = useMemo(() => items.filter((item) => item.kind !== 'online'), [items]);
-    const totalDue = useMemo(() => totalReceivables(items), [items]);
+    const due = useMemo(() => dueReceivables(items), [items]);
+    const totalDue = totalReceivables(due);
+    const totalUpcoming = totalReceivables(items.filter((item) => sectionOf(item) === 'upcoming'));
+    const summary = [
+        due.length > 0 ? `${due.length} ${due.length === 1 ? 'cobro pendiente' : 'cobros pendientes'}` : null,
+        totalUpcoming > 0 ? `${formatClp(totalUpcoming)} de citas que vienen` : null,
+    ].filter(Boolean).join(', y ');
 
     const openPay = (item: AgendaReceivable) => {
         setActionError('');
@@ -144,7 +160,7 @@ export default function PorCobrarPage() {
                     method: payMethod,
                     amount,
                     // Una cita por confirmar con abono: se registra el abono, no el total.
-                    scope: paying.kind === 'confirm' && paying.depositAmount ? 'deposit' : 'balance',
+                    scope: paying.isDeposit ? 'deposit' : 'balance',
                 });
                 if (!result.ok) throw new Error(result.error ?? 'No se pudo registrar el pago.');
             }
@@ -219,8 +235,8 @@ export default function PorCobrarPage() {
                 <h1 className="type-page-title">
                     {loading || loadError ? 'Finanzas' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}
                 </h1>
-                {!loading && actionable.length > 0 ? (
-                    <p className="mt-2 text-(--fg-muted)">{actionable.length} {actionable.length === 1 ? 'cobro pendiente' : 'cobros pendientes'}</p>
+                {!loading && summary ? (
+                    <p className="mt-2 text-(--fg-muted)">{summary}</p>
                 ) : null}
             </header>
             <div className="mb-5">
@@ -282,7 +298,7 @@ export default function PorCobrarPage() {
                                         const sendingEmail = sendingEmailKey === key;
                                         const reminder = isPro && kind !== 'online' ? reminderHref(item) : null;
                                         const canSendEmail = kind !== 'online' && Boolean(item.appointmentId && item.clientEmail);
-                                        const isDepositDue = kind === 'confirm' && item.depositAmount !== null;
+                                        const isDepositDue = item.isDeposit;
                                         const overdue = kind === 'balance' && item.startsAt
                                             && Date.now() - new Date(item.startsAt).getTime() > 7 * 86_400_000;
                                         return (
@@ -299,7 +315,7 @@ export default function PorCobrarPage() {
                                                         {kind === 'balance' && item.paidSoFar > 0 ? (
                                                             <span className="text-xs agenda-pagos-muted">Saldo · ya pagó {formatClp(item.paidSoFar)}</span>
                                                         ) : null}
-                                                        {kind === 'confirm' && item.bookingPaymentMethod ? (
+                                                        {item.kind === 'confirm' && item.bookingPaymentMethod ? (
                                                             <span className="text-xs agenda-pagos-muted">{BOOKING_METHOD_LABELS[item.bookingPaymentMethod] ?? item.bookingPaymentMethod}</span>
                                                         ) : null}
                                                         {item.transferNotifiedAt ? (
@@ -379,7 +395,7 @@ export default function PorCobrarPage() {
                                                             className="simple-chip simple-chip--soft ml-auto font-semibold! disabled:opacity-60"
                                                         >
                                                             {busy ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={18} aria-hidden />}
-                                                            {kind === 'confirm' ? 'Confirmar' : 'Pagado'}
+                                                            {item.kind === 'confirm' ? 'Confirmar' : 'Pagado'}
                                                         </button>
                                                     </div>
                                                 ) : null}
