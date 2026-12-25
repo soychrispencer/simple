@@ -307,7 +307,7 @@ function CreatorProfileContent() {
             body: JSON.stringify({}),
         });
         if (res.ok) {
-            setToast(`Bloqueaste a @${creator.handle}. Puedes desbloquearlo en Mi cuenta.`);
+            setToast(`Bloqueaste a @${creator.handle}. Puedes desbloquearlo en Configuración.`);
             setTimeout(() => router.push('/explorar'), 1200);
         } else {
             setToast(res.error || 'No se pudo bloquear este perfil.');

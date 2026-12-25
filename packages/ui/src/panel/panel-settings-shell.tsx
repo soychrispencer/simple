@@ -23,6 +23,8 @@ export type PanelSettingsShellProps = {
     actions?: ReactNode;
     children: ReactNode;
     className?: string;
+    /** Cambia de sección sin salir de la página. */
+    onSelect?: (key: string) => void;
 };
 
 /**
@@ -37,6 +39,7 @@ export function PanelSettingsShell({
     actions,
     children,
     className,
+    onSelect,
 }: PanelSettingsShellProps) {
     const router = useRouter();
     const activeGroup = groups.find((group) => group.items.some((item) => item.key === activeKey));
@@ -56,7 +59,9 @@ export function PanelSettingsShell({
                         value={activeKey}
                         onChange={(event) => {
                             const next = groups.flatMap((group) => group.items).find((item) => item.key === event.target.value);
-                            if (next && !next.disabled) router.push(next.href);
+                            if (!next || next.disabled) return;
+                            if (onSelect) onSelect(next.key);
+                            else router.push(next.href);
                         }}
                     >
                         {groups.map((group) => (
@@ -85,6 +90,7 @@ export function PanelSettingsShell({
                                             key={item.key}
                                             href={item.href}
                                             scroll={false}
+                                            onClick={onSelect ? (event) => { event.preventDefault(); onSelect(item.key); } : undefined}
                                             aria-current={active ? 'page' : undefined}
                                             className={`flex h-9 items-center rounded-lg px-3 text-sm transition-colors hover:bg-(--bg-subtle) ${active ? 'bg-(--bg-subtle) text-(--fg) font-semibold' : 'text-(--fg-secondary) font-medium'}`}
                                         >

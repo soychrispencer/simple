@@ -295,11 +295,11 @@ function AgencyContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:py-8">
+            <div className="container-app simple-enter grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:pt-0 lg:pb-8">
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
                 {loading ? <StudioSkeleton /> : !data ? <button type="button" className="simple-chip simple-chip--ink justify-self-start" onClick={() => { setLoading(true); void load(); }}>Intentar de nuevo</button> : (
                     <>
-                        <header className="flex flex-wrap items-center justify-between gap-4">
+                        <header className="panel-title-row flex flex-wrap items-center justify-between gap-4 lg:items-start">
                             <div className="flex min-w-0 items-center gap-4">
                                 <CreatorAvatar src={data.agency?.logoUrl} name={data.agencyName || 'Agencia'} size="lg" />
                                 <h1 className="type-section-title lg:text-[2.75rem]!">{data.agencyName || 'Tu agencia'}</h1>

@@ -28,12 +28,12 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
     const navItems = useMemo(
         () =>
-            // Mi cuenta se abre desde la foto, no desde la lista.
-            getPanelNavItems(mode, profiles, activeRole).filter((item) => item.id !== 'profile').map(({ href, label, icon, badge, id, section: group }) => ({
+            getPanelNavItems(mode, profiles, activeRole).map(({ href, label, icon, badge, id, section: group, sectionHidden }) => ({
                 href,
                 label,
                 icon,
                 section: group,
+                sectionHidden,
                 badge: id === 'solicitudes' && solicitudesPendingCount > 0
                     ? String(solicitudesPendingCount)
                     : badge,

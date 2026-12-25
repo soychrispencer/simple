@@ -116,7 +116,6 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
             collapsedStorageKey={STORAGE_COLLAPSED}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
-            accountLabel="Tu cuenta"
             footerHref="/explorar"
             footerLabel="Ver productos"
             bottomNav={<TiendasPanelBottomNav pendingOrders={storeMeta?.pendingActionCount} />}

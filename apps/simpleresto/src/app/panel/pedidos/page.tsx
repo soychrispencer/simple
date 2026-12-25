@@ -153,7 +153,7 @@ export default function PedidosPage() {
                         </div>
                     </div>
                     <Link href={!hasTables ? settingsHref('como-opera') : '/panel/mesas'} className="rp-cta shrink-0">
-                        {!hasTables ? 'Ir a Ajustes' : 'Crear mesas'}
+                        {!hasTables ? 'Ir a Configuración' : 'Crear mesas'}
                     </Link>
                 </div>
             ) : null}

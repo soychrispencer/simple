@@ -11,7 +11,7 @@ import {
     IconAddressBook,
     IconChartBar,
     IconCash,
-    IconUser,
+    IconSettings,
     IconBriefcase,
     IconBookmark,
     IconMessageCircle,
@@ -41,6 +41,7 @@ export type PanelNavItem = {
     badge?: string;
     /** Grupo del menú lateral (solo en el modo dueño, que tiene más secciones). */
     section?: string;
+    sectionHidden?: boolean;
 };
 
 const BUSINESS = 'Negocio';
@@ -100,7 +101,7 @@ export function getPanelNavItems(
         items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Serenatas', icon: IconMusic });
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
         items.push({ id: 'guardados', href: panelSectionHref('guardados'), label: 'Guardados', icon: IconBookmark });
-        items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
+        items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true });
         return items;
     }
 
@@ -124,14 +125,14 @@ export function getPanelNavItems(
         items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
     }
 
-    items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
+    items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true });
 
     return items;
 }
 
 /**
  * Tabs visibles en la barra inferior del celular (4 ítems + «Más», que abre el menú completo
- * con Mi cuenta en la foto). Mismo esqueleto que el resto de Simple.
+ * con Configuración al final). Mismo esqueleto que el resto de Simple.
  */
 export function getMobileBottomNavItems(
     mode: AppMode,
@@ -164,6 +165,8 @@ export function getMarketplaceNavItems(
         label: item.label,
         icon: item.icon,
         badge: item.badge,
+        section: item.section,
+        sectionHidden: item.sectionHidden,
     }));
 }
 

@@ -708,6 +708,7 @@ a.rp-step:hover { background: var(--bg-muted); }
     overflow: hidden;
     background: var(--bg);
 }
+.rk-screen[data-immersive='true'] .panel-title-row { padding-right: 0; }
 .rk-board { display: grid; gap: 20px; align-items: start; }
 @media (min-width: 768px) { .rk-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rk-screen[data-immersive='true'] .rk-board { flex: 1; min-height: 0; align-items: stretch; overflow-y: auto; }

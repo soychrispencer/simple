@@ -41,10 +41,6 @@ export function AgendaToolbar({
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
                     </button>
-                    <button type="button" onClick={onOpenWaitlist} aria-label={waitlistLabel} className="simple-chip">
-                        <IconHourglass size={18} aria-hidden /> Lista de espera
-                        {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
-                    </button>
                     <Link href="/panel/configuracion/integraciones" className="simple-chip hidden xl:inline-flex">
                         <IconCalendarEvent size={18} aria-hidden /> Conectar calendario
                     </Link>
@@ -55,7 +51,7 @@ export function AgendaToolbar({
                 </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex gap-2" role="group" aria-label="Vista">
                     {VIEWS.map(({ key, label }) => (
                         <button key={key} type="button" aria-pressed={view === key} onClick={() => onViewChange(key)} className="simple-chip">{label}</button>
@@ -67,6 +63,10 @@ export function AgendaToolbar({
                     ) : null}
                 </div>
                 <div className="flex gap-2">
+                    <button type="button" onClick={onOpenWaitlist} aria-label={waitlistLabel} className="simple-chip">
+                        <IconHourglass size={18} aria-hidden /> Lista de espera
+                        {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
+                    </button>
                     <button type="button" onClick={onToday} className="simple-chip">Hoy</button>
                     <button type="button" onClick={onPrevious} aria-label="Anterior" className="simple-round"><IconChevronLeft size={20} aria-hidden /></button>
                     <button type="button" onClick={onNext} aria-label="Siguiente" className="simple-round"><IconChevronRight size={20} aria-hidden /></button>

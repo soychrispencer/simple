@@ -92,7 +92,7 @@ export function BusinessAddressSelector({
                 </div>
                 {personalAddresses.length === 0 ? (
                     <PanelNotice tone="neutral">
-                        No tienes direcciones personales. Ve a "Mi cuenta" para agregar una.
+                        No tienes direcciones personales. Ve a Configuración para agregar una.
                     </PanelNotice>
                 ) : (
                     <div className="flex flex-col gap-2">

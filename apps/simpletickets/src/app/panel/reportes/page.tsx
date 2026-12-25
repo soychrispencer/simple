@@ -45,7 +45,7 @@ export default function OrganizerReportsPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="flex items-center justify-between gap-3">
+            <header className="panel-title-row flex items-center justify-between gap-3">
                 <h1 className="type-page-title">Reportes</h1>
                 <a href={getSalesExportCsvUrl({ eventId: eventId || null })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a>
             </header>

@@ -28,12 +28,6 @@ export {
     bottomNavShellClassName,
 } from './bottom-nav-styles';
 export {
-    createPanelAccountNavItem,
-    PANEL_ACCOUNT_HREF,
-    PANEL_ACCOUNT_LABEL,
-    type PanelBottomNavAccountIcon,
-} from './panel-bottom-nav-account-item';
-export {
     PublicFlowShell,
     PublicMarketingShell,
     type PublicFlowShellProps,

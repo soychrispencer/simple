@@ -12,7 +12,6 @@ export default function PlataformasCuentaPage() {
         <PanelAccountShell
             activeKey="plataformas"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_PLATFORMS_PAGE.title}
             description={ACCOUNT_PLATFORMS_PAGE.description}
         >
             <PanelAccountPlatforms current="autos" />

@@ -953,7 +953,7 @@ body {
     }
 
     /*
-     * Una sola medida (--side-cell) para el logo, la foto y el hueco de cada ícono:
+     * Una sola medida (--side-cell) para el logo y el hueco de cada ícono:
      * todos comparten el mismo eje y no se mueven al achicar el menú.
      * Las medidas dependen solo del alto de la pantalla, nunca de cuántas secciones tenga la app:
      * el menú es idéntico en todas. Cada escalón está calculado para la lista más larga.
@@ -1111,22 +1111,28 @@ body {
         .simple-frame[data-collapsed] > .simple-side .simple-side__nav { gap: 0; }
     }
 
-    /* Avisos: arriba a la derecha del contenido, a la altura del título. */
-    .simple-frame__bell { display: none; }
+    /* Avisos, claro u oscuro y cuenta: arriba a la derecha, a la altura del título. */
+    .simple-frame { --tools: 6.75rem; }
+    .simple-frame[data-bell] { --tools: 10rem; }
+    .simple-frame__tools { display: none; }
 
     @media (min-width: 1024px) {
-        .simple-frame__bell {
+        .simple-frame__tools {
             position: absolute;
             top: 1rem;
             right: 2rem;
             z-index: 30;
-            display: block;
+            display: flex;
+            gap: 0.5rem;
         }
 
-        .simple-frame__bell .header-icon-chip { background: var(--surface); }
-        .simple-frame__bell .header-icon-chip:hover { background: var(--bg-muted); }
-        .simple-frame[data-bell] .panel-title-row { padding-right: 3.25rem; }
+        .simple-frame__tools .header-icon-chip { background: var(--surface); }
+        .simple-frame__tools .header-icon-chip:hover { background: var(--bg-muted); }
+        .simple-frame .panel-title-row { padding-right: var(--tools); }
     }
+
+    .simple-account { padding: 0.5rem; }
+    .simple-account__who { padding: 0.5rem 0.75rem 0.75rem; }
 
     .simple-side__muted { color: var(--fg-muted); }
     .simple-side__item[aria-current="page"] .simple-side__muted { color: inherit; opacity: 0.7; }
@@ -1152,24 +1158,6 @@ body {
         text-align: center;
     }
 
-    /* Opciones de la cuenta: se abren hacia arriba y pueden salir sobre el contenido. */
-    .simple-side__menu {
-        position: absolute;
-        bottom: calc(100% + 0.5rem);
-        left: 0;
-        width: 15rem;
-        border-radius: 1.75rem;
-        padding: 0.5rem;
-        background: var(--bg-elevated);
-        box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
-        animation: simple-fade var(--motion-touch) var(--motion-ease);
-    }
-
-    /* En oscuro se despega de la tarjeta del menú con un tono más claro. */
-    .dark .simple-side__menu { background: var(--bg-subtle); }
-    .simple-side__menu .simple-side__item:hover { background: var(--bg-muted); }
-    .simple-side .simple-side__menu .simple-side__item { min-height: 2.75rem; font-size: 1rem; }
-
     .simple-side__tip {
         position: fixed;
         top: var(--tip-y);
@@ -1193,7 +1181,6 @@ body {
     [data-collapsed] > .simple-side :is(.simple-side__search, .simple-side__nav .simple-side__item, .simple-side__pinned .simple-side__item) { width: auto; max-width: var(--side-cell); aspect-ratio: 1; align-self: center; justify-content: center; padding-inline: 0; }
     [data-collapsed] > .simple-side .simple-side__pinned { display: grid; justify-items: center; }
     [data-collapsed] > .simple-side .simple-side__pill { width: var(--pill-h, 0); margin-inline: auto; }
-    [data-collapsed] > .simple-side .simple-side__account { padding: 0; }
     [data-collapsed] > .simple-side .simple-side__item > :is(.simple-side__dot, .simple-side__count) { position: absolute; top: 0.125rem; right: 0.125rem; }
     [data-collapsed] > .simple-side .simple-side__item > .simple-side__count { min-width: 1.125rem; padding-inline: 0.25rem; font-size: 0.6875rem; line-height: 1.125rem; }
 
@@ -1204,28 +1191,13 @@ body {
     .simple-side__select { width: 100%; min-height: 2.75rem; border-radius: 9999px; padding-inline: 1rem; background: var(--bg-subtle); color: var(--fg); }
 
     /* Avisos sin leer: el globo lleva el color de la app. */
-    .simple-frame__bell .header-icon-chip > .simple-count { background: var(--app-color); color: var(--app-color-contrast); }
-
-    .simple-side__account {
-        display: flex;
-        width: 100%;
-        min-width: 0;
-        min-height: var(--side-cell);
-        align-items: center;
-        gap: 0.5rem;
-        border-radius: 9999px;
-        padding-right: 0.75rem;
-        transition: background-color var(--motion-touch) var(--motion-ease);
-    }
-
-    .simple-side__account:is(:hover, [aria-expanded="true"]) { background: var(--bg-subtle); }
+    .simple-frame__tools .header-icon-chip > .simple-count { background: var(--app-color); color: var(--app-color-contrast); }
 
     .simple-side .brand-logo__wordmark { overflow: hidden; color: var(--fg); font-size: 1.0625rem; text-overflow: ellipsis; }
     .simple-side .brand-logo { min-width: 0; gap: 0.5rem; }
     .simple-side .brand-logo__icon { width: var(--side-cell); height: var(--side-cell); border-radius: 0.875rem; }
 
-    .simple-side .simple-round,
-    .simple-side__account > :first-child {
+    .simple-side .simple-round {
         background: var(--bg-subtle);
         color: var(--fg);
     }
@@ -2146,8 +2118,8 @@ input[type="checkbox"]:not(:checked) {
 }
 
 @media (min-width: 1024px) {
-    /* La campana mide lo mismo que los botones que tiene al lado. */
-    .simple-frame__bell .header-icon-chip { width: 2.75rem; height: 2.75rem; }
+    /* Miden lo mismo que los botones que tienen al lado. */
+    .simple-frame__tools .header-icon-chip { width: 2.75rem; height: 2.75rem; }
     .simple-frame .panel-content-frame { padding-top: 1rem; }
     .simple-frame .panel-content-frame .container-app { padding-inline: 2rem; }
 }

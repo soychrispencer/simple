@@ -9,6 +9,7 @@ import {
     IconMessageCircle,
     IconBuildingStore,
     IconAddressBook,
+    IconSettings,
 } from '@tabler/icons-react';
 import { isMarketplaceLaunchMode } from '@simple/utils';
 import type { PanelAccountKind } from './business-setup';
@@ -23,11 +24,13 @@ export type MarketplacePanelNavItem = {
     visibility?: MarketplacePanelVisibility;
     badge?: string;
     section?: string;
+    /** Va aparte, al final del menú. */
+    sectionHidden?: boolean;
 };
 
 const BUSINESS = 'Negocio';
 
-/** Menú del panel de Autos y Propiedades: mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
+/** Menú del panel de Autos y Propiedades: mismo esqueleto que el resto de Simple. */
 const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
     { href: '/panel', label: 'Inicio', icon: IconHome },
     { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
@@ -36,6 +39,7 @@ const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
     { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBuildingStore, section: BUSINESS },
     { href: '/panel/publicidad', label: 'Publicidad', icon: IconRocket, section: BUSINESS },
     { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus', section: BUSINESS },
+    { href: '/panel/mi-cuenta', label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true },
 ];
 
 function canSee(
@@ -64,6 +68,7 @@ export function getMarketplacePanelNavItems(
         '/panel/publicaciones',
         '/panel/contactos',
         '/panel/mensajes',
+        '/panel/mi-cuenta',
     ]);
     const visibleItems = isCompanyAgent
         ? PANEL_NAV_ITEMS.filter((item) => agentWorkItems.has(item.href))

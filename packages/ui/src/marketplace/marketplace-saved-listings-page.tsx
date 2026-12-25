@@ -46,7 +46,6 @@ export function MarketplaceSavedListingsPage({ storageKey, countLabel, renderCar
         <PanelAccountShell
             activeKey="guardados"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_SAVED_PAGE.title}
             description={description}
             actions={
                 items.length > 0 ? (

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-    ACCOUNT_INTEGRATIONS_PAGE,
     MARKETPLACE_ACCOUNT_SECTION_TABS,
     PanelAccountShell,
     accountIntegrationsDescription,
@@ -14,7 +13,6 @@ export default function IntegracionesCuentaPage() {
         <PanelAccountShell
             activeKey="integraciones"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_INTEGRATIONS_PAGE.title}
             description={accountIntegrationsDescription('Simple Propiedades')}
         >
             <div className="flex flex-col gap-4">

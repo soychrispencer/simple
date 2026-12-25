@@ -69,7 +69,7 @@ export default function OrganizerAttendeesPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="flex items-center justify-between gap-3">
+            <header className="panel-title-row flex items-center justify-between gap-3">
                 <h1 className="type-page-title">Asistentes</h1>
                 {selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a> : null}
             </header>

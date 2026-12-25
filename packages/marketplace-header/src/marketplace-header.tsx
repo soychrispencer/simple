@@ -432,7 +432,7 @@ export function MarketplaceHeader({
               className={`header-icon-chip ${isLoggedIn || appSwitcher ? 'header-theme-toggle' : ''}`}
               aria-label="Cambiar tema"
             >
-              {resolvedTheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
+              {resolvedTheme === 'dark' ? <IconSun size={20} stroke={1.8} /> : <IconMoon size={20} stroke={1.8} />}
             </button>
           )}
 

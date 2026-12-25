@@ -3,11 +3,12 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { IconSearch, IconX } from '@tabler/icons-react';
+import { IconSearch, IconUser, IconX } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { resolveAccountAvatarUrl } from '@simple/utils';
 import { resolveActiveNavHref } from './resolve-active-nav';
 import { PanelFrameSidebar } from './panel-frame-sidebar';
+import { PanelFrameTools } from './panel-frame-tools';
 import { PanelAccountActions } from './panel-account-actions';
 import { PanelNavItems, type NavItem, type UserInfo } from './panel-nav-items';
 import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
@@ -40,22 +41,20 @@ export type PanelShellProps = {
     activePathname?: string;
     /** Override del ítem activo en sidebar y drawer (p. ej. desde `panelSectionHref`). */
     activeHref?: string | null;
-    /** Dirección de «Mi cuenta», dentro del menú que se abre al tocar tu nombre. */
+    /** Dirección de «Tu cuenta», dentro del menú que se abre al tocar tu foto. */
     accountHref?: string | null;
-    /** Texto de esa opción (por defecto «Mi cuenta»). */
+    /** Texto de esa opción (por defecto «Tu cuenta»). */
     accountLabel?: string;
     /** Buscador rápido (Ctrl+K). Si no se entrega, busca entre las secciones del menú; con `null` no se muestra. */
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
-    /** Marco de computador: el menú a la izquierda y los avisos arriba a la derecha del contenido. */
+    /** Marco de computador: el menú a la izquierda; avisos, claro u oscuro y cuenta arriba a la derecha del contenido. */
     frame: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
 };
 
+/** La foto, o el mismo ícono que en el encabezado del sitio. */
 function PanelUserAvatar({ user }: { user: UserInfo }) {
-    const userName = user?.name?.trim() || 'Usuario';
-    const userInitial = userName.charAt(0).toUpperCase();
-    const className = `flex size-[var(--side-cell,2.75rem)] shrink-0 rounded-full items-center justify-center overflow-hidden text-sm font-semibold`;
     const avatarSrc = resolveAccountAvatarUrl(user.avatar);
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -64,22 +63,9 @@ function PanelUserAvatar({ user }: { user: UserInfo }) {
     }, [avatarSrc]);
 
     if (avatarSrc && !imageFailed) {
-        return (
-            <span className={`${className ?? ''} bg-(--bg-muted)`}>
-                <img
-                    src={avatarSrc}
-                    alt=""
-                    className="h-full w-full object-cover"
-                    onError={() => setImageFailed(true)}
-                />
-            </span>
-        );
+        return <img src={avatarSrc} alt="" className="size-full object-cover" onError={() => setImageFailed(true)} />;
     }
-    return (
-        <span className={`${className ?? ''} bg-(--bg-muted) text-(--fg)`}>
-            {userInitial}
-        </span>
-    );
+    return <IconUser size={20} stroke={1.8} aria-hidden />;
 }
 
 export function PanelShell({
@@ -99,7 +85,7 @@ export function PanelShell({
     activePathname,
     activeHref: activeHrefOverride,
     accountHref = null,
-    accountLabel = 'Mi cuenta',
+    accountLabel = 'Tu cuenta',
     commandPalette: commandPaletteProp,
     accountSlot,
     frame,
@@ -165,20 +151,10 @@ export function PanelShell({
                     appId={frame.appId}
                     navItems={navItems}
                     activeHref={activeHref}
-                    avatar={avatar}
                     collapsed={collapsed}
                     onToggleCollapsed={toggleCollapsed}
-                    userName={userName}
-                    roleLabel={roleLabel}
-                    accountHref={accountHref}
-                    accountLabel={accountLabel}
                     onSearch={commandPalette ? openPanelCommandPalette : undefined}
-                    siteHref={footerHref}
-                    siteLabel={footerLabel}
-                    onLogout={frame.onLogout}
-                    accountSlot={accountSlot}
-                    tools={frame.tools}
-                    context={frame.context}
+                    guestSlot={accountSlot}
                 />
             ) : null}
 
@@ -192,7 +168,7 @@ export function PanelShell({
                     />
                     <aside className="panel-mobile-menu" role="dialog" aria-modal="true" aria-label={mobileDrawerTitle}>
                         <div className="mb-4 flex items-center gap-3">
-                            {avatar}
+                            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--bg-muted)">{avatar}</span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate font-semibold">{userName}</span>
                                 <span className="block truncate text-sm text-(--fg-muted)">{roleLabel}</span>
@@ -227,7 +203,22 @@ export function PanelShell({
             ) : null}
 
             <section className="relative min-w-0 flex-1 overflow-x-clip">
-                {showChrome && frame.notificationSlot ? <div className="simple-frame__bell">{frame.notificationSlot}</div> : null}
+                {showChrome ? (
+                    <PanelFrameTools
+                        notificationSlot={frame.notificationSlot}
+                        avatar={avatar}
+                        userName={userName}
+                        roleLabel={roleLabel}
+                        accountHref={accountHref}
+                        accountLabel={accountLabel}
+                        siteHref={footerHref}
+                        siteLabel={footerLabel}
+                        onLogout={frame.onLogout}
+                        context={frame.context}
+                        tools={frame.tools}
+                        guestSlot={accountSlot}
+                    />
+                ) : null}
                 {showVerificationBanner && !isVerified ? (
                     <div
                         className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle) border-[rgba(217,119,6,0.3)]"

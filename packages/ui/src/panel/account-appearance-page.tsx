@@ -10,7 +10,6 @@ export function MarketplaceAccountAppearancePage() {
         <PanelAccountShell
             activeKey="apariencia"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_APPEARANCE_PAGE.title}
             description={ACCOUNT_APPEARANCE_PAGE.description}
         >
             <AccountThemePreferenceSection />

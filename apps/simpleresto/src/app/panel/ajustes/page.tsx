@@ -214,7 +214,7 @@ function AjustesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                title="Ajustes"
+                title="Configuración"
             />
 
             {!canManage ? (

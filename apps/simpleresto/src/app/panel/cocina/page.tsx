@@ -142,7 +142,7 @@ function KitchenBoard({ location, canOperate }: { location: RestoLocation; canOp
     return (
         <PanelPageFrame>
             <div className="rk-screen" data-immersive={immersive}>
-                <header className="flex flex-wrap items-center justify-between gap-3">
+                <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="rp-title">Cocina</h1>
                     </div>

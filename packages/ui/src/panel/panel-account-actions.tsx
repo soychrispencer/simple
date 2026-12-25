@@ -11,10 +11,12 @@ export type PanelAccountActionsProps = {
     siteLabel?: string;
     onLogout?: () => void;
     onNavigate?: () => void;
+    /** En falso, sin la opción de modo claro u oscuro (cuando su botón ya está al lado). */
+    theme?: boolean;
 };
 
 /** Lo que se hace con la cuenta: mismas opciones en el menú de computador y en el del celular. */
-export function PanelAccountActions({ accountHref, accountLabel = 'Mi cuenta', siteHref, siteLabel = 'Ver el sitio', onLogout, onNavigate }: PanelAccountActionsProps) {
+export function PanelAccountActions({ accountHref, accountLabel = 'Tu cuenta', siteHref, siteLabel = 'Ver el sitio', onLogout, onNavigate, theme = true }: PanelAccountActionsProps) {
     const { isDark, toggle } = useThemeToggle();
     const ThemeIcon = isDark ? IconSun : IconMoon;
 
@@ -32,10 +34,12 @@ export function PanelAccountActions({ accountHref, accountLabel = 'Mi cuenta', s
                     {siteLabel}
                 </Link>
             ) : null}
-            <button type="button" onClick={toggle} className="simple-side__item">
-                <ThemeIcon size={20} stroke={1.8} aria-hidden />
-                {isDark ? 'Modo claro' : 'Modo oscuro'}
-            </button>
+            {theme ? (
+                <button type="button" onClick={toggle} className="simple-side__item">
+                    <ThemeIcon size={20} stroke={1.8} aria-hidden />
+                    {isDark ? 'Modo claro' : 'Modo oscuro'}
+                </button>
+            ) : null}
             {onLogout ? (
                 <button type="button" onClick={onLogout} className="simple-side__item">
                     <IconLogout size={20} stroke={1.8} aria-hidden />

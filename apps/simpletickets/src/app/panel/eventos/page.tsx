@@ -54,7 +54,7 @@ export default function OrganizerEventsPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="flex items-center justify-between gap-3">
+            <header className="panel-title-row flex items-center justify-between gap-3">
                 <h1 className="type-page-title">Eventos</h1>
                 <Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden />Crear</Link>
             </header>

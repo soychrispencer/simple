@@ -16,7 +16,6 @@ export default function SeguridadCuentaPage() {
         <PanelAccountShell
             activeKey="seguridad"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_SECURITY_PAGE.title}
             description={ACCOUNT_SECURITY_PAGE.description}
         >
             <PanelAccountPersonalDataSection

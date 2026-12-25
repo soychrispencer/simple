@@ -127,7 +127,7 @@ export default function DoorPage() {
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
             <header className="grid gap-1">
-                <div className="flex items-center justify-between gap-3">
+                <div className="panel-title-row flex items-center justify-between gap-3">
                     <h1 className="type-page-title">Puerta</h1>
                     <span role="status" className={door.online ? 'simple-tag simple-tag--ink' : 'simple-tag'}>{door.online ? <IconCheck size={16} aria-hidden /> : <IconWifiOff size={16} aria-hidden />}{door.online ? 'En línea' : 'Sin conexión'}{door.pending ? `, ${door.pending} por enviar` : ''}</span>
                 </div>

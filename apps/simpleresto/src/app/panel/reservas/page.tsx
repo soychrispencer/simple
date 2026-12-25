@@ -101,7 +101,7 @@ export default function ReservationsPage() {
                     </>
                 )}
             />
-            {!settings.enabled && !settings.waitlist ? <PanelNotice tone="neutral" className="mt-6">Tus clientes todavía no pueden reservar en línea. <Link href="/panel/ajustes#reservas" className="font-semibold underline underline-offset-4">Activar en Ajustes</Link></PanelNotice> : null}
+            {!settings.enabled && !settings.waitlist ? <PanelNotice tone="neutral" className="mt-6">Tus clientes todavía no pueden reservar en línea. <Link href="/panel/ajustes#reservas" className="font-semibold underline underline-offset-4">Activar en Configuración</Link></PanelNotice> : null}
 
             {data && data.waitlist.length > 0 ? (
                 <section className="mt-8" aria-label="Lista de espera">

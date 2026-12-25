@@ -82,7 +82,6 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
             collapsedStorageKey={STORAGE_COLLAPSED}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
-            accountLabel="Tu cuenta"
             footerHref="/"
             footerLabel="Ver eventos"
             bottomNav={<TicketsPanelBottomNav />}

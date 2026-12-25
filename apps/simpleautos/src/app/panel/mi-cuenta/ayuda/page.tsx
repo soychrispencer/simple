@@ -12,7 +12,6 @@ export default function AyudaCuentaPage() {
         <PanelAccountShell
             activeKey="ayuda"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_HELP_PAGE.title}
             description={ACCOUNT_HELP_PAGE.description}
         >
             <PanelAccountHelp appLabel="SimpleAutos" />

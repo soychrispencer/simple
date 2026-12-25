@@ -15,7 +15,6 @@ export default function UbicacionPage() {
         <PanelAccountShell
             activeKey="ubicacion"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
-            title={ACCOUNT_LOCATION_PAGE.title}
             description={ACCOUNT_LOCATION_PAGE.description}
         >
             <PanelAccountLocationContent

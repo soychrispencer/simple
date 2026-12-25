@@ -149,12 +149,12 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     const badgeOf = (tabs: Array<{ href: string }>) => tabs.reduce((sum, tab) => sum + ((badges as Record<string, number>)[tab.href] ?? 0), 0);
     const navItems = [
         ...areas.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined })),
-        { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings, section: 'Ajustes', sectionHidden: true },
+        { href: '/panel/ajustes', label: 'Configuración', icon: IconSettings, section: 'Configuración', sectionHidden: true },
     ];
     const activeHref = current ? current.area.tabs[0].href : pathname.startsWith('/panel/ajustes') ? '/panel/ajustes' : null;
     const commands = useMemo<PanelCommandItem[]>(() => [
         ...areas.flatMap((area) => area.tabs.map((tab) => ({ id: tab.href, label: area.tabs.length > 1 && tab.label === 'Todos' ? 'Todos los pedidos' : tab.label, href: tab.href, group: 'Ir a', keywords: `${area.label} ${tab.keywords ?? ''}` }))),
-        ...(manages ? visibleSettings(flags ?? {}).flatMap((group) => group.entries.map((entry) => ({ id: entry.id, label: entry.label, href: settingsHref(entry.id), group: 'Ajustes', description: group.label, keywords: entry.keywords }))) : []),
+        ...(manages ? visibleSettings(flags ?? {}).flatMap((group) => group.entries.map((entry) => ({ id: entry.id, label: entry.label, href: settingsHref(entry.id), group: 'Configuración', description: group.label, keywords: entry.keywords }))) : []),
     ], [areas, flags, manages]);
     // En el teléfono: lo de todos los días a un toque; el resto, en «Más».
     const daily = areas.filter((area) => area.id === 'home' || area.id === 'sell' || area.id === 'orders' || area.id === 'menu');
@@ -176,6 +176,8 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 user={{ name: userName, role: ROLE_LABEL[role] }}
                 roleLabel={ROLE_LABEL[role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"
+                footerHref="/"
+                footerLabel="Volver al sitio"
                 mobileDrawerTitle={drawerTitle}
                 bottomNav={bottomNav}
                 frame={{ appId: 'simpleresto', onLogout: () => void logout() }}

@@ -105,7 +105,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
             footerLabel="Volver al sitio"
             mobileDrawerTitle="Menú"
             accountHref="/panel/mi-cuenta"
-            accountLabel="Tu cuenta"
             commandPalette={commandPalette}
             bottomNav={<PanelBottomNav />}
             chromeEnabled

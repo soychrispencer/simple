@@ -387,7 +387,7 @@ function CuentaContent() {
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
-                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Mi cuenta" description="Entra para ver tus datos, avisos y seguridad." onCtaClick={() => openAuth('login')} /></div>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Configuración" description="Entra para ver tus datos, avisos y seguridad." onCtaClick={() => openAuth('login')} /></div>
             </FansShell>
         );
     }
@@ -395,12 +395,12 @@ function CuentaContent() {
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="container-app simple-enter grid grid-cols-[minmax(0,56rem)] gap-6 py-4 lg:pt-0 lg:pb-8">
-                <h1 className="type-page-title">Mi cuenta</h1>
+                <h1 className="type-page-title">Configuración</h1>
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
                 {loading && !overview ? <SimpleLoading /> : (
                     <>
-                        <SimpleTabs label="Partes de tu cuenta" items={accountTabs.filter((item) => item.visible).map(({ id, label }) => ({ id, label }))} value={tab} onChange={switchTab} />
+                        <SimpleTabs label="Secciones de configuración" items={accountTabs.filter((item) => item.visible).map(({ id, label }) => ({ id, label }))} value={tab} onChange={switchTab} />
                         {activeProfile && (tab === 'verification' || tab === 'plan') && (overview?.profiles?.length ?? 0) > 1 ? (
                             <select aria-label="Página" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select bg-(--surface)!">
                                 {overview.profiles.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}

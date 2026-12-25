@@ -14,7 +14,7 @@ import {
     IconMessageCircle,
     IconPlus,
     IconSparkles,
-    IconUser,
+    IconSettings,
     IconX,
     IconBuildingStore,
 } from '@tabler/icons-react';
@@ -291,6 +291,7 @@ export function FansShell({
             badge: countBadge(pendingCollabs),
             section: 'Creador',
         },
+        ...(user ? [{ href: '/cuenta', label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true }] : []),
     ];
     const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
 
@@ -319,7 +320,7 @@ export function FansShell({
         { href: '/studio', label: showBecomeCreator ? 'Hazte creador' : 'Estudio', icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard },
         ...(activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? [{ href: '/studio?tab=payouts', label: 'Cobros', icon: IconCash }] : []),
         ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore }] : []),
-        { href: '/cuenta', label: 'Tu cuenta', icon: IconUser },
+        { href: '/cuenta', label: 'Configuración', icon: IconSettings },
     ];
 
     const currencySelect = (className?: string) => (
@@ -398,7 +399,6 @@ export function FansShell({
                 roleLabel={roleLabel}
                 collapsedStorageKey="simplefans:panel:collapsed"
                 accountHref={user ? '/cuenta' : null}
-                accountLabel="Tu cuenta"
                 accountSlot={user ? undefined : guestAccountSlot}
                 mobileDrawerTitle="Menú"
                 showVerificationBanner={false}

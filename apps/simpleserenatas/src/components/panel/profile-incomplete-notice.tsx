@@ -68,7 +68,7 @@ function profileCompleteHref(mode: AppMode, profiles: Profiles, activeRole?: Ser
 
 function profileCompleteLinkLabel(mode: AppMode, profiles: Profiles, activeRole?: SerenataRole): string {
     if (isOwnerRole(mode, profiles, activeRole)) return 'Ir a Mi negocio';
-    return 'Ir a Mi cuenta';
+    return 'Ir a Configuración';
 }
 
 export function ProfileIncompleteNotice({ mode, profiles, activeRole }: { mode: AppMode; profiles: Profiles; activeRole?: SerenataRole }) {

@@ -511,7 +511,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                         ) : (
                             <PanelNotice tone="neutral">
                                 <p>Conecta tu cuenta de Mercado Pago para cobrar con QR o enlace.</p>
-                                <Link href={settingsHref('mercadopago')} className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Ajustes</Link>
+                                <Link href={settingsHref('mercadopago')} className="mt-2 inline-block font-semibold underline underline-offset-4">Ir a Configuración</Link>
                             </PanelNotice>
                         )
                     ) : method === 'customer_credit' ? (

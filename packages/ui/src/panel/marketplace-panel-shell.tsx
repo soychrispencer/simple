@@ -89,7 +89,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
 
     const navItems = useMemo(() => {
         const items = applyMarketplaceMiNegocioNavBadge(
-            getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section }) => ({ href, label, icon, badge, section })),
+            getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden })),
             billing,
             vertical,
         );

@@ -151,7 +151,6 @@ export {
     MARKETPLACE_ACCOUNT_SAVED_TAB,
     MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS,
     buildAccountSectionTabs,
-    ACCOUNT_PAGE_DEFAULTS,
     type PanelAccountShellProps,
 } from './account-shell';
 export {
