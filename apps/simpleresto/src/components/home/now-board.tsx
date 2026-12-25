@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconArrowRight } from '@tabler/icons-react';
+import { SimpleStatLink } from '@simple/ui/layout';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { dueSince, elapsedLabel, useNow } from '@/components/orders/use-now';
@@ -54,12 +55,12 @@ export function NowBoard({ location, canCharge, worksStock }: { location: RestoL
 
     return (
         <>
-            <dl className="rn-now mt-6">
-                <Link href="/panel/pedidos" data-alert={live.newOrders > 0}><dt>Por tomar</dt><dd>{live.newOrders}</dd></Link>
-                <Link href={location.settings.capabilities.hasKitchen && location.flags.kitchen ? '/panel/cocina' : '/panel/pedidos'}><dt>En preparación</dt><dd>{inKitchen}</dd></Link>
-                {live.tables.length > 0 ? <Link href="/panel/mesas"><dt>Mesas ocupadas</dt><dd>{busy} <span className="text-base font-medium text-fg-muted">de {live.tables.length}</span></dd></Link> : null}
-                {till ? <Link href="/panel/caja"><dt>Por cobrar</dt><dd>{money(due)}</dd></Link> : null}
-            </dl>
+            <div className="rn-now mt-6">
+                <SimpleStatLink href="/panel/pedidos" value={live.newOrders} label="Por tomar" signal={live.newOrders > 0} LinkComponent={Link} />
+                <SimpleStatLink href={location.settings.capabilities.hasKitchen && location.flags.kitchen ? '/panel/cocina' : '/panel/pedidos'} value={inKitchen} label="En preparación" LinkComponent={Link} />
+                {live.tables.length > 0 ? <SimpleStatLink href="/panel/mesas" value={`${busy} de ${live.tables.length}`} label="Mesas ocupadas" LinkComponent={Link} /> : null}
+                {till ? <SimpleStatLink href="/panel/caja" value={money(due)} label="Por cobrar" LinkComponent={Link} /> : null}
+            </div>
             <section className="rp-surface mt-4 overflow-hidden" aria-labelledby="por-atender">
                 <h2 id="por-atender" className="border-b border-border px-[18px] py-3.5 text-sm font-semibold">Por atender</h2>
                 {shown.length === 0 ? <p className="px-[18px] py-6 text-sm text-fg-secondary">Todo al día. Aquí aparece lo que necesite a alguien.</p> : shown.map((todo) => (

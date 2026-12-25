@@ -1126,19 +1126,11 @@ button.form-input > span:last-child { translate: none; }
     .rn-groups button small { display: block; }
 }
 .rn-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.rn-now a { display: block; padding: 16px 18px; border-radius: var(--radius-2xl); background: var(--control); transition: border-color 150ms; }
-
-.rn-now dt { color: var(--fg-secondary); font-size: 0.875rem; }
-.rn-now dd { margin-top: 4px;  font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.rn-now a[data-alert='true'] { border-color: var(--accent-border); background: var(--surface); }
 .rn-todo { display: flex; align-items: center; gap: 14px; padding: 14px 18px; transition: background 150ms; }
 .rn-todo:hover { background: var(--bg-subtle); }
 .rn-todo + .rn-todo { border-top: 1px solid var(--border); }
 .rn-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 9999px; background: var(--accent); }
 .rn-content .panel-page { padding-top: 1rem; }
-/* La pestaña ya dice dónde estás: el título queda solo para lectores de pantalla. */
-.rn-content[data-tabs='true'] .resto-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rn-content[data-tabs='true'] .resto-header p { margin-top: 0; }
 .rn-content .resto-header + * { margin-top: 1.25rem; }
 
 .rn-summary { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--fg-secondary); font-size: 0.9375rem; }
@@ -1205,9 +1197,9 @@ button.form-input > span:last-child { translate: none; }
 
 /* ── Color de Resto: solo en lo que espera a alguien ── */
 .ro-table[data-state='new_order'], .rk-ticket[data-status='received'], .ro-card[data-status='received'],
-.rn-now a[data-alert='true'], .rk-held > div[data-next='true'], .rp-setup-hero { background: var(--app-color); color: var(--app-color-contrast); }
+.rk-held > div[data-next='true'], .rp-setup-hero { background: var(--app-color); color: var(--app-color-contrast); }
 .ro-table[data-state='new_order'] :is(.text-fg-muted, .text-fg-secondary), .rk-ticket[data-status='received'] :is(.text-fg-muted, .text-fg-secondary),
-.ro-card[data-status='received'] :is(.text-fg-muted, .text-fg-secondary), .rn-now a[data-alert='true'] dt, .rp-setup-hero :is(.text-fg-muted, .text-fg-secondary) { color: inherit; }
+.ro-card[data-status='received'] :is(.text-fg-muted, .text-fg-secondary), .rp-setup-hero :is(.text-fg-muted, .text-fg-secondary) { color: inherit; }
 .rw-unread, .ro-pulse, .rn-dot, .ro-call, .rm-monogram, .rp-onboarding-mark, .rm-track-icon { background: var(--app-color); color: var(--app-color-contrast); }
 .ro-table-state[data-state='new_order'], .ro-card[data-status='received'] .ro-status, .rk-ticket[data-status='received'] .rk-time:not([data-pace='late']) { background: #0b0b0c; color: #ffffff; }
 /* Lo elegido, en negro: igual que las pestañas de las demás apps. */

@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconArrowDownRight, IconArrowUpRight, IconChartBar, IconClock, IconListDetails, IconReceipt, IconWallet } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, PanelSegmentedToggle, SkeletonCard } from '@simple/ui/panel';
+import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonCard } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { AskView } from '@/components/reports/ask-view';
 import { ProductAdviceView } from '@/components/reports/product-advice';
 import { RankedBars } from '@/components/reports/ranked-bars';
 import { SalesChart } from '@/components/reports/sales-chart';
 import { useResto } from '@/components/resto-context';
+import { ModernSelect } from '@simple/ui/forms';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
 import { StatTile } from '@/components/ui/stat-tile';
 import { restoReportsApi, type RestoPaymentMethod, type RestoSalesReport } from '@/lib/resto-api';
@@ -102,16 +103,17 @@ export default function ReportesPage() {
             <RestoPageHeader
                 title="Reportes"
                 description={view === 'products' ? 'Qué destacar, ajustar o retirar de tu carta.' : view === 'ask' ? 'Respuestas a partir de los datos de tu local.' : invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
-                actions={view !== 'sales' ? undefined : <PanelSegmentedToggle items={PRESETS} activeKey={preset} size="md" onChange={(next) => {
-                    if (next === 'custom') setCustom(range);
-                    setError(null);
-                    setPreset(next as Preset);
-                }} />}
             />
 
-            <div className="mt-6 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Reportes">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div className="ro-segment" role="tablist" aria-label="Reportes">
                 {([['sales', 'Ventas'], ['products', 'Platos'], ...(activeLocation.flags.ai ? [['ask', 'Preguntar']] : [])] as Array<[typeof view, string]>).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>)}
-            </div></div>
+            </div>
+            {view === 'sales' ? <div className="w-full sm:w-44"><ModernSelect ariaLabel="Período" value={preset} options={PRESETS.map((item) => ({ value: item.key, label: item.label }))} onChange={(next) => {
+                if (next === 'custom') setCustom(range);
+                setError(null);
+                setPreset(next as Preset);
+            }} /></div> : null}
+            </div>
 
             {view === 'products' ? <ProductAdviceView key={activeLocation.id} location={activeLocation} /> : view === 'ask' ? <AskView key={activeLocation.id} location={activeLocation} /> : <>
             {preset === 'custom' ? (

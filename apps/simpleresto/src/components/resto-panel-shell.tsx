@@ -7,7 +7,7 @@ import { IconChartBar, IconHome, IconListDetails, IconSettings, IconShoppingBagP
 import { useAuth } from '@simple/auth';
 import { SimpleBar } from '@simple/ui/layout';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { openPanelMobileMenu, PanelButton, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
+import { openPanelMobileMenu, PanelButton, PanelHeaderTabs, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
 import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
@@ -182,13 +182,12 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}
             >
                 <div className="container-app print:hidden">
-                    <div className="rn-bar">
-                        {current ? <AreaTabs area={current.area} activeHref={current.tab.href} badges={badges} /> : null}
-                        <LocationSwitcher />
-                    </div>
+                    <div className="rn-bar"><LocationSwitcher /></div>
                     <OfflineBar />
                 </div>
-                <div className="rn-content" data-tabs={Boolean(current && current.area.tabs.length > 1 && pathname === current.tab.href)}>{children}</div>
+                <PanelHeaderTabs tabs={current && current.area.tabs.length > 1 && pathname === current.tab.href ? <AreaTabs area={current.area} activeHref={current.tab.href} badges={badges} /> : null}>
+                    <div className="rn-content">{children}</div>
+                </PanelHeaderTabs>
             </PanelShell>
         </div>
     );
