@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
-import { IconChevronDown, IconChevronLeft, IconMoon, IconSearch, IconSelector, IconSun } from '@tabler/icons-react';
+import { IconChevronDown, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconMoon, IconSearch, IconSelector, IconSun } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { AppSwitcher } from '../brand/app-switcher';
 import { BrandLogo } from '../brand/brand-logo';
@@ -36,7 +36,7 @@ type PanelFrameSidebarProps = {
     context?: ReactNode;
 };
 
-/** Menú de computador: va sobre el marco que rodea el contenido. */
+/** Menú de computador: una tarjeta más, flotando a la izquierda como la barra de abajo en el celular. */
 export function PanelFrameSidebar({
     appId, navItems, activeHref, avatar, userName, roleLabel, collapsed, onToggleCollapsed, accountHref, accountLabel, onSearch, notificationSlot, siteHref, siteLabel, onLogout, accountSlot, tools, context,
 }: PanelFrameSidebarProps) {
@@ -74,6 +74,8 @@ export function PanelFrameSidebar({
     };
 
     const guest = Boolean(accountSlot);
+    const toggleLabel = collapsed ? 'Agrandar menú' : 'Achicar menú';
+    const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
 
     return (
         <aside
@@ -84,17 +86,6 @@ export function PanelFrameSidebar({
             onFocus={showTip}
             onBlur={() => setTip(null)}
         >
-            <button
-                type="button"
-                onClick={() => { setTip(null); setAccountOpen(false); onToggleCollapsed(); }}
-                className="simple-side__toggle"
-                aria-label={collapsed ? 'Agrandar el menú' : 'Achicar el menú'}
-                aria-expanded={!collapsed}
-                data-tip={collapsed ? 'Agrandar el menú' : undefined}
-            >
-                <IconChevronLeft size={16} aria-hidden />
-            </button>
-
             <div className="simple-side__head">
                 <button type="button" onClick={() => setSwitcherOpen(true)} className="simple-side__brand" aria-label="Cambiar de app" aria-haspopup="dialog" data-tip="Cambiar de app">
                     <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
@@ -117,11 +108,24 @@ export function PanelFrameSidebar({
             </nav>
 
             <div className="simple-side__foot">
-                {pinnedItems.length > 0 ? (
-                    <nav className="simple-side__pinned" aria-label="Ajustes">
-                        <PanelNavItems items={pinnedItems} activeHref={activeHref} />
-                    </nav>
-                ) : null}
+                <div className="simple-side__pinned">
+                    {pinnedItems.length > 0 ? (
+                        <nav aria-label="Ajustes">
+                            <PanelNavItems items={pinnedItems} activeHref={activeHref} />
+                        </nav>
+                    ) : null}
+                    <button
+                        type="button"
+                        onClick={() => { setTip(null); setAccountOpen(false); onToggleCollapsed(); }}
+                        className="simple-side__item"
+                        aria-label={toggleLabel}
+                        aria-expanded={!collapsed}
+                        data-tip={toggleLabel}
+                    >
+                        <ToggleIcon size={20} stroke={1.8} aria-hidden />
+                        <span className="simple-side__label">{toggleLabel}</span>
+                    </button>
+                </div>
                 {!collapsed ? context : null}
                 {guest && !collapsed ? (
                     <>
