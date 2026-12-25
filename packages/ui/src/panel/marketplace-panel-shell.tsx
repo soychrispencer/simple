@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { IconPlus } from '@tabler/icons-react';
-import { fetchSubscriptionCatalog } from '@simple/utils';
 import type { SimpleAppId } from '@simple/config';
 import { PanelAccountSwitcher } from './account-switcher';
 import { getMarketplacePanelNavItems, isMarketplacePanelNavActive } from './marketplace-panel-nav';
@@ -34,7 +33,6 @@ function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean
     return <PanelBottomNav items={navItems} />;
 }
 
-const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
 const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuenta']);
 
 /** Estructura del panel de Autos y Propiedades: menú según tu rol, barra inferior y selector de cuenta. */
@@ -47,7 +45,6 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     children: ReactNode;
 }) {
     const appId: SimpleAppId = vertical === 'autos' ? 'simpleautos' : 'simplepropiedades';
-    const fetchCatalog = useCallback(() => fetchSubscriptionCatalog(vertical), [vertical]);
     const [accountContext, setAccountContext] = useState<{
         userId: string;
         role: string | null;
@@ -60,7 +57,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     const anonymousTeamRoute = pathname === '/panel/equipo' && !user;
     const hidePanelBottomNav = pathname.startsWith('/panel/publicar');
     const workspaceSetupReady = useMarketplaceWorkspaceNavigation(vertical, `${appId}:workspace-setup-dismissed-session`, user?.id);
-    const { billing } = useMarketplacePanelBilling(SUBSCRIPTION_HREF, fetchCatalog, user?.id);
+    const { billing } = useMarketplacePanelBilling(vertical, user?.id);
     const { logoUrl, displayName } = useMarketplaceBusinessBrand(vertical, user?.id);
 
     const handleAccountContext = useCallback((context: {

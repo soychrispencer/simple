@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAgendaAppointments, type AgendaAppointment } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import {
-    isAgendaBookingSoundMuted,
-    playAgendaBookingAlertSound,
-    setAgendaBookingSoundMuted,
-} from '@/lib/booking-alert-sound';
+import { createAlertSound } from '@simple/utils';
+
+const bookingSound = createAlertSound('simpleagenda:booking-sound-muted');
 
 type Options = {
     enabled: boolean;
@@ -20,7 +18,7 @@ function isPendingOnlineBooking(item: AgendaAppointment): boolean {
 export function useAgendaBookingAlerts({ enabled }: Options) {
     const vocab = useAgendaVocab();
     const [soundMuted, setSoundMuted] = useState(() =>
-        typeof window === 'undefined' ? true : isAgendaBookingSoundMuted(),
+        typeof window === 'undefined' ? true : bookingSound.isMuted(),
     );
     const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() => {
         if (typeof window === 'undefined' || typeof Notification === 'undefined') return 'unsupported';
@@ -67,8 +65,8 @@ export function useAgendaBookingAlerts({ enabled }: Options) {
         }
 
         const newIds = ids.filter((id) => !knownIdsRef.current.has(id));
-        if (newIds.length > 0 && !isAgendaBookingSoundMuted()) {
-            playAgendaBookingAlertSound();
+        if (newIds.length > 0 && !bookingSound.isMuted()) {
+            bookingSound.play();
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 const first = pending.find((item) => item.id === newIds[0]);
                 try {
@@ -87,10 +85,10 @@ export function useAgendaBookingAlerts({ enabled }: Options) {
     }, [enabled, pending, pendingSignature, vocab.Client]);
 
     function toggleSoundMuted() {
-        const next = !isAgendaBookingSoundMuted();
-        setAgendaBookingSoundMuted(next);
+        const next = !bookingSound.isMuted();
+        bookingSound.setMuted(next);
         setSoundMuted(next);
-        if (!next) playAgendaBookingAlertSound();
+        if (!next) bookingSound.play();
     }
 
     async function requestBrowserNotifications() {

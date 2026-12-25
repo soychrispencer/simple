@@ -31,7 +31,7 @@ import {
     PanelSelect,
     PanelStatusBadge,
 } from '@simple/ui/panel';
-import { confirmCheckout } from '@/lib/payments';
+import { confirmCheckout } from '@simple/utils';
 import { PanelSectionTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { formatClp, fmtDateShort } from '@/lib/format';

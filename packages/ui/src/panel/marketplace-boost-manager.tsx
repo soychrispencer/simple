@@ -10,10 +10,13 @@ import {
 } from '@tabler/icons-react';
 import {
     activateFreeBoost,
+    confirmCheckout,
     fetchBoostCatalog,
     fetchBoostOrders,
     getBoostSectionMeta,
     getVerticalAdvertisingConfig,
+    isMarketplacePaidPromotionEnabled,
+    startBoostCheckout,
     updateBoostOrderStatus,
     type AdvertisingVertical,
     type BoostOrder,
@@ -21,7 +24,6 @@ import {
     type BoostPlanId,
     type BoostSection,
     type BoostTargetType,
-    type ConfirmCheckoutResponse,
     type FreeBoostQuota,
 } from '@simple/utils';
 import { ModernSelect } from '../modern-select.js';
@@ -37,21 +39,8 @@ import { SimpleListCard } from '../layout/simple-tasks.js';
 
 export type MarketplaceBoostManagerProps = {
     vertical: AdvertisingVertical;
-    paidBoostsEnabled?: boolean;
     /** URL de retorno tras Mercado Pago. Si se omite, usa la ruta actual con `?tab=boost`. */
     returnUrl?: string;
-    initialListingId?: string | null;
-    startBoostCheckout: (input: {
-        returnUrl: string;
-        listingId: string;
-        targetType?: BoostTargetType;
-        section: BoostSection;
-        planId: BoostPlanId;
-    }) => Promise<{ ok: boolean; orderId?: string; checkoutUrl?: string | null; error?: string }>;
-    confirmCheckout: (input: {
-        orderId: string;
-        paymentId?: string | null;
-    }) => Promise<ConfirmCheckoutResponse>;
 };
 
 function statusLabel(status: BoostOrder['status']) {
@@ -85,16 +74,13 @@ function freeBoostButtonLabel(quota: FreeBoostQuota): string {
 
 export function MarketplaceBoostManager({
     vertical,
-    paidBoostsEnabled = true,
     returnUrl,
-    initialListingId,
-    startBoostCheckout,
-    confirmCheckout,
 }: MarketplaceBoostManagerProps) {
     const config = getVerticalAdvertisingConfig(vertical);
     const isOperatorVertical = vertical === 'agenda' || vertical === 'serenatas';
     const operatorSectionOptions = config.boostSections;
     const searchParams = useSearchParams();
+    const initialListingId = searchParams.get('listingId');
     const [orders, setOrders] = useState<BoostOrder[]>([]);
     const [listings, setListings] = useState<Array<{ id: string; title: string; subtitle: string; section: BoostSection; href: string; targetType?: BoostTargetType }>>([]);
     const [plansBySection, setPlansBySection] = useState<Partial<Record<BoostSection, BoostPlan[]>>>({});
@@ -131,7 +117,7 @@ export function MarketplaceBoostManager({
     const selectedPlan = plans.find((item) => item.id === selectedPlanId) ?? plans[0] ?? null;
     const sectionSlots = reserved[section];
     const hasBoostSlot = !sectionSlots || sectionSlots.used < sectionSlots.max;
-    const canManagePaidPromotion = paidBoostsEnabled && (!accountIsShared || canManageAccount);
+    const canManagePaidPromotion = isMarketplacePaidPromotionEnabled(vertical) && (!accountIsShared || canManageAccount);
 
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -219,7 +205,7 @@ export function MarketplaceBoostManager({
             await loadData();
             setError('El pago no fue aprobado.');
         })();
-    }, [confirmCheckout, handledPurchaseId, loadData, searchParams]);
+    }, [handledPurchaseId, loadData, searchParams]);
 
     const activateFree = async () => {
         if (!selectedListing || !selectedPlan) return;
@@ -254,7 +240,7 @@ export function MarketplaceBoostManager({
             ? `${window.location.origin}${window.location.pathname}?tab=boost`
             : '');
 
-        const checkout = await startBoostCheckout({
+        const checkout = await startBoostCheckout(vertical, {
             returnUrl: resolvedReturnUrl,
             listingId: selectedListing.id,
             targetType: selectedListing.targetType,

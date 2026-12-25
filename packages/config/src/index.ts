@@ -526,6 +526,37 @@ export const simpleAppViewport = {
     ],
 };
 
+/** Ficha del sitio para los buscadores. `searchPath` es donde se muestran los resultados, con el texto al final. */
+export function buildSimpleSiteSchema(appId: SimpleAppId, searchPath: string) {
+    const { name, siteUrl } = getSimpleAppBrand(appId);
+    const url = process.env.NEXT_PUBLIC_APP_URL ?? siteUrl;
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'Organization',
+                '@id': `${url}/#organization`,
+                name,
+                url,
+                logo: { '@type': 'ImageObject', url: `${url}/icon` },
+            },
+            {
+                '@type': 'WebSite',
+                '@id': `${url}/#website`,
+                url,
+                name,
+                publisher: { '@id': `${url}/#organization` },
+                potentialAction: {
+                    '@type': 'SearchAction',
+                    target: { '@type': 'EntryPoint', urlTemplate: `${url}${searchPath}{search_term_string}` },
+                    'query-input': 'required name=search_term_string',
+                },
+                inLanguage: 'es-CL',
+            },
+        ],
+    };
+}
+
 export function buildSimpleAppMetadata(appId: SimpleAppId) {
     const brand = getSimpleAppBrand(appId);
 

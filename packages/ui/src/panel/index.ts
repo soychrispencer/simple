@@ -680,13 +680,8 @@ export {
 export { AccountWorkspaceSetup, type AccountWorkspaceSetupVertical } from './account-workspace-setup.js';
 export { PostRegistrationRoleWizard } from './post-registration-role-wizard.js';
 export { PostRegistrationRoleWizardGate } from './post-registration-role-wizard-gate.js';
-export { MarketplaceBoostManager, type MarketplaceBoostManagerProps } from './marketplace-boost-manager.js';
-export { MarketplacePublicidadShell, type MarketplacePublicidadShellProps } from './marketplace-publicidad-shell.js';
-export {
-    MarketplaceCampaignBuilder,
-    type MarketplaceCampaignBuilderProps,
-    type MarketplaceAdvertisingClient,
-} from './marketplace-campaign-builder.js';
+export { MarketplaceAdvertisingPage, type MarketplaceAdvertisingPageProps } from './marketplace-advertising-page.js';
+export { MarketplaceSubscriptionPage } from './marketplace-subscription-page.js';
 
 export { AccountTeamManager, type AccountTeamManagerProps } from './account-team-manager.js';
 export { PanelQrShareCard, type PanelQrShareCardProps } from './panel-qr-share-card.js';

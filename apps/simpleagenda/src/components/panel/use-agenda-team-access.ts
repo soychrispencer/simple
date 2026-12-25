@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchCurrentAccountContext } from '@simple/utils';
-import { fetchSubscriptionCatalog } from '@/lib/payments';
+import { fetchCurrentAccountContext, fetchSubscriptionCatalog } from '@simple/utils';
 
 export type AgendaTeamAccess = {
     /** La cuenta activa es de un centro o empresa (puede tener equipo). */
@@ -19,7 +18,7 @@ let pending: Promise<AgendaTeamAccess> | null = null;
 async function loadTeamAccess(): Promise<AgendaTeamAccess> {
     const [context, catalog] = await Promise.all([
         fetchCurrentAccountContext().catch(() => null),
-        fetchSubscriptionCatalog().catch(() => null),
+        fetchSubscriptionCatalog('agenda').catch(() => null),
     ]);
     return {
         isAgent: context?.account?.isPersonal === false && context.memberships.find((item) => item.isDefault)?.role === 'agent',

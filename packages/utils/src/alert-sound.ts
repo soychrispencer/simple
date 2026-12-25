@@ -1,19 +1,7 @@
-const MUTE_STORAGE_KEY = 'simpleserenatas:solicitudes-sound-muted';
-
 let audioUnlocked = false;
 
-export function isSolicitudesSoundMuted(): boolean {
-    if (typeof window === 'undefined') return true;
-    return window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-}
-
-export function setSolicitudesSoundMuted(muted: boolean) {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
-}
-
-/** Desbloquea audio tras un gesto del usuario (política autoplay). */
-export function unlockSolicitudesAlertSound() {
+/** Desbloquea el audio tras un gesto de la persona: sin eso el navegador no deja que suene solo. */
+export function unlockAlertSound(): void {
     if (typeof window === 'undefined' || audioUnlocked) return;
     try {
         const ctx = new AudioContext();
@@ -106,9 +94,8 @@ function playModernBellChime(
     playShimmer(ctx, destination, startTime, frequency, peakVolume);
 }
 
-/** Campanita moderna: ding principal + ding más agudo y corto. */
-export function playSolicitudAlertSound() {
-    if (typeof window === 'undefined' || isSolicitudesSoundMuted()) return;
+/** Campanita: un ding principal y otro más agudo y corto. */
+function playAlertChime(): void {
     try {
         const ctx = new AudioContext();
         const master = ctx.createGain();
@@ -136,6 +123,20 @@ export function playSolicitudAlertSound() {
 
         window.setTimeout(() => void ctx.close(), 1100);
     } catch {
-        // Sin soporte de audio en este entorno.
+        // Sin soporte de audio.
     }
+}
+
+/** Aviso sonoro de algo nuevo por atender. Recuerda en este equipo si la persona lo silenció. */
+export function createAlertSound(muteStorageKey: string) {
+    const isMuted = () => typeof window === 'undefined' || window.localStorage.getItem(muteStorageKey) === '1';
+    return {
+        isMuted,
+        setMuted(muted: boolean) {
+            if (typeof window !== 'undefined') window.localStorage.setItem(muteStorageKey, muted ? '1' : '0');
+        },
+        play() {
+            if (!isMuted()) playAlertChime();
+        },
+    };
 }

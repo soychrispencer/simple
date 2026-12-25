@@ -7,7 +7,6 @@ import { MarketplaceHomeClosing, MarketplaceHomeHero, type MarketplaceHomeMode }
 import { HomeListingSliders } from '@/components/home/home-listing-sliders';
 import { PropertyHubSection } from '@/components/home/property-hub-section';
 import HomeSearchBox, { type PropertiesTab } from '@/components/search/home-searchbox';
-import { AD_UPDATE_EVENT, fetchPublicAdCampaigns } from '@/lib/advertising';
 import type { PublicListingSection } from '@/lib/public-listings';
 
 const MODES: MarketplaceHomeMode<PropertiesTab>[] = [
@@ -23,8 +22,6 @@ const LINKS = [
     { href: '/productos', label: 'Productos' },
 ];
 
-const ADVERTISING = { AD_UPDATE_EVENT, fetchPublicAdCampaigns };
-
 export default function HomePage() {
     const [mode, setMode] = useState<PropertiesTab>('comprar');
 
@@ -38,7 +35,7 @@ export default function HomePage() {
                 onModeChange={setMode}
                 links={LINKS}
                 filters={<HomeSearchBox listingTab={mode} showAdvanced />}
-                advertising={ADVERTISING}
+                vertical="propiedades"
             >
                 <HomeListingSliders section={SECTION_BY_MODE[mode]} />
             </MarketplaceHomeHero>

@@ -18,23 +18,25 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import {
+    confirmCheckout,
+    createAdvertisingClient,
     createPanelFormatters,
     getCampaignCounters,
     getCampaignDestinationHref,
     getVerticalAdvertisingConfig,
+    isMarketplacePaidPromotionEnabled,
     isValidHttpUrl,
     MARKETPLACE_AD_PRICING,
     MAX_ACTIVE_HERO_CAMPAIGNS,
     MAX_CAMPAIGNS_TOTAL,
     normalizeCampaigns,
+    startAdvertisingCheckout,
     type AdCampaign,
     type AdDestinationType,
     type AdFormat,
     type AdOverlayAlign,
     type AdPlacementSection,
     type AdvertisingVertical,
-    type CreateAdCampaignInput,
-    type UpdateAdCampaignContentInput,
 } from '@simple/utils';
 import { ModernSelect } from '../modern-select.js';
 import { estimateDataUrlBytes, fileToDataUrl, loadImage } from './client-image-optimize.js';
@@ -65,36 +67,10 @@ type FormatConfig = {
     price: Record<Duration, number>;
 };
 
-export type MarketplaceAdvertisingClient = {
-    AD_UPDATE_EVENT: string;
-    fetchMyAdCampaigns: () => Promise<{ items: AdCampaign[]; unauthorized?: boolean; error?: string }>;
-    createAdCampaign: (input: CreateAdCampaignInput) => Promise<{ ok: boolean; item?: AdCampaign; error?: string }>;
-    updateAdCampaignContent: (
-        campaignId: string,
-        input: UpdateAdCampaignContentInput,
-    ) => Promise<{ ok: boolean; item?: AdCampaign; error?: string }>;
-    updateAdCampaignLifecycle: (
-        campaignId: string,
-        lifecycleStatus: 'paused' | 'scheduled' | 'active',
-    ) => Promise<{ ok: boolean; error?: string }>;
-    deleteAdCampaign: (campaignId: string) => Promise<{ ok: boolean; error?: string }>;
-    emitCampaignsUpdated: () => void;
-};
-
 export type MarketplaceCampaignBuilderProps = {
     vertical: AdvertisingVertical;
-    paidPromotionsEnabled?: boolean;
     fetchListingOptions: () => Promise<Array<{ label: string; href: string }>>;
     fetchProfileSlug?: () => Promise<string | null>;
-    startAdvertisingCheckout: (input: {
-        returnUrl: string;
-        campaignId: string;
-    }) => Promise<{ ok: boolean; orderId?: string; checkoutUrl?: string | null; error?: string }>;
-    confirmCheckout: (input: {
-        orderId: string;
-        paymentId?: string | null;
-    }) => Promise<{ ok: boolean; status?: string; error?: string }>;
-    advertising: MarketplaceAdvertisingClient;
 };
 
 const MARKETPLACE_BRAND: Record<AdvertisingVertical, string> = {
@@ -267,12 +243,8 @@ function getListingDestinationCopy(vertical: AdvertisingVertical) {
 
 export function MarketplaceCampaignBuilder({
     vertical,
-    paidPromotionsEnabled = true,
     fetchListingOptions,
     fetchProfileSlug,
-    startAdvertisingCheckout,
-    confirmCheckout,
-    advertising,
 }: MarketplaceCampaignBuilderProps) {
     const {
         AD_UPDATE_EVENT,
@@ -282,7 +254,8 @@ export function MarketplaceCampaignBuilder({
         updateAdCampaignLifecycle,
         deleteAdCampaign,
         emitCampaignsUpdated,
-    } = advertising;
+    } = useMemo(() => createAdvertisingClient(vertical), [vertical]);
+    const paidPromotionsEnabled = isMarketplacePaidPromotionEnabled(vertical);
 
     const fmt = useMemo(() => createPanelFormatters(), []);
     const searchParams = useSearchParams();
@@ -446,7 +419,7 @@ export function MarketplaceCampaignBuilder({
             await loadCampaigns();
             setError('El pago de la campaña no fue aprobado.');
         })();
-    }, [confirmCheckout, emitCampaignsUpdated, handledPurchaseId, searchParams]);
+    }, [emitCampaignsUpdated, handledPurchaseId, searchParams]);
 
     const resetBuilder = () => {
         setStep(0);
@@ -657,7 +630,7 @@ export function MarketplaceCampaignBuilder({
             await loadCampaigns();
             emitCampaignsUpdated();
 
-            const checkout = await startAdvertisingCheckout({
+            const checkout = await startAdvertisingCheckout(vertical, {
                 returnUrl: `${window.location.origin}/panel/publicidad?tab=campaigns`,
                 campaignId: created.item.id,
             });
@@ -681,7 +654,7 @@ export function MarketplaceCampaignBuilder({
         }
         setError('');
         setMessage('');
-        const checkout = await startAdvertisingCheckout({
+        const checkout = await startAdvertisingCheckout(vertical, {
             returnUrl: `${window.location.origin}/panel/publicidad?tab=campaigns`,
             campaignId,
         });

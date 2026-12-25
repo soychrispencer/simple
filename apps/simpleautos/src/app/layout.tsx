@@ -4,43 +4,9 @@ import './globals.css';
 import { ThemeProvider } from '@simple/ui/theme';
 import { simpleGeistClassName } from '@simple/ui/fonts-simple';
 import { ClientProviders } from '@/components/client-providers';
-import { buildSimpleAppMetadata, simpleAppViewport } from '@simple/config';
+import { buildSimpleAppMetadata, buildSimpleSiteSchema, simpleAppViewport } from '@simple/config';
 
 export const metadata: Metadata = buildSimpleAppMetadata('simpleautos');
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://simpleautos.app';
-
-const siteSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-        {
-            '@type': 'Organization',
-            '@id': `${APP_URL}/#organization`,
-            name: 'SimpleAutos',
-            url: APP_URL,
-            logo: {
-                '@type': 'ImageObject',
-                url: `${APP_URL}/icon`,
-            },
-        },
-        {
-            '@type': 'WebSite',
-            '@id': `${APP_URL}/#website`,
-            url: APP_URL,
-            name: 'SimpleAutos',
-            publisher: { '@id': `${APP_URL}/#organization` },
-            potentialAction: {
-                '@type': 'SearchAction',
-                target: {
-                    '@type': 'EntryPoint',
-                    urlTemplate: `${APP_URL}/ventas?q={search_term_string}`,
-                },
-                'query-input': 'required name=search_term_string',
-            },
-            inLanguage: 'es-CL',
-        },
-    ],
-};
 
 export const viewport = simpleAppViewport;
 
@@ -57,7 +23,7 @@ export default function RootLayout({
                         {children}
                     </ClientProviders>
                 </ThemeProvider>
-                <JsonLd data={siteSchema} />
+                <JsonLd data={buildSimpleSiteSchema('simpleautos', '/ventas?q=')} />
             </body>
         </html>
     );

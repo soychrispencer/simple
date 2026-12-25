@@ -30,8 +30,7 @@ import {
 } from '@/lib/app-mode';
 import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
 import { type FormStatus } from '@/components/panel/shared';
-import { confirmCheckout } from '@/lib/payments';
-import { unlockSolicitudesAlertSound } from '@/lib/solicitudes-alert-sound';
+import { confirmCheckout, unlockAlertSound } from '@simple/utils';
 import { useOwnerSolicitudesAlerts } from '@/hooks/use-owner-solicitudes-alerts';
 
 /** Secciones del panel; sincronizadas con rutas `/panel/*` (ver `changeSection`). */
@@ -297,7 +296,7 @@ export function SerenataProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!ownerFeatures) return;
-        const unlock = () => unlockSolicitudesAlertSound();
+        const unlock = () => unlockAlertSound();
         window.addEventListener('pointerdown', unlock, { once: true });
         return () => window.removeEventListener('pointerdown', unlock);
     }, [ownerFeatures]);

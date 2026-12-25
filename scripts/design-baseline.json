@@ -98,15 +98,5 @@
     "apps/simplefans/src/app/globals.css": 1,
     "apps/simplepropiedades/src/app/alianzas-inmobiliarias/page.module.css": 252,
     "apps/simpleresto/src/app/globals.css": 144
-  },
-  "copia-entre-apps": {
-    "apps/simpleagenda/src/lib/booking-alert-sound.ts = apps/simpleserenatas/src/lib/solicitudes-alert-sound.ts": 1,
-    "apps/simpleautos/src/app/layout.tsx = apps/simplepropiedades/src/app/layout.tsx": 1,
-    "apps/simpleautos/src/app/panel/publicidad/page.tsx = apps/simplepropiedades/src/app/panel/publicidad/page.tsx": 1,
-    "apps/simpleautos/src/components/layout/header.tsx = apps/simplepropiedades/src/components/layout/header.tsx": 1,
-    "apps/simpleautos/src/lib/advertising.ts = apps/simplepropiedades/src/lib/advertising.ts": 1,
-    "apps/simpleautos/src/lib/advertising.ts = apps/simpleserenatas/src/lib/advertising.ts": 1,
-    "apps/simpleautos/src/lib/payments.ts = apps/simplepropiedades/src/lib/payments.ts": 1,
-    "apps/simplepropiedades/src/lib/advertising.ts = apps/simpleserenatas/src/lib/advertising.ts": 1
   }
 }

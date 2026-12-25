@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from 'react';
 import { IconAdjustmentsHorizontal, IconArrowRight, IconSearch } from '@tabler/icons-react';
 import {
+    createAdvertisingClient,
     getActiveCampaignsByFormat,
     getActiveHeroCampaigns,
     getCampaignDestinationHref,
     type AdCampaign,
-    type createAdvertisingClient,
 } from '@simple/utils';
 
 /** Qué se busca: cambia el destino del buscador y las publicaciones que se muestran debajo. */
@@ -32,7 +32,8 @@ export type MarketplaceHomeHeroProps<Key extends string> = {
     links: Array<{ href: string; label: string }>;
     /** Búsqueda con todos los filtros; se abre desde el buscador. */
     filters: ReactNode;
-    advertising: Pick<ReturnType<typeof createAdvertisingClient>, 'AD_UPDATE_EVENT' | 'fetchPublicAdCampaigns'>;
+    /** De qué app son los avisos pagados. */
+    vertical: 'autos' | 'propiedades';
     /** Publicaciones; van antes de los avisos pagados chicos. */
     children: ReactNode;
 };
@@ -79,7 +80,7 @@ function CampaignLink({ campaign, tabbable = true }: { campaign: AdCampaign; tab
 
 /** Portada de Autos y Propiedades: título, buscador sobre la foto y las publicaciones al alcance. */
 export function MarketplaceHomeHero<Key extends string>({
-    title, photo, modes, mode, onModeChange, links, filters, advertising, children,
+    title, photo, modes, mode, onModeChange, links, filters, vertical, children,
 }: MarketplaceHomeHeroProps<Key>) {
     const router = useRouter();
     const [query, setQuery] = useState('');
@@ -95,6 +96,7 @@ export function MarketplaceHomeHero<Key extends string>({
 
     useEffect(() => {
         let mounted = true;
+        const advertising = createAdvertisingClient(vertical);
         const load = async () => {
             const campaigns = await advertising.fetchPublicAdCampaigns();
             if (!mounted) return;
@@ -108,7 +110,7 @@ export function MarketplaceHomeHero<Key extends string>({
             mounted = false;
             window.removeEventListener(advertising.AD_UPDATE_EVENT, reload);
         };
-    }, [advertising]);
+    }, [vertical]);
 
     useEffect(() => {
         if (paused || slideCount <= 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
