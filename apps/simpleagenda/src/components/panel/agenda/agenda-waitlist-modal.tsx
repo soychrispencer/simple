@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { IconBrandWhatsapp, IconCalendarPlus, IconCheck, IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCalendarPlus, IconCheck, IconLoader2, IconPlus } from '@tabler/icons-react';
 import {
     createWaitlistEntry,
     deleteWaitlistEntry,
@@ -278,7 +278,7 @@ export function AgendaWaitlistModal({
                                         aria-pressed={active}
                                         aria-label={day.long}
                                         onClick={() => toggleDay(day.value)}
-                                        className={`h-9 w-9 rounded-full border text-xs font-semibold transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                        className={`h-9 w-9 rounded-button border text-xs font-semibold transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                     >
                                         {day.short}
                                     </button>
@@ -298,7 +298,7 @@ export function AgendaWaitlistModal({
                                         role="radio"
                                         aria-checked={active}
                                         onClick={() => setForm((prev) => ({ ...prev, preferredTime: time }))}
-                                        className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
+                                        className={`rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) agenda-panel-muted hover:bg-(--bg-subtle)'}`}
                                     >
                                         {TIME_LABELS[time]}
                                     </button>
@@ -368,9 +368,9 @@ export function AgendaWaitlistModal({
                                         type="button"
                                         onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-error-subtle disabled:opacity-50 text-(--color-error)"
+                                        className="inline-flex h-9 items-center justify-center px-2.5 text-xs font-medium rounded-button border border-(--border) transition-colors hover:bg-error-subtle disabled:opacity-50 text-(--color-error)"
                                     >
-                                        <IconTrash size={13} aria-hidden />
+                                        Quitar
                                     </button>
                                 </div>
                             </div>

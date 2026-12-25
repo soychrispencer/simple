@@ -2,22 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import {
-    IconAlertCircle,
-    IconBrandTelegram,
     IconCheck,
-    IconCreditCard,
     IconDownload,
-    IconExternalLink,
-    IconLinkOff,
-    IconShieldCheck,
-    IconSparkles,
-    IconWallet,
 } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import {
     fansFetch,
-    formatApproximateCurrency,
+    convertFansAmount,
     formatBytes,
-    type FansAnalyticsSummary,
+    formatFansMoney,
     type FansCurrencyCode,
     type FansPlatformBillingConfig,
     type FansUsdcNetworkConfig,
@@ -25,8 +18,7 @@ import {
 } from '@/lib/fans-api';
 import type { CheckoutTarget } from '@/components/checkout-sheet';
 import { ManualPaymentMethodsCard, PendingManualPaymentsCard } from '@/components/studio-manual-payments';
-import { PAYMENT_METHOD_FEES } from '@/lib/payment-method-fees';
-import { PaymentFeeBadge } from '@/components/payment-fee-badge';
+import { PanelField, PanelNumbers } from '@simple/ui/panel';
 
 type Props = {
     profile: any;
@@ -54,9 +46,7 @@ type Props = {
             createdAt: string;
         }>;
     } | null;
-    analytics?: FansAnalyticsSummary | null;
     plans: any[];
-    packs: any[];
     featuredBoosts?: Array<{ id: string; name: string; days: number; priceUsd: number; description: string }>;
     studioCoverage?: {
         active: boolean;
@@ -75,7 +65,7 @@ type Props = {
     } | null;
     platformBilling?: FansPlatformBillingConfig | null;
     usdcNetworks?: FansUsdcNetworkConfig[];
-    section?: 'wallet' | 'plan' | 'all';
+    section?: 'wallet' | 'methods' | 'plan' | 'all';
     displayCurrency?: FansCurrencyCode;
     onGoToProfiles?: () => void;
     onRefresh: () => void;
@@ -87,10 +77,10 @@ const ENTRY_TYPE_ES: Record<string, string> = {
     subscription: 'Suscripción',
     ppv_post: 'Publicación de pago',
     ppv_dm: 'Archivo en mensaje',
-    collection: 'Colección / Pack',
-    tip: 'Aporte directo',
-    tip_menu: 'Opción de aporte',
-    custom_request: 'Pedido personalizado',
+    collection: 'Pack',
+    tip: 'Propina',
+    tip_menu: 'Propina',
+    custom_request: 'Pedido a medida',
     saas_plan: 'Plan SimpleFans',
     capacity_pack: 'Ampliación de capacidad',
     featured_boost: 'Destacado en Explorar',
@@ -98,17 +88,15 @@ const ENTRY_TYPE_ES: Record<string, string> = {
 
 const PAYMENT_METHOD_ES: Record<string, string> = {
     mercadopago: 'Mercado Pago',
-    usdc_direct: 'Dólar Digital (USDC)',
+    usdc_direct: 'Dólares digitales',
     bank_transfer: 'Transferencia bancaria',
-    payment_link: 'Link de pago',
+    payment_link: 'Enlace de pago',
 };
 
 export function StudioWalletPricing({
     profile,
     wallet,
-    analytics,
     plans,
-    packs,
     featuredBoosts = [],
     studioCoverage = null,
     studioExtraProfileAddon = null,
@@ -125,9 +113,8 @@ export function StudioWalletPricing({
     const [usdcNetwork, setUsdcNetwork] = useState<FansUsdcNetworkId>(profile?.usdcNetwork ?? 'base');
     const [savingUsdc, setSavingUsdc] = useState(false);
     const [disconnectingMp, setDisconnectingMp] = useState(false);
-    const [simMonthlyUsd, setSimMonthlyUsd] = useState(1000);
-    const [editingMp, setEditingMp] = useState(false);
     const [editingUsdc, setEditingUsdc] = useState(false);
+    const otherTotal = (wallet?.grossTotal ?? 0) - (wallet?.mercadoPagoTotal ?? 0) - (wallet?.usdcTotal ?? 0);
     const [ledgerFilter, setLedgerFilter] = useState<'all' | 'mercadopago' | 'usdc_direct'>('all');
     const [ledgerSearch, setLedgerSearch] = useState('');
 
@@ -138,16 +125,12 @@ export function StudioWalletPricing({
 
     if (!profile) return null;
     const cur = (profile.currency || 'USD') as FansCurrencyCode;
-    const fmt = (amt: number) => formatApproximateCurrency(amt, cur, displayCurrency ?? cur);
+    const fmt = (amt: number) => formatFansMoney(convertFansAmount(amt, cur, displayCurrency ?? cur), displayCurrency ?? cur);
     const isAdultLane = profile.contentLane === 'adult_verified';
     const currentPlan = plans.find((p) => p.id === profile.saasPlan) ?? plans[0];
     const canEditPayouts = !profile.studioRole || profile.studioRole === 'owner';
 
-    const competitorCut = Math.round(simMonthlyUsd * 0.20);
-    const simpleFee = currentPlan?.priceMonthlyUsd ?? 0;
-    const estimatedSavings = Math.max(0, competitorCut - simpleFee);
-
-    const mpConnectHref = `/api/integrations/mercadopago/connect?vertical=fans&profileId=${encodeURIComponent(profile.id)}&returnTo=${encodeURIComponent('/studio?tab=payouts')}`;
+    const mpConnectHref = `/api/integrations/mercadopago/connect?vertical=fans&profileId=${encodeURIComponent(profile.id)}&returnTo=${encodeURIComponent('/studio?tab=page&s=pagos')}`;
 
     async function handleDisconnectMp() {
         setDisconnectingMp(true);
@@ -157,7 +140,7 @@ export function StudioWalletPricing({
         });
         setDisconnectingMp(false);
         if (res.ok) {
-            onNotice('Mercado Pago desconectado de este perfil.');
+            onNotice('Desconectamos Mercado Pago.');
             onRefresh();
         } else {
             onNotice(res.error || 'No pudimos desconectar Mercado Pago.');
@@ -176,7 +159,8 @@ export function StudioWalletPricing({
         setSavingUsdc(false);
         if (res.ok) {
             if (clearWallet) setUsdcAddress('');
-            onNotice((res as any).message || 'Billetera USDC actualizada.');
+            setEditingUsdc(false);
+            onNotice(clearWallet ? 'Quitamos tu billetera.' : 'Guardamos tu billetera.');
             onRefresh();
         } else {
             onNotice(res.error || 'No se pudo guardar la billetera USDC.');
@@ -191,6 +175,7 @@ export function StudioWalletPricing({
         && billingState?.effectiveStatus !== 'suspended';
 
     const showWallet = section === 'wallet' || section === 'all';
+    const showMethods = section === 'methods' || section === 'all';
     const showPlan = section === 'plan' || section === 'all';
 
     function handleSelectPlan(plan: any) {
@@ -206,631 +191,225 @@ export function StudioWalletPricing({
         });
     }
 
+    const shortWallet = usdcAddress.length > 16 ? `${usdcAddress.slice(0, 8)}…${usdcAddress.slice(-6)}` : usdcAddress;
+    const networks = usdcNetworks.length > 0 ? usdcNetworks : [
+        { id: 'base', label: 'Base, recomendada' },
+        { id: 'polygon', label: 'Polygon' },
+        { id: 'arbitrum', label: 'Arbitrum' },
+        { id: 'optimism', label: 'Optimism' },
+        { id: 'solana', label: 'Solana' },
+    ];
+    const status = billingState?.effectiveStatus;
+    const daysLeft = billingState?.daysRemaining ?? 0;
+    const planNote = status === 'trialing' ? `Estás probando gratis. Te quedan ${billingState?.daysRemaining ?? 14} días.`
+        : status === 'pending_verification' ? 'Tus 14 días gratis empiezan cuando verifiquemos tu identidad.'
+        : status === 'grace' ? `Tu plan venció. Tienes ${daysLeft} días para renovarlo sin que se pause tu página.`
+        : status === 'paused' ? 'Tu página está en pausa. Elige un plan para volver a vender. Tus fans siguen viendo lo que ya compraron.'
+        : `Tienes el plan ${currentPlan?.name}.`;
+    const isStudioShared = Boolean(profile.saasPlan === 'studio' && studioCoverage);
+    const usedBytes = isStudioShared ? Number(studioCoverage!.sharedStorageUsedBytes ?? 0) : Number(profile.vaultUsedBytes ?? 0);
+    const quotaBytes = Math.max(1, isStudioShared ? Number(studioCoverage!.sharedStorageQuotaBytes ?? 1) : Number(profile.storageQuotaBytes ?? 1));
+    const usedPct = Math.min(100, Math.round((usedBytes / quotaBytes) * 100));
+    const featuredUntil = profile.featuredUntil && new Date(profile.featuredUntil).getTime() > Date.now() ? new Date(profile.featuredUntil).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : null;
 
     return (
-        <div className="space-y-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             {showWallet ? (
-            <>
-            {/* Non-custodial model banner */}
-            <div
-                className="rounded-card border p-4 flex flex-wrap items-center justify-between gap-3 bg-(--accent-soft) border-(--border)"
-            >
-                <div className="flex items-start gap-3">
-                    <IconShieldCheck size={22} className="shrink-0 mt-0.5 text-(--accent-ink)" />
-                    <div>
-                        <h3 className="text-sm font-bold">Tus ventas van directo a tus cuentas · 0% comisión siempre</h3>
-                        <p className="text-xs mt-0.5 text-(--fg-muted)">
-                            Cada pago de tus fans entra directo a tu <strong>Mercado Pago</strong>, tu <strong>cuenta bancaria</strong>,
-                            tu <strong>link de pago</strong> o tu billetera de <strong>Dólar Digital (USDC)</strong>. SimpleFans nunca retiene tu dinero y cobra solo tu plan de software por separado.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* Direct revenue summary */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium text-(--fg-muted)">Ventas directas confirmadas</div>
-                    <div className="mt-1 text-lg font-bold text-(--fg)">
-                        {fmt(wallet?.grossTotal ?? 0)}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">
-                        {wallet?.directEntriesCount ?? 0} cobro(s) directos
-                    </div>
-                </div>
-
-                <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium text-(--fg-muted)">Vía Mercado Pago</div>
-                    <div className="mt-1 text-lg font-bold text-(--accent-ink)">
-                        {fmt(wallet?.mercadoPagoTotal ?? 0)}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">Liquidado directo en tu cuenta MP</div>
-                </div>
-
-                <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium text-(--fg-muted)">Vía Dólar Digital (USDC)</div>
-                    <div className="mt-1 text-lg font-bold text-success">
-                        {fmt(wallet?.usdcTotal ?? 0)}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">Recibido directo en tu billetera</div>
-                </div>
-
-                <div className="rounded-2xl border p-3.5 bg-(--surface) border-(--border)">
-                    <div className="text-2xs font-medium text-(--fg-muted)">Ahorro real vs 20%</div>
-                    <div className="mt-1 text-lg font-bold text-success">
-                        +{fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2))}
-                    </div>
-                    <div className="text-2xs text-(--fg-muted)">Conservado por 0% comisión</div>
-                </div>
-            </div>
-
-            <PendingManualPaymentsCard
-                profileId={profile.id}
-                displayCurrency={displayCurrency}
-                onRefresh={onRefresh}
-                onNotice={onNotice}
-            />
-
-            {/* Direct payout connections */}
-            {!canEditPayouts ? (
-                <div className="rounded-card border p-4 text-xs bg-(--surface) text-(--fg-muted) border-(--border)">
-                    <strong>Cuentas de cobro protegidas:</strong> puedes revisar ingresos, analítica y repartos, pero solo el <strong>Titular</strong> puede conectar o desconectar Mercado Pago y billeteras USDC.
-                </div>
-            ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Mercado Pago OAuth Card */}
-                <div className="rounded-card border p-5 flex flex-col justify-between gap-4 bg-(--surface) border-(--border)">
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold flex items-center gap-2">
-                                <IconCreditCard size={18} className="text-(--accent-ink)" />
-                                Mercado Pago directo
-                            </h3>
-                            {profile.mpConnected ? (
-                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">
-                                    Conectado ✓
-                                </span>
-                            ) : (
-                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
-                                    Sin conectar
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-xs leading-relaxed text-(--fg-muted)">
-                            Vincula tu propia cuenta de Mercado Pago para recibir suscripciones, aportes y compras de contenido general directamente.
-                        </p>
-                        <PaymentFeeBadge fee={PAYMENT_METHOD_FEES.mercadopago} />
-
-                        {isAdultLane && (
-                            <div className="rounded-xl border border-warning-border bg-warning-subtle p-3 text-xs text-warning flex items-start gap-2">
-                                <IconAlertCircle size={16} className="shrink-0 mt-0.5" />
-                                <span>Mercado Pago no admite contenido +18. Para este perfil usa transferencia, link de pago o Dólar Digital (USDC).</span>
-                            </div>
-                        )}
-
-                        {profile.mpConnected ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs bg-(--bg) border-(--border)">
-                                <div className="min-w-0 truncate">
-                                    <span className="text-(--fg-muted)">ID cuenta:</span>{' '}
-                                    <strong className="font-mono">{profile.mpUserId || 'Conectada'}</strong>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setEditingMp((v) => !v)}
-                                    className="h-7 rounded-lg border px-2.5 text-2xs font-bold shrink-0 bg-(--surface) border-(--border)"
-                                >
-                                    {editingMp ? 'Ocultar' : 'Administrar'}
-                                </button>
-                            </div>
-                        ) : null}
-                    </div>
-
-                    {(!profile.mpConnected || editingMp) ? (
-                    <div className="flex flex-wrap gap-2">
-                        {profile.mpConnected ? (
-                            <button
-                                type="button"
-                                disabled={disconnectingMp}
-                                onClick={handleDisconnectMp}
-                                className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition hover:opacity-80 disabled:opacity-50 text-(--fg) border-(--border)"
-                            >
-                                <IconLinkOff size={14} />
-                                {disconnectingMp ? 'Desconectando…' : 'Desconectar cuenta'}
-                            </button>
-                        ) : (
-                            <a
-                                href={isAdultLane ? undefined : mpConnectHref}
-                                aria-disabled={isAdultLane}
-                                onClick={(e) => {
-                                    if (isAdultLane) {
-                                        e.preventDefault();
-                                        onNotice('Mercado Pago solo está disponible para contenido general.');
-                                    }
-                                }}
-                                className={`bg-(--accent) text-(--accent-contrast) h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-2 transition ${
-                                    isAdultLane ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-95'
-                                }`}
-                            >
-                                Conectar Mercado Pago
-                                <IconExternalLink size={14} />
-                            </a>
-                        )}
-                    </div>
-                    ) : null}
-                </div>
-
-                {/* Direct USDC Wallet Card */}
-                <div className="rounded-card border p-5 flex flex-col justify-between gap-3 bg-(--surface) border-(--border)">
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold flex items-center gap-2">
-                                <IconWallet size={18} className="text-success" />
-                                Billetera Dólar Digital (USDC)
-                            </h3>
-                            {profile.usdcConnected ? (
-                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">
-                                    Activa ✓
-                                </span>
-                            ) : (
-                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
-                                    Configura tu red
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-xs leading-relaxed text-(--fg-muted)">
-                            Recibe pagos internacionales y para contenido +18 directo en dólares digitales verificados automáticamente en blockchain.
-                        </p>
-                        <PaymentFeeBadge fee={PAYMENT_METHOD_FEES.usdc_direct} />
-
-                        {profile.usdcConnected && !editingUsdc ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs bg-(--bg) border-(--border)">
-                                <div className="min-w-0 truncate">
-                                    <span className="uppercase font-bold mr-1.5 text-(--accent-ink)">{usdcNetwork}</span>
-                                    <span className="font-mono">
-                                        {usdcAddress.length > 16 ? `${usdcAddress.slice(0, 8)}…${usdcAddress.slice(-6)}` : usdcAddress}
-                                    </span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setEditingUsdc(true)}
-                                    className="h-7 rounded-lg border px-2.5 text-2xs font-bold shrink-0 bg-(--surface) border-(--border)"
-                                >
-                                    Editar billetera
-                                </button>
-                            </div>
-                        ) : null}
-                    </div>
-
-                    {(!profile.usdcConnected || editingUsdc) ? (
-                    <div className="space-y-2.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <select aria-label="Red de pago"
-                                value={usdcNetwork}
-                                onChange={(e) => setUsdcNetwork(e.target.value as FansUsdcNetworkId)}
-                                className="form-select form-input--sm w-auto"
-                            >
-                                {(usdcNetworks.length > 0
-                                    ? usdcNetworks
-                                    : [
-                                        { id: 'base', label: 'Base (Recomendada)' },
-                                        { id: 'polygon', label: 'Polygon' },
-                                        { id: 'arbitrum', label: 'Arbitrum' },
-                                        { id: 'optimism', label: 'Optimism' },
-                                        { id: 'solana', label: 'Solana' },
-                                    ]
-                                ).map((net) => (
-                                    <option key={net.id} value={net.id}>{net.label}</option>
-                                ))}
-                            </select>
-                            <input
-                                type="text"
-                                value={usdcAddress}
-                                onChange={(e) => setUsdcAddress(e.target.value)}
-                                placeholder={usdcNetwork === 'solana' ? 'Dirección Solana…' : '0x... dirección de tu billetera'}
-                                className="form-input form-input--sm sm:col-span-2 font-mono"
-                            />
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <button
-                                type="button"
-                                disabled={savingUsdc}
-                                onClick={() => {
-                                    void handleSaveUsdc(false);
-                                    setEditingUsdc(false);
-                                }}
-                                className="h-9 rounded-button px-4 text-xs font-semibold transition hover:opacity-95 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                {savingUsdc ? 'Guardando…' : 'Guardar billetera USDC'}
-                            </button>
-                            {profile.usdcConnected ? (
-                                <>
-                                    <button
-                                        type="button"
-                                        disabled={savingUsdc}
-                                        onClick={() => handleSaveUsdc(true)}
-                                        className="h-9 rounded-button border px-3 text-xs font-semibold text-error transition hover:opacity-80 border-(--border)"
-                                    >
-                                        Quitar billetera
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setEditingUsdc(false)}
-                                        className="h-9 rounded-button border px-3 text-xs font-semibold transition hover:opacity-80 text-(--fg-muted) border-(--border)"
-                                    >
-                                        Cancelar
-                                    </button>
-                                </>
-                            ) : null}
-                        </div>
-                    </div>
-                    ) : null}
-                </div>
-
-                <ManualPaymentMethodsCard profile={profile} onRefresh={onRefresh} onNotice={onNotice} />
-            </div>
-            )}
-
-            </>
-            ) : null}
-
-            {/* SimpleFans Software Plans + Capacity Packs */}
-            {showPlan ? (
-            <>
-            <div className="rounded-card border p-5 space-y-4 bg-(--surface) border-(--border)">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 className="text-base font-bold">Planes SimpleFans · 14 días de prueba sin pago adelantado</h3>
-                        <p className="text-xs text-(--fg-muted)">
-                            Tus ventas tienen 0% comisión siempre. Elige tu plan según cupo de perfiles, espacio y herramientas de crecimiento.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {profile.saasPlan === 'studio' && studioCoverage && onGoToProfiles ? (
-                            <button
-                                type="button"
-                                onClick={onGoToProfiles}
-                                className="rounded-full border px-3 py-1 text-xs font-bold hover:opacity-85 bg-(--bg) border-(--border)"
-                            >
-                                Perfiles: {studioCoverage.profilesCount} / {studioCoverage.maxProfiles} →
-                            </button>
-                        ) : null}
-                        <span
-                            className="rounded-full px-3 py-1 text-xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
-                        >
-                            {billingState?.effectiveStatus === 'trialing'
-                                ? `Prueba gratis · ${billingState.daysRemaining ?? 14}d restantes`
-                                : billingState?.effectiveStatus === 'pending_verification'
-                                    ? 'Prueba 14d lista tras KYC'
-                                    : billingState?.effectiveStatus === 'grace'
-                                        ? `Gracia · ${billingState.daysRemaining ?? 0}d`
-                                        : billingState?.effectiveStatus === 'paused'
-                                            ? 'Pausado · Renueva tu plan'
-                                            : `Plan activo: ${currentPlan?.name}`}
-                        </span>
-                    </div>
-                </div>
-
-                {billingState?.effectiveStatus === 'trialing' ? (
-                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs border-[rgba(14,165,233,0.35)] bg-[rgba(14,165,233,0.08)]">
-                        Tu período de prueba de <strong>14 días gratis</strong> está activo ({billingState.daysRemaining ?? 0} días restantes). Si pagas en USDC, la renovación mensual se realiza manualmente con 5 días de gracia; si no renuevas, tus fans conservan acceso a lo que ya compraron.
-                    </div>
-                ) : null}
-                {billingState?.effectiveStatus === 'grace' || billingState?.effectiveStatus === 'paused' ? (
-                    <div className="rounded-2xl border px-3.5 py-2.5 text-xs border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.1)]">
-                        {billingState.effectiveStatus === 'grace'
-                            ? `Tu ciclo venció y estás en período de gracia (${billingState.daysRemaining ?? 0} días restantes). Elige o renueva un plan por Mercado Pago o USDC para evitar la pausa comercial.`
-                            : 'Tu perfil está pausado: nuevas ventas, publicaciones y visibilidad en Explorar están suspendidas hasta activar un plan. Tus fans mantienen acceso a contenido previamente adquirido.'}
-                    </div>
-                ) : null}
-
-                {/* Quick transparent calculator */}
-                <div className="rounded-2xl border p-3.5 text-xs space-y-2 bg-(--bg) border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold">¿Cuánto vendes al mes? (US$ {simMonthlyUsd.toLocaleString('en-US')})</span>
-                        <span className="font-bold text-success">
-                            Ahorro vs plataformas de 20%: US$ {estimatedSavings.toLocaleString('en-US')} / mes
-                        </span>
-                    </div>
-                    <input aria-label="Ingreso mensual estimado en dólares"
-                        type="range"
-                        min={500}
-                        max={20000}
-                        step={500}
-                        value={simMonthlyUsd}
-                        onChange={(e) => setSimMonthlyUsd(Number(e.target.value))}
-                        className="w-full accent-sky-600 dark:accent-sky-400"
+                <>
+                    <PanelNumbers
+                        signal={{ title: 'Has recibido', value: fmt(wallet?.grossTotal ?? 0), detail: `${wallet?.directEntriesCount ?? 0} ${wallet?.directEntriesCount === 1 ? 'pago, directo' : 'pagos, directo'} a tus cuentas` }}
+                        rows={(wallet?.grossTotal ?? 0) > 0 ? [
+                            { label: 'Por Mercado Pago', value: fmt(wallet?.mercadoPagoTotal ?? 0) },
+                            { label: 'En dólares digitales', value: fmt(wallet?.usdcTotal ?? 0) },
+                            ...(otherTotal > 0 ? [{ label: 'Por transferencia o enlace', value: fmt(otherTotal) }] : []),
+                            { label: 'Ahorro frente a una comisión del 20%', value: fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2)) },
+                        ] : []}
                     />
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {plans.map((p) => {
-                        const isActivePlan = profile.saasPlan === p.id && billingState?.effectiveStatus === 'active';
-                        const isTrialCurrent = profile.saasPlan === p.id && billingState?.effectiveStatus === 'trialing';
-                        return (
-                            <div
-                                key={p.id}
-                                className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${isActivePlan || isTrialCurrent ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
-                            >
-                                <div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-sm">{p.name}</span>
-                                        {p.popular ? (
-                                            <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)">
-                                                Popular
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <div className="mt-1 text-xl font-bold">
-                                        US${p.priceMonthlyUsd}
-                                        <span className="text-xs font-normal text-(--fg-muted)">/mes</span>
-                                    </div>
-                                    <p className="mt-1.5 text-2xs leading-snug text-(--fg-muted)">
-                                        {p.description}
-                                    </p>
-                                    <ul className="mt-3 space-y-1">
-                                        {p.features.map((f: string) => (
-                                            <li key={f} className="flex items-start gap-1.5 text-2xs">
-                                                <IconCheck size={13} className="shrink-0 mt-0.5 text-success" />
-                                                <span>{f}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                                <button
-                                    type="button"
-                                    disabled={isActivePlan}
-                                    onClick={() => handleSelectPlan(p)}
-                                    className={`h-9 w-full rounded-xl text-xs font-bold transition disabled:opacity-50 ${isActivePlan ? 'bg-(--surface) text-(--fg-muted)' : 'bg-(--accent) text-(--accent-contrast)'}`}
-                                >
-                                    {isActivePlan
-                                        ? 'Plan activo'
-                                        : isTrialCurrent
-                                            ? `Activar ${p.name} (US$${p.priceMonthlyUsd})`
-                                            : `Elegir ${p.name}`}
-                                </button>
-                            </div>
-                        );
-                    })}
-                </div>
+                    <PendingManualPaymentsCard profileId={profile.id} displayCurrency={displayCurrency} onRefresh={onRefresh} onNotice={onNotice} />
 
-                {/* Progressive Storage Capacity Meter + Studio Shared Pool */}
-                {(() => {
-                    const isStudioShared = Boolean(profile.saasPlan === 'studio' && studioCoverage);
-                    const used = isStudioShared ? Number(studioCoverage!.sharedStorageUsedBytes ?? 0) : Number(profile.vaultUsedBytes ?? 0);
-                    const quota = Math.max(1, isStudioShared ? Number(studioCoverage!.sharedStorageQuotaBytes ?? 1) : Number(profile.storageQuotaBytes ?? 1));
-                    const pct = Math.min(100, Math.round((used / quota) * 100));
-                    return (
-                        <div className="rounded-2xl border p-3.5 space-y-2.5 bg-(--bg) border-(--border)">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="font-bold">
-                                    {isStudioShared ? 'Pool compartido Estudio / Agencia' : 'Espacio incluido en tu galería'}
-                                </span>
-                                <span className={`font-semibold ${pct >= 90 ? 'text-[#F59E0B]' : 'text-(--fg-muted)'}`}>
-                                    {formatBytes(used)} / {formatBytes(quota)} ({pct}%)
-                                </span>
-                            </div>
-                            <div className="h-2 rounded-full overflow-hidden bg-black/10 dark:bg-white/10">
-                                <div
-                                    className="h-full rounded-full transition-all"
-                                    style={{
-                                        width: `${pct}%`,
-                                        background: pct >= 100 ? '#F43F5E' : pct >= 80 ? '#F59E0B' : 'var(--accent)',
-                                    }}
-                                />
-                            </div>
-                            <p className="text-2xs text-(--fg-muted)">
-                                {pct >= 100
-                                    ? 'Alcanzaste el límite de tu plan (margen de gracia activo). Tus fans mantienen acceso completo a todo el contenido que ya compraron.'
-                                    : isStudioShared
-                                        ? `Compartido entre ${studioCoverage!.profilesCount} / ${studioCoverage!.maxProfiles} perfiles activos de tu Estudio.`
-                                        : 'Las fotografías se optimizan automáticamente al subir. Tu plan incluye capacidad generosa sin cobros sorpresa.'}
-                            </p>
-                            {isStudioShared && studioExtraProfileAddon ? (
-                                <div className="pt-1 border-t flex flex-wrap items-center justify-between gap-2 border-(--border)">
-                                    <div className="text-2xs">
-                                        <strong>{studioExtraProfileAddon.name}</strong>
-                                        <span className="block text-(--fg-muted)">{studioExtraProfileAddon.description}</span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenCheckout({
-                                            kind: 'capacity_pack',
-                                            profileId: profile.id,
-                                            packId: studioExtraProfileAddon.id,
-                                            addonId: studioExtraProfileAddon.id,
-                                            packName: studioExtraProfileAddon.name,
-                                            amountUsd: studioExtraProfileAddon.priceUsd,
-                                            paymentOptions: platformBilling?.platformPaymentOptions ?? [],
-                                            returnPath: '/cuenta?tab=plan',
-                                        })}
-                                        className="h-8 rounded-button px-3 text-2xs font-semibold shrink-0 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        + Perfil extra (US${studioExtraProfileAddon.priceUsd}/mes)
-                                    </button>
-                                </div>
-                            ) : null}
-                        </div>
-                    );
-                })()}
-            </div>
-
-            {/* Featured Boost in Explorar */}
-            {featuredBoosts.length > 0 ? (
-                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 className="text-sm font-bold flex items-center gap-1.5">
-                                <IconSparkles size={16} className="text-(--accent-ink)" /> Destaca tu perfil en Explorar
-                            </h4>
-                            <p className="text-xs text-(--fg-muted)">
-                                Aparece primero en la vitrina principal de Creadores destacados y capta nuevos fans.
-                            </p>
-                        </div>
-                        {profile.featuredUntil && new Date(profile.featuredUntil).getTime() > Date.now() ? (
-                            <span className="rounded-full bg-warning-subtle text-warning px-3 py-1 text-2xs font-bold">
-                                Destacado hasta {new Date(profile.featuredUntil).toLocaleDateString('es-CL')}
-                            </span>
-                        ) : null}
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {featuredBoosts.map((boost) => (
-                            <div
-                                key={boost.id}
-                                className="rounded-2xl border p-3.5 flex items-center justify-between gap-3 bg-(--bg) border-(--border)"
-                            >
-                                <div>
-                                    <div className="font-bold text-xs">{boost.name}</div>
-                                    <div className="text-2xs text-(--fg-muted)">{boost.description}</div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => onOpenCheckout({
-                                        kind: 'featured_boost',
-                                        profileId: profile.id,
-                                        boostId: boost.id,
-                                        boostName: boost.name,
-                                        amountUsd: boost.priceUsd,
-                                        paymentOptions: platformBilling?.platformPaymentOptions ?? [],
-                                        returnPath: '/cuenta?tab=plan',
-                                    })}
-                                    className="h-8 shrink-0 rounded-button px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    US${boost.priceUsd}
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ) : null}
-            </>
+                    {history()}
+                </>
             ) : null}
 
-            {/* Direct Payments History */}
-            {showWallet ? (() => {
-                const baseEntries = (wallet?.entries ?? [])
-                    .filter((e) => e.entryType !== 'saas_plan' && e.entryType !== 'capacity_pack' && e.entryType !== 'featured_boost');
-                const query = ledgerSearch.trim().toLowerCase();
-                const filteredEntries = baseEntries
-                    .filter((e) => ledgerFilter === 'all' || e.paymentMethod === ledgerFilter)
-                    .filter((e) => {
-                        if (!query) return true;
-                        const label = (ENTRY_TYPE_ES[e.entryType] ?? e.entryType).toLowerCase();
-                        const method = (PAYMENT_METHOD_ES[e.paymentMethod] ?? e.paymentMethod).toLowerCase();
-                        const ref = (e.referenceId ?? '').toLowerCase();
-                        return label.includes(query) || method.includes(query) || ref.includes(query);
-                    });
+            {showMethods ? (
+                <>
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                        {section === 'all' ? <h2 className="type-section-title">Cómo te pagan</h2> : null}
+                        {!canEditPayouts ? <p className="text-(--fg-muted)">Solo el dueño de la página puede cambiar las cuentas de cobro.</p> : (
+                            <div className="simple-card grid grid-cols-[minmax(0,1fr)] divide-y divide-(--border) px-5 lg:px-6">
+                                <div className="grid gap-4 py-5">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div><h3 className="font-semibold">Mercado Pago</h3><p className="text-sm text-(--fg-muted)">{isAdultLane ? 'No acepta contenido para mayores de 18.' : profile.mpConnected ? `Conectado${profile.mpUserId ? `, cuenta ${profile.mpUserId}` : ''}` : 'Tarjeta y saldo. Mercado Pago descuenta cerca de 3,9%.'}</p></div>
+                                        {profile.mpConnected ? <button type="button" disabled={disconnectingMp} onClick={() => void handleDisconnectMp()} className="simple-chip simple-chip--soft shrink-0">{disconnectingMp ? 'Quitando…' : 'Desconectar'}</button>
+                                            : isAdultLane ? null : <a href={mpConnectHref} className="simple-chip simple-chip--ink shrink-0">Conectar</a>}
+                                    </div>
+                                </div>
+                                <ManualPaymentMethodsCard profile={profile} onRefresh={onRefresh} onNotice={onNotice} />
+                                <div className="grid gap-4 py-5">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="min-w-0"><h3 className="font-semibold">Dólares digitales</h3><p className="text-sm break-words text-(--fg-muted)">{profile.usdcConnected ? `Billetera ${shortWallet}` : 'USDC desde cualquier país, sin comisión.'}</p></div>
+                                        <button type="button" onClick={() => setEditingUsdc((open) => !open)} aria-expanded={editingUsdc} className="simple-chip simple-chip--soft shrink-0">{editingUsdc ? 'Cerrar' : profile.usdcConnected ? 'Editar' : 'Agregar'}</button>
+                                    </div>
+                                    {editingUsdc ? (
+                                        <div className="animate-slide-down grid gap-4">
+                                            <PanelField label="Red"><select value={usdcNetwork} onChange={(e) => setUsdcNetwork(e.target.value as FansUsdcNetworkId)} className="form-select">{networks.map((network) => <option key={network.id} value={network.id}>{network.label}</option>)}</select></PanelField>
+                                            <PanelField label="Dirección de tu billetera"><input type="text" value={usdcAddress} onChange={(e) => setUsdcAddress(e.target.value)} placeholder={usdcNetwork === 'solana' ? '' : '0x…'} className="form-input" /></PanelField>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button type="button" disabled={savingUsdc || !usdcAddress.trim()} onClick={() => void handleSaveUsdc(false)} className="simple-chip simple-chip--ink">{savingUsdc ? 'Guardando…' : 'Guardar'}</button>
+                                                {profile.usdcConnected ? <button type="button" disabled={savingUsdc} onClick={() => void handleSaveUsdc(true)} className="simple-chip simple-chip--soft">Quitar</button> : null}
+                                            </div>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                </>
+            ) : null}
 
-                function handleExportCsv() {
-                    const header = 'Fecha,Concepto,Metodo,Referencia,Monto,Moneda,ComisionSimple\n';
-                    const rows = filteredEntries.map((e) => {
-                        const dt = e.createdAt ? new Date(e.createdAt).toISOString() : '';
-                        const concept = (ENTRY_TYPE_ES[e.entryType] ?? e.entryType).replace(/"/g, '""');
-                        const method = (PAYMENT_METHOD_ES[e.paymentMethod] ?? e.paymentMethod).replace(/"/g, '""');
-                        const ref = (e.referenceId ?? '').replace(/"/g, '""');
-                        return `"${dt}","${concept}","${method}","${ref}",${e.grossAmount},"${e.currency}",0`;
-                    }).join('\n');
-                    const blob = new Blob([`\uFEFF${header}${rows}`], { type: 'text/csv;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `finanzas-${profile.handle || 'simplefans'}.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    onNotice('Historial exportado en CSV.');
-                }
-
-                return (
-                <div className="rounded-card border p-4 space-y-3 bg-(--surface) border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-sm font-bold flex items-center gap-2">
-                            <IconBrandTelegram size={16} className="text-(--accent-ink)" />
-                            Historial de pagos directos confirmados ({filteredEntries.length})
-                        </h4>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {([
-                                { id: 'all', label: 'Todos' },
-                                { id: 'mercadopago', label: 'Mercado Pago' },
-                                { id: 'usdc_direct', label: 'USDC' },
-                            ] as const).map((f) => (
-                                <button
-                                    key={f.id}
-                                    type="button"
-                                    onClick={() => setLedgerFilter(f.id)}
-                                    className={`h-7 rounded-full border px-2.5 text-2xs font-bold transition ${ledgerFilter === f.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
-                                >
-                                    {f.label}
-                                </button>
-                            ))}
-                            {filteredEntries.length > 0 ? (
-                                <button
-                                    type="button"
-                                    onClick={handleExportCsv}
-                                    className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--bg) border-(--border)"
-                                >
-                                    <IconDownload size={12} /> CSV
-                                </button>
-                            ) : null}
-                        </div>
-                    </div>
-
-                    {baseEntries.length > 0 ? (
-                        <input
-                            type="search"
-                            value={ledgerSearch}
-                            onChange={(e) => setLedgerSearch(e.target.value)}
-                            placeholder="Buscar por concepto, método o referencia…"
-                            className="form-input form-input--sm"
-                        />
-                    ) : null}
-
-                    {filteredEntries.length === 0 ? (
-                        <p className="text-xs py-2 text-(--fg-muted)">
-                            Aún no hay movimientos para este filtro. Conecta tu Mercado Pago o billetera USDC para cobrar directo.
-                        </p>
-                    ) : (
-                        <div className="divide-y border-(--border)">
-                            {filteredEntries.slice(0, 20).map((entry) => {
-                                const when = entry.createdAt
-                                    ? new Date(entry.createdAt).toLocaleString('es-CL', {
-                                        day: '2-digit',
-                                        month: 'short',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    })
-                                    : '';
+            {showPlan ? (
+                <>
+                    <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                        <div><h2 className="type-section-title">Tu plan</h2><p className="mt-1 text-(--fg-muted)">{planNote}</p></div>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {plans.map((plan) => {
+                                const active = profile.saasPlan === plan.id && status === 'active';
+                                const current = profile.saasPlan === plan.id;
                                 return (
-                                    <div key={entry.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                                        <div className="min-w-0">
-                                            <div className="flex flex-wrap items-center gap-x-2">
-                                                <span className="font-bold">{ENTRY_TYPE_ES[entry.entryType] ?? entry.entryType}</span>
-                                                {when ? (
-                                                    <span className="text-2xs text-(--fg-muted)">
-                                                        {when}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            <div className="text-2xs truncate text-(--fg-muted)">
-                                                {PAYMENT_METHOD_ES[entry.paymentMethod] ?? entry.paymentMethod}
-                                                {entry.referenceId ? ` · ${entry.referenceId.slice(0, 18)}${entry.referenceId.length > 18 ? '…' : ''}` : ''}
-                                            </div>
+                                    <article key={plan.id} className={`simple-card flex flex-col gap-5 p-6 ${current ? 'simple-card--signal' : ''}`}>
+                                        <div>
+                                            <h3 className="font-semibold">{plan.name}</h3>
+                                            <p className="mt-3 text-[2.75rem] leading-none font-semibold tracking-tight">US${plan.priceMonthlyUsd}</p>
+                                            <p className={current ? '' : 'text-(--fg-muted)'}>al mes</p>
                                         </div>
-                                        <div className="text-right shrink-0">
-                                            <div className="font-bold text-success">
-                                                {formatApproximateCurrency(entry.grossAmount, (entry.currency as FansCurrencyCode) || cur, displayCurrency ?? cur)}
-                                            </div>
-                                            <div className="text-2xs text-(--fg-muted)">
-                                                0% comisión
-                                            </div>
-                                        </div>
-                                    </div>
+                                        <ul className="grid gap-2">{plan.features.map((feature: string) => <li key={feature} className="flex gap-2"><IconCheck size={20} className="mt-0.5 shrink-0" aria-hidden />{feature}</li>)}</ul>
+                                        <button type="button" disabled={active} onClick={() => handleSelectPlan(plan)} className={`mt-auto ${current ? 'simple-card__button' : 'simple-chip simple-chip--soft w-full'}`}>{active ? 'Es tu plan' : current && status === 'trialing' ? 'Activar' : 'Elegir'}</button>
+                                    </article>
                                 );
                             })}
                         </div>
-                    )}
-                </div>
-                );
-            })() : null}
+                    </section>
+
+                    <section className="simple-card grid gap-4 p-5 lg:p-6">
+                        <div className="flex items-baseline justify-between gap-4"><h2 className="text-xl font-semibold tracking-tight">Espacio</h2><p>{formatBytes(usedBytes)} de {formatBytes(quotaBytes)}</p></div>
+                        <progress className="simple-progress" max={100} value={usedPct} aria-label="Espacio usado" />
+                        {usedPct >= 100 ? <p>Llegaste al límite de tu plan. Tus fans siguen viendo todo lo que compraron.</p> : null}
+                        {isStudioShared ? (
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-(--fg-muted)">Lo comparten {studioCoverage!.profilesCount} de {studioCoverage!.maxProfiles} páginas.</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {onGoToProfiles ? <button type="button" onClick={onGoToProfiles} className="simple-chip simple-chip--soft">Ver páginas</button> : null}
+                                    {studioExtraProfileAddon ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenCheckout({
+                                                kind: 'capacity_pack',
+                                                profileId: profile.id,
+                                                packId: studioExtraProfileAddon.id,
+                                                addonId: studioExtraProfileAddon.id,
+                                                packName: studioExtraProfileAddon.name,
+                                                amountUsd: studioExtraProfileAddon.priceUsd,
+                                                paymentOptions: platformBilling?.platformPaymentOptions ?? [],
+                                                returnPath: '/cuenta?tab=plan',
+                                            })}
+                                            className="simple-chip simple-chip--soft"
+                                        >
+                                            Otra página por US${studioExtraProfileAddon.priceUsd} al mes
+                                        </button>
+                                    ) : null}
+                                </div>
+                            </div>
+                        ) : null}
+                    </section>
+
+                    {featuredBoosts.length > 0 ? (
+                        <section className="grid gap-3">
+                            <div><h2 className="type-section-title">Aparece primero en Explorar</h2>{featuredUntil ? <p className="mt-1 text-(--fg-muted)">Estás destacado hasta el {featuredUntil}.</p> : null}</div>
+                            <ul className="simple-card px-5 py-2">
+                                {featuredBoosts.map((boost) => (
+                                    <li key={boost.id} className="simple-row justify-between">
+                                        <span className="min-w-0"><span className="simple-row__title simple-row__title--wrap">{boost.name}</span><span className="block text-sm text-(--fg-muted)">{boost.description}</span></span>
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenCheckout({
+                                                kind: 'featured_boost',
+                                                profileId: profile.id,
+                                                boostId: boost.id,
+                                                boostName: boost.name,
+                                                amountUsd: boost.priceUsd,
+                                                paymentOptions: platformBilling?.platformPaymentOptions ?? [],
+                                                returnPath: '/cuenta?tab=plan',
+                                            })}
+                                            className="simple-chip simple-chip--ink shrink-0"
+                                        >
+                                            US${boost.priceUsd}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ) : null}
+                </>
+            ) : null}
         </div>
     );
+
+    function history() {
+        const baseEntries = (wallet?.entries ?? []).filter((entry) => entry.entryType !== 'saas_plan' && entry.entryType !== 'capacity_pack' && entry.entryType !== 'featured_boost');
+        const query = ledgerSearch.trim().toLowerCase();
+        const entries = baseEntries.filter((entry) => {
+            if (ledgerFilter !== 'all' && entry.paymentMethod !== ledgerFilter) return false;
+            return !query || [ENTRY_TYPE_ES[entry.entryType] ?? entry.entryType, PAYMENT_METHOD_ES[entry.paymentMethod] ?? entry.paymentMethod, entry.referenceId ?? ''].some((text) => text.toLowerCase().includes(query));
+        });
+
+        const exportCsv = () => {
+            const quote = (text: string) => `"${text.replace(/"/g, '""')}"`;
+            const rows = entries.map((entry) => [
+                quote(entry.createdAt ? new Date(entry.createdAt).toISOString() : ''),
+                quote(ENTRY_TYPE_ES[entry.entryType] ?? entry.entryType),
+                quote(PAYMENT_METHOD_ES[entry.paymentMethod] ?? entry.paymentMethod),
+                quote(entry.referenceId ?? ''),
+                entry.grossAmount,
+                quote(entry.currency),
+                0,
+            ].join(','));
+            const blob = new Blob([`\uFEFFFecha,Concepto,Metodo,Referencia,Monto,Moneda,ComisionSimple\n${rows.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `finanzas-${profile.handle || 'simplefans'}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        };
+
+        return (
+            <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                <div className="flex items-center justify-between gap-4">
+                    <h2 className="type-section-title">Pagos recibidos</h2>
+                    {entries.length > 0 ? <button type="button" onClick={exportCsv} className="simple-chip"><IconDownload size={18} aria-hidden /> Descargar</button> : null}
+                </div>
+                {baseEntries.length === 0 ? <p className="text-(--fg-muted)">Aquí verás cada pago que te hagan.</p> : (
+                    <>
+                        {baseEntries.length > 5 ? (
+                            <>
+                                <SimpleTabs filter label="Filtrar pagos" items={[{ id: 'all', label: 'Todos' }, { id: 'mercadopago', label: 'Mercado Pago' }, { id: 'usdc_direct', label: 'Dólares digitales' }]} value={ledgerFilter} onChange={setLedgerFilter} />
+                                <input type="search" value={ledgerSearch} onChange={(e) => setLedgerSearch(e.target.value)} aria-label="Buscar un pago" placeholder="Buscar un pago" className="form-input bg-(--surface)!" />
+                            </>
+                        ) : null}
+                        {entries.length === 0 ? <p className="text-(--fg-muted)">Ningún pago coincide.</p> : (
+                            <ul className="simple-card px-5 py-2">
+                                {entries.slice(0, 20).map((entry) => (
+                                    <li key={entry.id} className="simple-row justify-between">
+                                        <span className="min-w-0"><span className="simple-row__title">{ENTRY_TYPE_ES[entry.entryType] ?? entry.entryType}</span><span className="block text-sm text-(--fg-muted)">{[entry.createdAt ? new Date(entry.createdAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : null, PAYMENT_METHOD_ES[entry.paymentMethod] ?? entry.paymentMethod].filter(Boolean).join(', ')}</span></span>
+                                        <span className="simple-row__end font-semibold">{formatFansMoney(convertFansAmount(entry.grossAmount, (entry.currency as FansCurrencyCode) || cur, displayCurrency ?? cur), displayCurrency ?? cur)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
+                )}
+            </section>
+        );
+    }
 }

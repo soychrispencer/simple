@@ -1,17 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { IconCalendar, IconCheck, IconGift, IconPackage, IconStarFilled } from '@tabler/icons-react';
+import { useState, type ReactNode } from 'react';
+import { IconCheck, IconPlus } from '@tabler/icons-react';
+import { BrandIcon } from '@simple/ui/brand';
 import {
-    formatApproximateCurrency,
+    convertFansAmount,
+    formatFansMoney,
     type FansContentLane,
     type FansCreatorKind,
     type FansCurrencyCode,
 } from '@/lib/fans-api';
-import { ContentLaneBadge, CreatorKindBadge } from './creator-badge';
-import { CreatorAvatar } from './fans-ui';
 
-/** Tarjeta de creador de Explorar; también la usa la portada pública. */
+/** Datos de un creador en Explorar. */
 export type ExploreCreator = {
     id: string;
     handle: string;
@@ -51,140 +52,57 @@ export type ExploreCreator = {
     subscribedByMe: boolean;
 };
 
-export function ExploreCreatorCard({
-    cr,
-    displayCurrency,
-    onFollowToggle,
-}: {
-    cr: ExploreCreator;
+/** Tarjeta de creador de Explorar; también la usan el inicio y la portada pública: foto en blanco y negro, nombre y precio debajo. */
+export function ExploreCreatorCard({ cr, displayCurrency, onFollowToggle, isLive = false }: {
+    cr: Pick<ExploreCreator, 'id' | 'handle' | 'displayName' | 'currency'> & Partial<ExploreCreator>;
     displayCurrency: FansCurrencyCode;
     onFollowToggle: (creatorId: string) => void;
+    isLive?: boolean;
 }) {
-    const accent = cr.linkInBioTheme?.accentColor
-        || (cr.contentLane === 'adult_verified' ? '#E11D48' : cr.isAiProfile ? '#7C3AED' : '#18181B');
-    // El negro por defecto no se ve sobre fondo oscuro: para textos y bordes usamos el color del tema.
-    const accentInk = accent.toUpperCase() === '#18181B' ? 'var(--fg)' : accent;
-    const profileHref = cr.activeVipPass
-        ? `/creador/${cr.handle}?pass=${encodeURIComponent(cr.activeVipPass.code)}`
-        : `/creador/${cr.handle}`;
+    const [failed, setFailed] = useState(false);
+    const photo = failed ? null : cr.avatarUrl || cr.coverUrl;
+    const tags = [
+        isLive ? 'En vivo' : cr.isFeatured ? 'Destacado' : null,
+        cr.creatorKind && cr.creatorKind !== 'human_verified' ? 'Hecho con IA' : null,
+        cr.contentLane === 'adult_verified' ? '+18' : null,
+    ].filter((tag): tag is string => Boolean(tag));
+    const offer = cr.activeVipPass
+        ? `Gratis por ${cr.activeVipPass.durationHours} horas`
+        : (cr.maxTrialDays ?? 0) > 0 ? `Prueba ${cr.maxTrialDays} días gratis` : null;
+    const href = cr.activeVipPass ? `/creador/${cr.handle}?pass=${encodeURIComponent(cr.activeVipPass.code)}` : `/creador/${cr.handle}`;
 
     return (
-        <article
-            className={`rounded-3xl border overflow-hidden flex flex-col justify-between transition hover:shadow-md bg-(--surface) ${cr.isFeatured ? 'border-[color-mix(in_srgb,#F59E0B_45%,var(--border))]' : 'border-(--border)'}`}
-        >
-            <div>
-                <Link
-                    href={`/creador/${cr.handle}`}
-                    className="block h-24 relative overflow-hidden"
-                    style={{ background: `linear-gradient(135deg, ${accent}, #0F172A)` }}
-                >
-                    {cr.coverUrl ? (
-                        <>
-                            <img src={cr.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-                        </>
-                    ) : null}
-                    <div className="absolute top-2.5 left-2.5">
-                        {cr.isFeatured ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-warning-solid px-2.5 py-0.5 text-2xs font-bold text-white shadow">
-                                <IconStarFilled size={10} /> Destacado
-                            </span>
-                        ) : null}
-                    </div>
-                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
-                        {cr.activeVipPass ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-success-solid/95 px-2.5 py-0.5 text-2xs font-bold text-white shadow">
-                                <IconGift size={11} /> Acceso exclusivo {cr.activeVipPass.durationHours}h
-                            </span>
-                        ) : cr.maxTrialDays > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-success-solid/95 px-2.5 py-0.5 text-2xs font-bold text-white shadow">
-                                {cr.maxTrialDays} días gratis
-                            </span>
-                        ) : null}
-                    </div>
-                </Link>
-
-                <div className="px-4 pb-3 -mt-9 relative space-y-2">
-                    <div className="flex items-end justify-between gap-2">
-                        <Link aria-label={`Ver el perfil de ${cr.displayName}`}
-                            href={`/creador/${cr.handle}`}
-                            className="rounded-full border-4 border-(--surface) shrink-0 shadow"
-                        >
-                            <CreatorAvatar
-                                src={cr.avatarUrl}
-                                name={cr.displayName}
-                                size="lg"
-                                isAi={cr.isAiProfile}
-                            />
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={() => onFollowToggle(cr.id)}
-                            className="h-8 rounded-full px-3.5 text-xs font-bold border transition"
-                            style={{
-                                borderColor: cr.followingByMe ? 'var(--border)' : accentInk,
-                                background: cr.followingByMe ? 'transparent' : `${accent}18`,
-                                color: cr.followingByMe ? 'var(--fg)' : accentInk,
-                            }}
-                        >
-                            {cr.followingByMe ? (
-                                <span className="inline-flex items-center gap-1"><IconCheck size={13} /> Siguiendo</span>
-                            ) : 'Seguir'}
-                        </button>
-                    </div>
-
-                    <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <Link href={`/creador/${cr.handle}`} className="text-base font-bold hover:underline">
-                                {cr.displayName}
-                            </Link>
-                            <CreatorKindBadge creatorKind={cr.creatorKind} verificationStatus={cr.verificationStatus} compact />
-                            {cr.contentLane === 'adult_verified' ? <ContentLaneBadge lane={cr.contentLane} /> : null}
-                        </div>
-                        <div className="text-2xs text-(--fg-muted)">
-                            @{cr.handle} · {cr.countryCode} · {cr.subscribersCount} suscriptores · {cr.followersCount} seguidores
-                        </div>
-                    </div>
-
-                    {cr.headline || cr.bio ? (
-                        <p className="text-xs line-clamp-2 leading-relaxed text-(--fg-muted)">
-                            {cr.headline || cr.bio}
-                        </p>
-                    ) : null}
-
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {cr.agendaSlug ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold">
-                                <IconCalendar size={11} style={{ color: accentInk }} /> Sesiones 1 a 1
-                            </span>
-                        ) : null}
-                        {cr.collectionsCount > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold">
-                                <IconPackage size={11} style={{ color: accentInk }} /> {cr.collectionsCount} pack{cr.collectionsCount === 1 ? '' : 's'}
-                            </span>
-                        ) : null}
-                    </div>
-                </div>
+        <article className="simple-listing" data-size="compact">
+            <div className="simple-listing__media aspect-[4/5]!">
+                {photo
+                    ? <img src={photo} alt="" loading="lazy" className="size-full object-cover grayscale" onError={() => setFailed(true)} />
+                    : <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>}
+                {tags.length > 0 ? <div className="simple-listing__chips">{tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
             </div>
-
-            <div className="px-4 py-3 border-t flex items-center justify-between gap-2 border-(--border) bg-(--bg)">
-                <div className="text-xs">
-                    {cr.minPriceAmount !== null ? (
-                        <span>
-                            Desde <strong style={{ color: accentInk }}>{formatApproximateCurrency(cr.minPriceAmount, cr.currency, displayCurrency)}</strong>/mes
-                        </span>
-                    ) : (
-                        <span className="text-(--fg-muted)">Perfil gratuito</span>
-                    )}
-                </div>
-                <Link
-                    href={profileHref}
-                    className="h-8 shrink-0 whitespace-nowrap rounded-full px-4 text-xs font-bold inline-flex items-center"
-                    style={accentInk === accent ? { background: accent, color: '#FFFFFF' } : { background: 'var(--fans-ink)', color: 'var(--fans-ink-contrast)' }}
-                >
-                    {cr.activeVipPass ? 'Probar acceso →' : 'Ver perfil →'}
-                </Link>
+            <Link href={href} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={`Ver a ${cr.displayName}`} />
+            <button
+                type="button"
+                className="simple-listing__save"
+                onClick={() => onFollowToggle(cr.id)}
+                aria-pressed={Boolean(cr.followingByMe)}
+                aria-label={cr.followingByMe ? `Dejar de seguir a ${cr.displayName}` : `Seguir a ${cr.displayName}`}
+            >
+                {cr.followingByMe ? <IconCheck size={20} aria-hidden /> : <IconPlus size={20} aria-hidden />}
+            </button>
+            <div className="simple-listing__body">
+                <h3 className="simple-listing__title">{cr.displayName}</h3>
+                {cr.headline ? <p className="simple-listing__detail line-clamp-2">{cr.headline}</p> : null}
+                <p className="mt-auto pt-2 font-semibold">
+                    {typeof cr.minPriceAmount === 'number' ? (
+                        <>{formatFansMoney(convertFansAmount(cr.minPriceAmount, cr.currency, displayCurrency), displayCurrency)} <span className="font-normal text-(--fg-muted)">al mes</span></>
+                    ) : 'Gratis'}
+                </p>
+                {offer ? <p className="simple-listing__detail">{offer}</p> : null}
             </div>
         </article>
     );
+}
+
+export function CreatorGrid({ children }: { children: ReactNode }) {
+    return <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5 xl:grid-cols-4">{children}</div>;
 }

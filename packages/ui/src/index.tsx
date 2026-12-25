@@ -51,13 +51,10 @@ export type {
     PanelSwitchProps,
 };
 export {
-    PanelBottomNav,
     PanelPillNav,
     PanelSearchField,
     PanelSegmentedToggle,
     PanelStepNav,
-    type PanelBottomNavItem,
-    type PanelBottomNavProps,
     type PanelPillNavItem,
     type PanelPillNavProps,
     type PanelSearchFieldProps,
@@ -80,6 +77,7 @@ export {
     PanelList,
     PanelListHeader,
     PanelListRow,
+    PanelHeaderTabs,
     PanelPageHeader,
     PanelStatCard,
     PanelSummaryCard,
@@ -120,7 +118,6 @@ export {
     type PanelVideoAsset,
     type PanelVideoUploaderProps,
 } from './panel/panel-uploaders';
-export { default as PublicListingCard } from './listing-card/public-listing-card';
 export { default as OwnerListingCard } from './listing-card/owner-listing-card';
 export { default as FeaturedCardSwiper } from './listing-card/featured-card-swiper';
 export { default as MarketplaceReelListingCard } from './listing-card/marketplace-reel-listing-card';
@@ -141,7 +138,6 @@ export type {
     OwnerListingAction,
     OwnerListingCardProps,
     OwnerListingStatus,
-    PublicListingCardProps,
 } from './listing-card/types';
 export type {
     MarketplaceReelChip,
@@ -150,8 +146,8 @@ export type {
 } from './listing-card/marketplace-reel-listing-card';
 export type { MarketplaceReelShareMenuItem } from './listing-card/marketplace-reel-share-menu';
 
-// Sidebar
-export { Sidebar, AppSidebar, type NavItem, type UserInfo, type SidebarProps, type AppSidebarProps } from './sidebar/app-sidebar';
+// Menú del panel
+export type { NavItem, UserInfo } from './panel/panel-nav-items';
 export { PanelShell, type PanelShellProps } from './panel/panel-shell';
 export { PanelConfirmDialog, type PanelConfirmDialogProps } from './panel/panel-confirm-dialog';
 export {

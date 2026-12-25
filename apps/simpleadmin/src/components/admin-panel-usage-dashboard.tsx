@@ -1,20 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconChartBar, IconRefresh, IconUsers } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import { ModernSelect } from '@simple/ui';
-import {
-    PanelButton,
-    PanelEmptyState,
-    PanelList,
-    PanelListHeader,
-    PanelListRow,
-    PanelNotice,
-    PanelPageHeader,
-    PanelStatCard,
-    SkeletonList,
-} from '@simple/ui/panel';
+import { PanelEmptyState, PanelList, PanelListHeader, PanelListRow, PanelNotice, PanelPageHeader, PanelStatCard, SkeletonList } from '@simple/ui/panel';
 
 type Vertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
@@ -42,7 +31,7 @@ const RANGES = [
 ];
 
 /** Uso del panel: qué secciones se abren y cuántas personas distintas las usan. */
-/** "/panel/mi-negocio/horarios" → "Mi negocio › Horarios" */
+/** "/panel/mi-negocio/horarios" "Mi negocio › Horarios" */
 const WORD_LABELS: Record<string, string> = { analytics: 'Estadísticas', configuracion: 'Configuración', 'mi-pagina': 'Mi página', suscripcion: 'Suscripción', estadisticas: 'Estadísticas', plataformas: 'Tus apps', publicaciones: 'Publicaciones', reportes: 'Reportes' };
 
 const sectionLabel = (path: string) => {
@@ -80,28 +69,29 @@ export function AdminPanelUsageDashboard() {
     const peak = Math.max(0, ...(data?.daily.map((row) => row.users) ?? [0]));
 
     return (
-        <div className="container-app panel-page py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="Uso del panel"
-                description="Qué secciones abre la gente y cuántas personas distintas las usan. Solo cuenta visitas: nunca lo que hay dentro."
-                actions={<PanelButton variant="secondary" onClick={() => void load()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>}
+                title="Uso"
+                description="Qué abre la gente en su panel. Solo contamos visitas."
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
             <div className="mb-5 flex flex-wrap gap-3">
                 <div className="w-56">
-                    <ModernSelect value={vertical} onChange={(value) => setVertical(value as Vertical)} options={VERTICALS} ariaLabel="Plataforma" />
+                    <ModernSelect value={vertical} onChange={(value) => setVertical(value as Vertical)} options={VERTICALS} ariaLabel="App" />
                 </div>
                 <div className="w-48">
                     <ModernSelect value={days} onChange={setDays} options={RANGES} ariaLabel="Periodo" />
                 </div>
             </div>
 
-            {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             {data ? (
-                <div className="mb-6 grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
-                    <PanelStatCard label="Personas que usaron el panel" value={String(data.totals.users)} meta={`Desde el ${data.since.split('-').reverse().join('-')}`} icon={<IconUsers size={17} />} />
-                    <PanelStatCard label="Secciones abiertas" value={String(data.totals.views)} meta="Visitas en total" icon={<IconChartBar size={17} />} />
+                <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
+                    <PanelStatCard label="Personas que usaron el panel" value={String(data.totals.users)} meta={`Desde el ${data.since.split('-').reverse().join('-')}`} />
+                    <PanelStatCard label="Secciones abiertas" value={String(data.totals.views)} meta="Visitas en total" />
                     <PanelStatCard label="Día con más personas" value={String(peak)} meta="Personas distintas en un día" />
                 </div>
             ) : null}
@@ -125,7 +115,7 @@ export function AdminPanelUsageDashboard() {
                                     <div className="h-1.5 rounded-full bg-(--accent)" style={{ width: `${Math.round((row.users / maxUsers) * 100)}%` }} />
                                 </div>
                             </div>
-                            <span className="text-right text-sm font-semibold tabular-nums">{row.users}<span className="ml-1 text-xs font-normal text-fg-muted md:hidden">{row.users === 1 ? 'persona' : 'personas'}</span></span>
+                            <span className="text-right text-sm font-semibold tabular-nums">{row.users}<span className="ml-1 text-sm font-normal text-fg-muted md:hidden">{row.users === 1 ? 'persona' : 'personas'}</span></span>
                             <span className="hidden text-right text-sm tabular-nums text-fg-secondary md:block">{row.views}</span>
                         </PanelListRow>
                     ))}

@@ -3,7 +3,7 @@
 import { formatClp } from '@simple/utils';
 import { useState } from 'react';
 import Link from 'next/link';
-import { IconCheck, IconLoader2, IconLock, IconPencil, IconTarget } from '@tabler/icons-react';
+import { IconLock, IconTarget } from '@tabler/icons-react';
 import { saveAgendaProfile, type AgendaMonthGoal, type AgendaMonthGoalKind } from '@/lib/agenda-api';
 
 /** Monto exacto en pesos (la meta se escribe exacta, sin abreviar a miles). */
@@ -19,7 +19,7 @@ type Props = {
     onSaved: () => void;
 };
 
-/** Meta del mes en Inicio › Tu mes: ingresos (Pro) o citas, con el avance del mes. */
+/** Meta del mes, dentro de la tarjeta «Este mes»: ingresos (Pro) o citas, con el avance del mes. */
 export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
     const [editing, setEditing] = useState(false);
     const [kind, setKind] = useState<AgendaMonthGoalKind>('appointments');
@@ -59,7 +59,7 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
         const value = Number(target || 0);
         return (
             <form
-                className="mt-4 space-y-3 rounded-xl border border-(--border) p-3"
+                className="grid gap-4 border-t border-(--border) pt-5"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (value < 1) {
@@ -69,33 +69,31 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                     void save({ kind, target: value });
                 }}
             >
-                <p className="text-sm font-semibold agenda-home-fg">Tu meta para este mes</p>
-                <div className="inline-flex rounded-lg border border-(--border) p-0.5 text-xs font-semibold" role="radiogroup" aria-label="Tipo de meta">
+                <p className="font-semibold">Tu meta para este mes</p>
+                <div className="flex gap-2" role="group" aria-label="Tipo de meta">
                     {([['revenue', 'Ingresos'], ['appointments', 'Citas']] as const).map(([value, label]) => {
                         const locked = value === 'revenue' && !hasProAccess;
-                        const active = kind === value;
                         return (
                             <button
                                 key={value}
                                 type="button"
-                                role="radio"
-                                aria-checked={active}
+                                aria-pressed={kind === value}
                                 disabled={locked || saving}
                                 onClick={() => { setKind(value); setTarget(''); setError(''); }}
-                                className={`inline-flex items-center gap-1 rounded-button px-3 py-1.5 transition-colors disabled:opacity-50 ${active ? 'bg-(--accent) text-(--accent-contrast)' : 'agenda-home-muted hover:bg-(--bg-subtle)'}`}
+                                className="simple-chip flex-1 disabled:opacity-50"
                                 title={locked ? 'La meta de ingresos es parte de Pro' : undefined}
                             >
-                                {locked ? <IconLock size={12} aria-hidden /> : null}
+                                {locked ? <IconLock size={16} aria-hidden /> : null}
                                 {label}
                             </button>
                         );
                     })}
                 </div>
-                <label className="block text-xs font-medium agenda-home-muted" htmlFor="month-goal-target">
+                <label className="text-sm text-(--fg-muted)" htmlFor="month-goal-target">
                     {kind === 'revenue' ? 'Cuánto quieres cobrar este mes' : 'Cuántas citas quieres tener este mes'}
                 </label>
                 <div className="flex items-center gap-2">
-                    {kind === 'revenue' ? <span className="text-sm font-semibold agenda-home-fg">$</span> : null}
+                    {kind === 'revenue' ? <span className="font-semibold">$</span> : null}
                     <input
                         id="month-goal-target"
                         inputMode="numeric"
@@ -103,23 +101,22 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
                         value={withThousands(target)}
                         onChange={(event) => { setTarget(digits(event.target.value)); setError(''); }}
                         placeholder={kind === 'revenue' ? '1.500.000' : '40'}
-                        className="field-input max-w-[12rem]"
+                        className="field-input min-w-0 flex-1"
                         disabled={saving}
                         autoFocus
                     />
-                    {kind === 'appointments' ? <span className="text-sm agenda-home-muted">citas</span> : null}
+                    {kind === 'appointments' ? <span className="text-(--fg-muted)">citas</span> : null}
                 </div>
-                {error ? <p role="alert" className="text-xs text-error">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm text-error">{error}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="submit" disabled={saving} className="agenda-panel-btn-accent inline-flex items-center gap-1.5 px-3 disabled:opacity-60 justify-center h-9 rounded-button text-sm font-medium">
-                        {saving ? <IconLoader2 size={13} className="animate-spin" aria-hidden /> : <IconCheck size={13} aria-hidden />}
-                        Guardar meta
+                    <button type="submit" disabled={saving} className="simple-chip simple-chip--ink disabled:opacity-60">
+                        {saving ? 'Guardando…' : 'Guardar'}
                     </button>
-                    <button type="button" disabled={saving} onClick={() => setEditing(false)} className="inline-flex items-center border border-(--border) px-3 agenda-home-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-sm font-medium">
+                    <button type="button" disabled={saving} onClick={() => setEditing(false)} className="simple-chip">
                         Cancelar
                     </button>
                     {goal ? (
-                        <button type="button" disabled={saving} onClick={() => void save(null)} className="ml-auto text-xs font-semibold agenda-home-muted underline">
+                        <button type="button" disabled={saving} onClick={() => void save(null)} className="ml-auto text-sm text-(--fg-muted) underline">
                             Quitar meta
                         </button>
                     ) : null}
@@ -133,29 +130,29 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
             <button
                 type="button"
                 onClick={startEditing}
-                className="mt-4 flex w-full items-center gap-2 rounded-xl border border-dashed border-(--border) px-3 py-2.5 text-left text-sm font-semibold agenda-home-accent hover:bg-(--bg-subtle)"
+                className="simple-chip w-full"
             >
-                <IconTarget size={16} aria-hidden /> Ponte una meta para este mes
+                <IconTarget size={20} aria-hidden /> Ponte una meta para este mes
             </button>
         );
     }
 
     const editButton = (
-        <button type="button" onClick={startEditing} className="inline-flex items-center gap-1 text-xs font-semibold agenda-home-accent">
-            <IconPencil size={13} aria-hidden /> Cambiar
+        <button type="button" onClick={startEditing} className="text-sm text-(--fg-muted)">
+            Cambiar
         </button>
     );
 
     if (goal.locked) {
         return (
-            <div className="mt-4 rounded-xl border border-(--border) px-3 py-2.5 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-1.5 font-semibold agenda-home-fg"><IconTarget size={16} aria-hidden /> Meta del mes</p>
+            <div className="border-t border-(--border) pt-5">
+                <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-semibold">Meta del mes</p>
                     {editButton}
                 </div>
-                <p className="mt-1 text-xs agenda-home-muted">
+                <p className="mt-1 text-sm text-(--fg-muted)">
                     Tu meta de ingresos ({formatClp(goal.target)}) es parte de Pro. Cámbiala por una meta de citas o{' '}
-                    <Link href="/panel/configuracion/plan" className="font-semibold agenda-home-accent">activa Pro</Link>.
+                    <Link href="/panel/configuracion/plan" className="font-semibold text-(--fg) underline">activa Pro</Link>.
                 </p>
             </div>
         );
@@ -176,31 +173,13 @@ export function MonthGoalCard({ goal, hasProAccess, loading, onSaved }: Props) {
     else hint = `Te faltan ${format(goal.target - goal.current)}. Quedan ${plural(daysLeft, 'día', 'días')}.`;
 
     return (
-        <div className="mt-4 rounded-xl border border-(--border) px-3 py-3">
-            <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-sm font-semibold agenda-home-fg">
-                    <IconTarget size={16} aria-hidden /> Meta del mes: {isRevenue ? 'ingresos' : 'citas'}
-                </p>
+        <div className="border-t border-(--border) pt-5">
+            <div className="flex items-baseline justify-between gap-2">
+                <p className="font-semibold">Meta: {targetLabel}{isRevenue ? '' : ' citas'}</p>
                 {editButton}
             </div>
-            <p className="mt-1 text-sm agenda-home-fg">
-                <strong>{isRevenue ? formatClp(goal.current) : goal.current.toLocaleString('es-CL')}</strong> de {targetLabel}
-                <span className="agenda-home-muted"> · {pct} %</span>
-            </p>
-            <div
-                className="agenda-home-progress-track relative mt-2 h-2 overflow-hidden rounded-full"
-                role="progressbar"
-                aria-label="Avance de la meta del mes"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.min(100, pct)}
-            >
-                {isRevenue && goal.scheduled > 0 ? (
-                    <span className="agenda-home-progress-fill absolute inset-y-0 left-0 rounded-full opacity-35" style={{ width: `${Math.min(100, scheduledPct)}%` }} />
-                ) : null}
-                <span className="agenda-home-progress-fill absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, pct)}%` }} />
-            </div>
-            <p className="mt-2 text-xs agenda-home-muted">{hint}</p>
+            <progress className="simple-progress mt-3" value={Math.min(goal.current, goal.target)} max={goal.target} aria-label="Avance de la meta del mes" aria-valuetext={`${pct} %`} />
+            <p className="mt-2 text-sm text-(--fg-muted)">{hint}</p>
         </div>
     );
 }

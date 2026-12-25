@@ -55,7 +55,7 @@ export function BusinessBookingResponseModeCard({
                 <button
                     type="button"
                     onClick={() => onModeChange('manual')}
-                    className={`min-h-[132px] rounded-2xl border p-4 text-left transition-colors ${
+                    className={`min-h-[8.25rem] rounded-2xl border p-4 text-left transition-colors ${
                         !automaticSelected
                             ? 'border-accent-border bg-accent-soft text-fg'
                             : 'border-(--border) bg-(--surface) text-fg hover:border-(--border-strong)'
@@ -74,7 +74,7 @@ export function BusinessBookingResponseModeCard({
                     type="button"
                     disabled={automaticDisabled}
                     onClick={() => onModeChange('automatic')}
-                    className={`min-h-[132px] rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`min-h-[8.25rem] rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                         automaticSelected
                             ? 'border-accent-border bg-accent-soft text-fg'
                             : 'border-(--border) bg-(--surface) text-fg hover:border-(--border-strong)'

@@ -1,14 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { SubscriptionCatalogResponse } from '@simple/utils';
+import { fetchSubscriptionCatalog } from '@simple/utils';
 import { resolvePanelBillingFromCatalog, type PanelBillingAccess } from './business-setup.js';
 
-export function useMarketplacePanelBilling(
-    subscriptionHref: string,
-    fetchCatalog: () => Promise<SubscriptionCatalogResponse | null>,
-    userId?: string,
-) {
+const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
+
+export function useMarketplacePanelBilling(vertical: 'autos' | 'propiedades', userId?: string) {
     const [state, setState] = useState<{
         userId: string | null;
         billing: PanelBillingAccess | null;
@@ -28,11 +26,11 @@ export function useMarketplacePanelBilling(
         const refresh = async () => {
             const requestId = ++latestRequestId;
             try {
-                const catalog = await fetchCatalog();
+                const catalog = await fetchSubscriptionCatalog(vertical);
                 if (!cancelled && requestId === latestRequestId) {
                     setState({
                         userId,
-                        billing: resolvePanelBillingFromCatalog(catalog, subscriptionHref),
+                        billing: resolvePanelBillingFromCatalog(catalog, SUBSCRIPTION_HREF),
                         loading: false,
                     });
                 }
@@ -56,7 +54,7 @@ export function useMarketplacePanelBilling(
             cancelled = true;
             window.removeEventListener('simple:workspace-activity-changed', handleWorkspaceActivityChange);
         };
-    }, [subscriptionHref, fetchCatalog, userId]);
+    }, [vertical, userId]);
 
     return state.userId === (userId ?? null)
         ? { billing: state.billing, loading: state.loading }

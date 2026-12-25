@@ -143,9 +143,9 @@ export async function sendTiendaTransferProofEmail(input: {
         headline: `Revisa la transferencia de ${input.orderNumber}`,
         bodyLines: [
             `${input.buyerName} informó el comprobante "${input.transferReference}" por ${formatClp(input.totalClp)} para ${input.storeName}.`,
-            'Verifica el abono en tu cuenta bancaria y apruébalo en 1 clic desde tu panel de ventas.',
+            'Verifica el abono en tu cuenta bancaria y apruébalo en 1 clic desde Pedidos, en tu panel.',
         ],
-        buttonLabel: 'Confirmar pago en Ventas',
+        buttonLabel: 'Confirmar pago en Pedidos',
         actionPath: '/panel/pedidos',
     });
 }

@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import type { TicketSaleOrderDetail } from '@simple/types';
-import { PanelButton, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, usePanelConfirm, useToast, PanelTextField, PanelSwitchRow } from '@simple/ui/panel';
 import { formatClp, plural } from '@/lib/format';
 import { refundOrder } from '@/lib/tickets-panel-api';
-import { Field, messageOf, Toggle } from './fields';
+import { messageOf } from './fields';
 
 export function RefundForm({ order, onDone }: { order: TicketSaleOrderDetail; onDone: (order: TicketSaleOrderDetail) => void }) {
     const { toast } = useToast();
@@ -41,13 +41,13 @@ export function RefundForm({ order, onDone }: { order: TicketSaleOrderDetail; on
 
     if (!open) return <div className="flex justify-end"><PanelButton size="sm" onClick={() => setOpen(true)}>{retry && !inReview ? 'Reintentar devolución' : 'Devolver'}</PanelButton></div>;
     return (
-        <section className="tk-panel space-y-3">
-            <h4 className="text-sm font-semibold text-(--fg)">Devolver</h4>
-            {inReview ? <p className="tk-hint">{amount === order.total ? 'El pago llegó cuando ya no quedaban entradas.' : `Se recibieron ${formatClp(amount)} y la orden era por ${formatClp(order.total)}.`} No se entregaron entradas.</p> : null}
-            {!retry && options.length > 1 ? <div className="space-y-2">{options.map((t) => <label key={t.id} className="tk-check justify-between"><span className="flex gap-2"><input type="checkbox" className="h-4 w-4 accent-(--accent)" checked={selected.includes(t.id)} onChange={(e) => setSelected((prev) => (e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id)))} />{t.attendeeName} · {t.typeName}{t.seatLabel ? ` · ${t.seatLabel}` : ''}{t.status === 'used' ? ' · Ya entró' : ''}</span><span className="tickets-nums">{formatClp(t.refundable)}</span></label>)}</div> : null}
-            {!retry && order.total > 0 ? <Toggle label="Devolver como tarjeta de regalo" hint="Conserva la venta y la persona la usa en otro evento tuyo. Ofrécela solo si la acepta." checked={asCredit} onChange={setAsCredit} /> : null}
-            <Field label="Motivo" value={reason} onChange={setReason} />
-            {manual && order.total > 0 ? <p className="tk-hint">Este pago no fue por Mercado Pago. Devuelve el dinero tú; aquí queda el registro.</p> : null}
+        <section className="rounded-(--radius-small) bg-(--bg-subtle) p-4 space-y-3">
+            <h4 className="text-xl font-semibold tracking-tight">Devolver</h4>
+            {inReview ? <p className="mt-1 text-sm text-(--fg-muted)">{amount === order.total ? 'El pago llegó cuando ya no quedaban entradas.' : `Se recibieron ${formatClp(amount)} y la orden era por ${formatClp(order.total)}.`} No se entregaron entradas.</p> : null}
+            {!retry && options.length > 1 ? <div className="space-y-2">{options.map((t) => <label key={t.id} className="simple-check justify-between"><span className="flex gap-2"><input type="checkbox" className="h-4 w-4 accent-(--accent)" checked={selected.includes(t.id)} onChange={(e) => setSelected((prev) => (e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id)))} />{t.attendeeName}, {t.typeName}{t.seatLabel ? `, ${t.seatLabel}` : ''}{t.status === 'used' ? ', Ya entró' : ''}</span><span className="tabular-nums">{formatClp(t.refundable)}</span></label>)}</div> : null}
+            {!retry && order.total > 0 ? <PanelSwitchRow title="Devolver como tarjeta de regalo" detail="Conserva la venta y la persona la usa en otro evento tuyo. Ofrécela solo si la acepta." checked={asCredit} onChange={setAsCredit} /> : null}
+            <PanelTextField label="Motivo" value={reason} onChange={setReason} />
+            {manual && order.total > 0 ? <p className="mt-1 text-sm text-(--fg-muted)">Este pago no fue por Mercado Pago. Devuelve el dinero tú; aquí queda el registro.</p> : null}
             <div className="flex gap-2"><PanelButton variant="danger" size="sm" disabled={busy || (!retry && options.length > 0 && !selected.length)} onClick={() => void refund()}>{busy ? 'Procesando…' : `Devolver ${formatClp(amount)}`}</PanelButton><PanelButton size="sm" onClick={() => setOpen(false)}>Cerrar</PanelButton></div>
         </section>
     );

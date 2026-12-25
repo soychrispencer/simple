@@ -42,8 +42,8 @@ function useToggle(initial: (state: CommunityState) => boolean, save: (active: b
 export function FavoriteButton({ slug }: { slug: string }) {
     const { active, busy, toggle } = useToggle((s) => s.favoriteSlugs.includes(slug), (next) => setFavorite(slug, next));
     return (
-        <button type="button" disabled={busy} aria-pressed={active} onClick={() => void toggle()} className="tk-btn-ghost">
-            {active ? <IconHeartFilled size={15} /> : <IconHeart size={15} />}{active ? 'Guardado' : 'Guardar'}
+        <button type="button" disabled={busy} aria-pressed={active} onClick={() => void toggle()} className="simple-chip">
+            {active ? <IconHeartFilled size={18} /> : <IconHeart size={18} />}{active ? 'Guardado' : 'Guardar'}
         </button>
     );
 }
@@ -51,8 +51,8 @@ export function FavoriteButton({ slug }: { slug: string }) {
 export function FollowButton({ slug }: { slug: string }) {
     const { active, busy, toggle } = useToggle((s) => s.following.some((f) => f.slug === slug), (next) => setFollow(slug, next));
     return (
-        <button type="button" disabled={busy} aria-pressed={active} onClick={() => void toggle()} className="tk-btn-ghost">
-            {active ? <IconBellFilled size={15} /> : <IconBell size={15} />}{active ? 'Siguiendo' : 'Seguir'}
+        <button type="button" disabled={busy} aria-pressed={active} onClick={() => void toggle()} className="simple-chip">
+            {active ? <IconBellFilled size={18} /> : <IconBell size={18} />}{active ? 'Siguiendo' : 'Seguir'}
         </button>
     );
 }
@@ -71,5 +71,5 @@ export function ShareButton({ title, url, label = 'Compartir' }: { title: string
             }
         } catch { /* la persona cerró el menú de compartir */ }
     }
-    return <button type="button" onClick={() => void share()} className="tk-btn-ghost"><IconShare3 size={15} />{copied ? 'Enlace copiado' : label}</button>;
+    return <button type="button" onClick={() => void share()} className="simple-chip"><IconShare3 size={18} />{copied ? 'Enlace copiado' : label}</button>;
 }

@@ -42,11 +42,11 @@ const FULL_ACTION_CLASS = 'w-full justify-center whitespace-nowrap px-2.5';
 
 function ShareIcon({ icon }: { icon: SimplePublishShareIcon }) {
     const size = 20;
-    if (icon === 'instagram') return <IconBrandInstagram size={size} className="text-[#E4405F]" />;
-    if (icon === 'facebook') return <IconBrandFacebook size={size} className="text-[#1877F2]" />;
+    if (icon === 'instagram') return <IconBrandInstagram size={size} className="text-(--brand-instagram)" />;
+    if (icon === 'facebook') return <IconBrandFacebook size={size} className="text-(--brand-facebook)" />;
     if (icon === 'tiktok') return <IconBrandTiktok size={size} />;
-    if (icon === 'youtube') return <IconBrandYoutube size={size} className="text-[#FF0000]" />;
-    if (icon === 'whatsapp') return <IconBrandWhatsapp size={size} className="text-[#25D366]" />;
+    if (icon === 'youtube') return <IconBrandYoutube size={size} className="text-(--brand-youtube)" />;
+    if (icon === 'whatsapp') return <IconBrandWhatsapp size={size} className="text-(--brand-whatsapp)" />;
     return <IconShare3 size={size} />;
 }
 

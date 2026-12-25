@@ -242,29 +242,6 @@ export function resolveOperationTagLabels(
     return tagIds.map((id) => tags.find((item) => item.id === id)?.label ?? id);
 }
 
-/** Tags sugeridos al elegir subtipo (Fase 6 — profundidad por vertical). */
-const SUBTYPE_SUGGESTED_TAGS: Record<
-    PublicProfileVertical,
-    Partial<Record<OperatorSubtypeId, string[]>>
-> = {
-    propiedades: {
-        landlord: ['rent', 'administration'],
-        broker: ['sale', 'rent'],
-        appraiser: ['appraisal'],
-        real_estate_agency: ['sale', 'rent'],
-        property_manager: ['rent', 'administration'],
-        rental_administrator: ['rent', 'administration'],
-        developer: ['project', 'sale'],
-    },
-    autos: {
-        rent_a_car: ['rent', 'fleet'],
-        consignment: ['consignment', 'sale'],
-        dealership: ['sale', 'financing'],
-        buyer_agent: ['sale'],
-        fleet_broker: ['rent', 'fleet'],
-    },
-};
-
 export function requiresOperatorSubtype(
     _tier: OperatorTier,
     subtypes: OperatorSubtypeOption[],

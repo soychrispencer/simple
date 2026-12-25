@@ -2,147 +2,75 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconExternalLink, IconSparkles } from '@tabler/icons-react';
-import { PanelCard, PanelNotice, PanelPageHeader, PanelStatCard, SkeletonCard } from '@simple/ui/panel';
-import { formatClp, paymentMethodLabel } from '@/lib/format';
-import type { TiendaPaymentMethod } from '@simple/types';
+import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
+import { PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
+import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
-export default function SellerAnalyticsPage() {
+export default function SellerStatsPage() {
     const [data, setData] = useState<SellerOverviewResponse | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         void tiendasFetch<SellerOverviewResponse>('/api/tiendas/panel/overview').then((res) => {
-            if (res.ok && res.data) setData(res.data);
-            setLoading(false);
+            if (res.data) setData(res.data);
+            else setFailed(true);
         });
     }, []);
 
-    if (loading) {
+    if (failed) return <PanelNotice tone="error">No pudimos cargar tus estadísticas.</PanelNotice>;
+    if (!data) return <SimpleLoading />;
+
+    const { metrics, topProducts = [] } = data;
+    if (metrics.totalViews === 0 && metrics.paidOrdersCount === 0) {
+        const published = metrics.activeProducts > 0;
         return (
-            <div className="space-y-4">
-                <PanelPageHeader title="Estadísticas y rendimiento" description="Seguimiento real de tus ventas directas, ahorro frente a comisiones tradicionales y conversión por producto." />
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                    <SkeletonCard />
-                </div>
+            <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
+                <PanelPageHeader title="Estadísticas" />
+                <PanelCard>
+                    <PanelEmptyState
+                        title={published ? 'Aún no hay visitas' : 'Aún no hay nada que medir'}
+                        description={published ? 'Comparte tu tienda y aquí verás cuántos la visitan y cuántos compran.' : 'Publica tu primer producto y aquí verás visitas y ventas.'}
+                        action={published
+                            ? <Link href="/panel/difusion" className="simple-chip simple-chip--ink">Compartir mi tienda</Link>
+                            : <Link href="/panel/publicar" className="simple-chip simple-chip--ink">Publicar un producto</Link>}
+                    />
+                </PanelCard>
             </div>
         );
     }
 
-    if (!data) {
-        return (
-            <div className="space-y-4">
-                <PanelPageHeader title="Estadísticas y rendimiento" />
-                <PanelNotice tone="error">No pudimos cargar las estadísticas.</PanelNotice>
-            </div>
-        );
-    }
-
-    const { metrics, topProducts = [], paymentBreakdown = [] } = data;
-    const conversionPct =
-        metrics.totalViews > 0
-            ? ((metrics.paidOrdersCount / metrics.totalViews) * 100).toFixed(1)
-            : '0.0';
+    const conversion = metrics.totalViews > 0 ? (metrics.paidOrdersCount / metrics.totalViews) * 100 : 0;
+    const stats = [
+        { value: formatClp(metrics.averageTicketClp ?? 0), label: 'Compra promedio' },
+        { value: metrics.totalUnitsSold.toLocaleString('es-CL'), label: 'Unidades vendidas' },
+        { value: metrics.totalViews.toLocaleString('es-CL'), label: 'Visitas' },
+        { value: `${conversion.toLocaleString('es-CL', { maximumFractionDigits: 1 })}%`, label: 'De las visitas compra' },
+    ];
 
     return (
-        <div className="space-y-6">
-            <PanelPageHeader
-                title="Estadísticas y rendimiento"
-                description="Seguimiento real de tus ventas directas, ahorro frente a comisiones tradicionales y conversión por producto."
+        <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
+            <PanelPageHeader title="Estadísticas" />
+
+            <PanelNumbers
+                signal={{ title: 'Has vendido', value: formatClp(metrics.revenueClp), detail: `${metrics.paidOrdersCount === 1 ? '1 pedido pagado' : `${metrics.paidOrdersCount} pedidos pagados`}, ${metrics.deliveredOrdersCount ?? 0} ${metrics.deliveredOrdersCount === 1 ? 'entregado' : 'entregados'}` }}
+                rows={stats}
             />
 
-            {/* KPIs Principales */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <PanelStatCard
-                    label="Ingresos directos (100%)"
-                    value={formatClp(metrics.revenueClp)}
-                    meta={`${metrics.paidOrdersCount} pedidos pagados · ${metrics.deliveredOrdersCount ?? 0} entregados`}
-                />
-                <PanelStatCard
-                    label="Ahorrado en comisiones"
-                    value={formatClp(metrics.platformCommissionSavedClp)}
-                    meta="Comparado con 16% de recargo externo"
-                    icon={<IconSparkles size={16} />}
-                    accent
-                />
-                <PanelStatCard
-                    label="Ticket promedio"
-                    value={formatClp(metrics.averageTicketClp ?? 0)}
-                    meta={`${metrics.totalUnitsSold} unidades vendidas`}
-                />
-                <PanelStatCard
-                    label="Visitas a productos"
-                    value={String(metrics.totalViews)}
-                    meta={`Tasa conversión aprox.: ${conversionPct}%`}
-                />
-            </div>
+            <SimpleListCard title="Tus productos">
+                {topProducts.length === 0 ? <li className="pb-4 text-(--fg-muted)">Publica uno para ver sus visitas y ventas.</li> : topProducts.map((product) => (
+                    <li key={product.id}>
+                        <Link href={`/producto/${product.slug}`} className="simple-row">
+                            <span className="min-w-0 flex-1">
+                                <span className="simple-row__title">{product.title}</span>
+                                <span className="simple-row__detail">{product.viewsCount} visitas, {product.stock === 0 ? 'sin stock' : `quedan ${product.stock}`}</span>
+                            </span>
+                            <span className="shrink-0 font-semibold">{product.salesCount === 1 ? '1 venta' : `${product.salesCount} ventas`}</span>
+                        </Link>
+                    </li>
+                ))}
+            </SimpleListCard>
 
-            {/* Desglose por Medio de Pago */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <PanelCard size="md" className="lg:col-span-5">
-                    <h2 className="mb-3 text-sm font-bold">Ventas por canal de cobro directo</h2>
-                    {paymentBreakdown.length === 0 ? (
-                        <p className="text-xs text-(--fg-muted)">Aún no registras pedidos pagados.</p>
-                    ) : (
-                        <div className="space-y-3 text-xs">
-                            {paymentBreakdown.map((row) => (
-                                <div key={row.paymentMethod} className="flex items-center justify-between rounded-xl bg-(--bg-subtle) px-3.5 py-2.5">
-                                    <div>
-                                        <p className="font-bold text-(--fg)">
-                                            {paymentMethodLabel(row.paymentMethod as TiendaPaymentMethod)}
-                                        </p>
-                                        <p className="text-2xs text-(--fg-muted)">{row.ordersCount} pedido(s)</p>
-                                    </div>
-                                    <span className="text-sm font-bold text-(--fg)">{formatClp(row.revenueClp)}</span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </PanelCard>
-
-                {/* Top Productos */}
-                <section className="rounded-2xl border border-(--border) bg-(--surface) p-5 lg:col-span-7">
-                    <h2 className="mb-3 text-sm font-bold">Rendimiento por producto</h2>
-                    {topProducts.length === 0 ? (
-                        <p className="text-xs text-(--fg-muted)">Publica productos para ver sus visitas y ventas aquí.</p>
-                    ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead className="border-b border-(--border) text-2xs text-(--fg-muted) uppercase">
-                                    <tr>
-                                        <th className="pb-2">Producto</th>
-                                        <th className="pb-2 text-right">Visitas</th>
-                                        <th className="pb-2 text-right">Unid. vendidas</th>
-                                        <th className="pb-2 text-right">Stock</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-(--border)">
-                                    {topProducts.map((prod) => (
-                                        <tr key={prod.id}>
-                                            <td className="py-2.5 pr-3">
-                                                <Link
-                                                    href={`/producto/${prod.slug}`}
-                                                    className="inline-flex items-center gap-1 font-semibold text-(--fg) hover:text-(--accent-ink)"
-                                                >
-                                                    <span className="line-clamp-1">{prod.title}</span>
-                                                    <IconExternalLink size={12} className="shrink-0" />
-                                                </Link>
-                                            </td>
-                                            <td className="py-2.5 text-right text-(--fg-muted)">{prod.viewsCount}</td>
-                                            <td className="py-2.5 text-right font-bold text-(--fg)">{prod.salesCount}</td>
-                                            <td className="py-2.5 text-right">{prod.stock}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
-            </div>
         </div>
     );
 }

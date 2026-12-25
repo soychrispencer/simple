@@ -17,7 +17,7 @@ export function ThemeToggleButton({
     variant = 'header-chip',
     SunIcon,
     MoonIcon,
-    iconSize = 16,
+    iconSize = 20,
 }: ThemeToggleButtonProps) {
     const { isDark, toggle } = useThemeToggle();
     const [mounted, setMounted] = useState(false);
@@ -39,7 +39,7 @@ export function ThemeToggleButton({
                 aria-label="Cambiar tema"
                 suppressHydrationWarning
             >
-                <SunIcon size={iconSize} />
+                <SunIcon size={iconSize} stroke={1.8} />
             </button>
         );
     }
@@ -51,7 +51,7 @@ export function ThemeToggleButton({
             className={className ? `${baseClass} ${className}` : baseClass}
             aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         >
-            {isDark ? <SunIcon size={iconSize} /> : <MoonIcon size={iconSize} />}
+            {isDark ? <SunIcon size={iconSize} stroke={1.8} /> : <MoonIcon size={iconSize} stroke={1.8} />}
         </button>
     );
 }

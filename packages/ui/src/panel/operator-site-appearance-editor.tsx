@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
 import {
     OPERATOR_SITE_ACCENT_OPTIONS,
@@ -219,7 +219,7 @@ export function OperatorSiteAppearanceEditor({
                             key={option.id}
                             type="button"
                             onClick={() => handleSelectColor(option.id)}
-                            className={`rounded-full px-4 py-2 text-sm font-medium border transition-colors ${active
+                            className={`rounded-button px-4 py-2 text-sm font-medium border transition-colors ${active
                                 ? 'bg-(--accent) text-(--accent-contrast) border-(--accent)'
                                 : 'border-(--border) text-fg-secondary hover:text-fg'}`}
                         >
@@ -252,14 +252,14 @@ export function OperatorSiteAppearanceEditor({
                     type="button"
                     onClick={() => handleSelectAccent('auto')}
                     aria-pressed={isAutoAccent}
-                    className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isAutoAccent
+                    className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isAutoAccent
                         ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
-                        <span className="w-1/3 bg-[#073B3D]" />
-                        <span className="w-1/3 bg-[#B7D833]" />
-                        <span className="w-1/3 bg-[#F4F8F5]" />
+                        <span className="w-1/3 bg-(--ink)" />
+                        <span className="w-1/3 bg-(--app-agenda)" />
+                        <span className="w-1/3 bg-(--paper)" />
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-fg">SimpleAgenda</span>
@@ -276,14 +276,14 @@ export function OperatorSiteAppearanceEditor({
                             type="button"
                             onClick={() => handleSelectAccent(palette.id)}
                             aria-pressed={active}
-                            className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${active
+                            className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${active
                                 ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                                 : 'border-(--border) hover:border-(--accent-border)'}`}
                         >
                             <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
-                                <span className="w-1/3" style={{ backgroundColor: option.value }} />
-                                <span className="w-1/3" style={{ backgroundColor: palette.soft }} />
-                                <span className="w-1/3" style={{ backgroundColor: palette.surface }} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': option.value } as CSSProperties} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': palette.soft } as CSSProperties} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': palette.surface } as CSSProperties} />
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-fg">{palette.label}</span>
@@ -297,17 +297,13 @@ export function OperatorSiteAppearanceEditor({
                     type="button"
                     onClick={() => handleSelectAccent('custom')}
                     aria-pressed={isCustomAccent}
-                    className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isCustomAccent
+                    className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isCustomAccent
                         ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span
-                        className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10"
-                        style={{
-                            background: isCustomAccent
-                                ? customHexForPicker
-                                : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)',
-                        }}
+                        className={`flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10 ${isCustomAccent ? 'bg-(--swatch)' : 'swatch-any'}`}
+                        style={{ '--swatch': customHexForPicker } as CSSProperties}
                         aria-hidden
                     />
                     <span className="min-w-0 flex-1">
@@ -336,7 +332,7 @@ export function OperatorSiteAppearanceEditor({
                                     ? 'border-(--accent) bg-(--accent-subtle)/40'
                                     : 'border-(--border) hover:border-(--accent-border)'}`}
                             >
-                                <span className="h-6 w-6 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: option.value }} aria-hidden />
+                                <span className="h-6 w-6 shrink-0 rounded-full border border-black/10 bg-(--swatch)" style={{ '--swatch': option.value } as CSSProperties} aria-hidden />
                                 <span className="min-w-0 truncate text-xs font-medium text-fg-secondary">{option.label}</span>
                             </button>
                         );
@@ -364,7 +360,7 @@ export function OperatorSiteAppearanceEditor({
                         spellCheck={false}
                         className="form-input min-w-[7.5rem] flex-1 font-mono"
                     />
-                    <span className="h-10 w-10 shrink-0 rounded-lg border border-(--border)" style={{ backgroundColor: customHexForPicker }} aria-hidden />
+                    <span className="h-10 w-10 shrink-0 rounded-lg border border-(--border) bg-(--swatch)" style={{ '--swatch': customHexForPicker } as CSSProperties} aria-hidden />
                 </div>
             ) : null}
         </div>
@@ -516,7 +512,7 @@ export function OperatorSiteAppearanceEditor({
                                     key={device}
                                     type="button"
                                     onClick={() => setPreviewDevice(device)}
-                                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-(--surface) text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
+                                    className={`rounded-button px-3 py-1.5 text-xs font-medium transition-colors ${previewDevice === device ? 'bg-(--surface) text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
                                     aria-pressed={previewDevice === device}
                                 >
                                     {device === 'desktop' ? 'Computador' : 'Celular'}
@@ -525,12 +521,12 @@ export function OperatorSiteAppearanceEditor({
                         </div>
                     </div>
                     <div className={`bg-(--bg-subtle) p-3 sm:p-5 ${previewDevice === 'mobile' ? 'flex justify-center' : ''}`}>
-                        <div className={`overflow-hidden rounded-xl border border-(--border) bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'}`}>
+                        <div className={`overflow-hidden rounded-xl border border-(--border) bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[24.375rem] max-w-full' : 'w-full'}`}>
                             <iframe
                                 key={`${selectedPreviewUrl}-${previewDevice}`}
                                 title={`Vista previa de ${previewName ?? 'la landing'} en ${previewDevice === 'mobile' ? 'celular' : 'computador'}`}
                                 src={selectedPreviewUrl}
-                                className="block h-[760px] w-full border-0 bg-white"
+                                className="block h-[47.5rem] w-full border-0 bg-white"
                                 loading="lazy"
                             />
                         </div>

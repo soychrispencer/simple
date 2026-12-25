@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { TicketRefundRequestView } from '@simple/types';
-import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { AreaField, Empty, messageOf, Toggle } from '@/components/panel/fields';
-import { salesTabs } from '@/components/panel/panel-section-tabs';
+import {
+    PanelButton,
+    PanelCard,
+    PanelPageHeader,
+    PanelSectionTabs,
+    usePanelConfirm,
+    useToast,
+    PanelAreaField,
+    PanelSwitchRow,
+} from '@simple/ui/panel';
+import { Empty, messageOf } from '@/components/panel/fields';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
 import { fetchRefundRequests, resolveRefundRequest } from '@/lib/tickets-panel-api';
 
@@ -19,13 +28,13 @@ export default function RefundRequestsPage() {
     const closed = requests?.filter((r) => r.status === 'approved' || r.status === 'rejected') ?? [];
     return (
         <div className="space-y-5">
-            <PanelPageHeader title="Devoluciones" description="Lo que piden tus compradores desde su orden." />
-            <PanelSectionTabs items={salesTabs} activeKey="devoluciones" />
+            <PanelPageHeader title="Finanzas" description="Lo que piden tus compradores desde su orden." />
+            <PanelSectionTabs items={financeTabs} activeKey="devoluciones" ariaLabel="Secciones de finanzas" />
             {!requests ? <p className="text-sm text-(--fg-muted)">Cargando…</p> : null}
             {requests && !open.length ? <Empty>No hay solicitudes por responder.</Empty> : null}
             {open.map((r) => <OpenRequest key={r.id} request={r} onDone={load} />)}
             {closed.length ? (
-                <PanelCard><h2 className="mb-2 text-sm font-semibold text-(--fg)">Respondidas</h2><ul className="divide-y divide-(--border)">{closed.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-3 text-sm"><div><p className="text-(--fg)">{r.buyerName} · {r.eventTitle}</p><p className="tk-hint">{r.orderPublicId}{r.responseNote ? ` · ${r.responseNote}` : ''}</p></div><div className="text-right"><p className="tickets-nums text-(--fg)">{formatClp(r.amount)}</p><span className="tk-hint">{STATUS[r.status]}</span></div></li>)}</ul></PanelCard>
+                <PanelCard><h2 className="mb-2 text-xl font-semibold tracking-tight">Respondidas</h2><ul className="divide-y divide-(--border)">{closed.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-3 text-sm"><div><p className="text-(--fg)">{r.buyerName}, {r.eventTitle}</p><p className="mt-1 text-sm text-(--fg-muted)">{r.orderPublicId}{r.responseNote ? `, ${r.responseNote}` : ''}</p></div><div className="text-right"><p className="tabular-nums text-(--fg)">{formatClp(r.amount)}</p><span className="mt-1 text-sm text-(--fg-muted)">{STATUS[r.status]}</span></div></li>)}</ul></PanelCard>
             ) : null}
         </div>
     );
@@ -52,10 +61,10 @@ function OpenRequest({ request: r, onDone }: { request: TicketRefundRequestView;
     }
     return (
         <PanelCard className="space-y-3">
-            <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-(--fg)">{r.buyerName}</p><p className="tk-hint">{r.eventTitle} · {r.orderPublicId} · {plural(r.ticketCount, 'entrada')} · {formatShortDate(r.createdAt)}</p></div><strong className="tickets-nums text-lg text-(--fg)">{formatClp(r.amount)}</strong></div>
-            {r.reason ? <p className="text-sm text-(--fg-secondary)">“{r.reason}”</p> : null}
-            <AreaField label="Respuesta (opcional)" rows={2} value={note} onChange={setNote} />
-            {r.amount > 0 ? <Toggle label="Devolver como tarjeta de regalo" hint="Solo si la persona la acepta." checked={asCredit} onChange={setAsCredit} /> : null}
+            <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{r.buyerName}</p><p className="mt-1 text-sm text-(--fg-muted)">{r.eventTitle}, {r.orderPublicId}, {plural(r.ticketCount, 'entrada')}, {formatShortDate(r.createdAt)}</p></div><strong className="tabular-nums text-lg text-(--fg)">{formatClp(r.amount)}</strong></div>
+            {r.reason ? <p className="text-(--fg-muted)">“{r.reason}”</p> : null}
+            <PanelAreaField label="Respuesta (opcional)" rows={2} value={note} onChange={setNote} />
+            {r.amount > 0 ? <PanelSwitchRow title="Devolver como tarjeta de regalo" detail="Solo si la persona la acepta." checked={asCredit} onChange={setAsCredit} /> : null}
             <div className="flex gap-2"><PanelButton variant="accent" size="sm" disabled={busy} onClick={() => void resolve(true)}>{r.status === 'processing' ? 'Reintentar' : 'Aprobar y devolver'}</PanelButton>{r.status === 'pending' ? <PanelButton size="sm" disabled={busy} onClick={() => void resolve(false)}>Rechazar</PanelButton> : null}</div>
         </PanelCard>
     );

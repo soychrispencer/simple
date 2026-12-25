@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconGift, IconReceiptRefund, IconStar, IconStarFilled, IconUsersPlus } from '@tabler/icons-react';
+import { IconStar, IconStarFilled } from '@tabler/icons-react';
 import type { TicketEventView, TicketOrderPublicView } from '@simple/types';
 import { fetchPublicEventBySlug, submitTicketCheckout } from '@/lib/tickets-api';
 import { requestRefund, sendReview } from '@/lib/tickets-public-api';
@@ -18,13 +18,13 @@ export function ReferralCard({ order }: { order: TicketOrderPublicView }) {
     if (!r) return null;
     const done = r.friends >= r.goal;
     return (
-        <section className="tickets-card space-y-3 p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-(--fg)"><IconUsersPlus size={18} />Invita a tus amigos</h2>
-            <p className="text-sm text-(--fg-secondary)">
+        <section className="simple-card space-y-3 p-6">
+            <h2 className="text-xl font-semibold tracking-tight">Invita a tus amigos</h2>
+            <p className="text-(--fg-muted)">
                 {r.friendPercent > 0 ? `Quienes compren con tu enlace reciben ${r.friendPercent}% de descuento. ` : ''}
                 {r.reward ? (done ? `Lo lograste: ${r.reward}. Muestra esta página al organizador.` : `Al sumar ${r.goal} ganas: ${r.reward}.`) : ''}
             </p>
-            {r.reward ? <div><progress value={Math.min(r.friends, r.goal)} max={r.goal} className="h-2 w-full accent-(--accent)" /><p className="tk-hint tickets-nums">{r.friends} de {r.goal} amigos</p></div> : null}
+            {r.reward ? <div><progress value={Math.min(r.friends, r.goal)} max={r.goal} className="h-2 w-full accent-(--accent)" /><p className="mt-1 text-sm text-(--fg-muted) tabular-nums">{r.friends} de {r.goal} amigos</p></div> : null}
             <ShareButton title={`Acompáñame a ${order.event.title}`} url={r.url} label="Compartir mi enlace" />
         </section>
     );
@@ -40,7 +40,7 @@ export function RefundCard({ order, token, reload }: Props) {
     const request = order.refundRequest;
     if (request) {
         const text = { pending: 'Tu solicitud de devolución está en revisión.', processing: 'Tu devolución se está procesando.', approved: 'Tu devolución fue aprobada.', rejected: 'El organizador no aprobó la devolución.' }[request.status];
-        return <section className="tickets-card p-5 text-sm text-(--fg-secondary)"><p className="font-semibold text-(--fg)">{text}</p>{request.note ? <p className="mt-1">{request.note}</p> : null}</section>;
+        return <section className="simple-card p-6 text-(--fg-muted)"><p className="font-semibold text-(--fg)">{text}</p>{request.note ? <p className="mt-1">{request.note}</p> : null}</section>;
     }
     if (!order.actions?.refundRequest) return null;
     async function send(e: React.FormEvent) {
@@ -57,24 +57,24 @@ export function RefundCard({ order, token, reload }: Props) {
         }
     }
     return (
-        <section className="tickets-card space-y-3 p-5">
+        <section className="simple-card space-y-3 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-(--fg)"><IconReceiptRefund size={18} />¿No puedes ir?</h2>
-                {!open ? <button type="button" className="tk-btn-ghost" onClick={() => setOpen(true)}>Pedir devolución</button> : null}
+                <h2 className="text-xl font-semibold tracking-tight">¿No puedes ir?</h2>
+                {!open ? <button type="button" className="simple-chip simple-chip--soft" onClick={() => setOpen(true)}>Pedir devolución</button> : null}
             </div>
             {open ? (
                 <form onSubmit={send} className="space-y-3">
                     {active.length > 1 ? (
                         <fieldset className="space-y-1.5">
-                            <legend className="tk-label">Qué entradas (si no marcas ninguna, son todas)</legend>
+                            <legend className="mb-1.5 block text-sm text-(--fg-muted)">Qué entradas (si no marcas ninguna, son todas)</legend>
                             {active.map((t) => (
-                                <label key={t.code} className="tk-check"><input type="checkbox" checked={codes.includes(t.code)} onChange={(e) => setCodes(e.target.checked ? [...codes, t.code] : codes.filter((c) => c !== t.code))} />{t.ticketTypeName} · {t.attendeeName}</label>
+                                <label key={t.code} className="simple-check"><input type="checkbox" checked={codes.includes(t.code)} onChange={(e) => setCodes(e.target.checked ? [...codes, t.code] : codes.filter((c) => c !== t.code))} />{t.ticketTypeName}, {t.attendeeName}</label>
                             ))}
                         </fieldset>
                     ) : null}
-                    <div><label className="tk-label" htmlFor="refund-reason">Motivo</label><textarea id="refund-reason" required minLength={3} rows={2} className="tk-area" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
-                    {error ? <p role="alert" className="tk-error">{error}</p> : null}
-                    <button type="submit" disabled={busy} className="tk-btn">{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
+                    <div><label className="mb-1.5 block text-sm text-(--fg-muted)" htmlFor="refund-reason">Motivo</label><textarea id="refund-reason" required minLength={3} rows={2} className="form-textarea" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+                    {error ? <p role="alert" className="simple-notice simple-notice--error">{error}</p> : null}
+                    <button type="submit" disabled={busy} className="simple-chip simple-chip--ink">{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
                 </form>
             ) : null}
         </section>
@@ -86,23 +86,23 @@ export function ReviewCard({ order, token, reload }: Props) {
     const [comment, setComment] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    if (order.review) return <section className="tickets-card p-5 text-sm text-(--fg-secondary)">Tu opinión: <strong className="text-(--fg)">{order.review.rating} de 5</strong>{order.review.comment ? ` · ${order.review.comment}` : ''}</section>;
+    if (order.review) return <section className="simple-card p-6 text-(--fg-muted)">Tu opinión: <strong className="text-(--fg)">{order.review.rating} de 5</strong>{order.review.comment ? `, ${order.review.comment}` : ''}</section>;
     if (!order.actions?.review) return null;
     return (
-        <form className="tickets-card space-y-3 p-5" onSubmit={(e) => {
+        <form className="simple-card space-y-3 p-6" onSubmit={(e) => {
             e.preventDefault();
             setBusy(true);
             sendReview(order.publicId, token, { rating, comment: comment.trim() }).then(reload).catch((err) => setError(errorText(err))).finally(() => setBusy(false));
         }}>
-            <h2 className="text-base font-semibold text-(--fg)">¿Cómo estuvo?</h2>
+            <h2 className="text-xl font-semibold tracking-tight">¿Cómo estuvo?</h2>
             <div role="radiogroup" aria-label="Calificación" className="flex gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} de 5`} onClick={() => setRating(n)} className="flex h-11 w-11 items-center justify-center text-(--accent-ink)">{n <= rating ? <IconStarFilled size={26} /> : <IconStar size={26} />}</button>
+                    <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} de 5`} onClick={() => setRating(n)} className="flex h-11 w-11 items-center justify-center">{n <= rating ? <IconStarFilled size={26} /> : <IconStar size={26} />}</button>
                 ))}
             </div>
-            <textarea rows={2} maxLength={1500} aria-label="Comentario" placeholder="Cuéntales a otras personas (opcional)" className="tk-area" value={comment} onChange={(e) => setComment(e.target.value)} />
-            {error ? <p role="alert" className="tk-error">{error}</p> : null}
-            <button type="submit" disabled={!rating || busy} className="tk-btn">Publicar opinión</button>
+            <textarea rows={2} maxLength={1500} aria-label="Comentario" placeholder="Cuéntales a otras personas (opcional)" className="form-textarea" value={comment} onChange={(e) => setComment(e.target.value)} />
+            {error ? <p role="alert" className="simple-notice simple-notice--error">{error}</p> : null}
+            <button type="submit" disabled={!rating || busy} className="simple-chip simple-chip--ink">Publicar opinión</button>
         </form>
     );
 }
@@ -151,17 +151,17 @@ export function OrderAddons({ order, token }: Omit<Props, 'reload'>) {
     ) : null;
     if (!addons.length || !token) return pixels;
     return (
-        <section className="tickets-card space-y-3 p-5">
+        <section className="simple-card space-y-3 p-6">
             {pixels}
-            <h2 className="flex items-center gap-2 text-base font-semibold text-(--fg)"><IconGift size={18} />Suma algo a tu entrada</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Suma algo a tu entrada</h2>
             {addons.map((a) => (
                 <div key={a.id} className="flex items-center justify-between gap-3">
-                    <div className="min-w-0"><p className="text-sm font-medium text-(--fg)">{a.name}</p><p className="tickets-nums text-xs text-(--fg-muted)">{a.price ? formatClp(a.price) : 'Gratis'}{a.description ? ` · ${a.description}` : ''}</p></div>
+                    <div className="min-w-0"><p className="font-semibold">{a.name}</p><p className="tabular-nums text-sm text-(--fg-muted)">{a.price ? formatClp(a.price) : 'Gratis'}{a.description ? `, ${a.description}` : ''}</p></div>
                     <QtyStepper label={a.name} value={qty[a.id] ?? 0} canAdd={(qty[a.id] ?? 0) < Math.min(a.maxPerOrder, a.available ?? a.maxPerOrder)} onChange={(d) => setQty((prev) => ({ ...prev, [a.id]: Math.max(0, (prev[a.id] ?? 0) + d) }))} />
                 </div>
             ))}
-            {error ? <p role="alert" className="tk-error">{error}</p> : null}
-            {items.length ? <button type="button" disabled={busy} className="tk-btn" onClick={() => void buy()}>{busy ? 'Preparando…' : total ? `Pagar ${formatClp(total)}` : 'Agregar'}</button> : null}
+            {error ? <p role="alert" className="simple-notice simple-notice--error">{error}</p> : null}
+            {items.length ? <button type="button" disabled={busy} className="simple-chip simple-chip--ink" onClick={() => void buy()}>{busy ? 'Preparando…' : total ? `Pagar ${formatClp(total)}` : 'Agregar'}</button> : null}
         </section>
     );
 }

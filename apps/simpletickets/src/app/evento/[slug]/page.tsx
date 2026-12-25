@@ -2,8 +2,7 @@ import { JsonLd } from '@simple/ui/content';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { TicketEventView } from '@simple/types';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
+import { TicketsPage } from '@/components/layout/tickets-page';
 import { EventCheckoutClient } from '@/components/public/event-checkout-client';
 import { readCheckoutParams, type EventSearchParams } from '@/lib/checkout-params';
 import { formatEventDate } from '@/lib/format';
@@ -17,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
     const event = await loadPublicEvent(slug);
     if (!event) return { title: 'Evento no encontrado' };
-    const description = `${formatEventDate(event.startsAt, event.timezone)} · ${event.venueName}. ${(event.description ?? '').replace(/\s+/g, ' ')}`.trim().slice(0, 200);
+    const description = `${formatEventDate(event.startsAt, event.timezone)}, ${event.venueName}. ${(event.description ?? '').replace(/\s+/g, ' ')}`.trim().slice(0, 200);
     const image = absoluteUrl(event.coverImageUrl);
     const url = `${SITE_URL}/evento/${event.slug}`;
     return {
@@ -62,13 +61,11 @@ export default async function EventDetailPage({ params, searchParams }: Props) {
     const event = await loadPublicEvent(slug, checkout.code);
     if (!event) notFound();
     return (
-        <>
+        <TicketsPage dock>
             {event.visibility === 'public' ? (
                 <JsonLd data={eventJsonLd(event)} />
             ) : null}
-            <Header variant="site" />
-            <main className="flex-1"><EventCheckoutClient event={event} params={checkout} /></main>
-            <Footer />
-        </>
+            <EventCheckoutClient event={event} params={checkout} />
+        </TicketsPage>
     );
 }

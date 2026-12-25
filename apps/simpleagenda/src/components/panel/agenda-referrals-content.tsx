@@ -2,17 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-    IconArrowLeft,
-    IconPlus,
-    IconLoader2,
-    IconCheck,
-    IconUserPlus,
-    IconTrash,
-    IconAlertCircle,
-    IconUsers,
-    IconGift,
-} from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconLoader2, IconUserPlus } from '@tabler/icons-react';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -147,8 +137,8 @@ export function AgendaReferralsContent() {
 
     if (loading) {
         return (
-            <div className="container-app panel-page min-w-0 py-4 lg:py-8">
-                <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+            <div className="container-app panel-page min-w-0 py-4 lg:pt-0 lg:pb-8">
+                <Link href="/panel/clientes" className="mb-3 inline-flex w-fit items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}
                 </Link>
                 <PanelPageHeader
@@ -164,9 +154,9 @@ export function AgendaReferralsContent() {
     }
 
     return (
-        <div className="container-app panel-page min-w-0 space-y-6 py-4 lg:py-8">
+        <div className="container-app panel-page min-w-0 space-y-6 py-4 lg:pt-0 lg:pb-8">
             <div>
-                <Link href="/panel/clientes" className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+                <Link href="/panel/clientes" className="mb-3 inline-flex w-fit items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a {vocab.Clients}
                 </Link>
                 <PanelPageHeader
@@ -185,10 +175,10 @@ export function AgendaReferralsContent() {
             </PanelNotice>
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <PanelStatCard label="Total" value={String(stats.total)} icon={<IconUsers size={16} />} />
-                <PanelStatCard label="Pendientes" value={String(stats.pending)} icon={<IconAlertCircle size={16} />} />
-                <PanelStatCard label="Convertidos" value={String(stats.converted)} icon={<IconCheck size={16} />} />
-                <PanelStatCard label="Conversión" value={`${conversionRate}%`} icon={<IconGift size={16} />} />
+                <PanelStatCard label="Total" value={String(stats.total)} />
+                <PanelStatCard label="Pendientes" value={String(stats.pending)} />
+                <PanelStatCard label="Convertidos" value={String(stats.converted)} />
+                <PanelStatCard label="Conversión" value={`${conversionRate}%`} />
             </div>
 
             <PanelCard size="md">
@@ -266,7 +256,7 @@ export function AgendaReferralsContent() {
                                             ariaLabel="Eliminar referido"
                                             onClick={() => handleDelete(r)}
                                         >
-                                            <IconTrash size={14} />
+                                            Eliminar
                                         </PanelButton>
                                     </div>
                                 </li>

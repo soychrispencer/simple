@@ -525,7 +525,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                                     {resolveOperatorDisplayLabel(vertical, form.accountKind, form.operatorSubtype, form.operatorSubtypeCustom)}
                                 </p>
                                 <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2 text-(--accent-ink)">
-                                    Cambiar en Mi negocio
+                                    Cambiar actividad
                                 </Link>
                             </div>
                             <p className="mt-1 text-xs text-(--fg-muted)">
@@ -538,7 +538,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                             icon={<IconNotebook size={14} />}
                             hint={BUSINESS_DESCRIPTION_FIELD.hint}
                         >
-                            <textarea className="form-textarea min-h-[160px]" value={form.bio ?? ''} onChange={(event) => updateForm('bio', event.target.value)} placeholder={vertical === 'propiedades' ? BUSINESS_DESCRIPTION_FIELD.placeholderMarketplacePropiedades : BUSINESS_DESCRIPTION_FIELD.placeholderMarketplaceAutos} />
+                            <textarea className="form-textarea min-h-[10rem]" value={form.bio ?? ''} onChange={(event) => updateForm('bio', event.target.value)} placeholder={vertical === 'propiedades' ? BUSINESS_DESCRIPTION_FIELD.placeholderMarketplacePropiedades : BUSINESS_DESCRIPTION_FIELD.placeholderMarketplaceAutos} />
                         </PanelField>
                     </PanelCard>
     );

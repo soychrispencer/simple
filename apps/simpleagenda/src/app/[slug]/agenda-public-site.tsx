@@ -326,7 +326,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                             type="button"
                             disabled={findingNext}
                             onClick={() => void handleNextAvailable()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-(--border) px-3 py-1.5 text-xs font-semibold transition-colors hover:border-(--accent) disabled:opacity-60 text-(--fg)"
+                            className="inline-flex items-center gap-1.5 rounded-button border border-(--border) px-3 py-1.5 text-xs font-semibold transition-colors hover:border-(--accent) disabled:opacity-60 text-(--fg)"
                         >
                             {findingNext ? 'Buscando hora…' : 'Primer disponible →'}
                         </button>
@@ -336,7 +336,7 @@ export function AgendaPublicSite({ profile, previewMode = false }: { profile: Ag
                                 <Link
                                     key={member.id}
                                     href={`/${encodeURIComponent(member.slug)}`}
-                                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-[color:var(--accent-soft,var(--bg-subtle))] text-[color:var(--accent-ink,var(--fg))]' : 'border-(--border) bg-transparent text-(--fg-secondary)'}`}
+                                    className={`inline-flex items-center gap-2 rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-[color:var(--accent-soft,var(--bg-subtle))] text-[color:var(--accent-ink,var(--fg))]' : 'border-(--border) bg-transparent text-(--fg-secondary)'}`}
                                 >
                                     <span>{member.displayName || 'Profesional'}</span>
                                     {member.profession ? (

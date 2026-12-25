@@ -1,105 +1,46 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { joinClasses } from '../shared/join-classes.js';
-import { PanelPageHeader } from './panel-display.js';
-import { PanelSectionTabs, type PanelSectionTabItem } from './panel-section-tabs.js';
-import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB } from './account-platforms.js';
+import { ACCOUNT_APPEARANCE_PAGE, ACCOUNT_LOCATION_PAGE, ACCOUNT_SECURITY_PAGE } from './account-copy.js';
+import { ACCOUNT_HELP_PAGE, ACCOUNT_PLATFORMS_PAGE } from './account-platforms.js';
+import { buildAccountTabs } from './panel-tree.js';
+import type { PanelSectionTabItem } from './panel-section-tabs.js';
+import { PanelSettingsShell } from './panel-settings-shell.js';
 
-const PANEL_ACCOUNT_SHELL_CLASS = 'container-app panel-page min-w-0 py-4 lg:py-8';
-const PANEL_ACCOUNT_SHELL_EMBEDDED_CLASS = 'w-full min-w-0';
+/** Configuración en Autos y Propiedades. */
+export const MARKETPLACE_ACCOUNT_SECTION_TABS = buildAccountTabs({
+    ubicacion: '/panel/mi-cuenta/ubicacion',
+    guardados: '/panel/mi-cuenta/guardados',
+    integraciones: '/panel/mi-cuenta/integraciones',
+    plan: '/panel/mi-cuenta/suscripcion',
+});
 
-export { MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS } from './business-tabs.js';
-
-export const DEFAULT_ACCOUNT_SECTION_TABS: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
-    { key: 'ubicacion', label: 'Ubicación', href: '/panel/mi-cuenta/ubicacion' },
-    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
-    { key: 'apariencia', label: 'Apariencia', href: '/panel/mi-cuenta/apariencia' },
-    { key: 'integraciones', label: 'Integraciones', href: '/panel/mi-cuenta/integraciones' },
-    { key: 'suscripcion', label: 'Suscripción', href: '/panel/mi-cuenta/suscripcion' },
-    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
-];
-
-export const MARKETPLACE_ACCOUNT_SAVED_TAB: PanelSectionTabItem = {
-    key: 'guardados',
-    label: 'Guardados',
-    href: '/panel/mi-cuenta/guardados',
+/** Lo que se lee bajo el título de cada sección común; la app puede poner el suyo. */
+export const ACCOUNT_SECTION_DESCRIPTIONS: Partial<Record<string, string>> = {
+    datos: 'Tu nombre, foto y contacto. Son los mismos en todas las apps de Simple.',
+    seguridad: ACCOUNT_SECURITY_PAGE.description,
+    notificaciones: 'Cómo te avisamos de las novedades de tu cuenta.',
+    ubicacion: ACCOUNT_LOCATION_PAGE.description,
+    apariencia: ACCOUNT_APPEARANCE_PAGE.description,
+    plataformas: ACCOUNT_PLATFORMS_PAGE.description,
+    ayuda: ACCOUNT_HELP_PAGE.description,
 };
-
-/** Inserta pestañas extra antes de una pestaña existente. */
-export function buildAccountSectionTabs(
-    insertBefore: PanelSectionTabItem['key'],
-    extraTabs: PanelSectionTabItem[],
-): PanelSectionTabItem[] {
-    const index = DEFAULT_ACCOUNT_SECTION_TABS.findIndex((tab) => tab.key === insertBefore);
-    if (index < 0 || extraTabs.length === 0) {
-        return [...DEFAULT_ACCOUNT_SECTION_TABS];
-    }
-    return [
-        ...DEFAULT_ACCOUNT_SECTION_TABS.slice(0, index),
-        ...extraTabs,
-        ...DEFAULT_ACCOUNT_SECTION_TABS.slice(index),
-    ];
-}
-
-/** Pestañas de Mi cuenta en marketplaces (autos, propiedades). */
-export const MARKETPLACE_ACCOUNT_SECTION_TABS = [
-    ...buildAccountSectionTabs('integraciones', [MARKETPLACE_ACCOUNT_SAVED_TAB]),
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
-];
-
-export const ACCOUNT_PAGE_DEFAULTS = {
-    title: 'Mi cuenta',
-    description: 'Datos personales, seguridad y preferencias.',
-    ariaLabel: 'Secciones de mi cuenta',
-} as const;
 
 export type PanelAccountShellProps = {
     activeKey: string;
-    tabs?: PanelSectionTabItem[];
-    title?: string;
-    description?: string;
-    ariaLabel?: string;
+    tabs: PanelSectionTabItem[];
+    description?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
-    className?: string;
-    /** Sin padding propio: el contenedor padre ya aplica `container-app panel-page`. */
-    embedded?: boolean;
-    /** Navegación custom de tabs (p. ej. SPA Serenatas sin router.push). */
+    /** Cambia de sección sin salir de la página. */
     onTabChange?: (key: string) => void;
 };
 
-export function PanelAccountShell({
-    activeKey,
-    tabs = DEFAULT_ACCOUNT_SECTION_TABS,
-    title = ACCOUNT_PAGE_DEFAULTS.title,
-    description = ACCOUNT_PAGE_DEFAULTS.description,
-    ariaLabel = ACCOUNT_PAGE_DEFAULTS.ariaLabel,
-    actions,
-    children,
-    className,
-    embedded = false,
-    onTabChange,
-}: PanelAccountShellProps) {
+/** Configuración: todo lo de tu cuenta, igual en todas las apps. */
+export function PanelAccountShell({ activeKey, tabs, description, actions, children, onTabChange }: PanelAccountShellProps) {
     return (
-        <div
-            className={joinClasses(
-                embedded ? PANEL_ACCOUNT_SHELL_EMBEDDED_CLASS : PANEL_ACCOUNT_SHELL_CLASS,
-                className,
-            )}
-        >
-            <PanelPageHeader title={title} description={description} actions={actions} />
-            <div className="flex flex-col gap-6">
-                <PanelSectionTabs
-                    items={tabs}
-                    activeKey={activeKey}
-                    ariaLabel={ariaLabel}
-                    onChange={onTabChange}
-                />
-                {children}
-            </div>
-        </div>
+        <PanelSettingsShell title="Configuración" items={tabs} activeKey={activeKey} description={description ?? ACCOUNT_SECTION_DESCRIPTIONS[activeKey]} actions={actions} onSelect={onTabChange}>
+            {children}
+        </PanelSettingsShell>
     );
 }

@@ -14,7 +14,7 @@ export function SimplePublishPreviewColumn({
 }: SimplePublishPreviewColumnProps) {
     return (
         <div className="hidden xl:block xl:sticky xl:top-24 xl:self-start">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-(--fg-muted)">{label}</p>
+            <p className="mb-2 text-sm text-(--fg-muted)">{label}</p>
             {children}
         </div>
     );

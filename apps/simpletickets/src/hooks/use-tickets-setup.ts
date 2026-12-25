@@ -29,7 +29,7 @@ function buildTicketsSetupSteps(overview: OrganizerOverviewResponse): BusinessSe
         {
             id: 'payments',
             label: 'Conecta Mercado Pago para vender entradas pagadas sin comisión',
-            href: '/panel/configuracion#pagos',
+            href: '/panel/configuracion?s=pagos',
             complete: hasPayments,
         },
         {

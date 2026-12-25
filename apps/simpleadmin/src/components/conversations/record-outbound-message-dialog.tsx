@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { IconSend } from '@tabler/icons-react';
 import { ModernSelect } from '@simple/ui';
-import { PanelButton, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelNotice, PanelScrollModal } from '@simple/ui/panel';
 
 const CHANNEL_OPTIONS = [
     { value: 'whatsapp_personal', label: 'WhatsApp personal' },
@@ -104,25 +104,21 @@ export function RecordOutboundMessageDialog({ onClose, onSave }: {
             )}
         >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Canal"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal del mensaje" /></Field>
-                <Field label="Simple / servicio"><ModernSelect value={sourceVertical} onChange={setSourceVertical} options={VERTICAL_OPTIONS} ariaLabel="Servicio asociado al mensaje" /></Field>
+                <PanelField label="Canal"><ModernSelect value={channel} onChange={(value) => setChannel(value as typeof channel)} options={CHANNEL_OPTIONS} ariaLabel="Canal del mensaje" /></PanelField>
+                <PanelField label="Simple / servicio"><ModernSelect value={sourceVertical} onChange={setSourceVertical} options={VERTICAL_OPTIONS} ariaLabel="Servicio asociado al mensaje" /></PanelField>
                 {channel === 'email' ? (
-                    <Field label="Correo del contacto"><input className="form-input" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nombre@empresa.cl" type="email" autoComplete="email" /></Field>
+                    <PanelField label="Correo del contacto"><input className="form-input" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="nombre@empresa.cl" type="email" autoComplete="email" /></PanelField>
                 ) : (
-                    <Field label="WhatsApp del contacto"><input className="form-input" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+56 9 1234 5678" autoComplete="tel" /></Field>
+                    <PanelField label="WhatsApp del contacto"><input className="form-input" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+56 9 1234 5678" autoComplete="tel" /></PanelField>
                 )}
-                <Field label="Nombre del contacto"><input className="form-input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre" autoComplete="name" /></Field>
-                <Field label="Empresa"><input className="form-input" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Empresa o inmobiliaria" autoComplete="organization" /></Field>
-                <Field label="Motivo"><ModernSelect value={purpose} onChange={setPurpose} options={PURPOSE_OPTIONS} ariaLabel="Motivo del mensaje" /></Field>
-                <Field label="Campaña o gestión (opcional)"><input className="form-input" value={campaignName} onChange={(event) => setCampaignName(event.target.value)} placeholder="Ej. Piloto SimpleAgenda octubre" /></Field>
-                <Field label="Texto exacto enviado" className="sm:col-span-2"><textarea className="form-input min-h-32 py-2" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={6000} required placeholder="Pega aquí el texto tal como lo recibió la persona." /></Field>
-                <p className="text-xs text-(--fg-muted) sm:col-span-2">Registra solo conversaciones relacionadas con Simple. Los mensajes personales quedan fuera.</p>
+                <PanelField label="Nombre del contacto"><input className="form-input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre" autoComplete="name" /></PanelField>
+                <PanelField label="Empresa"><input className="form-input" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Empresa o inmobiliaria" autoComplete="organization" /></PanelField>
+                <PanelField label="Motivo"><ModernSelect value={purpose} onChange={setPurpose} options={PURPOSE_OPTIONS} ariaLabel="Motivo del mensaje" /></PanelField>
+                <PanelField label="Campaña o gestión (opcional)"><input className="form-input" value={campaignName} onChange={(event) => setCampaignName(event.target.value)} placeholder="Ej. Piloto SimpleAgenda octubre" /></PanelField>
+                <PanelField label="Texto exacto enviado" className="sm:col-span-2"><textarea className="form-input min-h-32 py-2" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={6000} required placeholder="Pega aquí el texto tal como lo recibió la persona." /></PanelField>
+                <p className="text-sm text-(--fg-muted) sm:col-span-2">Registra solo conversaciones relacionadas con Simple. Los mensajes personales quedan fuera.</p>
                 {error ? <PanelNotice tone="error" className="sm:col-span-2">{error}</PanelNotice> : null}
             </div>
         </PanelScrollModal>
     );
-}
-
-function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-    return <label className={`block space-y-1.5 ${className ?? ''}`}><span className="text-xs font-medium text-(--fg-muted)">{label}</span>{children}</label>;
 }

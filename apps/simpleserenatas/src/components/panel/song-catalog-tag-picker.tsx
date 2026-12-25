@@ -153,7 +153,7 @@ export function SongCatalogTagPicker({
                         onFocus={() => setOpen(true)}
                         onKeyDown={onKeyDown}
                         placeholder={selected.length === 0 ? placeholder : ''}
-                        className="min-w-[120px] flex-1 border-0 bg-transparent px-1 py-1 text-sm text-fg outline-none placeholder:text-fg-muted"
+                        className="min-w-[7.5rem] flex-1 border-0 bg-transparent px-1 py-1 text-sm text-fg outline-none placeholder:text-fg-muted"
                     />
                 ) : null}
                 <button

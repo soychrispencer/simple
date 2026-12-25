@@ -1,19 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconHistory, IconRefresh, IconServer } from '@tabler/icons-react';
-import {
-    PanelButton,
-    PanelCard,
-    PanelEmptyState,
-    PanelList,
-    PanelListHeader,
-    PanelListRow,
-    PanelNotice,
-    PanelPageHeader,
-    PanelStatusBadge,
-    SkeletonList,
-} from '@simple/ui/panel';
+import { PanelCard, PanelEmptyState, PanelList, PanelListHeader, PanelListRow, PanelNotice, PanelPageHeader, PanelStatusBadge, SkeletonList } from '@simple/ui/panel';
 import {
     fetchAdminGlobalAuditLogs,
     fetchAdminSystemStatus,
@@ -101,7 +89,7 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
 
     if (user.role !== 'superadmin') {
         return (
-            <div className="container-app panel-page py-6">
+            <div className="simple-enter space-y-5">
                 <PanelNotice tone="warning">Esta sección está disponible solo para superadministradores.</PanelNotice>
             </div>
         );
@@ -110,41 +98,35 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
     const serviceChecks = flattenStatusEntries(statusData);
 
     return (
-        <div className="container-app panel-page py-6">
+        <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="Sistema y auditoría"
-                description="Estado de integraciones del servidor y registro reciente de acciones administrativas."
-                actions={
-                    <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}>
-                        <IconRefresh size={16} /> Actualizar
-                    </PanelButton>
-                }
+                title="Sistema"
+                description="Servicios conectados y últimos cambios."
+                onRefresh={() => void load()}
+                refreshing={loading}
             />
 
-            {error ? <PanelNotice tone="error" className="mb-5">{error}</PanelNotice> : null}
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             {loading ? (
                 <SkeletonList count={5} />
             ) : (
                 <div className="space-y-6">
                     <PanelCard size="lg" className="space-y-4">
-                        <div className="flex items-center gap-2">
-                            <IconServer size={17} className="text-(--fg-muted)" />
-                            <h2 className="text-sm font-semibold text-(--fg)">Servicios e integraciones</h2>
-                        </div>
+                        <h2 className="text-xl font-semibold tracking-tight">Servicios</h2>
                         {serviceChecks.length === 0 ? (
                             <p className="text-sm text-(--fg-muted)">Sin indicadores reportados por el servidor.</p>
                         ) : (
-                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                                 {serviceChecks.map((item) => (
                                     <div
                                         key={item.key}
-                                        className="flex items-center justify-between gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) px-3 py-2.5"
+                                        className="flex items-center justify-between gap-2 border-b border-(--border) py-3.5 last:border-0"
                                     >
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-(--fg)">{item.label}</p>
+                                            <p className="truncate font-semibold">{item.label}</p>
                                             {item.detail ? (
-                                                <p className="truncate text-xs text-(--fg-muted)">{item.detail}</p>
+                                                <p className="truncate text-sm text-(--fg-muted)">{item.detail}</p>
                                             ) : null}
                                         </div>
                                         <PanelStatusBadge
@@ -159,10 +141,7 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                     </PanelCard>
 
                     <div className="space-y-3">
-                        <div className="flex items-center gap-2">
-                            <IconHistory size={17} className="text-(--fg-muted)" />
-                            <h2 className="text-sm font-semibold text-(--fg)">Últimas acciones administrativas</h2>
-                        </div>
+                        <h2 className="text-xl font-semibold tracking-tight">Últimos cambios</h2>
                         {logs.length === 0 ? (
                             <PanelEmptyState
                                 title="Sin registros recientes"
@@ -178,13 +157,13 @@ export function AdminSystemAuditDashboard({ user }: { user: AdminSessionUser }) 
                                 {logs.map((entry) => (
                                     <PanelListRow key={entry.id} className="grid-cols-[minmax(0,1fr)_10rem_10rem] items-center gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate font-mono text-xs font-medium text-(--fg)">{entry.action}</p>
+                                            <p className="truncate font-semibold">{entry.action}</p>
                                             {entry.entityId ? (
-                                                <p className="truncate font-mono text-2xs text-(--fg-muted)">{entry.entityId}</p>
+                                                <p className="truncate font-mono text-sm text-(--fg-muted)">{entry.entityId}</p>
                                             ) : null}
                                         </div>
-                                        <span className="truncate text-xs text-(--fg-secondary)">{entry.entityType ?? '—'}</span>
-                                        <span className="text-right text-xs tabular-nums text-(--fg-muted)">
+                                        <span className="truncate text-(--fg-muted)">{entry.entityType ?? '—'}</span>
+                                        <span className="text-right text-sm tabular-nums text-(--fg-muted)">
                                             {entry.createdAt
                                                 ? new Date(entry.createdAt).toLocaleString('es-CL', {
                                                     day: '2-digit',

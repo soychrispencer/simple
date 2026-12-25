@@ -1,0 +1,147 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { IconArrowRight, IconPlus, type Icon } from '@tabler/icons-react';
+import { usePanelHeaderTabs } from './panel-display.js';
+
+type Target = { href: string; onClick?: never } | { href?: never; onClick: () => void };
+
+/** Encabezado del inicio: título del momento, fecha y, a la derecha, lo que se puede crear. */
+export function PanelHomeHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+    const sectionTabs = usePanelHeaderTabs();
+
+    return (
+        <header>
+            {/* En el celular, los botones van debajo para no apretar el título. */}
+            <div className="panel-title-row flex items-start justify-between gap-x-4 max-sm:flex-wrap">
+                <div className="min-w-0 max-sm:basis-full">
+                    <h1 className="type-page-title">{title}</h1>
+                    {description ? <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{description}</p> : null}
+                </div>
+                {actions ? <div className="flex shrink-0 items-center gap-2 max-sm:*:mt-4">{actions}</div> : null}
+            </div>
+            {sectionTabs ? <div className="mt-5">{sectionTabs}</div> : null}
+        </header>
+    );
+}
+
+/** Inicio de un panel: encabezado, columna principal (`PanelHomeMain`) y costado (`PanelHomeSide`). */
+export function PanelHome({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+    return (
+        <div className="simple-enter grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
+            <div className="mb-1 min-w-0 lg:col-span-3"><PanelHomeHeader title={title} description={description} actions={actions} /></div>
+            {children}
+        </div>
+    );
+}
+
+export function PanelHomeMain({ children }: { children: ReactNode }) {
+    return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:col-span-2">{children}</div>;
+}
+
+export function PanelHomeSide({ children }: { children: ReactNode }) {
+    return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{children}</div>;
+}
+
+/** Lo que se crea desde el inicio. En el celular suele estar en la barra de abajo; si no, `mobile` lo deja como botón redondo. */
+export function PanelHomeAction({ label, mobile = false, ...target }: { label: string; mobile?: boolean } & Target) {
+    const render = (className: string, content: ReactNode, name?: string) => target.href !== undefined
+        ? <Link href={target.href} className={className} aria-label={name}>{content}</Link>
+        : <button type="button" onClick={target.onClick} className={className} aria-label={name}>{content}</button>;
+
+    return (
+        <>
+            {mobile ? render('simple-round bg-(--accent) text-(--accent-contrast) lg:hidden', <IconPlus size={20} aria-hidden />, label) : null}
+            {render('simple-chip simple-chip--ink hidden lg:inline-flex', <><IconPlus size={18} aria-hidden /> {label}</>)}
+        </>
+    );
+}
+
+export type PanelSignalCardProps = {
+    title: string;
+    /** Lo que se lee primero: un monto, una cantidad o un nombre. */
+    value: ReactNode;
+    detail?: ReactNode;
+    /** Un dato breve a la derecha del título. */
+    aside?: ReactNode;
+    /** Nombres y frases van más chicos que los números. */
+    text?: boolean;
+    action?: { label: string; icon?: Icon; external?: boolean } & Target;
+    /** `ink` cuando la app no tiene color propio. */
+    tone?: 'signal' | 'ink';
+};
+
+/** El protagonista de la pantalla: un solo bloque de color con lo más útil del momento y su botón. */
+export function PanelSignalCard({ title, value, detail, aside, text = false, action, tone = 'signal' }: PanelSignalCardProps) {
+    const ActionIcon = action?.icon;
+    const label = action ? <>{ActionIcon ? <ActionIcon size={20} aria-hidden /> : null}{action.label}</> : null;
+    const buttonClass = `simple-card__button mt-6 ${tone === 'ink' ? 'bg-white! text-black!' : ''}`;
+
+    return (
+        <section className={`simple-card simple-card--${tone} p-5`} aria-label={title}>
+            <div className="flex items-baseline justify-between gap-3">
+                <p className="font-semibold">{title}</p>
+                {aside ? <p className="shrink-0 text-sm">{aside}</p> : null}
+            </div>
+            <p className={text ? 'type-section-title mt-4 line-clamp-2' : 'mt-2 truncate text-[2.5rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[2.75rem]'}>{value}</p>
+            {detail ? <p className={text ? 'mt-1 text-sm' : 'mt-3 text-sm'}>{detail}</p> : null}
+            {!action ? null : action.href === undefined
+                ? <button type="button" onClick={action.onClick} className={buttonClass}>{label}</button>
+                : action.external
+                    ? <a href={action.href} target="_blank" rel="noopener noreferrer" className={buttonClass}>{label}</a>
+                    : <Link href={action.href} className={buttonClass}>{label}</Link>}
+        </section>
+    );
+}
+
+export type PanelFigure = { label: string; value: ReactNode; detail?: string; /** A dónde lleva; sin destino, solo informa. */ href?: string };
+export type PanelFigureLink = { href: string; title: string; detail?: string };
+
+/** Los números de un vistazo, en una sola tarjeta; debajo, accesos o lo que la app necesite. Sin números todavía, quedan solo los accesos. */
+export function PanelFiguresCard({ title, link, figures, links = [], children }: {
+    title: string;
+    link?: { href: string; label: string };
+    figures: PanelFigure[];
+    links?: PanelFigureLink[];
+    children?: ReactNode;
+}) {
+    return (
+        <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5" aria-label={title}>
+            <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                {link ? <Link href={link.href} className="text-sm text-(--fg-muted)">{link.label}</Link> : null}
+            </div>
+            {figures.length > 0 ? <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+                {figures.map((figure, index) => {
+                    const className = `simple-stat rounded-none bg-transparent p-0 ${figures.length % 2 === 1 && index === 0 ? 'col-span-2' : ''}`;
+                    const content = (
+                        <>
+                            {/* Al cambiar, el número nuevo entra con el movimiento común. */}
+                            <span key={String(figure.value)} className="simple-stat__value animate-slide-up">{figure.value}</span>
+                            <span className="simple-stat__label">{figure.label}</span>
+                            {figure.detail ? <span className="simple-stat__label">{figure.detail}</span> : null}
+                        </>
+                    );
+                    return figure.href ? <Link key={figure.label} href={figure.href} className={className}>{content}</Link> : <div key={figure.label} className={className}>{content}</div>;
+                })}
+            </div> : null}
+            {children}
+            {links.length > 0 ? (
+                <ul className={figures.length > 0 ? '-mb-2 border-t border-(--border) pt-1' : '-mt-4 -mb-2'}>
+                    {links.map((item) => (
+                        <li key={item.href} className="simple-row">
+                            <Link href={item.href} className="simple-row__main">
+                                <span className="min-w-0 flex-1">
+                                    <span className="simple-row__title">{item.title}</span>
+                                    {item.detail ? <span className="simple-row__detail">{item.detail}</span> : null}
+                                </span>
+                                <IconArrowRight size={20} className="shrink-0" aria-hidden />
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        </section>
+    );
+}

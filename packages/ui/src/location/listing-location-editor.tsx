@@ -433,7 +433,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
         simpleMode ? (
             <div className={joinClasses('grid gap-3', showAddressLine2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1')}>
                 <Field label="Dirección" required={addressRequired} error={fieldError(errors, 'addressLine1')} hint={addressHint}>
-                    <div className="relative min-w-0 w-full h-[42px] overflow-visible">
+                    <div className="relative min-w-0 w-full h-[2.625rem] overflow-visible">
                         <input
                             ref={addressInputRef}
                             className={joinClasses(
@@ -471,7 +471,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Field label="Dirección" required={addressRequired} error={fieldError(errors, 'addressLine1')} hint={addressHint}>
                     <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                        <div className="relative min-w-0 flex-1 h-[42px] overflow-visible">
+                        <div className="relative min-w-0 flex-1 h-[2.625rem] overflow-visible">
                             <input
                                 ref={addressInputRef}
                                 className={joinClasses(
@@ -558,7 +558,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                             type="button"
                                             onClick={() => onChange(applyAddressBookEntryToLocation(entry, location))}
                                             className={joinClasses(
-                                                'min-w-[148px] max-w-[200px] shrink-0 rounded-2xl border px-3 py-2.5 text-left transition',
+                                                'min-w-[9.25rem] max-w-[12.5rem] shrink-0 rounded-2xl border px-3 py-2.5 text-left transition',
                                                 selected
                                                     ? 'border-(--accent) bg-(--accent-subtle)/40'
                                                     : 'border-(--border) bg-(--bg-subtle)/40 hover:border-(--accent)/40',
@@ -580,7 +580,7 @@ export function ListingLocationEditor(props: ListingLocationEditorProps) {
                                         sourceAddressId: null,
                                     }))}
                                     className={joinClasses(
-                                        'min-w-[120px] shrink-0 rounded-2xl border border-dashed px-3 py-2.5 text-left transition',
+                                        'min-w-[7.5rem] shrink-0 rounded-2xl border border-dashed px-3 py-2.5 text-left transition',
                                         location.sourceMode !== 'saved_address'
                                             ? 'border-(--accent) bg-(--accent-subtle)/30'
                                             : 'border-(--border) hover:border-(--accent)/40',

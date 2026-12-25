@@ -1,22 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { IconBrandWhatsapp, IconCheck, IconCopy, IconExternalLink, IconPrinter, IconQrcode } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCheck, IconCopy, IconPrinter } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes.js';
-import { PanelButton } from './panel-button.js';
-import { PanelCard } from './panel-card.js';
 
 export type PanelQrShareCardProps = {
     publicUrl: string;
     displayName: string;
     subtitle?: string;
-    badgeLabel?: string;
     printPillLabel?: string;
     printSubtitle?: string;
     whatsappMessage?: string;
     /** Color hexadecimal sin '#' para los módulos del QR (ej. '3B0764' o '111827'). */
     qrHexColor?: string;
-    /** Color hexadecimal con '#' para el marco del cartel imprimible. */
     /** Color de la app que lo usa, para la tarjeta imprimible. */
     accentHex: string;
     className?: string;
@@ -30,10 +26,9 @@ export type PanelQrShareCardProps = {
 export function PanelQrShareCard({
     publicUrl,
     displayName,
-    subtitle = 'Ideal para mostrador, tarjetas en envíos, ferias o acceso rápido desde celular.',
-    badgeLabel = 'Código QR oficial',
-    printPillLabel = 'SIMPLE · ENLACE DIRECTO',
-    printSubtitle = 'Escanea con la cámara de tu celular para acceder directo sin comisiones.',
+    subtitle = 'Para tu mostrador, tus envíos o una feria.',
+    printPillLabel = 'Simple',
+    printSubtitle = 'Escanea con la cámara de tu celular.',
     whatsappMessage,
     qrHexColor = '1F2937',
     accentHex,
@@ -66,14 +61,14 @@ export function PanelQrShareCard({
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<title>Cartel QR · ${safeTitle}</title>
+<title>${safeTitle}</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f3f4f6; margin:0; padding:32px; text-align:center; }
   .card { max-width:460px; margin:0 auto; background:#fff; border:3px solid ${accentHex}; border-radius:28px; padding:36px 28px; }
-  .pill { display:inline-block; background:${accentHex}; color:#fff; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px; letter-spacing:0.05em; }
+  .pill { display:inline-block; background:${accentHex}; color:#fff; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px; }
   h1 { font-size:28px; margin:16px 0 6px; color:#111827; }
   p { font-size:14px; color:#4b5563; margin:0 0 22px; }
-  .qr { width:240px; height:240px; margin:0 auto 20px; padding:12px; border:2px dashed #d1d5db; border-radius:20px; }
+  .qr { width:240px; height:240px; margin:0 auto 20px; padding:12px; border-radius:20px; }
   .url { font-family:monospace; font-size:13px; font-weight:700; color:${accentHex}; word-break:break-all; }
   @media print { body { background:#fff; padding:0; } }
 </style>
@@ -92,57 +87,19 @@ export function PanelQrShareCard({
     };
 
     return (
-        <PanelCard size="md" className={joinClasses('flex flex-col items-center justify-between text-center', className)}>
+        <section className={joinClasses('simple-card flex flex-col items-center gap-4 p-5 text-center', className)}>
             <div>
-                <span
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-2xs font-semibold bg-(--accent-subtle) text-[color:var(--accent-ink,var(--accent))]"
-                >
-                    <IconQrcode size={13} /> {badgeLabel}
-                </span>
-                <h3 className="mt-2 text-base font-semibold text-(--fg)">
-                    {displayName}
-                </h3>
-                {subtitle ? (
-                    <p className="mt-0.5 text-xs text-(--fg-muted)">
-                        {subtitle}
-                    </p>
-                ) : null}
+                <h2 className="text-xl font-semibold tracking-tight">{displayName}</h2>
+                {subtitle ? <p className="mt-1 text-(--fg-muted)">{subtitle}</p> : null}
             </div>
-
-            <div className="my-4 rounded-2xl border bg-white p-3.5 shadow-xs border-(--border)">
-                <img src={qrImageUrl} alt={`QR ${displayName}`} className="h-40 w-40 object-contain" />
+            <a href={publicUrl} target="_blank" rel="noreferrer" className="rounded-[1.25rem] bg-white p-4" aria-label={`Abrir ${displayName}`}>
+                <img src={qrImageUrl} alt={`QR de ${displayName}`} className="size-44 object-contain" />
+            </a>
+            <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" className="simple-chip simple-chip--ink" onClick={handlePrintPoster}><IconPrinter size={18} aria-hidden /> Imprimir cartel</button>
+                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleCopy()}>{copied ? <><IconCheck size={18} aria-hidden /> Copiado</> : <><IconCopy size={18} aria-hidden /> Copiar enlace</>}</button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer" className="simple-chip simple-chip--soft"><IconBrandWhatsapp size={18} aria-hidden /> Enviar por WhatsApp</a>
             </div>
-
-            <div className="w-full space-y-2">
-                <a
-                    href={publicUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex max-w-full items-center justify-center gap-1 truncate font-mono text-xs hover:underline text-[color:var(--accent-ink,var(--accent))]"
-                >
-                    <span className="truncate">{publicUrl}</span>
-                    <IconExternalLink size={12} className="shrink-0" />
-                </a>
-
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                    <PanelButton type="button" variant="secondary" size="sm" onClick={() => void handleCopy()}>
-                        {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                        <span>{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
-                    </PanelButton>
-                    <a
-                        href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-button border px-3 text-xs font-semibold transition-colors border-(--color-success-border) bg-(--color-success-subtle) text-(--color-success)"
-                    >
-                        <IconBrandWhatsapp size={15} /> WhatsApp
-                    </a>
-                    <PanelButton type="button" variant="primary" size="sm" onClick={handlePrintPoster}>
-                        <IconPrinter size={14} />
-                        <span>Imprimir cartel QR</span>
-                    </PanelButton>
-                </div>
-            </div>
-        </PanelCard>
+        </section>
     );
 }

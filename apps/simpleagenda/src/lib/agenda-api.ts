@@ -14,8 +14,18 @@ import {
     type OperatorSiteLandingGenerationTarget,
 } from '@simple/utils';
 
+/**
+ * Los cambios chicos terminan de guardarse aunque se cierre o recargue la página:
+ * sin esto, un pago recién marcado se perdía. El navegador limita el tamaño a 64 KB.
+ */
+function survivesLeaving(options?: RequestInit): boolean {
+    if (!options?.method || options.method === 'GET') return false;
+    return options.body == null || (typeof options.body === 'string' && options.body.length < 8_000);
+}
+
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     const res = await fetch(`${API_BASE}${path}`, {
+        keepalive: survivesLeaving(options),
         ...options,
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -48,6 +58,7 @@ async function agendaMutation<T extends { ok: boolean }>(
 ): Promise<T & { error?: string }> {
     try {
         const res = await fetch(`${API_BASE}${path}`, {
+            keepalive: survivesLeaving(options),
             ...options,
             credentials: 'include',
             headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -636,6 +647,10 @@ export type AgendaClient = {
     nextAppointmentAt?: string | null;
     lastVisitAt?: string | null;
     pendingPayments?: number;
+    visits?: number;
+    /** null si el plan no incluye ingresos. */
+    paidTotal?: number | null;
+    owedTotal?: number;
     activePacks?: number;
     // Populated by list endpoint (IDs only) and detail endpoint (full tag objects).
     tagIds?: string[];
@@ -950,6 +965,10 @@ export type DepositNoShowPolicy = string;
  */
 export type AgendaReceivable = {
     kind: 'confirm' | 'online' | 'balance' | 'manual';
+    /** Ya se atendió (o se anotó a mano). Si no, es de una cita que viene. */
+    isDue: boolean;
+    /** Falta el abono, no el total. */
+    isDeposit: boolean;
     appointmentId: string | null;
     paymentId: string | null;
     clientId: string | null;
@@ -968,6 +987,15 @@ export type AgendaReceivable = {
     currency: string;
     createdAt: string;
 };
+
+/** Lo que te deben: solo lo ya atendido, nunca las citas que vienen. */
+export function dueReceivables(items: AgendaReceivable[]): AgendaReceivable[] {
+    return items.filter((item) => item.isDue);
+}
+
+export function totalReceivables(items: AgendaReceivable[]): number {
+    return items.reduce((sum, item) => sum + item.amountDue, 0);
+}
 
 export async function fetchAgendaReceivables(): Promise<{ items: AgendaReceivable[]; windowDays: number }> {
     const data = await apiFetch<{ ok: boolean; items?: AgendaReceivable[]; windowDays?: number; error?: string }>('/api/agenda/payments/receivables');

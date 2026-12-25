@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { IconChevronDown, IconLoader2, IconLock, IconSparkles } from '@tabler/icons-react';
 import { PanelCard } from '@simple/ui/panel';
 
-export const fieldClassName = 'form-input mt-1.5 h-auto min-h-[42px] py-2 disabled:opacity-60';
+export const fieldClassName = 'form-input mt-1.5 h-auto min-h-[2.625rem] py-2 disabled:opacity-60';
 export const actionClassName = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-button border border-(--border) bg-(--surface) px-3.5 text-sm font-semibold text-fg transition hover:bg-(--bg-subtle) disabled:opacity-50';
 
 /** Botón ✨ que propone un texto con IA para un campo. */

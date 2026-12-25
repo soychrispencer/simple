@@ -13,8 +13,6 @@ import {
 type InlineResultAdProps = {
     vertical: AdvertisingVertical;
     section: AdPlacementSection;
-    /** Imagen que se muestra mientras no hay una campaña activa. */
-    placeholder: { imageUrl: string; label: string };
     className?: string;
 };
 
@@ -31,7 +29,7 @@ type InlineCampaignView = {
 };
 
 /** Anuncio intercalado entre los resultados de búsqueda. */
-export function InlineResultAd({ vertical, section, placeholder, className = '' }: InlineResultAdProps) {
+export function InlineResultAd({ vertical, section, className = '' }: InlineResultAdProps) {
     const [campaign, setCampaign] = useState<InlineCampaignView | null>(null);
     const [isMobileViewport, setIsMobileViewport] = useState(false);
 
@@ -83,27 +81,13 @@ export function InlineResultAd({ vertical, section, placeholder, className = '' 
             : campaign.imageUrl ?? campaign.mobileImageUrl;
     }, [campaign, isMobileViewport]);
 
-    if (!campaign) {
-        return (
-            <article
-                className={`relative min-h-[96px] overflow-hidden rounded-xl border border-(--border) md:min-h-[110px] ${className}`.trim()}
-            >
-                <img src={placeholder.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                <span aria-hidden className="absolute inset-0 bg-linear-to-r from-black/60 to-black/30" />
-                <div className="relative flex h-full items-start p-4 md:p-5">
-                    <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-2xs font-medium uppercase tracking-[0.18em] text-white/80">
-                        {placeholder.label}
-                    </span>
-                </div>
-            </article>
-        );
-    }
+    if (!campaign) return null;
 
     const hasLink = campaign.href !== '#';
 
     return (
         <article
-            className={`relative min-h-[96px] overflow-hidden rounded-xl border border-(--border) bg-(--bg-muted) md:min-h-[110px] ${className}`.trim()}
+            className={`relative min-h-24 overflow-hidden rounded-[1.25rem] bg-(--bg-muted) md:min-h-28 ${className}`.trim()}
         >
             {image ? (
                 <>
@@ -122,6 +106,7 @@ export function InlineResultAd({ vertical, section, placeholder, className = '' 
             ) : null}
             <div className="relative z-2 p-4 md:p-5 h-full flex items-center justify-between gap-4">
                 <div className="min-w-0">
+                    <p className="text-sm text-white">Publicidad</p>
                     {campaign.title ? <p className="text-sm md:text-base font-semibold text-white line-clamp-1">{campaign.title}</p> : null}
                     {campaign.overlayEnabled && campaign.subtitle ? (
                         <p className="text-xs md:text-sm text-white/80 line-clamp-1">{campaign.subtitle}</p>

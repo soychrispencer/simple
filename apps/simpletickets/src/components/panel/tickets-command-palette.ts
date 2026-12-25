@@ -1,47 +1,25 @@
-import type { PanelCommandItem, PanelCommandPaletteProps } from '@simple/ui/panel';
-import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
 import {
-    accountSectionTabs,
-    salesTabs,
-    settingsProducerTabs,
-} from '@/components/panel/panel-section-tabs';
-import type { TicketsPanelNavItem } from '@/components/panel/panel-nav-config';
+    panelNavCommands,
+    panelTabCommands,
+    type PanelCommandItem,
+    type PanelCommandPaletteProps,
+    type PanelTreeItem,
+} from '@simple/ui/panel';
+import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
+import { accountTabs, businessTabs, financeTabs } from '@/components/panel/panel-section-tabs';
 
-const TAB_KEYWORDS: Record<string, string> = {
-    ordenes: 'ventas pagos devoluciones reembolsos',
-    reportes: 'estadisticas graficos csv exportacion',
-    organizador: 'marca slug soporte mercado pago oauth',
-    equipo: 'colaboradores roles permisos',
-    planes: 'free evento pro productora suscripcion licencia',
-    desarrolladores: 'api key webhooks hmac v1',
-    datos: 'perfil personal nombre foto correo',
-    seguridad: 'contrasena clave sesiones',
-    notificaciones: 'alertas avisos correo',
-    preferencias: 'tema claro oscuro',
-    plataformas: 'ecosistema simpletiendas simpleagenda simpleautos simplepropiedades',
-    ayuda: 'soporte whatsapp correo contacto',
+const KEYWORDS: Record<string, string> = {
+    ordenes: 'ventas pagos ordenes entradas',
+    devoluciones: 'reembolsos',
+    integraciones: 'api key webhooks conexiones',
 };
 
-function tabItems(
-    group: string,
-    tabs: Array<{ key: string; label: string; href: string }>,
-    prefix: string,
-): PanelCommandItem[] {
-    return tabs.map((tab) => ({
-        id: `${prefix}-${tab.key}`,
-        label: `${prefix} › ${tab.label}`,
-        href: tab.href,
-        group,
-        keywords: TAB_KEYWORDS[tab.key],
-    }));
-}
-
-export function buildTicketsCommandItems(navItems: TicketsPanelNavItem[]): PanelCommandItem[] {
+export function buildTicketsCommandItems(navItems: PanelTreeItem[]): PanelCommandItem[] {
     return [
-        ...navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
+        ...panelNavCommands(navItems),
         {
             id: 'nuevo-evento',
-            label: 'Crear nuevo evento',
+            label: 'Nuevo evento',
             href: '/panel/eventos/nuevo',
             group: 'Acciones',
             keywords: 'publicar concierto entrada',
@@ -53,9 +31,9 @@ export function buildTicketsCommandItems(navItems: TicketsPanelNavItem[]): Panel
             group: 'Acciones',
             keywords: 'qr validar puerta camara',
         },
-        ...tabItems('Ventas', salesTabs, 'Ventas'),
-        ...tabItems('Configuración', settingsProducerTabs, 'Productora'),
-        ...tabItems('Configuración', accountSectionTabs, 'Tu cuenta'),
+        ...panelTabCommands('Finanzas', financeTabs, KEYWORDS),
+        ...panelTabCommands('Mi negocio', businessTabs, KEYWORDS),
+        ...panelTabCommands('Configuración', accountTabs, KEYWORDS),
     ];
 }
 

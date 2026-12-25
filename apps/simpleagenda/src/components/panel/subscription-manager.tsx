@@ -2,18 +2,12 @@
 
 import { useCallback } from 'react';
 import { SubscriptionManager } from '@simple/ui/panel';
-import {
-    cancelSubscription,
-    activateAgendaTrial,
-    confirmCheckout,
-    fetchAgendaTrialStatus,
-    fetchSubscriptionCatalog,
-    startSubscriptionCheckout,
-    type SubscriptionPlanId,
-} from '@/lib/payments';
+import { activateAgendaTrial, cancelSubscription, fetchAgendaTrialStatus } from '@/lib/payments';
 import { fetchAgendaProfile } from '@/lib/agenda-api';
-import { fetchCurrentAccountContext } from '@simple/utils';
+import { confirmCheckout, fetchCurrentAccountContext, fetchSubscriptionCatalog, startSubscriptionCheckout } from '@simple/utils';
 import { track } from '@/lib/analytics';
+
+const fetchCatalog = () => fetchSubscriptionCatalog('agenda');
 
 export default function AppSubscriptionManager() {
     const fetchCompanyBillingContext = useCallback(async () => {
@@ -28,16 +22,16 @@ export default function AppSubscriptionManager() {
 
     return (
         <SubscriptionManager
-            fetchSubscriptionCatalog={fetchSubscriptionCatalog}
+            fetchSubscriptionCatalog={fetchCatalog}
             confirmCheckout={confirmCheckout}
             cancelSubscription={cancelSubscription}
             fetchAgendaTrialStatus={fetchAgendaTrialStatus}
             activateAgendaTrial={activateAgendaTrial}
             startSubscriptionCheckout={(input) => {
                 track('subscription_checkout_started', { plan: input.planId, billing_cycle: input.billingCycle });
-                return startSubscriptionCheckout({
+                return startSubscriptionCheckout('agenda', {
                     returnUrl: input.returnUrl,
-                    planId: input.planId as Extract<SubscriptionPlanId, 'pro' | 'pro_plus' | 'enterprise'>,
+                    planId: input.planId,
                     billingCycle: input.billingCycle,
                 });
             }}

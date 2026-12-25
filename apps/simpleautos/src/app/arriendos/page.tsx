@@ -11,7 +11,6 @@ export default function ArriendosPage() {
         <PublicVehicleListingPage
             section="rent"
             title="Vehículos en arriendo"
-            breadcrumbLabel="Arriendos"
         />
     );
 }

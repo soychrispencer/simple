@@ -256,6 +256,7 @@ export default function FeedPage() {
 
     return (
         <div className="container-app py-4">
+            <h1 className="type-page-title mb-4">Descubre</h1>
             <div className="flex flex-wrap items-center gap-2 mb-4">
                 {FILTERS.map((filter) => (
                     <button
@@ -288,7 +289,7 @@ export default function FeedPage() {
                             <article
                                 key={clip.id}
                                 data-clip-id={clip.id}
-                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[430px] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer border-(--border) bg-[#0a0a0a]`}
+                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[26.875rem] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer border-(--border) bg-(--ink)`}
                                 onClick={() => router.push(clip.href)}
                             >
                                 <video

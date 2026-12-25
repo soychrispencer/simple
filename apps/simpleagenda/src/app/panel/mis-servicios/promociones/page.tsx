@@ -7,8 +7,6 @@ import {
     PanelCard,
     PanelNotice,
     AGENDA_BUSINESS_PROMOCIONES_PAGE,
-    BusinessCatalogTabs,
-    AGENDA_BUSINESS_CATALOG_HREFS,
     BusinessCatalogPromotionEditor,
     BusinessCatalogPromotionCodeChip,
     useCatalogPromotionCodeCopy,
@@ -22,6 +20,7 @@ import {
     formatAgendaPromotionDiscount,
     resolveAgendaPromotionLifecycleStatus,
 } from '@simple/utils';
+import { PanelSectionTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -191,11 +190,11 @@ function PromocionesPageContent() {
     return (
         <AgendaMisServiciosShell
             activeKey="servicios"
-            title={AGENDA_BUSINESS_PROMOCIONES_PAGE.title}
+            title="Promoción"
             description={AGENDA_BUSINESS_PROMOCIONES_PAGE.description}
         >
             <div className="space-y-6">
-                <BusinessCatalogTabs active="promotions" variant="links" hrefs={AGENDA_BUSINESS_CATALOG_HREFS} />
+                <PanelSectionTabs items={promotionTabs} activeKey="descuentos" ariaLabel="Secciones de promoción" />
 
                 {profileLoading ? (
                     <p className="flex items-center gap-2 text-sm text-fg-muted">

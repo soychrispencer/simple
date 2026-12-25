@@ -321,68 +321,6 @@ export function EmptyBlock({ title, description }: { title: string; description:
     return <PanelEmptyState title={title} description={description} />;
 }
 
-export function SerenataAgendaCard({
-    item,
-    showPrice = true,
-    actions,
-    footer,
-}: {
-    item: Serenata;
-    showPrice?: boolean;
-    actions?: ReactNode;
-    footer?: ReactNode;
-}) {
-    const fmt = useSerenataPanelFormat(true);
-    const addressLine = item.comuna ? `${item.comuna} · ${item.address}` : item.address;
-    const collectionLabel = formatSerenataCollectionMethod(item);
-
-    return (
-        <article className="grid gap-3 border-b border-border p-4 last:border-b-0">
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="text-xl font-bold leading-none tabular-nums text-fg">{item.eventTime}</p>
-                    <p className="mt-1 text-xs text-fg-muted">{fmt.formatDate(item.eventDate)}</p>
-                </div>
-                <div className="shrink-0 text-right">
-                    {showPrice ? (
-                        <>
-                            <p className="text-base font-semibold text-(--accent-ink)">{money(item.price)}</p>
-                            <p className="mt-0.5 text-xs text-fg-muted">{item.duration} min</p>
-                        </>
-                    ) : (
-                        <p className="text-sm font-semibold text-fg-muted">{item.duration} min</p>
-                    )}
-                </div>
-            </div>
-
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <p className="min-w-0 flex-1 text-base font-semibold text-fg">{item.recipientName}</p>
-                <PanelStatusBadge
-                    tone={serenataStatusTone(item.status)}
-                    label={serenataStatusLabel(item.status)}
-                    size="sm"
-                />
-            </div>
-
-            <p className="line-clamp-2 text-sm leading-snug text-fg-muted">{addressLine}</p>
-
-            {collectionLabel ? (
-                <p className="text-xs text-fg-muted">Pago: {collectionLabel}</p>
-            ) : null}
-
-            {item.groupId ? <p className="text-xs font-medium text-(--accent-ink)">Grupo asignado</p> : null}
-
-            {actions ? (
-                <div className="flex flex-wrap items-center gap-2">
-                    {actions}
-                </div>
-            ) : null}
-
-            {footer ? <div className="grid w-full gap-2">{footer}</div> : null}
-        </article>
-    );
-}
-
 export function SerenataRow({ item, context = 'default' }: { item: Serenata; context?: 'default' | 'client' }) {
     const fmt = useSerenataPanelFormat(context !== 'client');
     const label = context === 'client' ? clientSerenataStatusLabel(item.status) : serenataStatusLabel(item.status);

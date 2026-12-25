@@ -1,7 +1,7 @@
 'use client';
 
 import type { PublicProfileVertical } from '@simple/utils';
-import { getMarketplaceBusinessTabs } from './business-tabs.js';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
 import { MARKETPLACE_BUSINESS_CONFIGURACIONES_PAGE } from './business-copy.js';
 import { BusinessMiNegocioConfiguracionesLayout } from './business-mi-negocio-configuraciones-layout.js';
 import { MarketplaceMiNegocioConfiguracionesContent } from './marketplace-mi-negocio-configuraciones-content.js';
@@ -18,7 +18,7 @@ export function MarketplaceMiNegocioConfiguracionesPage({
     return (
         <PanelMiNegocioShell
             activeKey="configuraciones"
-            tabs={getMarketplaceBusinessTabs(vertical)}
+            tabs={MARKETPLACE_BUSINESS_TABS}
             title={MARKETPLACE_BUSINESS_CONFIGURACIONES_PAGE.title}
             description={MARKETPLACE_BUSINESS_CONFIGURACIONES_PAGE.description}
             publishToggle={<MarketplaceBusinessPublishToggle vertical={vertical} />}

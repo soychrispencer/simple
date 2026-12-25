@@ -1,18 +1,8 @@
 'use client';
 
-import { useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import { IconDotsCircleHorizontal } from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
+import { useState, type ReactNode, useEffect, useRef } from 'react';
 import { joinClasses } from '../shared/join-classes';
-import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
-import {
-    BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_LABEL_CLASS,
-    BOTTOM_NAV_LABEL_COMPACT_CLASS,
-    BOTTOM_NAV_PRIMARY_LIFT_CLASS,
-    bottomNavIsCompact,
-    bottomNavPanelVisibilityClass,
-    bottomNavShellClassName,
-} from '../layout/bottom-nav-styles';
 
 export type PanelPillNavItem = {
     key: string;
@@ -51,6 +41,8 @@ export type PanelStepNavProps = {
 
 export type PanelSearchFieldProps = {
     placeholder?: string;
+    /** Qué se busca, para lectores de pantalla. Sin él se lee el texto de ayuda. */
+    label?: string;
     value?: string;
     onChange?: (value: string) => void;
     className?: string;
@@ -86,6 +78,15 @@ export function PanelPillNav(props: PanelPillNavProps) {
     } = props;
 
     const [mobileOpen, setMobileOpen] = useState(false);
+    const rowRef = useRef<HTMLElement>(null);
+
+    // Con muchas secciones la fila se desliza: la activa siempre parte a la vista.
+    useEffect(() => {
+        const row = rowRef.current;
+        const active = row?.querySelector<HTMLElement>('[data-active]');
+        if (row && active) row.scrollLeft = active.offsetLeft - row.offsetLeft - (row.clientWidth - active.clientWidth) / 2;
+    }, [activeKey]);
+
     const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
     const visibilityClass = breakpoint === 'sm'
         ? { mobile: 'sm:hidden', desktop: 'hidden sm:flex' }
@@ -94,8 +95,8 @@ export function PanelPillNav(props: PanelPillNavProps) {
             : { mobile: 'lg:hidden', desktop: 'hidden lg:flex' };
 
     const desktopButtonClass = size === 'sm'
-        ? 'shrink-0 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)'
-        : 'shrink-0 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)';
+        ? 'shrink-0 inline-flex items-center gap-2 rounded-(--radius-inner) border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)'
+        : 'shrink-0 inline-flex items-center gap-2 rounded-(--radius-inner) border px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)';
     const desktopRowClass = size === 'sm'
         ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
         : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
@@ -106,7 +107,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
     return (
         <>
             {showMobileDropdown ? (
-                <div className={`${visibilityClass.mobile} space-y-1.5`}>
+                <div className={`panel-pill-nav__select ${visibilityClass.mobile} space-y-1.5`}>
                     <p className="text-2xs font-semibold uppercase tracking-[0.08em] text-(--fg-muted)">
                         {mobileLabel}
                     </p>
@@ -167,7 +168,8 @@ export function PanelPillNav(props: PanelPillNavProps) {
                 </div>
             ) : null}
 
-            <nav className={desktopRowClass} aria-label={ariaLabel}>
+            <nav ref={rowRef} className={`panel-pill-nav__row ${desktopRowClass}`} aria-label={ariaLabel}>
+                <div className="simple-group">
                 {items.map((item) => {
                     const isActive = item.key === activeKey;
                     const isDisabled = Boolean(item.disabled);
@@ -196,6 +198,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                         </button>
                     );
                 })}
+                </div>
             </nav>
         </>
     );
@@ -239,6 +242,7 @@ export function PanelStepNav(props: PanelStepNavProps) {
 export function PanelSearchField(props: PanelSearchFieldProps) {
     const {
         placeholder = 'Buscar',
+        label = placeholder,
         value,
         onChange,
         className,
@@ -247,153 +251,39 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
 
     return (
         <div className={joinClasses('relative', className)}>
-            <span
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)"
-                aria-hidden="true"
-            >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 21L16.65 16.65M18 10.5C18 14.6421 14.6421 18 10.5 18C6.35786 18 3 14.6421 3 10.5C3 6.35786 6.35786 3 10.5 3C14.6421 3 18 6.35786 18 10.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </span>
+            <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" aria-hidden />
             <input
-                type="text"
+                type="search"
+                aria-label={label}
                 value={value}
                 onChange={onChange ? (event) => onChange(event.target.value) : undefined}
                 placeholder={placeholder}
-                className={joinClasses('form-input h-9 w-full pl-9 text-sm', inputClassName)}
+                className={joinClasses('form-input h-11 w-full pl-11!', inputClassName)}
             />
         </div>
     );
 }
 
 export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
-    const { items, activeKey, onChange, className, size = 'sm', iconOnly = false } = props;
-    const buttonClass = iconOnly
-        ? size === 'md'
-            ? 'h-9 w-9 justify-center px-0'
-            : 'h-8 w-8 justify-center px-0'
-        : size === 'md'
-            ? 'h-9 px-3'
-            : 'h-8 px-2.5';
+    const { items, activeKey, onChange, className, iconOnly = false } = props;
 
     return (
-        <div
-            className={joinClasses('inline-flex items-center gap-0.5 rounded-xl p-0.5', className, 'bg-(--bg-muted)')}
-        >
-            {items.map((item) => {
-                const isActive = item.key === activeKey;
-                return (
-                    <button
-                        key={item.key}
-                        type="button"
-                        aria-label={item.ariaLabel || item.label}
-                        onClick={() => onChange(item.key)}
-                        className={joinClasses('inline-flex items-center gap-1.5 rounded-button text-sm font-medium transition-colors', buttonClass, isActive ? 'bg-[color:var(--panel-tab-active-bg,var(--button-primary-bg))] text-[color:var(--panel-tab-active-color,var(--button-primary-color))] shadow-[0_0_0_1px_var(--panel-tab-active-border,var(--button-primary-border))]' : 'bg-transparent text-(--fg-muted) hover:text-(--fg)')}
-                    >
-                        {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
-                        {!iconOnly ? <span>{item.label}</span> : null}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
-
-export type PanelBottomNavItem = {
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; stroke?: number; style?: CSSProperties }>;
-    active?: boolean;
-    highlight?: boolean;
-};
-
-type PanelBottomNavLinkProps = {
-    href: string;
-    className?: string;
-    'aria-current'?: 'page' | undefined;
-    children: ReactNode;
-};
-
-export type PanelBottomNavProps = {
-    items: PanelBottomNavItem[];
-    LinkComponent: ComponentType<PanelBottomNavLinkProps>;
-    moreLabel?: string;
-    moreActive?: boolean;
-    onMoreClick?: () => void;
-    ariaLabel?: string;
-    highlightStyle?: CSSProperties;
-};
-
-export function PanelBottomNav({
-    items,
-    LinkComponent,
-    moreLabel = 'Más',
-    moreActive = false,
-    onMoreClick,
-    ariaLabel = 'Navegación del panel',
-    highlightStyle,
-}: PanelBottomNavProps) {
-    const compact = bottomNavIsCompact(items.length, !!onMoreClick);
-    const labelClass = compact ? BOTTOM_NAV_LABEL_COMPACT_CLASS : BOTTOM_NAV_LABEL_CLASS;
-
-    return (
-        <nav
-            className={`${bottomNavShellClassName} ${bottomNavPanelVisibilityClass}`}
-            aria-label={ariaLabel}
-        >
-            <div className={BOTTOM_NAV_BAR_CLASS}>
-                {items.map((item) => {
-                    const Icon = item.icon;
-                    const active = !!item.active;
-                    const itemClass = bottomNavItemClassName(active, compact);
-
-                    if (item.highlight) {
-                        return (
-                            <LinkComponent
-                                key={item.href}
-                                href={item.href}
-                                className={`${itemClass} ${BOTTOM_NAV_PRIMARY_LIFT_CLASS}`}
-                                aria-current={active ? 'page' : undefined}
-                            >
-                                <BottomNavPrimaryAction
-                                    icon={Icon}
-                                    label={item.label}
-                                    active={active}
-                                    boxShadow={highlightStyle?.boxShadow}
-                                    labelClassName={labelClass}
-                                />
-                            </LinkComponent>
-                        );
-                    }
-
-                    return (
-                        <LinkComponent
-                            key={item.href}
-                            href={item.href}
-                            className={itemClass}
-                            aria-current={active ? 'page' : undefined}
-                        >
-                            <BottomNavStandardItem icon={Icon} label={item.label} active={active} labelClassName={labelClass} />
-                        </LinkComponent>
-                    );
-                })}
-
-                {onMoreClick ? (
-                    <button
-                        type="button"
-                        onClick={onMoreClick}
-                        className={bottomNavItemClassName(moreActive, compact)}
-                        aria-label={moreLabel}
-                    >
-                        <BottomNavStandardItem
-                            icon={IconDotsCircleHorizontal}
-                            label={moreLabel}
-                            active={moreActive}
-                            labelClassName={labelClass}
-                        />
-                    </button>
-                ) : null}
+        <div className={joinClasses(iconOnly ? 'simple-switcher' : 'simple-scroll-row', className)} role="group">
+            <div className={iconOnly ? 'contents' : 'simple-group'}>
+            {items.map((item) => (
+                <button
+                    key={item.key}
+                    type="button"
+                    aria-label={item.ariaLabel || item.label}
+                    aria-pressed={item.key === activeKey}
+                    onClick={() => onChange(item.key)}
+                    className={iconOnly ? 'simple-switcher__item' : 'simple-chip'}
+                >
+                    {item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
+                    {!iconOnly ? <span>{item.label}</span> : null}
+                </button>
+            ))}
             </div>
-        </nav>
+        </div>
     );
 }

@@ -2,16 +2,15 @@
 
 import { AdminFansDashboard } from '@/components/admin-fans-dashboard';
 import { AdminProtectedPage } from '@/components/admin-protected-page';
-import { AdminSectionBar } from '@/components/admin-section-nav';
+import { AdminSection } from '@/components/admin-section-nav';
 
 export default function AdminOperacionFansPage() {
     return (
         <AdminProtectedPage>
             {(user) => (
-                <>
-                    <AdminSectionBar section="operacion" activeKey="fans" role={user.role} />
+                <AdminSection section="operacion" activeKey="fans" role={user.role}>
                     <AdminFansDashboard />
-                </>
+                </AdminSection>
             )}
         </AdminProtectedPage>
     );

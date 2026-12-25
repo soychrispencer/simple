@@ -347,20 +347,6 @@
     scroll-margin-top: calc(var(--os-nav-height) + 0.75rem);
 }
 
-@keyframes os-hero-kenburns {
-    from { transform: scale(1.02); }
-    to { transform: scale(1.08); }
-}
-
-.os-btn--whatsapp {
-    background: #25d366;
-    color: #fff;
-}
-
-.os-btn--whatsapp:hover {
-    opacity: 0.9;
-}
-
 .os-schedule-sidebar {
     padding: 1.25rem;
     border-radius: var(--radius-lg);
@@ -950,12 +936,6 @@
     box-shadow: 0 12px 36px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.os-booking-panel {
-    margin-top: 0.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border);
-}
-
 .os-catalog-subsection {
     margin-top: 1.5rem;
     margin-bottom: 1.5rem;
@@ -1057,11 +1037,6 @@
 .os-reveal--visible {
     opacity: 1;
     transform: translateY(0) translateX(0) scale(1);
-}
-
-@keyframes os-float-cta-pulse {
-    0%, 100% { box-shadow: 0 12px 40px color-mix(in srgb, var(--accent) 45%, transparent); }
-    50% { box-shadow: 0 12px 50px color-mix(in srgb, var(--accent) 60%, transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1453,12 +1428,6 @@
     transform: translateY(-1px);
 }
 
-.os-page[data-os-layout="booking"] .os-booking-panel {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border);
-}
-
 .os-page[data-os-layout="booking"] .os-schedule-sidebar {
     padding: 1.25rem;
     border-radius: 0.875rem;
@@ -1748,7 +1717,7 @@
     width: 100%;
     margin-top: auto;
     padding: 0.625rem 1rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--accent-contrast, #fff);
@@ -1759,14 +1728,6 @@
 .os-page[data-os-layout="portfolio"] .os-service-card__cta:hover {
     opacity: 0.9;
     transform: translateY(-1px);
-}
-
-.os-page[data-os-layout="portfolio"] .os-booking-panel {
-    margin-top: 2rem;
-    padding: 1.5rem;
-    border-radius: 1rem;
-    border: 1px solid var(--border);
-    background: var(--surface);
 }
 
 .os-page[data-os-layout="portfolio"] .os-schedule-sidebar {
@@ -2064,12 +2025,6 @@
     border-color: var(--accent);
 }
 
-.os-page[data-os-layout="studio"] .os-booking-panel {
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border);
-}
-
 .os-page[data-os-layout="studio"] .os-schedule-sidebar {
     padding: 1rem;
     border-radius: 0.75rem;
@@ -2184,17 +2139,6 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.35s ease;
-}
-
-@keyframes os-signal-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 .os-nav__cta,
@@ -2325,13 +2269,9 @@
 .os-page[data-os-layout="portfolio"] .os-service-card__cta {
     width: auto;
     align-self: flex-start;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     background: #fff;
     color: #111;
-}
-
-.os-page[data-os-layout="portfolio"] .os-booking-panel {
-    border-radius: var(--radius-lg);
 }
 
 .os-page[data-os-layout="portfolio"] .os-catalog-list-card,
@@ -2428,7 +2368,7 @@
 }
 
 .os-page[data-os-layout="booking"] .os-service-card__cta {
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
 }
 
 /* ── Portafolio: portada + carrusel con peek ─────────────────────────────── */
@@ -2539,16 +2479,9 @@
 .os-page[data-os-layout="portfolio"] .os-service-card--carousel .os-service-card__cta {
     width: 100%;
     align-self: stretch;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     background: var(--accent);
     color: var(--accent-contrast, #fff);
-}
-
-.os-page[data-os-layout="portfolio"] .os-booking-panel {
-    max-width: 40rem;
-    margin-inline: auto;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
 }
 
 /* ── Estudio: barra compacta + bento ─────────────────────────────────────── */

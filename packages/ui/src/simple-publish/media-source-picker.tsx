@@ -115,7 +115,7 @@ function SourceCard({
                 'active:scale-[0.98] hover:border-(--accent)/45 hover:bg-(--bg-subtle)/70',
                 'disabled:cursor-not-allowed disabled:opacity-45',
                 fullWidth && 'w-full',
-                empty ? 'min-h-[132px] px-3 py-6' : 'min-h-[72px] px-2 py-3',
+                empty ? 'min-h-[8.25rem] px-3 py-6' : 'min-h-[4.5rem] px-2 py-3',
                 invalid ? 'border-(--color-error)' : 'border-(--border)',
             )}
         >

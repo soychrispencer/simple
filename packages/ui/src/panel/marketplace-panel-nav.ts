@@ -1,44 +1,31 @@
 'use client';
 
-import type { ComponentType } from 'react';
-import {
-    IconLayoutDashboard,
-    IconChartBar,
-    IconCash,
-    IconListDetails,
-    IconRocket,
-    IconMessageCircle,
-    IconBuildingStore,
-    IconAddressBook,
-} from '@tabler/icons-react';
 import { isMarketplaceLaunchMode } from '@simple/utils';
 import type { PanelAccountKind } from './business-setup';
-import { cleanPanelPath } from './resolve-active-nav';
+import { buildPanelNav, createPanelMatcher, type PanelSectionId, type PanelTreeItem } from './panel-tree';
 
-type MarketplacePanelVisibility = 'all' | 'admin_plus' | 'professional_plus';
+type MarketplacePanelVisibility = 'all' | 'professional_plus';
 
-export type MarketplacePanelNavItem = {
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; stroke?: number }>;
-    visibility?: MarketplacePanelVisibility;
-    badge?: string;
-    section?: string;
-};
+export type MarketplacePanelNavItem = PanelTreeItem;
 
-const BUSINESS = 'Negocio';
+/** Menú de Autos y Propiedades. Nombres, íconos y orden vienen del árbol común (`panel-tree`). */
+const PANEL_NAV_ITEMS = buildPanelNav([
+    { id: 'inicio', href: '/panel' },
+    { id: 'publicaciones', href: '/panel/publicaciones' },
+    { id: 'clientes', href: '/panel/contactos' },
+    { id: 'mensajes', href: '/panel/mensajes' },
+    { id: 'promocion', href: '/panel/publicidad' },
+    { id: 'estadisticas', href: '/panel/estadisticas' },
+    { id: 'mi-negocio', href: '/panel/mi-negocio' },
+    { id: 'configuracion', href: '/panel/mi-cuenta' },
+]);
 
-/** Menú del panel de Autos y Propiedades: mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
-const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
-    { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
-    { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
-    { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
-    { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-    { href: '/panel/finanzas', label: 'Finanzas', icon: IconCash, visibility: 'admin_plus' },
-    { href: '/panel/mi-negocio', label: 'Mi negocio', icon: IconBuildingStore, section: BUSINESS },
-    { href: '/panel/publicidad', label: 'Publicidad', icon: IconRocket, section: BUSINESS },
-    { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus', section: BUSINESS },
-];
+/** Secciones que dependen del tipo de cuenta. */
+const VISIBILITY: Partial<Record<PanelSectionId, MarketplacePanelVisibility>> = { estadisticas: 'professional_plus' };
+
+/** Quien trabaja en un equipo atiende lo suyo; el negocio lo administra el dueño. */
+const AGENT_SECTIONS = new Set<PanelSectionId>(['inicio', 'publicaciones', 'clientes', 'mensajes', 'configuracion']);
+
 
 function canSee(
     itemVisibility: MarketplacePanelVisibility | undefined,
@@ -51,10 +38,6 @@ function canSee(
     if (isCompanyAgent) return false;
     if (isMarketplaceLaunchMode()) return true;
 
-    if (itemVisibility === 'admin_plus') {
-        return !isPersonalAccount && (accountRole === 'owner' || accountRole === 'admin');
-    }
-
     return (isPersonalAccount && accountKind === 'independent')
         || (!isPersonalAccount && (accountRole === 'owner' || accountRole === 'admin'));
 }
@@ -65,26 +48,17 @@ export function getMarketplacePanelNavItems(
     accountKind: PanelAccountKind | null = null,
 ): MarketplacePanelNavItem[] {
     const isCompanyAgent = !isPersonalAccount && accountRole === 'agent';
-    const agentWorkItems = new Set([
-        '/panel',
-        '/panel/publicaciones',
-        '/panel/contactos',
-        '/panel/mensajes',
-    ]);
-    const visibleItems = isCompanyAgent
-        ? PANEL_NAV_ITEMS.filter((item) => agentWorkItems.has(item.href))
-        : PANEL_NAV_ITEMS;
+    const visibleItems = isCompanyAgent ? PANEL_NAV_ITEMS.filter((item) => AGENT_SECTIONS.has(item.id)) : PANEL_NAV_ITEMS;
 
     return visibleItems.filter((item) => canSee(
-        item.visibility,
+        VISIBILITY[item.id],
         accountRole,
         isPersonalAccount,
         accountKind,
     ));
 }
 
-export function isMarketplacePanelNavActive(pathname: string, href: string): boolean {
-    const path = cleanPanelPath(href);
-    if (path === '/panel') return pathname === '/panel';
-    return pathname === path || pathname.startsWith(`${path}/`);
-}
+export const isMarketplacePanelNavActive = createPanelMatcher({
+    ...Object.fromEntries(PANEL_NAV_ITEMS.map((item) => [item.href, []])),
+    '/panel/mi-negocio': ['/panel/equipo'],
+});

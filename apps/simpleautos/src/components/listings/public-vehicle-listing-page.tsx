@@ -1,413 +1,103 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { IconArrowsSort, IconGridDots, IconList, IconPlayerPlay, IconChevronDown, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { MarketplaceListingPage, publicListingToCard, sortMarketplaceListings, useListingView } from '@simple/ui/marketplace';
+import VehicleListingCard from '@/components/listings/vehicle-listing-card';
 import { InlineResultAd } from '@simple/ui/public-advertising';
-import { getInlineAdPlaceholder } from '@/lib/ad-placeholders';
-import { PublicBreadcrumbs } from '@simple/ui/layout';
-import { ModernSelect } from '@simple/ui/forms';
-import VehicleListingCard, { type VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
 import VehicleFilters, { type VehicleType } from '@/components/listings/vehicle-filters';
 import { fetchPublicListings, type PublicListing, type PublicListingSection, type PublicListingsFilters } from '@/lib/public-listings';
-import { parseNumberFromString, resolveListingSellerAvatarUrl } from '@simple/utils';
-import { orderVehicleCardTags } from '@simple/ui/listings';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelSegmentedToggle } from '@simple/ui/panel';
 
-type ViewMode = 'feed' | 'grid' | 'list';
-type FeedSection = PublicListingSection | 'all';
-
-const FEED_SECTIONS: Array<{ value: FeedSection; label: string }> = [
-    { value: 'all', label: 'Todo' },
-    { value: 'sale', label: 'Venta' },
-    { value: 'rent', label: 'Arriendo' },
-    { value: 'auction', label: 'Subasta' },
+const SECTIONS: Array<{ section?: PublicListingSection; label: string; href: string }> = [
+    { label: 'Todo', href: '/ventas' },
+    { section: 'sale', label: 'Comprar', href: '/ventas?section=sale' },
+    { section: 'rent', label: 'Arrendar', href: '/arriendos' },
+    { section: 'auction', label: 'Subastas', href: '/subastas' },
 ];
 
-function parseFeedSection(value: string | null): FeedSection | null {
-    if (value === 'sale' || value === 'rent' || value === 'auction') return value;
-    if (value === 'all') return 'all';
-    return null;
+const FILTER_KEYS = [
+    'q', 'region', 'commune', 'price_from', 'price_to', 'brand', 'model', 'year_from', 'year_to', 'fuel', 'vehicle_type',
+    'motorcycle_type', 'truck_type', 'truck_body_type', 'bus_type', 'machinery_type', 'nautical_type', 'aerial_type',
+] as const satisfies ReadonlyArray<keyof PublicListingsFilters>;
+
+const AD_SECTION = { sale: 'ventas', rent: 'arriendos', auction: 'subastas' } as const;
+
+function parseSection(value: string | null): PublicListingSection | undefined {
+    return value === 'sale' || value === 'rent' || value === 'auction' ? value : undefined;
 }
 
-function toCardData(item: PublicListing): VehicleListingCardData {
-    return {
-        id: item.id,
-        href: item.href,
-        title: item.title,
-        price: item.price,
-        priceOriginal: item.priceOriginal ?? undefined,
-        discountPercent: item.discountPercent ?? undefined,
-        priceLabel: item.section === 'rent' ? 'Arriendo' : item.section === 'auction' ? 'Oferta actual' : 'Precio',
-        subtitle: item.description,
-        meta: orderVehicleCardTags(item.summary),
-        location: item.location || 'Chile',
-        sellerName: item.seller?.name ?? 'Cuenta SimpleAutos',
-        sellerMeta: `Actualizado hace ${item.publishedAgo}`,
-        sellerAvatarUrl: resolveListingSellerAvatarUrl(item.seller),
-        sellerProfileHref: item.seller?.profileHref ?? undefined,
-        badge: item.sectionLabel,
-        variant: item.section,
-        images: item.images,
-        videoUrl: item.videoUrl ?? undefined,
-        videoThumbnail: item.images[0],
-        condition: item.condition ?? undefined,
-        listedSince: `Actualizado hace ${item.publishedAgo}`,
-        engagement: {
-            views24h: item.views,
-            saves: item.favs,
-        },
-    };
-}
-
-function PublicVehicleListingPageContent(props: {
+type Props = {
+    /** Sin ella, la página muestra todo y deja elegir el tipo. */
     section?: PublicListingSection;
     title: string;
-    breadcrumbLabel: string;
-    integratedFeed?: boolean;
-}) {
-    const searchParams = useSearchParams();
+};
+
+function PublicVehicleListingPageContent({ section: fixedSection, title }: Props) {
     const router = useRouter();
-    const initialFeedSection = parseFeedSection(searchParams.get('section'));
-    const [loading, setLoading] = useState(true);
-    const [viewMode, setViewMode] = useState<ViewMode>(() => {
-        if (props.integratedFeed) return 'feed';
-        if (typeof window === 'undefined') return 'grid';
-        const saved = window.localStorage.getItem('simpleautos:publicListings:viewMode');
-        return saved === 'list' ? 'list' : 'grid';
-    });
-    const [feedSection, setFeedSection] = useState<FeedSection>(initialFeedSection ?? 'all');
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            window.localStorage.setItem('simpleautos:publicListings:viewMode', viewMode);
-        }
-    }, [viewMode]);
-    const [filtersCollapsed, setFiltersCollapsed] = useState(false);
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        const saved = window.localStorage.getItem('simpleautos:publicListings:filtersCollapsed');
-        if (saved === '1') setFiltersCollapsed(true);
-    }, []);
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            window.localStorage.setItem('simpleautos:publicListings:filtersCollapsed', filtersCollapsed ? '1' : '0');
-        }
-    }, [filtersCollapsed]);
-    const [sortOrder, setSortOrder] = useState('recent');
-    const [items, setItems] = useState<PublicListing[]>([]);
-    const [loadFailed, setLoadFailed] = useState(false);
+    const pathname = usePathname() ?? '';
+    const searchParams = useSearchParams();
+    const [items, setItems] = useState<PublicListing[] | null>(null);
+    const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
-    const activeSection = props.integratedFeed
-        ? feedSection === 'all' ? undefined : feedSection
-        : props.section;
+    const [sort, setSort] = useState('recent');
+    const [view, setView] = useListingView('simpleautos', ['list', 'grid', 'feed']);
+    const section = fixedSection ?? parseSection(searchParams.get('section'));
 
-    useEffect(() => {
-        if (!props.integratedFeed) return;
-        setFeedSection(parseFeedSection(searchParams.get('section')) ?? 'all');
-    }, [props.integratedFeed, searchParams]);
-
-    const selectFeedSection = (section: FeedSection) => {
-        setFeedSection(section);
-        const params = new URLSearchParams(searchParams.toString());
-        if (section === 'all') params.delete('section');
-        else params.set('section', section);
-        const query = params.toString();
-        router.replace(query ? `/ventas?${query}` : '/ventas', { scroll: false });
-    };
+    const filters = useMemo(() => {
+        const entries = FILTER_KEYS.map((key) => [key, searchParams.get(key) || undefined] as const).filter(([, value]) => value);
+        return Object.fromEntries(entries) as PublicListingsFilters;
+    }, [searchParams]);
 
     useEffect(() => {
         let current = true;
-        setLoading(true);
-        void (async () => {
-            const filters: PublicListingsFilters = {
-                q: searchParams.get('q') || undefined,
-                region: searchParams.get('region') || undefined,
-                commune: searchParams.get('commune') || undefined,
-                price_from: searchParams.get('price_from') || undefined,
-                price_to: searchParams.get('price_to') || undefined,
-                brand: searchParams.get('brand') || undefined,
-                model: searchParams.get('model') || undefined,
-                year_from: searchParams.get('year_from') || undefined,
-                year_to: searchParams.get('year_to') || undefined,
-                fuel: searchParams.get('fuel') || undefined,
-                vehicle_type: searchParams.get('vehicle_type') || undefined,
-                motorcycle_type: searchParams.get('motorcycle_type') || undefined,
-                truck_type: searchParams.get('truck_type') || undefined,
-                truck_body_type: searchParams.get('truck_body_type') || undefined,
-                bus_type: searchParams.get('bus_type') || undefined,
-                machinery_type: searchParams.get('machinery_type') || undefined,
-                nautical_type: searchParams.get('nautical_type') || undefined,
-                aerial_type: searchParams.get('aerial_type') || undefined,
-            };
-            const nextItems = await fetchPublicListings(activeSection, filters);
-            // Si los filtros cambiaron mientras tanto, esta respuesta ya no corresponde.
+        setItems(null);
+        setFailed(false);
+        void fetchPublicListings(section, filters).then((next) => {
             if (!current) return;
-            setItems(nextItems ?? []);
-            setLoadFailed(nextItems === null);
-            setLoading(false);
-        })();
-        return () => {
-            current = false;
-        };
-    }, [activeSection, searchParams, attempt]);
+            setItems(next);
+            setFailed(next === null);
+        });
+        return () => { current = false; };
+    }, [section, filters, attempt]);
 
-    const sortedItems = useMemo(() => {
-        const next = [...items];
-        if (sortOrder === 'price_asc') return next.sort((a, b) => (parseNumberFromString(a.price) ?? 0) - (parseNumberFromString(b.price) ?? 0));
-        if (sortOrder === 'price_desc') return next.sort((a, b) => (parseNumberFromString(b.price) ?? 0) - (parseNumberFromString(a.price) ?? 0));
-        if (sortOrder === 'views') return next.sort((a, b) => b.views - a.views);
-        return next.sort((a, b) => b.updatedAt - a.updatedAt);
-    }, [items, sortOrder]);
+    const cards = useMemo(() => items && sortMarketplaceListings(items, sort).map(publicListingToCard), [items, sort]);
 
-    const cards = useMemo(() => sortedItems.map((item) => toCardData(item)), [sortedItems]);
-    const feedLanes = useMemo(() => [
-        cards.filter((_, index) => index % 2 === 0),
-        cards.filter((_, index) => index % 2 === 1),
-    ], [cards]);
-
-    const currentVehicleType = (searchParams.get('vehicle_type') || '') as VehicleType | '';
-    const adSection = activeSection === 'auction' ? 'subastas' : activeSection === 'rent' ? 'arriendos' : 'ventas';
-    const isFeedLayout = props.integratedFeed && viewMode === 'feed';
-    const headerActions = (
-        <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto">
-            <div className="min-w-0 flex-1 sm:w-[156px] sm:flex-none">
-                {isFeedLayout ? (
-                    <label className="relative block">
-                        <span className="sr-only">Ordenar vehículos</span>
-                        <select
-                            value={sortOrder}
-                            onChange={(event) => setSortOrder(event.target.value)}
-                            className="form-input h-9 w-full appearance-none pl-9 pr-8 text-sm"
-                            aria-label="Ordenar vehículos"
-                        >
-                            <option value="recent">Recientes</option>
-                            <option value="views">Más vistas</option>
-                            <option value="price_asc">Menor precio</option>
-                            <option value="price_desc">Mayor precio</option>
-                        </select>
-                        <IconArrowsSort className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
-                        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" size={14} />
-                    </label>
-                ) : (
-                    <ModernSelect
-                        value={sortOrder}
-                        onChange={setSortOrder}
-                        options={[
-                            { value: 'recent', label: 'Recientes' },
-                            { value: 'views', label: 'Más vistas' },
-                            { value: 'price_asc', label: 'Menor precio' },
-                            { value: 'price_desc', label: 'Mayor precio' },
-                        ]}
-                        leadingIcon={<IconArrowsSort size={14} />}
-                        ariaLabel="Ordenar vehículos"
-                        triggerClassName="h-9 w-full text-sm"
-                    />
-                )}
-            </div>
-            <PanelSegmentedToggle
-                className="inline-flex shrink-0"
-                size="sm"
-                iconOnly
-                items={[
-                    ...(props.integratedFeed ? [{ key: 'feed', label: 'Feed', icon: <IconPlayerPlay size={13} />, ariaLabel: 'Feed de publicaciones' }] : []),
-                    { key: 'grid', label: 'Tarjetas', icon: <IconGridDots size={13} />, ariaLabel: 'Vista vertical' },
-                    { key: 'list', label: 'Lista', icon: <IconList size={13} />, ariaLabel: 'Vista horizontal' },
-                ]}
-                activeKey={viewMode}
-                onChange={(key) => setViewMode(key as ViewMode)}
-            />
-        </div>
-    );
+    const goToSection = (href: string) => {
+        const [path, own = ''] = href.split('?');
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete('section');
+        new URLSearchParams(own).forEach((value, key) => params.set(key, value));
+        const query = params.toString();
+        router.push(query ? `${path}?${query}` : path, { scroll: false });
+    };
 
     return (
-        <div className={props.integratedFeed
-            ? `container-app py-6 pb-24 md:pb-6 ${isFeedLayout ? 'simpleautos-explore-page' : ''}`
-            : 'container-app py-6'}>
-            {isFeedLayout ? (
-                <div className="autos-explore-header mx-auto mb-4 w-full max-w-[1160px]">
-                    <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
-                    <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <h1 className="type-public-title text-(--fg)">{props.title}</h1>
-                            <p className="mt-1 text-sm text-(--fg-muted)">
-                                {loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
-                            </p>
-                        </div>
-                        {headerActions}
-                    </div>
-                </div>
-            ) : (
-                <>
-                    <PublicBreadcrumbs items={[{ label: 'Inicio', href: '/' }, { label: props.breadcrumbLabel }]} />
-                    <PanelPageHeader
-                        size="public"
-                        title={props.title}
-                        description={loading ? 'Cargando publicaciones…' : loadFailed ? 'No disponible por ahora' : `${cards.length.toLocaleString('es-CL')} ${cards.length === 1 ? 'resultado' : 'resultados'}`}
-                        actions={headerActions}
-                    />
-                </>
+        <MarketplaceListingPage
+            title={title}
+            items={cards}
+            failed={failed}
+            onRetry={() => setAttempt((value) => value + 1)}
+            sections={SECTIONS.map((option) => (
+                <button key={option.label} type="button" className="simple-chip" aria-pressed={option.section === section} onClick={() => goToSection(option.href)}>{option.label}</button>
+            ))}
+            filters={<VehicleFilters key={pathname} currentVehicleType={(searchParams.get('vehicle_type') || '') as VehicleType | ''} />}
+            activeFilters={Object.keys(filters).length}
+            sort={sort}
+            onSortChange={setSort}
+            view={view}
+            views={['list', 'grid', 'feed']}
+            onViewChange={setView}
+            renderCard={(item, mode) => <VehicleListingCard data={item} mode={mode} />}
+            ad={<InlineResultAd vertical="autos" section={AD_SECTION[section ?? 'sale']} />}
+            footer={section === 'rent' || section === 'auction' ? null : (
+                <p className="py-4 text-center text-(--fg-muted)">¿Necesitas financiamiento? <Link href="/simulador-credito-automotriz" className="font-semibold text-(--fg) underline underline-offset-4">Simula tu crédito</Link></p>
             )}
-
-            {props.integratedFeed ? (
-                <div
-                    className={isFeedLayout
-                        ? 'autos-explore-controls mx-auto mb-6 w-full max-w-[1160px]'
-                        : 'mb-5 flex min-w-0 gap-2 overflow-x-auto pb-1'}
-                >
-                    <div className={isFeedLayout ? 'flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between' : ''}>
-                        <div className="flex min-w-0 gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar publicaciones por tipo">
-                            {FEED_SECTIONS.map((option) => {
-                                const selected = feedSection === option.value;
-                                return (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        aria-pressed={selected}
-                                        onClick={() => selectFeedSection(option.value)}
-                                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${selected
-                                            ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--accent-contrast)'
-                                            : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
-                                    >
-                                        {option.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        {isFeedLayout ? (
-                            <div className="w-full shrink-0 lg:w-[380px]">
-                                <VehicleFilters currentVehicleType={currentVehicleType} alwaysShowSearch collapsible />
-                            </div>
-                        ) : null}
-                    </div>
-                </div>
-            ) : null}
-
-            {viewMode !== 'feed' ? (
-                <InlineResultAd
-                    vertical="autos"
-                    section={adSection}
-                    placeholder={getInlineAdPlaceholder(adSection)}
-                    className="mb-5"
-                />
-            ) : null}
-
-            <div className={isFeedLayout ? 'w-full' : 'flex flex-col lg:flex-row gap-4 items-stretch lg:items-start'}>
-                {/* Desktop sidebar - collapsible like panel sidebar */}
-                {viewMode !== 'feed' ? (
-                    <aside className={`hidden lg:block shrink-0 transition-[width] duration-200 ${filtersCollapsed ? 'w-14' : 'w-72'}`}>
-                        <div
-                            className="sticky top-24 rounded-card border p-3 flex flex-col border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] shadow-md"
-                        >
-                            <div className={`mb-3 flex ${filtersCollapsed ? 'justify-center' : 'justify-end'}`}>
-                                <button
-                                    onClick={() => setFiltersCollapsed((prev) => !prev)}
-                                    className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
-                                    aria-label={filtersCollapsed ? 'Expandir filtros' : 'Contraer filtros'}
-                                >
-                                    {filtersCollapsed ? <IconChevronRight size={15} /> : <IconChevronLeft size={15} />}
-                                </button>
-                            </div>
-
-                            {filtersCollapsed ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setFiltersCollapsed(false)}
-                                    className="w-8 h-8 mx-auto rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
-                                    aria-label="Mostrar filtros"
-                                    title="Filtros"
-                                >
-                                    <IconAdjustmentsHorizontal size={15} />
-                                </button>
-                            ) : (
-                                <VehicleFilters currentVehicleType={currentVehicleType} alwaysShowSearch={props.integratedFeed} />
-                            )}
-                        </div>
-                    </aside>
-                ) : null}
-
-                {/* Mobile filters - stack on top */}
-                {viewMode !== 'feed' ? (
-                    <div className="lg:hidden w-full mb-4">
-                        <div
-                            className="rounded-card border p-3 border-(--border) bg-[color-mix(in_srgb,var(--surface)_92%,transparent)]"
-                        >
-                            <VehicleFilters currentVehicleType={currentVehicleType} alwaysShowSearch={props.integratedFeed} />
-                        </div>
-                    </div>
-                ) : null}
-
-                <div className="w-full min-w-0 flex-1">
-                    {loading ? null : cards.length === 0 ? (
-                        <div className={isFeedLayout ? 'mx-auto w-full max-w-[430px] md:max-w-[800px]' : undefined}>
-                            <PanelCard size="lg">
-                                {loadFailed ? (
-                                    <PanelNotice tone="error">
-                                        <span className="flex flex-wrap items-center justify-between gap-3">
-                                            No pudimos cargar las publicaciones.
-                                            <PanelButton variant="secondary" size="sm" onClick={() => setAttempt((value) => value + 1)}>
-                                                Reintentar
-                                            </PanelButton>
-                                        </span>
-                                    </PanelNotice>
-                                ) : (
-                                    <PanelNotice tone="neutral">
-                                        No encontramos publicaciones con esos filtros. Prueba ampliar la búsqueda o limpiar los filtros.
-                                    </PanelNotice>
-                                )}
-                            </PanelCard>
-                        </div>
-                    ) : (
-                        viewMode === 'feed' ? (
-                            <>
-                                <div className="simpleautos-feed-lanes mx-auto hidden w-full lg:grid">
-                                    {feedLanes.map((lane, laneIndex) => (
-                                        <div
-                                            key={`feed-lane-${laneIndex}`}
-                                            className="simpleautos-feed-lane"
-                                            role="region"
-                                            aria-label={`Publicaciones de vehículos, carril ${laneIndex + 1}`}
-                                            tabIndex={0}
-                                        >
-                                            {lane.map((item) => (
-                                                <div key={item.id} className="mx-auto w-full max-w-[420px]">
-                                                    <VehicleListingCard data={item} mode="feed" />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ))}
-                                </div>
-                                <div className="simpleautos-feed-mobile mx-auto grid w-full grid-cols-1 justify-items-center gap-5 pb-8 lg:hidden">
-                                    {cards.map((item) => (
-                                        <div key={item.id} className="mx-auto w-full max-w-[430px]">
-                                            <VehicleListingCard data={item} mode="feed" />
-                                        </div>
-                                    ))}
-                                </div>
-                            </>
-                        ) : (
-                            <div className={viewMode === 'grid'
-                                ? 'listings-grid grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                                : 'w-full space-y-3'}>
-                                {cards.map((item) => (
-                                    <div key={item.id} className="w-full min-w-0">
-                                        <VehicleListingCard data={item} mode={viewMode} />
-                                    </div>
-                                ))}
-                            </div>
-                        )
-                    )}
-                </div>
-            </div>
-        </div>
+        />
     );
 }
 
-export default function PublicVehicleListingPage(props: {
-    section?: PublicListingSection;
-    title: string;
-    breadcrumbLabel: string;
-    integratedFeed?: boolean;
-}) {
+export default function PublicVehicleListingPage(props: Props) {
     return (
         <Suspense fallback={null}>
             <PublicVehicleListingPageContent {...props} />

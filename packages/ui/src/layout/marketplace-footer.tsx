@@ -39,6 +39,8 @@ const ECOSYSTEM_LINKS: MarketplaceFooterLink[] = [
     { label: 'SimpleAutos', href: 'https://simpleautos.app' },
     { label: 'SimplePropiedades', href: 'https://simplepropiedades.app' },
     { label: 'SimpleSerenatas', href: 'https://simpleserenatas.app' },
+    { label: 'SimpleTiendas', href: 'https://simpletiendas.app' },
+    { label: 'SimpleFans', href: 'https://simplefans.app' },
 ];
 
 const CONTACT_LINKS: MarketplaceFooterLink[] = [
@@ -86,7 +88,7 @@ function FooterIconLink({
             rel="noreferrer"
             aria-label={link.label}
             title={link.label}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-(--border) bg-(--surface) text-(--fg-muted) transition-colors hover:border-(--border-strong) hover:text-(--fg)"
+            className="inline-flex size-10 items-center justify-center rounded-button border border-(--border) bg-(--surface) text-(--fg-muted) transition-colors hover:border-(--border-strong) hover:text-(--fg)"
         >
             {children}
         </a>

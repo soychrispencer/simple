@@ -143,7 +143,7 @@ export function AgendaAttendanceContent() {
 
     useEffect(() => {
         const reload = () => {
-            void fetchAgendaLocations().then((locations) => {
+            void fetchAgendaLocations().catch(() => []).then((locations) => {
                 setBusinessLocations(locations);
                 const defaultLocation = locations.find((item) => item.isDefault) ?? null;
                 if (defaultLocation) {

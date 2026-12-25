@@ -1,6 +1,6 @@
 'use client';
 
-import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
+import { AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
 import { AgendaConfiguracionesContent } from '@/components/panel/agenda-configuraciones-content';
 import { AgendaBookingAlertsCard } from '@/components/panel/agenda-operational-alerts-settings';
 import { AgendaAutoNoticesSettings } from '@/components/panel/agenda-auto-notices-settings';
@@ -10,7 +10,7 @@ import { AgendaWeeklySummarySettings } from '@/components/panel/agenda-weekly-su
 export default function ConfiguracionAvisosPage() {
     const vocab = useAgendaVocab();
     return (
-        <AgendaSettingsShell
+        <AgendaMiNegocioShell
             activeKey="avisos"
             description={`Lo que les llega a tus ${vocab.clients} antes y después de cada cita, mensajes automáticos y los avisos para ti.`}
         >
@@ -20,6 +20,6 @@ export default function ConfiguracionAvisosPage() {
                 <AgendaBookingAlertsCard />
                 <AgendaWeeklySummarySettings />
             </div>
-        </AgendaSettingsShell>
+        </AgendaMiNegocioShell>
     );
 }

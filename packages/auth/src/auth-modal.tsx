@@ -1,7 +1,7 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconX, IconBrandGoogle, IconMail, IconUser, IconMailCheck, IconShieldCheck } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import { PanelButton } from '@simple/ui/panel';

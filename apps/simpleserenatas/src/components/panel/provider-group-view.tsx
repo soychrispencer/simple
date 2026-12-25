@@ -253,7 +253,7 @@ export function ProviderGroupView({ refresh }: { refresh: () => Promise<void> })
                 <PanelCard size="lg" className="space-y-5">
                     <PanelBlockHeader
                         title={BUSINESS_PUBLIC_INFO_SECTION.title}
-                        description="Tu mariachi es tu ficha pública en Serenatas: nombre y descripción visibles en el marketplace."
+                        description="Tu mariachi es tu ficha pública en Serenatas: nombre y descripción visibles en SimpleSerenatas."
                         className="mb-0"
                     />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

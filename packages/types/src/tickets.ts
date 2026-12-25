@@ -1315,10 +1315,6 @@ export const TICKET_MIN_AGE_PRESETS: Array<{ value: TicketMinAge; label: string 
     { value: 21, label: '21+' },
 ];
 
-const CATEGORY_LABELS = Object.fromEntries(
-    TICKET_EVENT_CATEGORY_OPTIONS.map((option) => [option.value, option.label]),
-) as Record<string, string>;
-
 export type OrphanSeat = { id: string; section: string; rowLabel: string; posX: number; label: string; status: string };
 
 /**

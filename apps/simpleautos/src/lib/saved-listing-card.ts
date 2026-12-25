@@ -1,6 +1,5 @@
 import type { VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
 import type { SavedListingRecord } from '@simple/utils';
-import { orderVehicleCardTags } from '@simple/ui/listings';
 
 type VehicleSection = 'sale' | 'rent' | 'auction';
 
@@ -24,15 +23,12 @@ export function mapSavedListingToVehicleCard(item: SavedListingRecord): VehicleL
         href: item.href,
         title: item.title,
         price: item.price,
-        priceLabel: section === 'rent' ? 'Arriendo' : section === 'auction' ? 'Oferta actual' : 'Precio',
-        meta: orderVehicleCardTags(item.meta ?? []),
+        meta: item.meta ?? [],
         location: item.location || 'Chile',
-        sellerName: item.sellerName ?? 'Cuenta SimpleAutos',
-        sellerMeta: item.sellerMeta,
+        sellerName: item.sellerName,
         badge: item.badge ?? 'Venta',
         variant: section,
         images,
         videoUrl: item.videoUrl,
-        videoThumbnail: images[0],
     };
 }

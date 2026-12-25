@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { IconLoader2 } from '@tabler/icons-react';
 import { ModernDateInput, ModernTimeSelect } from '@simple/ui';
 import { ClpInput } from '@simple/ui/panel';
 import { parseDateTimeInTimezone } from '@simple/utils';
+import { SimpleAction } from '@simple/ui/layout';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -89,7 +89,7 @@ export function AppointmentCreateModal({
         setActiveClientPacks([]);
         if (!form.clientId) return;
         let active = true;
-        void fetchClientPacks({ clientId: form.clientId, status: 'active' }).then((packs) => {
+        void fetchClientPacks({ clientId: form.clientId, status: 'active' }).catch(() => []).then((packs) => {
             if (active) setActiveClientPacks(packs);
         });
         return () => { active = false; };
@@ -182,25 +182,13 @@ export function AppointmentCreateModal({
         }
     };
 
+    const when = form.startsAt && !Number.isNaN(new Date(form.startsAt).getTime())
+        ? new Date(form.startsAt).toLocaleString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
+        : undefined;
     const footer = (
-        <div className="modal-actions">
-            <button
-                type="button"
-                onClick={() => onClose()}
-                className="inline-flex items-center justify-center gap-2 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button px-4 text-sm font-medium"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                onClick={() => void handleCreate()}
-                disabled={creating}
-                className="inline-flex items-center justify-center gap-2 disabled:opacity-60 agenda-panel-btn-accent h-10 rounded-button px-4 text-sm font-medium"
-            >
-                {creating && <IconLoader2 size={14} className="animate-spin" />}
-                {creating ? 'Guardando…' : 'Crear cita'}
-            </button>
-        </div>
+        <SimpleAction onClick={() => void handleCreate()} loading={creating} detail={when}>
+            {creating ? 'Guardando' : 'Crear cita'}
+        </SimpleAction>
     );
 
     return (
@@ -255,7 +243,7 @@ export function AppointmentCreateModal({
                         </div>
                     </div>
                     {(overlappingAppt || overlappingBlock) && (
-                        <p className="rounded-xl border px-3 py-2 text-xs text-(--fg) border-(--color-warning) bg-(--color-warning)/10">
+                        <p className="simple-notice bg-(--bg-subtle)">
                             {overlappingAppt
                                 ? `Aviso: ya tienes una cita con ${overlappingAppt.clientName || vocab.client} en este horario. Puedes agendar igual si es sobrecupo.`
                                 : 'Aviso: tienes un bloqueo en este horario. Puedes agendar igual si lo necesitas.'}
@@ -312,7 +300,7 @@ export function AppointmentCreateModal({
                                         className="field-input"
                                     >
                                         {hasMp && <option value="mp">Mercado Pago</option>}
-                                        {hasTransfer && <option value="transfer">Transferencia bancaria</option>}
+                                        {hasTransfer && <option value="transfer">Transferencia</option>}
                                         {hasLink && <option value="link">Link de pago</option>}
                                         <option value="cash">Efectivo / en consulta</option>
                                     </select>
@@ -322,15 +310,15 @@ export function AppointmentCreateModal({
                         {Number(form.price) > 0 && (
                             form.bookingPaymentMethod === 'mp' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Generaremos el botón de pago de Mercado Pago en el correo de la cita y quedará pendiente en Cobros.
+                                    Generaremos el botón de pago de Mercado Pago en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : form.bookingPaymentMethod === 'transfer' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Cobros.
+                                    Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : form.bookingPaymentMethod === 'link' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Cobros.
+                                    Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : !hasTransfer && !hasMp ? (
                                 <p className="text-xs agenda-panel-muted">

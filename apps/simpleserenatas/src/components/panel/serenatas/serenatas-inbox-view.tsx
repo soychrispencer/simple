@@ -1,15 +1,15 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { PanelButton, PanelCard, PanelField, PanelStatusBadge, ContextMessagesLink, getPanelButtonClassName } from '@simple/ui/panel';
+import { SimpleTabs } from '@simple/ui/layout';
+import { PanelButton, PanelCard, PanelStatusBadge, ContextMessagesLink, getPanelButtonClassName } from '@simple/ui/panel';
 import {
     IconCheck,
     IconClock,
     IconCurrencyDollar,
     IconHourglass,
-    IconBell,
     IconMapPin,
     IconMessage,
     IconMusic,
@@ -18,15 +18,12 @@ import {
     IconUsers,
     IconX,
 } from '@tabler/icons-react';
-import { type MusicianDirectoryItem, type Serenata, type SerenataGroup, type SerenataMePlan, type SerenataPackage, serenatasApi } from '@/lib/serenatas-api';
+import { type Serenata, type SerenataGroup, serenatasApi } from '@/lib/serenatas-api';
 import { buildSerenataGroupSelectOptions } from '@/lib/serenata-group-select';
 import { SerenataRejectModal } from './serenata-reject-modal';
-import { useSerenata } from '@/context/serenata-context';
 import { SolicitudWaitTimer } from '../solicitud-wait-timer';
-import { appearsInOwnerSolicitudes, isOwnerSolicitudesInbox, isPendingSerenataAction } from '@/lib/serenata-pending';
+import { isOwnerSolicitudesInbox, isPendingSerenataAction } from '@/lib/serenata-pending';
 import {
-    getSolicitudWaitState,
-    pickMostUrgentSolicitudId,
     sortSolicitudesInbox,
 } from '@/lib/solicitud-wait-time';
 import { SerenataClosureActions } from '../serenata-closure-actions';
@@ -38,7 +35,6 @@ import {
     EmptyBlock,
     FieldSelect,
     FormFeedback,
-    computeSerenataAppDeduction,
     formatSerenataListSummary,
     formatServiceSongsIncludedLabel,
     formatSerenataEventPlace,
@@ -51,237 +47,67 @@ import {
 } from '../shared';
 import { SerenataForm } from './serenata-form';
 
-type PanelActionProps = {
-    action?: string | null;
-    clearAction?: () => void;
-};
-
-
-type SerenataFilter = 'all' | 'inbox' | 'needs_response' | Serenata['status'] | 'closed';
-type SerenataOriginFilter = 'all' | Serenata['source'];
+type SolicitudFilter = 'inbox' | 'closed';
 type SerenataMode = 'detail' | 'edit';
 
-export function SerenatasView({ serenatas, groups, musicians, packages: packagesProp, selectedSerenataId, action, clearAction, refresh, isSolicitudesMode = false, onAgendaDeepLink }: { serenatas: Serenata[]; groups: SerenataGroup[]; musicians: MusicianDirectoryItem[]; packages?: SerenataPackage[]; selectedSerenataId?: string | null; refresh: () => Promise<void>; isSolicitudesMode?: boolean; onAgendaDeepLink?: (serenataId: string) => void } & PanelActionProps) {
+/** Solicitudes del dueño: lo que espera respuesta y lo que ya se cerró. Lo confirmado vive en Agenda. */
+export function SerenatasView({ serenatas, groups, selectedSerenataId, refresh, onAgendaDeepLink }: { serenatas: Serenata[]; groups: SerenataGroup[]; selectedSerenataId?: string | null; refresh: () => Promise<void>; onAgendaDeepLink?: (serenataId: string) => void }) {
     const fmt = useSerenataPanelFormat(true);
     const searchParams = useSearchParams();
-    const [filter, setFilter] = useState<SerenataFilter>(isSolicitudesMode ? 'inbox' : 'all');
-    const [originFilter, setOriginFilter] = useState<SerenataOriginFilter>('all');
-    const [selectedId, setSelectedId] = useState<string | null>(serenatas[0]?.id ?? null);
+    const urlFilter = searchParams.get('filter');
+    const [filter, setFilter] = useState<SolicitudFilter>('inbox');
+    const [selectedId, setSelectedId] = useState<string | null>(null);
     const [mode, setMode] = useState<SerenataMode>('detail');
-    const [ownerPlan, setOwnerPlan] = useState<SerenataMePlan | null>(null);
-    const [urgencyTick, setUrgencyTick] = useState(0);
-    const inboxCount = serenatas.filter(isOwnerSolicitudesInbox).length;
-    const allSolicitudesCount = serenatas.filter(appearsInOwnerSolicitudes).length;
-    const alertCount = serenatas.filter(isPendingSerenataAction).length;
-    const selected = serenatas.find((item) => item.id === selectedId) ?? serenatas[0] ?? null;
-    const filtered = serenatas.filter((item) => {
-        const matchesStatus = filter === 'needs_response'
-            ? isPendingSerenataAction(item)
-            : filter === 'inbox'
-              ? (isSolicitudesMode ? isOwnerSolicitudesInbox(item) : true)
-              : filter === 'all'
-                ? (isSolicitudesMode ? appearsInOwnerSolicitudes(item) : true)
-                : (filter === 'closed'
-                  ? ['cancelled', 'rejected', 'expired'].includes(item.status)
-                  : filter === 'pending'
-                      ? item.status === 'pending' || item.status === 'pending_open' || isPendingSerenataAction(item)
-                      : item.status === filter);
-        const matchesOrigin = originFilter === 'all' || item.source === originFilter;
-        return matchesStatus && matchesOrigin;
-    });
-    const filteredSorted = useMemo(() => {
-        void urgencyTick;
-        return isSolicitudesMode ? sortSolicitudesInbox(filtered) : filtered;
-    }, [filtered, isSolicitudesMode, urgencyTick]);
-    const mostUrgentId = useMemo(() => {
-        void urgencyTick;
-        return isSolicitudesMode ? pickMostUrgentSolicitudId(filteredSorted) : null;
-    }, [filteredSorted, isSolicitudesMode, urgencyTick]);
-    const pendingCount = serenatas.filter((item) => item.status === 'pending' || item.status === 'pending_open' || isPendingSerenataAction(item)).length;
-    const expiredCount = serenatas.filter((item) => item.status === 'expired').length;
-    const needsGroupCount = serenatas.filter((item) => item.status === 'accepted_pending_group').length;
-    const closedCount = serenatas.filter((item) => ['cancelled', 'rejected', 'expired'].includes(item.status)).length;
-    const ownCount = serenatas.filter((item) => item.source === 'own_lead').length;
-    const appCount = serenatas.filter((item) => item.source === 'platform_lead').length;
+    const [, setUrgencyTick] = useState(0);
+    const inbox = serenatas.filter(isOwnerSolicitudesInbox);
+    const closed = serenatas.filter((item) => !isOwnerSolicitudesInbox(item));
+    const waiting = serenatas.some(isPendingSerenataAction);
+    // Por revisar: lo más urgente primero. Cerradas: lo más reciente primero.
+    const shown = filter === 'inbox' ? sortSolicitudesInbox(inbox) : [...closed].sort((a, b) => b.eventDate.localeCompare(a.eventDate));
+    const selected = shown.find((item) => item.id === selectedId) ?? shown[0] ?? null;
 
-    const { solicitudesPendingCount } = useSerenata();
-
-    const solicitudesListCaption = useMemo(() => {
-        if (!isSolicitudesMode) return `${serenatas.length} registros entre propias y aplicación`;
-        if (filter === 'needs_response') {
-            return filtered.length === 0
-                ? 'Ninguna solicitud con alerta activa'
-                : `${filtered.length} con alerta activa`;
-        }
-        if (filter === 'accepted_pending_group') {
-            return `${filtered.length} sin grupo asignado`;
-        }
-        if (filter === 'expired') {
-            return `${filtered.length} expirada${filtered.length === 1 ? '' : 's'}`;
-        }
-        if (filter === 'closed') {
-            return `${filtered.length} cerrada${filtered.length === 1 ? '' : 's'}`;
-        }
-        return inboxCount === 0
-            ? 'No hay solicitudes por revisar'
-            : `${filtered.length} solicitud${filtered.length === 1 ? '' : 'es'} por revisar`;
-    }, [filter, filtered.length, inboxCount, isSolicitudesMode, serenatas.length]);
-
+    // El orden depende de cuánto plazo queda.
     useEffect(() => {
-        if (!isSolicitudesMode || alertCount === 0) return;
-        const timer = window.setInterval(() => setUrgencyTick((value) => value + 1), 1000);
+        if (!waiting) return;
+        const timer = window.setInterval(() => setUrgencyTick((value) => value + 1), 30_000);
         return () => window.clearInterval(timer);
-    }, [alertCount, isSolicitudesMode]);
+    }, [waiting]);
 
+    // Enlaces de avisos: abren la solicitud, o la agenda si ya está confirmada.
     useEffect(() => {
-        let cancelled = false;
-        void serenatasApi.mePlan().then((response) => {
-            if (!cancelled && response.ok) setOwnerPlan(response);
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    useEffect(() => {
-        if (serenatas.length === 0) {
-            setSelectedId(null);
-            setMode('detail');
+        const target = selectedSerenataId ? serenatas.find((item) => item.id === selectedSerenataId) : null;
+        if (selectedSerenataId && !target) {
+            onAgendaDeepLink?.(selectedSerenataId);
             return;
         }
-        if (!selectedId || !serenatas.some((item) => item.id === selectedId)) {
-            setSelectedId(serenatas[0].id);
-            setMode('detail');
-        }
-    }, [selectedId, serenatas]);
-
-    useEffect(() => {
-        const urlFilter = searchParams.get('filter');
-        if (isSolicitudesMode && (urlFilter === 'scheduled' || urlFilter === 'completed')) {
-            const serenataId = searchParams.get('serenata');
-            if (serenataId && onAgendaDeepLink) {
-                onAgendaDeepLink(serenataId);
-            }
-            return;
-        }
-        if (
-            urlFilter === 'all'
-            || urlFilter === 'inbox'
-            || urlFilter === 'needs_response'
-            || urlFilter === 'pending'
-            || urlFilter === 'pending_open'
-            || urlFilter === 'accepted_pending_group'
-            || urlFilter === 'closed'
-            || (!isSolicitudesMode && (urlFilter === 'scheduled' || urlFilter === 'completed'))
-        ) {
-            setFilter(urlFilter);
-        }
-    }, [isSolicitudesMode, onAgendaDeepLink, searchParams]);
-
-    useEffect(() => {
-        if (!isSolicitudesMode || !selectedSerenataId || !onAgendaDeepLink) return;
-        if (serenatas.some((item) => item.id === selectedSerenataId)) return;
-        onAgendaDeepLink(selectedSerenataId);
-    }, [isSolicitudesMode, onAgendaDeepLink, selectedSerenataId, serenatas]);
-
-    useEffect(() => {
-        if (!selectedSerenataId || !serenatas.some((item) => item.id === selectedSerenataId)) return;
-        setSelectedId(selectedSerenataId);
-        setFilter(isSolicitudesMode ? 'inbox' : 'all');
-        setOriginFilter('all');
+        setFilter(target ? (isOwnerSolicitudesInbox(target) ? 'inbox' : 'closed') : urlFilter === 'closed' ? 'closed' : 'inbox');
+        if (target) setSelectedId(target.id);
         setMode('detail');
-    }, [isSolicitudesMode, selectedSerenataId, serenatas]);
+    // Solo al llegar por un enlace: al actualizarse la lista no se cambia lo que la persona está mirando.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedSerenataId, urlFilter]);
 
     return (
         <>
-            <div className="grid grid-cols-1 min-w-0 gap-5 xl:grid-cols-[minmax(380px,0.95fr)_minmax(560px,1.05fr)]">
-                <PanelCard size="lg" className="min-w-0 xl:min-h-[680px]">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <h2 className="type-section-title text-(--fg)">{isSolicitudesMode ? 'Solicitudes' : 'Serenatas'}</h2>
-                        <p className="mt-1 text-sm text-fg-muted">{solicitudesListCaption}</p>
-                    </div>
-                    {isSolicitudesMode && solicitudesPendingCount > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent-border bg-accent-soft px-2.5 py-1 text-xs font-semibold text-(--accent-ink) sm:self-auto">
-                            <IconBell size={14} className="animate-pulse" />
-                            {solicitudesPendingCount} por responder
-                        </span>
-                    ) : null}
-                </div>
-
-                {isSolicitudesMode ? (
-                    <div className="mt-5">
-                        <PanelField label="Mostrar">
-                            <FieldSelect value={filter} onChange={(event) => setFilter(event.target.value as SerenataFilter)}>
-                                <option value="inbox">Por revisar ({inboxCount})</option>
-                                <option value="all">Todas ({allSolicitudesCount})</option>
-                                <option value="needs_response">Con alerta ({alertCount})</option>
-                                <option value="accepted_pending_group">Sin grupo ({needsGroupCount})</option>
-                                <option value="expired">Expiradas ({expiredCount})</option>
-                                <option value="closed">Cerradas ({closedCount})</option>
-                            </FieldSelect>
-                        </PanelField>
-                    </div>
-                ) : (
-                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <PanelField label="Estado">
-                            <FieldSelect value={filter} onChange={(event) => setFilter(event.target.value as SerenataFilter)}>
-                                <option value="all">Todas ({serenatas.length})</option>
-                                <option value="pending">Pendientes ({pendingCount})</option>
-                                <option value="accepted_pending_group">Sin grupo ({needsGroupCount})</option>
-                                <option value="scheduled">Programadas</option>
-                                <option value="completed">Completadas</option>
-                                <option value="closed">Cerradas ({closedCount})</option>
-                            </FieldSelect>
-                        </PanelField>
-                        <PanelField label="Origen">
-                            <FieldSelect value={originFilter} onChange={(event) => setOriginFilter(event.target.value as SerenataOriginFilter)}>
-                                <option value="all">Todo origen ({serenatas.length})</option>
-                                <option value="own_lead">Propias ({ownCount})</option>
-                                <option value="platform_lead">Aplicación ({appCount})</option>
-                            </FieldSelect>
-                        </PanelField>
-                    </div>
-                )}
-
-                <div className="mt-6 grid gap-4">
-                    {filteredSorted.length === 0 ? (
-                        <div>
-                            <EmptyBlock
-                                title={isSolicitudesMode
-                                    ? (filter === 'needs_response'
-                                        ? 'Ninguna solicitud con alerta activa'
-                                        : filter === 'inbox'
-                                          ? 'No hay solicitudes por revisar'
-                                          : filter === 'all'
-                                            ? 'No hay solicitudes en esta bandeja'
-                                            : 'Sin solicitudes con este filtro')
-                                    : 'Sin serenatas'}
-                                description={isSolicitudesMode
-                                    ? (filter === 'needs_response'
-                                        ? 'Las que requieren respuesta urgente aparecen aquí cuando el cliente ya pagó.'
-                                        : filter === 'inbox'
-                                          ? 'Las serenatas confirmadas aparecen en Agenda. Cuando llegue una nueva solicitud del marketplace, la verás aquí.'
-                                          : filter === 'all'
-                                            ? 'Incluye por revisar, sin grupo, expiradas y cerradas. Las confirmadas están en Agenda.'
-                                            : 'Prueba otro filtro o espera nuevas solicitudes del marketplace.')
-                                    : 'Sin serenatas con este filtro.'}
-                            />
-                        </div>
+            <SimpleTabs
+                label="Qué solicitudes ver"
+                items={[{ id: 'inbox', label: 'Por revisar', count: inbox.length }, { id: 'closed', label: 'Cerradas', count: closed.length }]}
+                value={filter}
+                onChange={(next) => { setFilter(next); setMode('detail'); }}
+            />
+            <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 ${selected ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
+                <PanelCard className="min-w-0">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                    {shown.length === 0 ? (
+                        <EmptyBlock
+                            title={filter === 'inbox' ? 'Estás al día' : 'Nada por aquí'}
+                            description={filter === 'inbox' ? 'Cuando alguien te pida una serenata, la verás aquí. Las confirmadas están en Agenda.' : 'Aquí quedan las que rechazaste, cancelaste o vencieron.'}
+                        />
                     ) : (
                         <>
-                            {filteredSorted.map((item) => {
+                            {shown.map((item) => {
                                 const needsGroup = item.status === 'accepted_pending_group' && !item.groupId;
                                 const showWaitTimer = isPendingSerenataAction(item);
-                                const waitState = showWaitTimer ? getSolicitudWaitState(item) : null;
-                                const isMostUrgent = item.id === mostUrgentId && showWaitTimer;
-                                const urgentCardClass = isMostUrgent
-                                    ? waitState?.urgency === 'danger'
-                                        ? 'solicitud-card--urgent-danger'
-                                        : waitState?.urgency === 'warning'
-                                          ? 'solicitud-card--urgent-warning'
-                                          : 'solicitud-card--urgent'
-                                    : '';
                                 return (
                                 <button
                                     key={item.id}
@@ -289,47 +115,25 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                                     onClick={() => {
                                         setSelectedId(item.id);
                                         setMode('detail');
+                                        // En el celular el detalle queda bajo la lista.
+                                        if (window.matchMedia('(max-width: 1023px)').matches) requestAnimationFrame(() => document.getElementById('detalle-serenata')?.scrollIntoView({ behavior: 'smooth' }));
                                     }}
-                                    className={`group w-full rounded-card border p-5 text-left transition hover:shadow-md ${
-                                        selected?.id === item.id
-                                            ? 'border-accent bg-accent-soft'
-                                            : needsGroup
-                                              ? 'border-accent-border bg-surface'
-                                              : 'border-border bg-surface'
-                                    } ${urgentCardClass}`}
+                                    aria-pressed={selected?.id === item.id}
+                                    className="simple-option bg-(--bg-subtle)"
                                 >
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2">
-                                                <p className="truncate text-base font-bold text-(--fg)">{item.recipientName}</p>
-                                                <SerenataSourceBadge source={item.source} size="sm" />
-                                            </div>
-                                            <p className="mt-1.5 truncate text-sm text-fg-secondary">
-                                                {formatSerenataListSummary(item)}
-                                            </p>
-                                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
-                                                <span className="flex items-center gap-1.5">
-                                                    <IconClock size={15} className="shrink-0" />
-                                                    {fmt.formatShortSerenataDate(item)}
-                                                </span>
-                                                <span className="flex items-center gap-1.5">
-                                                    <IconMapPin size={15} className="shrink-0" />
-                                                    {item.comuna ?? 'Sin comuna'}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div className="flex shrink-0 flex-col items-end gap-2 text-right">
-                                            {showWaitTimer ? (
-                                                <SolicitudWaitTimer item={item} />
-                                            ) : (
-                                                <PanelStatusBadge tone={serenataStatusTone(item.status)} label={serenataStatusLabel(item.status)} size="sm" />
-                                            )}
-                                            <p className="text-lg font-bold text-(--accent-ink)">{money(item.price)}</p>
-                                            {needsGroup ? (
-                                                <span className="text-xs font-semibold text-(--accent-ink)">Sin grupo</span>
-                                            ) : null}
-                                        </div>
-                                    </div>
+                                    <span className="grid min-w-0 flex-1 gap-1">
+                                        <span className="flex items-baseline justify-between gap-3">
+                                            <span className="truncate font-semibold">{item.recipientName}</span>
+                                            <span className="shrink-0 font-semibold">{money(item.price)}</span>
+                                        </span>
+                                        <span className="truncate text-sm text-(--fg-muted)">{formatSerenataListSummary(item)}</span>
+                                        <span className="truncate text-sm text-(--fg-muted)">{[fmt.formatShortSerenataDate(item), item.comuna].filter(Boolean).join(', ')}</span>
+                                        <span className="mt-2 flex flex-wrap items-center gap-2">
+                                            {showWaitTimer
+                                                ? <SolicitudWaitTimer item={item} />
+                                                : <PanelStatusBadge tone={serenataStatusTone(item.status)} label={needsGroup ? 'Falta el equipo' : serenataStatusLabel(item.status)} size="sm" />}
+                                        </span>
+                                    </span>
                                 </button>
                                 );
                             })}
@@ -341,21 +145,15 @@ export function SerenatasView({ serenatas, groups, musicians, packages: packages
                 {mode === 'edit' && selected ? (
                 <SerenataForm title="Editar serenata" item={selected} groups={groups} refresh={refresh} onDone={(item) => { setSelectedId(item.id); setMode('detail'); }} onCancel={() => setMode('detail')} />
             ) : selected ? (
-                <SerenataDetail item={selected} groups={groups} ownerPlan={ownerPlan} refresh={refresh} onEdit={() => setMode('edit')} />
-            ) : (
-                <PanelCard size="lg" className="hidden lg:block">
-                    <div className="flex min-h-[420px] flex-col items-center justify-center gap-4 text-center">
-                        <EmptyBlock title="Sin serenatas" description="Selecciona una solicitud de la lista para ver su detalle." />
-                    </div>
-                </PanelCard>
-            )}
+                <SerenataDetail item={selected} groups={groups} refresh={refresh} onEdit={() => setMode('edit')} />
+            ) : null}
             </div>
 
         </>
     );
 }
 
-function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Serenata; groups: SerenataGroup[]; ownerPlan: SerenataMePlan | null; refresh: () => Promise<void>; onEdit: () => void }) {
+function SerenataDetail({ item, groups, refresh, onEdit }: { item: Serenata; groups: SerenataGroup[]; refresh: () => Promise<void>; onEdit: () => void }) {
     const fmt = useSerenataPanelFormat(true);
     const assignedGroup = groups.find((entry) => entry.id === item.groupId);
     const [status, setStatus] = useState<FormStatus>({ loading: false, error: null, ok: null });
@@ -393,14 +191,6 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
             cancelled = true;
         };
     }, [item.id, item.providerGroupId, item.selectedServiceId, item.songsIncludedAtBooking]);
-    void ownerPlan;
-    const commissionBps = 0;
-    const commissionVatBps = 0;
-    const appDeduction = item.source === 'platform_lead' && item.price != null
-        ? computeSerenataAppDeduction(item.price, commissionBps, commissionVatBps)
-        : null;
-    const commission = appDeduction?.commissionClp ?? null;
-    const net = appDeduction?.netClp ?? item.price;
     const eventPlace = formatSerenataEventPlace(item);
     const showClientPhone = ownerCanViewClientPhone(item);
 
@@ -460,15 +250,12 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
     const collectionLabel = formatSerenataCollectionMethod(item);
 
     return (
-        <PanelCard size="lg" className={`min-w-0 xl:min-h-[680px] ${isPendingApp ? 'border-[color:var(--accent-border)]' : ''}`}>
+        <PanelCard id="detalle-serenata" size="lg" className="min-w-0 scroll-mt-20">
             <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <PanelStatusBadge tone={serenataStatusTone(item.status)} label={serenataStatusLabel(item.status)} />
-                        <SerenataSourceBadge source={item.source} />
-                    </div>
+                    <p className="mb-3"><PanelStatusBadge tone={serenataStatusTone(item.status)} label={serenataStatusLabel(item.status)} /></p>
                     <h2 className="break-words text-2xl font-bold text-fg lg:text-3xl">{item.recipientName}</h2>
-                    <p className="mt-2 text-sm text-fg-muted">{serviceLabel}</p>
+                    <p className="mt-2 text-sm text-fg-muted">{serviceLabel}, {item.source === 'own_lead' ? 'la agregaste tú' : 'llegó por Simple'}</p>
                 </div>
                 <div className="shrink-0 text-left sm:text-right">
                     <p className="text-3xl font-bold text-(--accent-ink) lg:text-4xl">{money(item.price)}</p>
@@ -477,18 +264,9 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
             </div>
 
             {isPendingApp ? (
-                <div className="mt-6 rounded-card border border-accent-border bg-accent-soft p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm font-semibold text-fg">Solicitud pagada</p>
-                        <SolicitudWaitTimer item={item} />
-                    </div>
-                    <div className={`mt-5 grid grid-cols-1 min-w-0 gap-4 ${commission != null && commission > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-                        <MoneyMetric label="Precio" value={item.price} strong />
-                        {commission != null && commission > 0 ? (
-                            <MoneyMetric label="Comisión plataforma" value={commission} />
-                        ) : null}
-                        <MoneyMetric label="Estimado neto" value={net} strong />
-                    </div>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card bg-(--bg-subtle) p-4">
+                    <p className="text-sm font-semibold">El cliente ya pagó</p>
+                    <SolicitudWaitTimer item={item} />
                 </div>
             ) : null}
 
@@ -583,15 +361,15 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
             />
 
             <FormFeedback status={status} />
-            <div className="sticky bottom-3 z-10 mt-8 flex flex-col gap-3 rounded-card border p-4 shadow-sm md:static md:rounded-none md:border-0 md:border-t md:p-0 md:pt-6 md:shadow-none sm:flex-row border-border bg-surface">
+            <div className="mt-8 flex flex-col gap-3 border-t border-(--border) pt-6 sm:flex-row">
                 {isPendingApp ? (
                     <>
-                        <PanelButton className="flex-1" disabled={status.loading} onClick={() => void acceptOffer()}>
+                        <PanelButton variant="primary" className="sm:flex-1" disabled={status.loading} onClick={() => void acceptOffer()}>
                             <IconCheck size={15} />
                             {pickedGroupId ? 'Aceptar y confirmar' : 'Aceptar solicitud'}
                         </PanelButton>
                         <PanelButton
-                            className="flex-1"
+                            className="sm:flex-1"
                             variant="secondary"
                             disabled={status.loading}
                             onClick={() => setRejectModalOpen(true)}
@@ -601,47 +379,23 @@ function SerenataDetail({ item, groups, ownerPlan, refresh, onEdit }: { item: Se
                         </PanelButton>
                     </>
                 ) : item.status === 'accepted_pending_group' ? (
-                    <PanelButton className="flex-1" variant="secondary" onClick={onEdit}>
+                    <PanelButton className="sm:flex-1" variant="secondary" onClick={onEdit}>
                         <IconPencil size={15} />
                         Editar
                     </PanelButton>
                 ) : (
                     <>
-                        <PanelButton className="flex-1" onClick={onEdit}>
+                        <PanelButton className="sm:flex-1" onClick={onEdit}>
                             <IconPencil size={15} />
                             Editar
                         </PanelButton>
-                        <div className="flex w-full flex-1 flex-col gap-2">
+                        <div className="flex w-full flex-col gap-2 sm:flex-1">
                             <SerenataClosureActions item={item} refresh={refresh} size="default" />
                         </div>
                     </>
                 )}
             </div>
         </PanelCard>
-    );
-}
-
-function MoneyMetric({ label, value, strong = false }: { label: string; value: number | null; strong?: boolean }) {
-    return (
-        <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
-            <p className="text-xs text-fg-muted">{label}</p>
-            <p className={`${strong ? 'font-bold text-(--accent-ink)' : 'font-semibold text-fg'} mt-2 truncate text-base lg:text-lg`}>
-                {money(value)}
-            </p>
-        </div>
-    );
-}
-
-function SerenataSourceBadge({ source, size = 'md' }: { source: Serenata['source']; size?: 'sm' | 'md' }) {
-    const isOwn = source === 'own_lead';
-    return (
-        <span
-            className={`${size === 'sm' ? 'px-2 py-0.5 text-2xs' : 'px-2.5 py-1 text-xs'} rounded-full font-medium ${
-                isOwn ? 'bg-bg-muted text-fg-muted' : 'bg-accent-soft text-(--accent-ink)'
-            }`}
-        >
-            {isOwn ? 'Propia' : 'Aplicación'}
-        </span>
     );
 }
 

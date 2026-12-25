@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { IconCamera } from '@tabler/icons-react';
-import { fetchAccountPublicProfile, resolveAppMediaUrl } from '@simple/utils';
+import { useMemo, type ReactNode } from 'react';
 import MarketplaceReelListingCard from '../listing-card/marketplace-reel-listing-card';
 import type { MarketplaceReelChip, MarketplaceReelSpec } from '../listing-card/marketplace-reel-listing-card';
 import type { ListingAccent } from '../listing-card/types';
-import { joinClasses } from '../shared/join-classes';
 
 export type SimplePublishPreviewSpec = {
     icon: ReactNode;
@@ -16,8 +13,6 @@ export type SimplePublishPreviewSpec = {
 export type SimplePublishPreviewCardProps = {
     badge: string;
     price: string;
-    /** Precio lista tachado cuando hay oferta. */
-    priceOriginal?: string;
     /** Badge de descuento junto al precio. */
     discountPercent?: number;
     title: string;
@@ -35,16 +30,12 @@ export type SimplePublishPreviewCardProps = {
     photoCount?: number;
     specs?: SimplePublishPreviewSpec[];
     extraChips?: MarketplaceReelChip[];
-    ctaLabel?: string;
-    sellerName?: string;
-    sellerAvatarUrl?: string;
     className?: string;
 };
 
 export function SimplePublishPreviewCard({
     badge,
     price,
-    priceOriginal,
     discountPercent,
     title,
     location,
@@ -55,41 +46,8 @@ export function SimplePublishPreviewCard({
     coverVideoUrl,
     specs = [],
     extraChips = [],
-    ctaLabel = 'Ver detalle',
-    sellerName = 'Tu negocio',
-    sellerAvatarUrl,
     className,
 }: SimplePublishPreviewCardProps) {
-    const [resolvedSellerName, setResolvedSellerName] = useState(sellerName);
-    const [resolvedSellerAvatarUrl, setResolvedSellerAvatarUrl] = useState(sellerAvatarUrl);
-
-    useEffect(() => {
-        setResolvedSellerName(sellerName);
-        setResolvedSellerAvatarUrl(sellerAvatarUrl);
-    }, [sellerAvatarUrl, sellerName]);
-
-    useEffect(() => {
-        if (sellerAvatarUrl && sellerName !== 'Tu negocio') return;
-        let cancelled = false;
-        void fetchAccountPublicProfile(accent === 'propiedades' ? 'propiedades' : 'autos')
-            .then((response) => {
-                if (cancelled || !response?.ok || !response.profile) return;
-                const profile = response.profile;
-                if (!sellerAvatarUrl) {
-                    const logo = resolveAppMediaUrl(profile.avatarImageUrl);
-                    if (logo) setResolvedSellerAvatarUrl(logo);
-                }
-                if (sellerName === 'Tu negocio') {
-                    const name = profile.displayName?.trim() || profile.companyName?.trim();
-                    if (name) setResolvedSellerName(name);
-                }
-            })
-            .catch(() => undefined);
-        return () => {
-            cancelled = true;
-        };
-    }, [accent, sellerAvatarUrl, sellerName]);
-
     const resolvedPhotos = useMemo(
         () => (photoUrls ?? (coverUrl ? [coverUrl] : [])).map((url) => url.trim()).filter(Boolean),
         [coverUrl, photoUrls],
@@ -107,35 +65,23 @@ export function SimplePublishPreviewCard({
     );
 
     return (
-        <div
-            className={joinClasses(
-                'overflow-hidden rounded-2xl border border-(--border) bg-(--surface) shadow-md',
-                className,
-            )}
-        >
-            <MarketplaceReelListingCard
-                preview
-                mode="grid"
-                accent={accent}
-                href="#preview"
-                title={title}
-                price={price}
-                priceOriginal={priceOriginal}
-                discountPercent={discountPercent}
-                location={location}
-                ctaLabel={ctaLabel}
-                images={resolvedPhotos}
-                videoUrl={resolvedVideo ?? undefined}
-                specs={reelSpecs}
-                chips={chips}
-                sellerName={resolvedSellerName}
-                sellerAvatarUrl={resolvedSellerAvatarUrl}
-                onNavigate={() => undefined}
-                shareText=""
-                emptyMediaIcon={<IconCamera size={28} className="text-white/40" />}
-                emptyMediaLabel="Agrega la portada"
-                className="!max-w-none !rounded-none !border-0 !shadow-none"
-            />
-        </div>
+        <MarketplaceReelListingCard
+            preview
+            mode="grid"
+            accent={accent}
+            href="#preview"
+            title={title}
+            price={price}
+            discountPercent={discountPercent}
+            location={location}
+            images={resolvedPhotos}
+            videoUrl={resolvedVideo ?? undefined}
+            specs={reelSpecs}
+            chips={chips}
+            onNavigate={() => undefined}
+            shareText=""
+            emptyMediaLabel="Agrega la portada"
+            className={className}
+        />
     );
 }

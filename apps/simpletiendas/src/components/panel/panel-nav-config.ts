@@ -1,71 +1,25 @@
-import {
-    IconChartBar,
-    IconFolders,
-    IconHeart,
-    IconLayoutDashboard,
-    IconMessageQuestion,
-    IconPackage,
-    IconQrcode,
-    IconReceipt2,
-    IconSettings,
-    IconShoppingBag,
-    IconStar,
-    IconTicket,
-    type Icon,
-} from '@tabler/icons-react';
+import { buildPanelNav, createPanelMatcher } from '@simple/ui/panel';
 
-export type TiendasPanelNavItem = {
-    href: string;
-    label: string;
-    icon: Icon;
-    badge?: string;
-    section?: string;
-    sectionHidden?: boolean;
-    attention?: boolean;
-};
-
-const GROWTH = 'Vitrina y crecimiento';
-const BUYER = 'Comprador';
-const SETTINGS = 'settings';
-
-export function getTiendasPanelNavItems(): TiendasPanelNavItem[] {
-    return [
-        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
-        { href: '/panel/productos', label: 'Catálogo', icon: IconPackage },
-        { href: '/panel/pedidos', label: 'Ventas', icon: IconReceipt2 },
-        { href: '/panel/preguntas', label: 'Preguntas', icon: IconMessageQuestion },
-        { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar },
-        { href: '/panel/colecciones', label: 'Colecciones', icon: IconFolders, section: GROWTH },
-        { href: '/panel/cupones', label: 'Cupones', icon: IconTicket, section: GROWTH },
-        { href: '/panel/resenas', label: 'Reseñas', icon: IconStar, section: GROWTH },
-        { href: '/panel/difusion', label: 'Difusión y QR', icon: IconQrcode, section: GROWTH },
-        { href: '/panel/compras', label: 'Mis compras', icon: IconShoppingBag, section: BUYER },
-        { href: '/panel/guardados', label: 'Guardados', icon: IconHeart, section: BUYER },
-        {
-            href: '/panel/mi-tienda',
-            label: 'Configuración',
-            icon: IconSettings,
-            section: SETTINGS,
-            sectionHidden: true,
-        },
-    ];
+/** Menú de Tiendas. Nombres, íconos y orden vienen del árbol común de Simple. */
+export function getTiendasPanelNavItems() {
+    return buildPanelNav([
+        { id: 'inicio', href: '/panel' },
+        { id: 'pedidos', href: '/panel/pedidos' },
+        { id: 'catalogo', href: '/panel/productos' },
+        { id: 'clientes', href: '/panel/clientes' },
+        { id: 'mensajes', href: '/panel/preguntas', label: 'Preguntas' },
+        { id: 'opiniones', href: '/panel/resenas' },
+        { id: 'finanzas', href: '/panel/finanzas' },
+        { id: 'promocion', href: '/panel/cupones' },
+        { id: 'estadisticas', href: '/panel/estadisticas' },
+        { id: 'mi-negocio', href: '/panel/mi-tienda' },
+        { id: 'configuracion', href: '/panel/mi-cuenta' },
+    ]);
 }
 
-function matches(pathname: string, path: string): boolean {
-    return pathname === path || pathname.startsWith(`${path}/`);
-}
-
-export function isTiendasPanelNavActive(pathname: string, href: string): boolean {
-    if (href === '/panel') return pathname === '/panel';
-    if (href === '/panel/productos') {
-        return matches(pathname, '/panel/productos') || matches(pathname, '/panel/publicar');
-    }
-    if (href === '/panel/mi-tienda') {
-        return (
-            matches(pathname, '/panel/mi-tienda')
-            || matches(pathname, '/panel/planes')
-            || matches(pathname, '/panel/mi-cuenta')
-        );
-    }
-    return matches(pathname, href);
-}
+export const isTiendasPanelNavActive = createPanelMatcher({
+    ...Object.fromEntries(getTiendasPanelNavItems().map((item) => [item.href, []])),
+    '/panel/productos': ['/panel/colecciones', '/panel/publicar'],
+    '/panel/cupones': ['/panel/difusion'],
+    '/panel/mi-cuenta': ['/panel/planes', '/panel/compras', '/panel/guardados'],
+});

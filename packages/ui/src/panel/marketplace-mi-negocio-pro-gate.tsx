@@ -3,24 +3,23 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconLock } from '@tabler/icons-react';
-import type { SubscriptionCatalogResponse } from '@simple/utils';
 import { MARKETPLACE_MI_NEGOCIO_PRO_GATE } from './business-copy.js';
 import { resolvePanelBillingFromCatalog } from './business-setup.js';
 import { marketplaceMiNegocioHasProAccess } from './marketplace-mi-negocio-access.js';
-import { isMarketplaceLaunchActive } from '@simple/utils';
+import { fetchSubscriptionCatalog, isMarketplaceLaunchActive } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
+import { PanelBusinessShell } from './business-shell.js';
+
+const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
 
 export type MarketplaceMiNegocioProGateProps = {
-    subscriptionHref: string;
-    fetchCatalog: () => Promise<SubscriptionCatalogResponse | null>;
-    vertical?: 'autos' | 'propiedades';
+    vertical: 'autos' | 'propiedades';
     children: React.ReactNode;
 };
 
 export function MarketplaceMiNegocioProGate({
-    subscriptionHref,
-    fetchCatalog,
-    vertical = 'autos',
+    vertical,
     children,
 }: MarketplaceMiNegocioProGateProps) {
     const launchActive = isMarketplaceLaunchActive(vertical);
@@ -35,16 +34,16 @@ export function MarketplaceMiNegocioProGate({
         }
 
         let cancelled = false;
-        void fetchCatalog().then((catalog) => {
+        void fetchSubscriptionCatalog(vertical).then((catalog) => {
             if (cancelled) return;
-            const billing = resolvePanelBillingFromCatalog(catalog, subscriptionHref);
+            const billing = resolvePanelBillingFromCatalog(catalog, SUBSCRIPTION_HREF);
             setLocked(!marketplaceMiNegocioHasProAccess(billing, vertical));
             setLoading(false);
         });
         return () => {
             cancelled = true;
         };
-    }, [fetchCatalog, launchActive, subscriptionHref, vertical]);
+    }, [launchActive, vertical]);
 
     if (launchActive) {
         return <>{children}</>;
@@ -56,7 +55,8 @@ export function MarketplaceMiNegocioProGate({
 
     if (locked) {
         return (
-            <div className="container-app panel-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
+            <PanelBusinessShell tabs={MARKETPLACE_BUSINESS_TABS} activeKey="">
+            <div className="flex min-h-[50vh] flex-col items-center justify-center py-10 text-center">
                 <div
                     className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-(--accent-ink) bg-(--accent)/12"
                 >
@@ -68,12 +68,13 @@ export function MarketplaceMiNegocioProGate({
                 <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-(--fg-muted)">
                     {MARKETPLACE_MI_NEGOCIO_PRO_GATE.description}
                 </p>
-                <Link href={subscriptionHref}>
+                <Link href={SUBSCRIPTION_HREF}>
                     <PanelButton type="button" className="h-11 px-8">
                         {MARKETPLACE_MI_NEGOCIO_PRO_GATE.cta}
                     </PanelButton>
                 </Link>
             </div>
+            </PanelBusinessShell>
         );
     }
 

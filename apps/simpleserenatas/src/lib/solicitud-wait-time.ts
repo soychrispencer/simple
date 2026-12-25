@@ -19,15 +19,13 @@ function parseSerenataTimestamp(value: string | null | undefined): number | null
     return Number.isFinite(ms) ? ms : null;
 }
 
+/** «12 min», «3 h 5 min», «2 días». */
 export function formatSolicitudDuration(ms: number): string {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const hours = Math.floor(totalSec / 3600);
-    const minutes = Math.floor((totalSec % 3600) / 60);
-    const seconds = totalSec % 60;
-    if (hours > 0) {
-        return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    }
-    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    const minutes = Math.max(0, Math.floor(ms / 60_000));
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48) return minutes % 60 && hours < 10 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+    return `${Math.floor(hours / 24)} días`;
 }
 
 export function solicitudWaitStartedAt(item: Serenata): number | null {
@@ -58,12 +56,6 @@ export function solicitudUrgencySortKey(item: Serenata, now = Date.now()): numbe
 
 export function compareSolicitudesByUrgency(a: Serenata, b: Serenata, now = Date.now()): number {
     return solicitudUrgencySortKey(a, now) - solicitudUrgencySortKey(b, now);
-}
-
-export function pickMostUrgentSolicitudId(items: Serenata[], now = Date.now()): string | null {
-    const pending = items.filter(solicitudNeedsOwnerResponse);
-    if (pending.length === 0) return null;
-    return [...pending].sort((a, b) => compareSolicitudesByUrgency(a, b, now))[0]?.id ?? null;
 }
 
 export function sortSolicitudesInbox(items: Serenata[], now = Date.now()): Serenata[] {

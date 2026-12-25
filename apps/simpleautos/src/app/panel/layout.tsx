@@ -4,10 +4,14 @@ import { AuthGuard } from '@/components/auth/auth-guard';
 import { Header } from '@/components/layout/header';
 import { MarketplacePanelShell, PanelConfirmProvider, PanelUsageTracker, PostRegistrationRoleWizardGate } from '@simple/ui/panel';
 import { useAuth } from '@simple/auth';
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
+import { fetchPanelNotifications } from '@simple/utils';
 import { usePathname } from 'next/navigation';
 
+const fetchNotifications = () => fetchPanelNotifications('autos');
+
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
     const isPublishFlow = pathname.startsWith('/panel/publicar');
     const isInvitationRoute = pathname === '/panel/equipo';
@@ -23,10 +27,10 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 ) : (
                     <PostRegistrationRoleWizardGate vertical="autos" enabled={!isInvitationRoute}>
                         <div className="flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
-                            <div className="shrink-0">
+                            <div className="shrink-0 lg:hidden">
                                 <Header />
                             </div>
-                            <MarketplacePanelShell vertical="autos" user={user}>
+                            <MarketplacePanelShell vertical="autos" user={user} notificationSlot={<MarketplaceNotificationBell fetchPanelNotifications={fetchNotifications} />} onLogout={() => void logout()}>
                                 {children}
                             </MarketplacePanelShell>
                         </div>

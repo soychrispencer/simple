@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { type CSSProperties, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -27,9 +27,12 @@ import {
     PanelField,
     PanelNotice,
     PanelPageHeader,
+    PanelPillNav,
     PanelSelect,
+    PanelStatusBadge,
 } from '@simple/ui/panel';
-import { confirmCheckout } from '@/lib/payments';
+import { confirmCheckout } from '@simple/utils';
+import { PanelSectionTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { formatClp, fmtDateShort } from '@/lib/format';
 import {
@@ -91,11 +94,11 @@ const STATUS_LABEL: Record<MetaAdCampaignStatus, string> = {
 const REPEATABLE: MetaAdCampaignStatus[] = ['completed', 'rejected', 'failed', 'cancelled', 'active', 'paused'];
 
 /** Color del estado: verde mostrándose, ámbar en pausa o en espera, rojo con problemas. */
-function statusColor(status: MetaAdCampaignStatus): string {
-    if (status === 'active') return '#16a34a';
-    if (status === 'rejected' || status === 'failed') return '#dc2626';
-    if (status === 'completed' || status === 'cancelled') return 'var(--fg-muted)';
-    return '#d97706';
+function statusTone(status: MetaAdCampaignStatus): 'success' | 'danger' | 'neutral' | 'warning' {
+    if (status === 'active') return 'success';
+    if (status === 'rejected' || status === 'failed') return 'danger';
+    if (status === 'completed' || status === 'cancelled') return 'neutral';
+    return 'warning';
 }
 
 const sameChannels = (a: AdChannel[], b: AdChannel[]) => a.length === b.length && a.every((channel) => b.includes(channel));
@@ -126,10 +129,10 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
     const image = imageUrl
          
         ? <img src={imageUrl} alt="" className="h-full w-full object-cover" />
-        : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en Mi página</div>;
+        : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en tu página</div>;
     if (format === 'story') {
         return (
-            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-[#111]">
+            <div className="relative mx-auto aspect-[9/16] w-full max-w-72 overflow-hidden rounded-2xl bg-(--ink)">
                 <div className="absolute inset-0 flex items-center">
                     <div className="aspect-square w-full">{image}</div>
                 </div>
@@ -139,7 +142,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
                 </div>
                 <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10">
                     <p className="line-clamp-2 text-center text-xs text-white">{headline || name}</p>
-                    <span className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black">Reservar</span>
+                    <span className="rounded-button bg-white px-4 py-1.5 text-xs font-semibold text-black">Reservar</span>
                 </div>
             </div>
         );
@@ -225,12 +228,12 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
         </div>
     );
     const searchMock = (
-        <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-[#ffffff] border border-[#dadce0] text-[#4d5156]">
-            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-[#dadce0] text-[#202124]">
+        <div className="simple-light w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-white border border-(--border) text-(--fg-secondary)">
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-(--border) text-(--fg)">
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
-            <p className="mt-2 text-2xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
-            <p className="truncate text-sm font-medium text-[#1a0dab]">{[activity, name].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 text-2xs"><strong className="text-(--fg)">Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="truncate text-sm font-medium text-(--brand-google-link)">{[activity, name].filter(Boolean).join(' · ')}</p>
             <p className="text-2xs">Reserva tu hora en línea.</p>
         </div>
     );
@@ -291,14 +294,8 @@ function ExampleResults() {
 }
 
 function StatusPill({ campaign }: { campaign: MetaAdCampaignView }) {
-    const color = statusColor(campaign.status);
     const label = campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta' : STATUS_LABEL[campaign.status] ?? campaign.status;
-    return (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium border-border text-fg">
-            <span className={campaign.status === 'active' ? 'size-2 animate-pulse rounded-full' : 'size-2 rounded-full'} style={{ background: color }} />
-            {label}
-        </span>
-    );
+    return <PanelStatusBadge size="sm" label={label} tone={statusTone(campaign.status)} />;
 }
 
 function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: number }) {
@@ -454,7 +451,7 @@ function HistoryRow({ campaign, fallbackImage, onRepeat }: { campaign: MetaAdCam
 /** Anuncio que Meta o Google no aceptaron: se explica y se corrige. */
 function RejectedCard({ campaign, onRepeat }: { campaign: MetaAdCampaignView; onRepeat: (campaign: MetaAdCampaignView) => void }) {
     return (
-        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 border-[#dc2626] bg-surface">
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 border-(--color-error) bg-surface">
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.status === 'rejected' ? 'No aprobado' : 'No se pudo publicar'}: {campaign.headline}</p>
                 <p className="text-xs text-fg-muted">{campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.</p>
@@ -500,7 +497,7 @@ function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignV
         else onChanged();
     };
     return (
-        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-[#d97706] bg-surface">
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-(--state-warn-mark) bg-surface">
             <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.headline}</p>
                 <p className="text-xs text-fg-muted">Falta el pago · {formatClp(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${formatClp(campaign.creditAppliedClp)} con tu saldo)` : ''} · {formatClp(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
@@ -660,8 +657,8 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 step={step}
                 value={value}
                 onChange={(event) => onChange(Number(event.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-(--fg)"
-                style={{ background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
+                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[linear-gradient(to_right,var(--fg)_var(--filled),var(--border)_var(--filled))] accent-(--fg)"
+                style={{ '--filled': `${percent}%` } as CSSProperties}
             />
             <div className="flex justify-between text-xs text-fg-muted">
                 <span>{minLabel}</span>
@@ -944,7 +941,7 @@ function PublicidadPage() {
         return null;
     };
 
-    if (loadError) return <div className="container-app panel-page py-4 lg:py-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
+    if (loadError) return <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8"><PanelNotice tone="error">{loadError}</PanelNotice></div>;
     if (!overview) {
         return <div className="container-app panel-page flex items-center gap-2 py-8 text-sm text-fg-muted"><IconLoader2 size={16} className="animate-spin" /> Cargando…</div>;
     }
@@ -1007,9 +1004,9 @@ function PublicidadPage() {
             ) : null}
             {showGooglePreview ? (
                 <>
-                    <div className="flex flex-col gap-1 rounded-2xl border px-4 py-3 bg-[#ffffff] border-[#dadce0] text-[#4d5156]">
-                        <p className="text-xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
-                        <p className="text-base font-medium text-[#1a0dab]">{googleTitle}</p>
+                    <div className="simple-light flex flex-col gap-1 rounded-2xl border px-4 py-3 bg-white border-(--border) text-(--fg-secondary)">
+                        <p className="text-xs"><strong className="text-(--fg)">Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
+                        <p className="text-base font-medium text-(--brand-google-link)">{googleTitle}</p>
                         <p className="text-sm">{googlePreview?.descriptions.slice(0, 2).join(' ') ?? primaryText}</p>
                     </div>
                     {googlePreview?.keywords.length ? (
@@ -1032,13 +1029,13 @@ function PublicidadPage() {
                         const embedUrl = match ? `https://www.instagram.com/${match[1].toLowerCase()}/${match[2]}/embed` : null;
                         const badgeLabel = isReel ? 'Reel de Instagram' : 'Publicación / Carrusel de Instagram';
                         return (
-                        <div className="mx-auto flex w-full max-w-[320px] flex-col gap-2">
+                        <div className="mx-auto flex w-full max-w-88 flex-col gap-2">
                             {embedUrl ? (
                                 <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-md">
                                     <iframe
                                         src={embedUrl}
                                         title={badgeLabel}
-                                        className="h-[460px] w-full border-0"
+                                        className="h-[32rem] w-full border-0"
                                         loading="lazy"
                                         allow="encrypted-media"
                                     />
@@ -1101,7 +1098,7 @@ function PublicidadPage() {
     const wizard = (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="panel-title-row flex items-center justify-between gap-3">
                     <p className="text-lg font-semibold text-fg">Nueva campaña</p>
                     <PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton>
                 </div>
@@ -1153,7 +1150,7 @@ function PublicidadPage() {
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setCreativeMode(opt.id)}
-                                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
+                                                className={`inline-flex items-center gap-1.5 rounded-button border px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-secondary)'}`}
                                             >
                                                 {opt.id === 'reel' ? <IconBrandInstagram size={13} /> : <IconPhoto size={13} />}
                                                 {opt.label}
@@ -1214,7 +1211,7 @@ function PublicidadPage() {
                                             setHeadline(preset.headline.slice(0, 40));
                                             setPrimaryText(preset.text.slice(0, 300));
                                         }}
-                                        className="rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
+                                        className="rounded-button border border-border bg-bg-subtle px-2.5 py-1 text-2xs font-medium text-fg-secondary transition-colors hover:border-(--accent) hover:text-fg"
                                     >
                                         {preset.label}
                                     </button>
@@ -1400,13 +1397,16 @@ function PublicidadPage() {
     );
 
     return (
-        <div className="container-app panel-page flex flex-col gap-5 py-4 lg:py-8">
+        <div className="container-app panel-page flex flex-col gap-5 py-4 lg:pt-0 lg:pb-8">
             {!creating ? (
+                <>
                 <PanelPageHeader
-                    title="Publicidad"
+                    title="Promoción"
                     description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
                     actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
                 />
+                <PanelSectionTabs items={promotionTabs} activeKey="anuncios" ariaLabel="Secciones de promoción" />
+                </>
             ) : null}
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
@@ -1417,23 +1417,16 @@ function PublicidadPage() {
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
             {hasHistory && !creating ? (
-                <div role="tablist" className="flex gap-6 border-b border-border">
-                    {([['campaigns', 'Campañas'], ['billing', 'Saldo y pagos']] as const).map(([id, label]) => (
-                        <button
-                            key={id}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === id}
-                            onClick={() => setTab(id)}
-                            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm font-semibold ${tab === id ? 'border-fg text-fg' : 'border-transparent text-fg-muted'}`}
-                        >
-                            {label}
-                            {id === 'billing' && overview.creditBalanceClp > 0 ? (
-                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{formatClp(overview.creditBalanceClp)}</span>
-                            ) : null}
-                        </button>
-                    ))}
-                </div>
+                <PanelPillNav
+                    size="sm"
+                    ariaLabel="Secciones de publicidad"
+                    activeKey={tab}
+                    onChange={(key) => setTab(key as typeof tab)}
+                    items={[
+                        { key: 'campaigns', label: 'Campañas' },
+                        { key: 'billing', label: 'Saldo y pagos', badge: overview.creditBalanceClp > 0 ? formatClp(overview.creditBalanceClp) : undefined },
+                    ]}
+                />
             ) : null}
 
             {creating ? wizard : hasHistory && tab === 'billing' ? (

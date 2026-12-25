@@ -3,37 +3,21 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import {
-    IconActivity,
-    IconBell,
-    IconCompass,
-    IconHome,
-    IconUserHeart,
-    IconLayoutDashboard,
-    IconLivePhoto,
-    IconMessageCircle,
-    IconMoon,
-    IconPlus,
-    IconShieldCheck,
-    IconSparkles,
-    IconSun,
-    IconLogout,
-    IconX,
-    IconBuildingStore,
-} from '@tabler/icons-react';
+import { IconPlus, IconUserHeart, IconX } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { BrandLogo } from '@simple/ui/brand';
+import { MarketplaceHeader } from '@simple/marketplace-header';
 import {
-    PanelBottomNav as SharedPanelBottomNav,
-    PanelButton,
+    buildPanelNav,
+    PanelBottomNav,
+    panelBarItem,
     PanelShell,
-    openPanelMobileMenu,
-    type PanelShellProps,
+    type PanelSectionId,
+    type PanelTreeEntry,
     PanelScrollModal,
-    useEscapeClose,
+    PanelNotificationBell,
+    type PanelNotificationItem,
 } from '@simple/ui/panel';
-import { ThemeToggleButton } from '@simple/ui/theme';
-import { resolveAccountAvatarUrl } from '@simple/utils';
+import { SimpleAction } from '@simple/ui/layout';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
@@ -48,10 +32,31 @@ import {
     openPublishModal,
     setCachedCreatorProfile,
 } from '@/lib/publish-bus';
-import { PublishComposerForm } from '@/components/studio-composer-vault';
+import { PublishComposerForm } from '@/components/publish-composer';
 import { HeaderSelect } from '@/components/fans-ui';
+import { creatorToday, setCreatorToday } from '@/lib/creator-today';
+import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
 const PUBLISH_HREF = '#publish';
+
+const SECTION_BY_PATH: Array<[string, PanelSectionId]> = [
+    ['/explorar', 'explorar'],
+    ['/creador', 'explorar'],
+    ['/live', 'en-vivo'],
+    ['/actividad', 'actividad'],
+    ['/biblioteca', 'actividad'],
+    ['/mensajes', 'mensajes'],
+    ['/agencia', 'agencia'],
+    ['/cuenta', 'configuracion'],
+];
+
+/** Qué ícono lleva cada aviso. */
+function notificationKind(kind: string): PanelNotificationItem['kind'] {
+    if (/sub|collab/.test(kind)) return 'people';
+    if (/payment|tip|unlock|renewal|goal/.test(kind)) return 'payment';
+    if (/comment|broadcast$|request/.test(kind)) return 'message';
+    return 'other';
+}
 
 /** En la barra del celular, «Publicar» abre el formulario en vez de navegar. */
 function FansBottomNavLink({
@@ -88,27 +93,34 @@ type DevDemoAccount = {
     creatorKind: string;
 };
 
+/** El menú se arma igual en cada página: se recuerda el perfil para que no parpadee al cambiar de una a otra. */
+let lastOverview: { userId: string; overview: any } | null = null;
+
 export function FansShell({
     children,
     currency,
     onCurrencyChange,
+    section,
+    profile,
 }: {
     children: React.ReactNode;
+    /** Sección abierta, cuando la dirección sola no alcanza para saberlo. */
+    section?: PanelSectionId;
+    /** Página que se está administrando, si maneja más de una. */
+    profile?: any;
     currency: FansCurrencyCode;
     onCurrencyChange: (next: FansCurrencyCode) => void;
 }) {
     const router = useRouter();
     const pathname = usePathname();
     const { user, openAuth, logout } = useAuth();
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [notifOpen, setNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState<FansNotification[]>([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
     const [unreadMessages, setUnreadMessages] = useState(0);
     const [pendingCollabs, setPendingCollabs] = useState(0);
     const [devAccounts, setDevAccounts] = useState<DevDemoAccount[]>([]);
     const [switching, setSwitching] = useState(false);
-    const [creatorOverview, setCreatorOverview] = useState<any>(null);
+    const [creatorOverview, setCreatorOverview] = useState<any>(() => (user && lastOverview?.userId === user.id ? lastOverview.overview : null));
     const [publishModalOpen, setPublishModalOpen] = useState(false);
     const [publishModalNotice, setPublishModalNotice] = useState<string | null>(null);
     const [globalToast, setGlobalToast] = useState<string | null>(null);
@@ -127,12 +139,15 @@ export function FansShell({
         if (!user) {
             setCreatorOverview(null);
             setCachedCreatorProfile(null);
+            setCreatorToday(null);
             return null;
         }
         const qs = profileId ? `?profileId=${encodeURIComponent(profileId)}` : '';
         const res = await fansFetch<any>(`/api/fans/studio/overview${qs}`);
         if (res.ok) {
             setCreatorOverview(res);
+            lastOverview = { userId: user.id, overview: res };
+            setCreatorToday(creatorToday(res));
             const profile = res.activeProfile;
             const role = (profile?.studioRole ?? res.studioRole ?? 'owner') as string;
             const canEdit = Boolean(profile && ['owner', 'manager', 'editor'].includes(role));
@@ -202,11 +217,6 @@ export function FansShell({
         };
     }, [user, openAuth, router, creatorOverview, loadCreatorOverview]);
 
-    useEscapeClose(menuOpen || notifOpen, () => {
-        setMenuOpen(false);
-        setNotifOpen(false);
-    });
-
     useEffect(() => {
         if (!globalToast) return;
         const timer = window.setTimeout(() => setGlobalToast(null), 4000);
@@ -269,362 +279,154 @@ export function FansShell({
         && ((creatorOverview?.profiles?.length ?? 0) > 1 || creatorOverview?.studioCoverage?.active || activeCreator.saasPlan === 'studio'),
     );
 
-    const isNavActive = (href: string) => {
-        if (href === '/') return pathname === '/';
-        if (href === '/explorar') return pathname.startsWith('/explorar');
-        if (href === '/actividad') return pathname.startsWith('/actividad') || pathname.startsWith('/biblioteca');
-        return pathname.startsWith(href);
-    };
-
-    // Misma lógica que el evento global (recarga el perfil si aún no lo tenemos).
-    const handleTriggerPublish = () => openPublishModal();
-
     const userName = user?.name?.trim() || 'Visitante';
     const roleLabel = !user ? 'Visitante' : activeCreator ? 'Creador' : 'Fan';
     const showBecomeCreator = !user || (creatorOverview !== null && !activeCreator);
     const countBadge = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(count)) : undefined);
+    const managed = profile ?? activeCreator;
+    const can = fansAccess(managed?.studioRole ?? creatorRole);
+    const pendingRequests = (creatorOverview?.customRequests ?? []).filter((item: any) => item.status === 'pending' || item.status === 'in_progress').length;
 
-    const navItems: PanelShellProps['navItems'] = [
-        { href: '/', label: 'Inicio', icon: IconHome },
-        { href: '/explorar', label: 'Explorar', icon: IconCompass },
-        { href: '/live', label: 'En vivo', icon: IconLivePhoto },
-        { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, badge: countBadge(unreadMessages) },
-        { href: '/actividad', label: 'Mi actividad', icon: IconActivity },
-        ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore, section: 'Creador' }] : []),
-        {
-            href: '/studio',
-            label: showBecomeCreator ? 'Hazte creador' : 'Estudio',
-            icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard,
-            badge: countBadge(pendingCollabs),
-            section: 'Creador',
-        },
+    // Lo de todos y, si crea contenido, las ramas de su página. Orden y nombres: árbol común de Simple.
+    const creatorEntries: PanelTreeEntry[] = !managed ? [] : [
+        ...(can.edit ? [{ id: 'publicaciones' as const, href: '/studio?tab=posts', badge: countBadge(pendingCollabs) }] : []),
+        ...(can.sell ? [{ id: 'tienda' as const, href: '/studio?tab=growth', badge: countBadge(pendingRequests) }] : []),
+        ...(can.money ? [{ id: 'finanzas' as const, href: '/studio?tab=payouts' }] : []),
+        { id: 'estadisticas', href: '/studio?tab=metrics' },
+        ...(isAgencyUser ? [{ id: 'agencia' as const, href: '/agencia' }] : []),
+        ...(can.edit || can.money ? [{ id: 'mi-negocio' as const, href: studioBusinessTabs(can)[0].href }] : []),
     ];
-    const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
-    // Estudio, cuenta y agencia son trabajo: panel completo como SimpleAgenda. El resto es el lado social: menú liviano.
-    // Un solo marco para toda la app: encabezado, menú y contenido en el mismo bloque centrado.
-    // El menú y el logo no se mueven al pasar del feed al Estudio, Mi cuenta o Agencia.
-    const frameClass = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
+    const navItems = buildPanelNav([
+        { id: 'inicio', href: '/' },
+        { id: 'explorar', href: '/explorar' },
+        { id: 'en-vivo', href: '/live' },
+        { id: 'actividad', href: '/actividad' },
+        { id: 'mensajes', href: '/mensajes', badge: countBadge(unreadMessages) },
+        ...creatorEntries,
+        ...(showBecomeCreator ? [{ id: 'hazte-creador' as const, href: '/studio' }] : []),
+        ...(user ? [{ id: 'configuracion' as const, href: '/cuenta' }] : []),
+    ]);
+    const activeSection = section ?? SECTION_BY_PATH.find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] ?? (pathname === '/' ? 'inicio' : null);
+    const activeHref = navItems.find((item) => item.id === activeSection)?.href ?? null;
 
+    const place = (id: PanelSectionId, href: string, label: string, count = 0) => panelBarItem(id, { href, label, count, active: activeSection === id });
     const bottomNavItems = [
-        { href: '/', label: 'Inicio', icon: IconHome, active: isNavActive('/') },
-        { href: '/explorar', label: 'Explorar', icon: IconCompass, active: isNavActive('/explorar') },
+        place('inicio', '/', 'Inicio'),
+        place('explorar', '/explorar', 'Explorar'),
         canQuickPublish
-            ? { href: PUBLISH_HREF, label: 'Publicar', icon: IconPlus, active: publishModalOpen, highlight: true }
+            ? { href: PUBLISH_HREF, label: 'Publicar', icon: IconPlus, active: publishModalOpen }
             : user
-              ? { href: '/actividad?section=subs', label: 'Suscritos', icon: IconUserHeart, active: isNavActive('/actividad') }
-              : { href: '/live', label: 'En vivo', icon: IconLivePhoto, active: isNavActive('/live') },
-        { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, active: isNavActive('/mensajes') },
+              ? { href: '/actividad?section=subs', label: 'Suscritos', icon: IconUserHeart, active: activeSection === 'actividad' }
+              : place('en-vivo', '/live', 'En vivo'),
+        place('mensajes', '/mensajes', 'Mensajes', unreadMessages),
     ];
-    const bottomNavHrefs = ['/', '/explorar', '/mensajes', ...(canQuickPublish ? [] : [user ? '/actividad' : '/live'])];
-    const moreActive = !bottomNavHrefs.some((href) => isNavActive(href));
 
     const guestAccountSlot = (
         <div className="grid gap-2">
-            <PanelButton variant="secondary" className="h-10 w-full text-sm" onClick={() => openAuth('login')}>
-                Iniciar sesión
-            </PanelButton>
-            <PanelButton variant="primary" className="h-10 w-full text-sm" onClick={() => openAuth('register')}>
-                Crear cuenta
-            </PanelButton>
+            <button type="button" className="simple-chip simple-chip--ink w-full justify-center" onClick={() => openAuth('register')}>Crear cuenta</button>
+            <button type="button" className="simple-chip simple-chip--soft w-full justify-center" onClick={() => openAuth('login')}>Iniciar sesión</button>
         </div>
     );
 
-    const menuLinkClass = 'flex items-center rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle)';
+    const currencySelect = (className?: string) => (
+        <HeaderSelect
+            className={className}
+            aria-label="Moneda en que ves los precios"
+            value={currency}
+            onChange={(event) => onCurrencyChange(event.target.value as FansCurrencyCode)}
+        >
+            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+        </HeaderSelect>
+    );
+
+    /** Solo en este computador, con datos de ejemplo: cambia de persona sin escribir claves. */
+    const demoSelect = devAccounts.length > 0 ? (
+        <HeaderSelect
+            className="w-full"
+            aria-label="Cambiar de persona de ejemplo"
+            disabled={switching}
+            value={user?.id ?? ''}
+            onChange={(event) => void handleDevSwitch(event.target.value)}
+        >
+            <option value="">Ver como…</option>
+            {devAccounts.map((account) => <option key={account.id} value={account.id}>{account.handle ? `@${account.handle}` : account.name}</option>)}
+        </HeaderSelect>
+    ) : null;
+
+    const notificationsButton = user ? (
+        <PanelNotificationBell
+            items={notifications.map((item) => ({
+                id: item.id,
+                kind: notificationKind(item.kind),
+                title: item.title,
+                body: item.body,
+                createdAt: new Date(item.createdAt).getTime(),
+                href: item.href || '/',
+                unread: !item.isRead,
+            }))}
+            unreadCount={unreadNotifications}
+            onMarkAllRead={() => void handleMarkAllRead()}
+        />
+    ) : null;
 
     return (
         <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
-            <header
-                className="marketplace-header marketplace-header--scrolled"
-            >
-                <div className={`${frameClass} flex min-h-[4.25rem] items-center justify-between gap-3 py-2 md:min-h-[4.5rem]`}>
-                    <Link href="/" className="flex shrink-0 items-center gap-2">
-                        <span className="sm:hidden"><BrandLogo appId="simplefans" size="sm" /></span>
-                        <span className="hidden sm:inline-flex"><BrandLogo appId="simplefans" /></span>
-                    </Link>
-
-                    <div className="flex items-center gap-2">
-                        {devAccounts.length > 0 ? (
-                            <HeaderSelect
-                                wrapperClassName="hidden lg:inline-flex"
-                                aria-label="Cambio rápido usuario demo (dev)"
-                                disabled={switching}
-                                value={user?.id ?? ''}
-                                onChange={(e) => void handleDevSwitch(e.target.value)}
-                                className="max-w-[160px]"
-                                title="Selector local rápido para probar roles"
-                            >
-                                <option value="">⚡ Visitante</option>
-                                {devAccounts.map((acc) => (
-                                    <option key={acc.id} value={acc.id}>
-                                        ⚡ {acc.handle ? `@${acc.handle}` : acc.name}
-                                    </option>
-                                ))}
-                            </HeaderSelect>
-                        ) : null}
-
-                        {/* Con sesión iniciada, en el celular la moneda y el tema viven en el menú de la cuenta. */}
-                        <HeaderSelect
-                            wrapperClassName="hidden sm:inline-flex"
-                            aria-label="Moneda de visualización"
-                            title="Divisa de referencia visual (todos los precios base son en USD)"
-                            value={currency}
-                            onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}
-                        >
-                            {Object.values(FANS_CURRENCY_RATES).map((c) => (
-                                <option key={c.code} value={c.code}>
-                                    {c.label}
-                                </option>
-                            ))}
-                        </HeaderSelect>
-
-                        {user ? (
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setMenuOpen(false);
-                                        setNotifOpen((o) => !o);
-                                    }}
-                                    className="header-icon-chip relative"
-                                    aria-label="Notificaciones"
-                                    aria-expanded={notifOpen}
-                                >
-                                    <IconBell size={16} />
-                                    {unreadNotifications > 0 ? (
-                                        <span
-                                            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        >
-                                            {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                                        </span>
-                                    ) : null}
-                                </button>
-                                {notifOpen ? (
-                                    <div
-                                        className="header-popover header-popover--wide p-3"
-                                    >
-                                        <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
-                                            <p className="text-sm font-semibold">Notificaciones</p>
-                                            <span className="text-xs text-(--fg-muted)">
-                                                {unreadNotifications} sin leer
-                                            </span>
-                                        </div>
-                                        <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto">
-                                            {notifications.length === 0 ? (
-                                                <div className="rounded-lg px-3 py-5 text-sm text-(--fg-muted)">
-                                                    Sin novedades por ahora.
-                                                </div>
-                                            ) : notifications.map((n) => (
-                                                <Link
-                                                    key={n.id}
-                                                    href={n.href || '/'}
-                                                    onClick={() => setNotifOpen(false)}
-                                                    className={`block rounded-card px-3 py-2.5 transition-colors hover:bg-(--bg-subtle) ${n.isRead ? 'bg-transparent' : 'bg-(--accent-soft)'}`}
-                                                >
-                                                    <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
-                                                    {n.body ? (
-                                                        <p className="mt-0.5 line-clamp-2 text-xs text-(--fg-muted)">
-                                                            {n.body}
-                                                        </p>
-                                                    ) : null}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                        {unreadNotifications > 0 ? (
-                                            <div className="mt-2 border-t pt-2 border-(--border)">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleMarkAllRead()}
-                                                    className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                                                >
-                                                    Marcar todas como leídas
-                                                </button>
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                ) : null}
+            <div className="lg:hidden">
+                <MarketplaceHeader
+                    brandAppId="simplefans"
+                    appSwitcher
+                    desktopNavigationAt="lg"
+                    publicLinks={[]}
+                    getPanelNavItems={() => navItems}
+                    isPanelNavActive={(_, href) => href === activeHref}
+                    fetchPanelNotifications={async () => []}
+                    notificationSlot={notificationsButton}
+                    showPrimaryAction={false}
+                    onGuestRegister={() => openAuth('register')}
+                    accountExtra={(
+                        <div className="grid gap-2">
+                            {currencySelect('w-full')}
+                            {demoSelect}
+                            <div className="flex flex-wrap gap-x-4 px-1 text-sm text-(--fg-muted)">
+                                <Link href="/terminos" className="py-2">Términos</Link>
+                                <Link href="/privacidad" className="py-2">Privacidad</Link>
+                                <Link href="/contenido" className="py-2">Contenido</Link>
+                                <Link href="/denuncias" className="py-2">Denuncias</Link>
                             </div>
-                        ) : null}
+                        </div>
+                    )}
+                />
+            </div>
 
-                        <span className="hidden sm:inline-flex">
-                            <ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} className="header-icon-chip" />
-                        </span>
-
-                        {user ? (() => {
-                            const headerAvatarUrl = resolveAccountAvatarUrl(user.avatar);
-                            return (
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setNotifOpen(false);
-                                        setMenuOpen((o) => !o);
-                                    }}
-                                    aria-label="Menú de la cuenta"
-                                    aria-expanded={menuOpen}
-                                    className="header-icon-chip overflow-hidden"
-                                >
-                                    {headerAvatarUrl ? (
-                                        <img src={headerAvatarUrl} alt="" className="h-full w-full object-cover" />
-                                    ) : (
-                                        <span className="text-sm font-semibold text-(--fg)">
-                                            {userName.charAt(0).toUpperCase()}
-                                        </span>
-                                    )}
-                                </button>
-                                {menuOpen ? (
-                                    <div
-                                        className="header-popover p-2"
-                                    >
-                                        <div className="mb-1 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
-                                            <p className="truncate text-sm font-medium">{userName}</p>
-                                            <p className="truncate text-xs text-(--fg-muted)">{user.email}</p>
-                                        </div>
-                                        <nav className="space-y-0.5 text-(--fg-secondary)" aria-label="Tu cuenta">
-                                            <Link href="/cuenta" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi cuenta</Link>
-                                            <Link href="/cuenta?tab=security" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Seguridad</Link>
-                                            {activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? (
-                                                <>
-                                                    <Link href="/studio?tab=payouts" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Finanzas y cobros</Link>
-                                                    <Link href="/cuenta?tab=plan" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi plan SimpleFans</Link>
-                                                </>
-                                            ) : null}
-                                            <div className="my-1.5 border-t border-(--border)" />
-                                            {isAgencyUser ? (
-                                                <Link href="/agencia" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi agencia</Link>
-                                            ) : null}
-                                            <Link href="/studio" onClick={() => setMenuOpen(false)} className={menuLinkClass}>
-                                                {activeCreator ? 'Estudio de creador' : 'Conviértete en creador'}
-                                            </Link>
-                                            <Link href="/actividad" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mi actividad</Link>
-                                            <Link href="/mensajes" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Mensajes privados</Link>
-                                        </nav>
-                                        <div className="sm:hidden mt-1.5 space-y-1 border-t pt-1.5 border-(--border)">
-                                            <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-                                                <span className="text-sm text-(--fg-secondary)">Moneda</span>
-                                                <HeaderSelect
-                                                    aria-label="Moneda de visualización"
-                                                    value={currency}
-                                                    onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}
-                                                >
-                                                    {Object.values(FANS_CURRENCY_RATES).map((c) => (
-                                                        <option key={c.code} value={c.code}>
-                                                            {c.label}
-                                                        </option>
-                                                    ))}
-                                                </HeaderSelect>
-                                            </div>
-                                            <div className="flex items-center justify-between gap-2 px-2.5 py-1">
-                                                <span className="text-sm text-(--fg-secondary)">Tema</span>
-                                                <ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} className="header-icon-chip" />
-                                            </div>
-                                        </div>
-                                        {devAccounts.length > 0 ? (
-                                            <div className="lg:hidden mt-1.5 border-t px-1 pt-1.5 border-(--border)">
-                                                <HeaderSelect
-                                                    wrapperClassName="flex w-full"
-                                                    aria-label="Cambio rápido usuario demo (dev)"
-                                                    value={user.id}
-                                                    onChange={(e) => void handleDevSwitch(e.target.value)}
-                                                >
-                                                    {devAccounts.map((acc) => (
-                                                        <option key={acc.id} value={acc.id}>
-                                                            ⚡ {acc.handle ? `@${acc.handle}` : acc.name}
-                                                        </option>
-                                                    ))}
-                                                </HeaderSelect>
-                                            </div>
-                                        ) : null}
-                                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 border-t px-2.5 pb-1 pt-2 text-xs border-(--border) text-(--fg-muted)">
-                                            <Link href="/terminos" onClick={() => setMenuOpen(false)} className="hover:underline">Términos</Link>
-                                            <Link href="/privacidad" onClick={() => setMenuOpen(false)} className="hover:underline">Privacidad</Link>
-                                            <Link href="/contenido" onClick={() => setMenuOpen(false)} className="hover:underline">Contenido</Link>
-                                            <Link href="/denuncias" onClick={() => setMenuOpen(false)} className="hover:underline">Denuncias</Link>
-                                        </div>
-                                        <div className="mt-1.5 border-t pt-1.5 border-(--border)">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setMenuOpen(false);
-                                                    void logout();
-                                                }}
-                                                className="flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-left text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                                            >
-                                                <IconLogout size={16} stroke={1.9} />
-                                                Cerrar sesión
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : null}
-                            </div>
-                            );
-                        })() : (
-                            <div className="flex items-center gap-2">
-                                {devAccounts.length > 0 ? (
-                                    <PanelButton
-                                        variant="secondary"
-                                        size="sm"
-                                        className="h-9 whitespace-nowrap px-3 text-sm max-sm:hidden! lg:hidden!"
-                                        onClick={() => void handleDevSwitch(devAccounts[0].id)}
-                                    >
-                                        ⚡ Demo
-                                    </PanelButton>
-                                ) : null}
-                                <span className="hidden sm:inline-flex">
-                                    <PanelButton variant="secondary" size="sm" className="h-9 px-4 text-sm header-login-button" onClick={() => openAuth('login')}>
-                                        Iniciar sesión
-                                    </PanelButton>
-                                </span>
-                                <PanelButton variant="primary" size="sm" className="h-9 whitespace-nowrap px-4 text-sm" onClick={() => openAuth('register')}>
-                                    <span className="sm:hidden">Únete</span>
-                                    <span className="hidden sm:inline">Crear cuenta</span>
-                                </PanelButton>
-                            </div>
-                        )}
-
-                        {canQuickPublish ? (
-                            <span className="hidden lg:inline-flex">
-                                <PanelButton variant="primary" size="sm" className="h-9 px-4 text-sm" onClick={handleTriggerPublish}>
-                                    <IconPlus size={13} /> Publicar
-                                </PanelButton>
-                            </span>
-                        ) : null}
-                    </div>
-                </div>
-            </header>
-
-            <div className={frameClass}>
             <PanelShell
                 navItems={navItems}
                 user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
                 roleLabel={roleLabel}
                 collapsedStorageKey="simplefans:panel:collapsed"
                 accountHref={user ? '/cuenta' : null}
-                accountLabel="Tu cuenta"
                 accountSlot={user ? undefined : guestAccountSlot}
                 mobileDrawerTitle="Menú"
                 showVerificationBanner={false}
                 activeHref={activeHref}
-                sidebarVariant="plain"
+                frame={{
+                    appId: 'simplefans',
+                    notificationSlot: notificationsButton,
+                    onLogout: user ? () => void logout() : undefined,
+                    tools: currencySelect('simple-side__currency'),
+                }}
                 bottomNav={(
-                    <SharedPanelBottomNav
-                        items={bottomNavItems}
-                        LinkComponent={FansBottomNavLink}
-                        onMoreClick={() => openPanelMobileMenu()}
-                        moreActive={moreActive}
-                        ariaLabel="Navegación principal"
-                    />
+                    <PanelBottomNav items={bottomNavItems} LinkComponent={FansBottomNavLink} />
                 )}
             >
-                <main className="min-w-0 px-0 pb-8 sm:px-3 lg:px-4">{children}</main>
+                <main className="min-w-0">{children}</main>
             </PanelShell>
-            </div>
 
             {/* Global + Publicar Modal */}
             {publishModalOpen && activeCreator ? (
-                <PanelScrollModal title="Nueva publicación" onClose={() => setPublishModalOpen(false)} size="2xl" height="tall" bodyClassName="!px-0 !py-0">
+                <PanelScrollModal title="Nueva publicación" onClose={() => setPublishModalOpen(false)} size="2xl" height="tall" bodyClassName="pt-5">
                         {publishModalNotice ? (
                             <div
-                                className="mx-4 sm:mx-5 mt-3 rounded-2xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between bg-(--accent-subtle) text-(--accent-ink) border-(--accent)"
+                                className="simple-notice mb-4"
                             >
                                 <span>{publishModalNotice}</span>
                                 <button type="button" onClick={() => setPublishModalNotice(null)}>Cerrar</button>
@@ -632,35 +434,11 @@ export function FansShell({
                         ) : null}
                         {activeCreator.billingState?.effectiveStatus === 'pending_verification' ? (
                             // La API no deja publicar hasta aprobar la identidad: avisarlo antes de que escriban el post.
-                            <div className="px-5 py-6 sm:px-6 space-y-4">
-                                <div className="flex items-start gap-3">
-                                    <span className="h-10 w-10 shrink-0 rounded-2xl inline-flex items-center justify-center bg-(--accent-subtle) text-(--accent-ink)">
-                                        <IconShieldCheck size={20} />
-                                    </span>
-                                    <div className="space-y-1">
-                                        <div className="text-sm font-bold">Verifica tu identidad para empezar a publicar</div>
-                                        <p className="text-xs leading-relaxed text-(--fg-muted)">
-                                            Por seguridad de tus fans, cada creador verifica su identidad (documento y selfie) antes de su primera
-                                            publicación. Al aprobarse empiezan tus 14 días gratis y tu perfil aparece en Explorar.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    <Link
-                                        href="/cuenta?tab=verification"
-                                        onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-button px-5 text-xs font-bold inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        Verificar mi identidad
-                                    </Link>
-                                    <Link
-                                        href="/studio?tab=page"
-                                        onClick={() => setPublishModalOpen(false)}
-                                        className="h-10 rounded-button border px-5 text-xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
-                                    >
-                                        Mientras tanto, arma tu página
-                                    </Link>
-                                </div>
+                            <div className="grid gap-4">
+                                <h2 className="text-xl font-semibold tracking-tight">Primero verifica tu identidad</h2>
+                                <p className="text-(--fg-muted)">Cuida a tus fans y se hace una sola vez. Al aprobarse empiezan tus 14 días gratis y apareces en Explorar.</p>
+                                <div onClick={() => setPublishModalOpen(false)}><SimpleAction href="/cuenta?tab=verification" LinkComponent={Link}>Verificar mi identidad</SimpleAction></div>
+                                <Link href="/studio?tab=page" onClick={() => setPublishModalOpen(false)} className="simple-link justify-self-center">Mientras tanto, armar mi página</Link>
                             </div>
                         ) : (
                         <PublishComposerForm
@@ -683,15 +461,10 @@ export function FansShell({
                 </PanelScrollModal>
             ) : null}
 
-            {/* Global Toast */}
             {globalToast ? (
-                <div
-                    className="fixed bottom-24 lg:bottom-6 right-4 z-50 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-xl flex items-center gap-3 bg-(--surface) text-(--accent-ink) border-(--accent)"
-                >
+                <div className="animate-scale-in fixed inset-x-4 bottom-28 z-50 mx-auto flex w-fit max-w-md items-center gap-3 rounded-full bg-(--fg) py-1.5 pr-1.5 pl-5 text-(--bg) lg:bottom-6" role="status">
                     <span>{globalToast}</span>
-                    <button type="button" onClick={() => setGlobalToast(null)} aria-label="Cerrar aviso">
-                        <IconX size={14} />
-                    </button>
+                    <button type="button" className="flex size-11 items-center justify-center" onClick={() => setGlobalToast(null)} aria-label="Cerrar aviso"><IconX size={18} /></button>
                 </div>
             ) : null}
         </div>

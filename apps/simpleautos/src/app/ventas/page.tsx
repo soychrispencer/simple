@@ -9,9 +9,7 @@ export const metadata = buildSimplePageMetadata('simpleautos', {
 export default function VentasPage() {
     return (
         <PublicVehicleListingPage
-            title="Explora vehículos"
-            breadcrumbLabel="Explorar"
-            integratedFeed
+            title="Autos en Chile"
         />
     );
 }

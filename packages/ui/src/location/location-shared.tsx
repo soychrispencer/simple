@@ -651,7 +651,7 @@ export function Field(props: { label: string; required?: boolean; error?: string
             </label>
             {props.children}
             {props.hint ? <p className="text-xs mt-1 text-(--fg-muted)">{props.hint}</p> : null}
-            {props.error ? <p className="text-xs mt-1 text-[#b42318]">{props.error}</p> : null}
+            {props.error ? <p className="text-xs mt-1 text-(--color-error)">{props.error}</p> : null}
         </div>
     );
 }

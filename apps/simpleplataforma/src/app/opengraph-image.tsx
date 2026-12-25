@@ -1,12 +1,12 @@
 import { createAppOgImage } from '@simple/ui/og-image';
 
-export const alt = 'Simple: Apps para lo de todos los días.';
+export const alt = 'Hazlo simple.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 export default function HomeOgImage() {
     return createAppOgImage('simpleplataforma', {
-        headline: 'Apps para lo de todos los días.',
-        detail: 'Agenda, autos, propiedades, serenatas y creadores. Con una sola cuenta.',
+        headline: 'Hazlo simple.',
+        detail: 'Agenda, autos, propiedades, tiendas y serenatas. Con una sola cuenta.',
     });
 }

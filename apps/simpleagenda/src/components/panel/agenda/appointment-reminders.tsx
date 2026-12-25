@@ -43,23 +43,23 @@ export function AppointmentReminders({ appointment: appt, whatsapp, sending, pro
             </div>
 
             {isOpenStatus && (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                     <button
                         type="button"
                         disabled={sending}
                         onClick={() => onSend()}
-                        className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
+                        className="agenda-panel-btn-outline inline-flex h-12 items-center justify-center gap-2 rounded-button border px-4 text-sm sm:flex-1 font-medium transition-colors hover:bg-(--bg-subtle) disabled:opacity-60"
                     >
-                        {sending ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={14} />}
+                        {sending ? <IconLoader2 size={14} className="animate-spin" /> : <IconMail size={18} />}
                         {sending ? 'Enviando…' : hasPendingPaymentAction ? 'Enviar cobro por correo' : 'Reenviar por correo'}
                     </button>
                     <a
                         href={whatsapp.reminderUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="agenda-panel-btn-outline inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-button border px-3 text-xs font-medium transition-colors hover:bg-(--bg-subtle)"
+                        className="agenda-panel-btn-outline inline-flex h-12 items-center justify-center gap-2 rounded-button border px-4 text-sm sm:flex-1 font-medium transition-colors hover:bg-(--bg-subtle)"
                     >
-                        <IconBrandWhatsapp size={14} className="text-(--whatsapp-ink)" />
+                        <IconBrandWhatsapp size={18} className="text-(--whatsapp-ink)" />
                         {hasPendingPaymentAction ? 'Enviar cobro por WhatsApp' : 'Reenviar por WhatsApp'}
                     </a>
                 </div>

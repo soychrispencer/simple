@@ -117,7 +117,7 @@ export function PanelUndoProvider({ children }: { children: ReactNode }) {
                     <div role="alert" className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-lg bg-(--color-error-bg) border-(--color-error-border) text-[color:var(--color-error-text,var(--color-error))]">
                         <IconAlertCircle size={16} className="shrink-0" aria-hidden />
                         <span className="flex-1">{failure} Lo dejamos como estaba.</span>
-                        <button type="button" onClick={() => setFailure(null)} className="shrink-0 rounded-full p-0.5 opacity-70 hover:opacity-100" aria-label="Cerrar">
+                        <button type="button" onClick={() => setFailure(null)} className="shrink-0 rounded-button p-0.5 opacity-70 hover:opacity-100" aria-label="Cerrar">
                             <IconX size={14} />
                         </button>
                     </div>
@@ -142,7 +142,7 @@ function UndoBar({ pending, onUndo, onClose }: { pending: Pending; onUndo: () =>
             >
                 <IconArrowBackUp size={15} aria-hidden /> Deshacer
             </button>
-            <button type="button" onClick={onClose} className="shrink-0 rounded-full p-0.5 opacity-70 hover:opacity-100" aria-label="Cerrar aviso">
+            <button type="button" onClick={onClose} className="shrink-0 rounded-button p-0.5 opacity-70 hover:opacity-100" aria-label="Cerrar aviso">
                 <IconX size={14} />
             </button>
             <span

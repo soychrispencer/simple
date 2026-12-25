@@ -4,7 +4,7 @@ import { agendaProfessionalProfiles, subscriptions } from '../../db/schema.js';
 import { loadCurrentSubscriptionFromDb } from '../subscriptions/persist-db.js';
 
 export const AGENDA_BUSINESS_PLAN_REQUIRED_ERROR =
-    'Para trabajar como centro o empresa necesitas el plan Negocios. Contrátalo en Configuración > Plan y facturación y luego vuelve a cambiar el tipo de cuenta.';
+    'Para trabajar como centro o empresa necesitas el plan Negocios. Contrátalo en Configuración > Plan y luego vuelve a cambiar el tipo de cuenta.';
 
 export type AgendaBusinessSubscription = { id: string; planSlug: string };
 

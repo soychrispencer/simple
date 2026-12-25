@@ -1,24 +1,15 @@
 'use client';
 
-import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import {
-    IconAdjustmentsHorizontal,
-    IconCalendar,
-    IconFlame,
-    IconGift,
-    IconRobot,
-    IconSearch,
-    IconSparkles,
-    IconStarFilled,
-    IconUsers,
-} from '@tabler/icons-react';
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { useAuth } from '@simple/auth';
 import { fansFetch, useFansDisplayCurrency } from '@/lib/fans-api';
+import { CATEGORIES, type FansCategory } from '@/lib/categories';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
 import { FansShell } from '@/components/fans-shell';
 import { ExploreSkeleton } from '@/components/fans-ui';
-import { ExploreCreatorCard, type ExploreCreator } from '@/components/explore-creator-card';
+import { CreatorGrid, ExploreCreatorCard, type ExploreCreator } from '@/components/explore-creator-card';
 
 function ExploreDirectoryContent() {
     const { user, openAuth } = useAuth();
@@ -28,7 +19,7 @@ function ExploreDirectoryContent() {
     const [searchInput, setSearchInput] = useState('');
     const [debouncedQ, setDebouncedQ] = useState('');
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const [category, setCategory] = useState<'all' | 'fitness' | 'beauty' | 'music' | 'cooking' | 'education' | 'ai_virtual' | 'photography' | 'glamour'>('all');
+    const [category, setCategory] = useState<FansCategory>('all');
     const [kindFilter, setKindFilter] = useState<'all' | 'human' | 'ai'>('all');
     const [laneFilter, setLaneFilter] = useState<'all' | 'sfw' | 'adult_verified'>('all');
     const [onlyVipPass, setOnlyVipPass] = useState(false);
@@ -79,211 +70,79 @@ function ExploreDirectoryContent() {
         + (onlyVipPass ? 1 : 0)
         + (onlyAgenda ? 1 : 0);
 
-    const featuredCreators = creators.filter((c) => c.isFeatured);
-    const regularCreators = creators.filter((c) => !c.isFeatured);
+    const clearFilters = () => {
+        setCategory('all');
+        setKindFilter('all');
+        setLaneFilter('all');
+        setOnlyVipPass(false);
+        setOnlyAgenda(false);
+        setSearchInput('');
+    };
+    // Los destacados van primero, dentro de la misma lista.
+    const sorted = [...creators].sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl py-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="type-page-title">Explorar creadores</h1>
-                        <p className="mt-1 text-sm text-(--fg-muted)">
-                            Creadores reales verificados, perfiles IA y salas activas sin comisiones ocultas.
-                        </p>
-                    </div>
-                    <Link
-                        href="/studio"
-                        className="h-9 px-4 rounded-button text-xs font-bold inline-flex items-center shrink-0 transition hover:opacity-90 bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        Crear perfil
-                    </Link>
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
+                <h1 className="panel-title-row type-page-title">Explorar</h1>
+
+                <div className="simple-search relative!" role="search">
+                    <IconSearch size={20} className="shrink-0" aria-hidden />
+                    <input
+                        type="search"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder="Nombre, usuario o tema"
+                        aria-label="Buscar creadores"
+                    />
+                    <button type="button" className="simple-search__filters relative" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-label="Filtros">
+                        <IconAdjustmentsHorizontal size={20} aria-hidden />
+                        {activeFilterCount > 0 ? <span className="simple-count simple-count--bar">{activeFilterCount}</span> : null}
+                    </button>
                 </div>
 
-                {/* Compact 1-line Search & Expandable Filters */}
-                <section
-                    className="rounded-2xl border p-2 space-y-2 bg-(--surface) border-(--border)"
-                >
-                    <div className="flex items-center gap-1.5">
-                        <div className="relative flex-1 min-w-0">
-                            <IconSearch size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                            <input
-                                type="search"
-                                value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                                placeholder="Buscar creadores por nombre, @usuario o especialidad…"
-                                className="form-input form-input--sm pl-8"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setFiltersOpen((v) => !v)}
-                            className={`h-9 px-3 rounded-button border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition ${filtersOpen || activeFilterCount > 0 ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
-                            aria-expanded={filtersOpen}
-                        >
-                            <IconAdjustmentsHorizontal size={15} />
-                            <span className="hidden sm:inline">Filtros</span>
-                            {activeFilterCount > 0 ? (
-                                <span
-                                    className="h-4 min-w-[16px] px-1 rounded-full text-2xs font-bold inline-flex items-center justify-center bg-(--button-primary-bg) text-(--accent-contrast)"
+                <SimpleTabs filter label="Tema" items={CATEGORIES} value={category} onChange={setCategory} />
+
+                {filtersOpen ? (
+                    <div className="simple-card animate-slide-down grid gap-5 p-5">
+                        <FilterRow title="Quién publica">
+                            {([['all', 'Todos'], ['human', 'Personas'], ['ai', 'Hechos con IA']] as const).map(([id, label]) => (
+                                <button key={id} type="button" className="simple-chip simple-chip--soft" aria-pressed={kindFilter === id} onClick={() => setKindFilter(id)}>{label}</button>
+                            ))}
+                        </FilterRow>
+                        <FilterRow title="Contenido">
+                            {([['all', 'Todo'], ['sfw', 'Para todo público'], ['adult_verified', '+18']] as const).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    className="simple-chip simple-chip--soft"
+                                    aria-pressed={laneFilter === id}
+                                    onClick={() => {
+                                        if (id === 'adult_verified' && !hasConfirmedAge18()) setAgeGateOpen(true);
+                                        else setLaneFilter(id);
+                                    }}
                                 >
-                                    {activeFilterCount}
-                                </span>
-                            ) : null}
-                        </button>
+                                    {label}
+                                </button>
+                            ))}
+                        </FilterRow>
+                        <FilterRow title="Además">
+                            <button type="button" className="simple-chip simple-chip--soft" aria-pressed={onlyVipPass} onClick={() => setOnlyVipPass((v) => !v)}>Con prueba gratis</button>
+                            <button type="button" className="simple-chip simple-chip--soft" aria-pressed={onlyAgenda} onClick={() => setOnlyAgenda((v) => !v)}>Sesiones 1 a 1</button>
+                        </FilterRow>
                     </div>
+                ) : null}
 
-                    {filtersOpen ? (
-                        <div className="pt-2 border-t border-(--border) space-y-2.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {([
-                                    { id: 'all', label: 'Todos' },
-                                    { id: 'fitness', label: 'Fitness & Salud' },
-                                    { id: 'beauty', label: 'Maquillaje' },
-                                    { id: 'music', label: 'Música' },
-                                    { id: 'cooking', label: 'Cocina' },
-                                    { id: 'education', label: 'Educación' },
-                                    { id: 'ai_virtual', label: 'Modelos & Estudio IA' },
-                                    { id: 'photography', label: 'Fotografía' },
-                                    { id: 'glamour', label: 'Editorial +18' },
-                                ] as const).map((cat) => (
-                                    <button
-                                        key={cat.id}
-                                        type="button"
-                                        onClick={() => setCategory(cat.id)}
-                                        className={`h-7 shrink-0 rounded-full px-3 text-2xs font-semibold border transition ${category === cat.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        {cat.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    {([
-                                        { id: 'all', label: 'Todos', icon: IconSparkles },
-                                        { id: 'human', label: 'Solo Reales', icon: IconUsers },
-                                        { id: 'ai', label: 'Perfiles IA', icon: IconRobot },
-                                    ] as const).map((f) => {
-                                        const Icon = f.icon;
-                                        const active = kindFilter === f.id;
-                                        return (
-                                            <button
-                                                key={f.id}
-                                                type="button"
-                                                onClick={() => setKindFilter(f.id)}
-                                                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                            >
-                                                <Icon size={13} /> {f.label}
-                                            </button>
-                                        );
-                                    })}
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setOnlyVipPass((v) => !v)}
-                                        className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyVipPass ? 'border-[#10B981] bg-[rgba(16,185,129,0.12)] text-[#10B981]' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        <IconGift size={13} /> Acceso exclusivo o prueba
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setOnlyAgenda((v) => !v)}
-                                        className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold border transition ${onlyAgenda ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-muted)'}`}
-                                    >
-                                        <IconCalendar size={13} /> Sesiones 1 a 1
-                                    </button>
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                    {([
-                                        { id: 'all', label: 'Todo' },
-                                        { id: 'sfw', label: 'Todo público' },
-                                        { id: 'adult_verified', label: '+18' },
-                                    ] as const).map((l) => (
-                                        <button
-                                            key={l.id}
-                                            type="button"
-                                            onClick={() => {
-                                                if (l.id === 'adult_verified' && !hasConfirmedAge18()) {
-                                                    setAgeGateOpen(true);
-                                                    return;
-                                                }
-                                                setLaneFilter(l.id);
-                                            }}
-                                            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-2xs font-semibold transition ${laneFilter === l.id ? 'bg-(--fans-adult-subtle) text-(--fans-adult)' : 'bg-transparent text-(--fg-muted)'}`}
-                                        >
-                                            {l.id === 'adult_verified' ? <IconFlame size={12} /> : null}
-                                            {l.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    ) : null}
-                </section>
-
-                {/* Creator Showcase Sections */}
-                {loading ? (
-                    <ExploreSkeleton count={4} />
-                ) : creators.length === 0 ? (
-                    <div className="rounded-3xl border p-8 text-center space-y-2 bg-(--surface) border-(--border)">
-                        <div className="text-sm font-bold">No encontramos creadores con esos filtros</div>
-                        <p className="text-xs text-(--fg-muted)">
-                            Prueba limpiar la búsqueda o ampliar las categorías.
-                        </p>
+                {loading ? <ExploreSkeleton count={8} /> : sorted.length === 0 ? (
+                    <div className="grid justify-items-start gap-3 py-4">
+                        <h2 className="type-section-title">No encontramos a nadie así</h2>
+                        <p className="text-(--fg-muted)">Prueba con otra palabra o quita los filtros.</p>
+                        <button type="button" className="simple-chip" onClick={clearFilters}>Ver a todos</button>
                     </div>
                 ) : (
-                    <div className="space-y-6">
-                        {featuredCreators.length > 0 ? (
-                            <section className="space-y-3">
-                                <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-(--fg)">
-                                        <IconStarFilled size={13} className="text-rating" /> Creadores destacados
-                                    </h2>
-                                    <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
-                                        Destacar mi perfil →
-                                    </Link>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {featuredCreators.map((cr) => (
-                                        <ExploreCreatorCard
-                                            key={cr.id}
-                                            cr={cr}
-                                            displayCurrency={currency}
-                                            onFollowToggle={(id) => void handleFollowToggle(id)}
-                                        />
-                                    ))}
-                                </div>
-                            </section>
-                        ) : null}
-
-                        {regularCreators.length > 0 ? (
-                            <section className="space-y-3">
-                                <div className="flex items-center justify-between gap-2 px-1">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider text-(--fg-muted)">
-                                        {featuredCreators.length > 0 ? 'Más creadores' : 'Creadores en Simple'}
-                                    </h2>
-                                    {featuredCreators.length === 0 ? (
-                                        <Link href="/studio?tab=wallet" className="text-xs font-semibold hover:underline text-(--accent-ink)">
-                                            Destacar mi perfil →
-                                        </Link>
-                                    ) : null}
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {regularCreators.map((cr) => (
-                                        <ExploreCreatorCard
-                                            key={cr.id}
-                                            cr={cr}
-                                            displayCurrency={currency}
-                                            onFollowToggle={(id) => void handleFollowToggle(id)}
-                                        />
-                                    ))}
-                                </div>
-                            </section>
-                        ) : null}
-                    </div>
+                    <CreatorGrid>
+                        {sorted.map((cr) => <ExploreCreatorCard key={cr.id} cr={cr} displayCurrency={currency} onFollowToggle={(id) => void handleFollowToggle(id)} />)}
+                    </CreatorGrid>
                 )}
             </div>
 
@@ -300,9 +159,18 @@ function ExploreDirectoryContent() {
     );
 }
 
+function FilterRow({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <div className="grid gap-2">
+            <p className="font-semibold">{title}</p>
+            <div className="flex flex-wrap gap-2">{children}</div>
+        </div>
+    );
+}
+
 export default function ExplorePage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando creadores…</div>}>
+        <Suspense fallback={null}>
             <ExploreDirectoryContent />
         </Suspense>
     );

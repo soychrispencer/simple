@@ -7,13 +7,13 @@ export function Footer() {
     return (
         <MarketplaceFooter
             logo={<BrandLogo appId="simpletickets" size="sm" />}
-            description="SimpleTickets: tus eventos, tus entradas, tu dinero. Sin comisiones por venta."
+            description="Entradas para eventos de Chile, sin cargo por servicio."
             copyrightName="SimpleTickets"
             legalLinks={[
                 { label: 'Términos y condiciones', href: '/terminos' },
-                { label: 'Privacidad (Ley 21.719)', href: '/privacidad' },
+                { label: 'Privacidad', href: '/privacidad' },
             ]}
-            legalNotice="SimpleTickets es una plataforma tecnológica de gestión de eventos y emisión de entradas sin comisión de plataforma. Cada organizador es responsable por la realización de su evento y los pagos son procesados directamente hacia su cuenta en la pasarela externa conectada."
+            legalNotice="Cada organizador es responsable de su evento y recibe los pagos directo en su cuenta. Simple no recibe ni guarda ese dinero."
         />
     );
 }

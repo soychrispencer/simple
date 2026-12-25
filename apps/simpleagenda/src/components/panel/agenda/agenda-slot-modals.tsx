@@ -41,7 +41,7 @@ export function AgendaSlotMenu({ at, withTime, onCreate, onBlock, onClose }: {
                     onClick={() => onBlock()}
                     className="agenda-panel-btn-outline flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-(--bg-subtle)"
                 >
-                    <span className="agenda-calendar-block flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconBan size={18} aria-hidden /></span>
+                    <span className="agenda-event--block flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><IconBan size={18} aria-hidden /></span>
                     <span>
                         <span className="block text-sm font-semibold">Bloquear horario</span>
                         <span className="block text-xs agenda-panel-muted">Nadie podrá reservar online en ese rango.</span>

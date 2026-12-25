@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
-import { PanelButton, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
 
 type NewsItem = { id: string; title: string; body: string; linkHref: string | null; linkLabel: string | null; publishedAt: string | null };
 type Draft = { id: string | null; title: string; body: string; linkHref: string; linkLabel: string; published: boolean };
@@ -77,11 +77,11 @@ export function AdminNews() {
     };
 
     return (
-        <div className="container-app panel-page space-y-6 py-6">
+        <div className="simple-enter space-y-6">
             <PanelPageHeader title="Novedades" description="Lo nuevo de SimpleAgenda: aparece en la página pública simpleagenda.app/novedades." />
 
-            <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
-                <h2 className="text-base font-semibold text-fg">{draft.id ? 'Editar novedad' : 'Nueva novedad'}</h2>
+            <PanelCard size="lg" className="space-y-4">
+                <h2 className="text-fg text-xl font-semibold tracking-tight">{draft.id ? 'Editar novedad' : 'Nueva novedad'}</h2>
                 <label className="block space-y-1.5">
                     <span className="text-sm font-medium text-fg">Título</span>
                     <input value={draft.title} onChange={(event) => change({ title: event.target.value })} maxLength={120} className="form-input w-full" />
@@ -105,7 +105,7 @@ export function AdminNews() {
                     <PanelButton variant="secondary" onClick={() => void save(false)} disabled={busy || !draft.title.trim() || !draft.body.trim()}>Guardar borrador</PanelButton>
                     {draft.id ? <PanelButton variant="secondary" onClick={() => setDraft(EMPTY)}>Cancelar</PanelButton> : null}
                 </div>
-            </section>
+            </PanelCard>
 
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
@@ -116,7 +116,7 @@ export function AdminNews() {
                     <PanelButton variant="secondary" onClick={() => void copy()} disabled={!selected.length}>Copiar para WhatsApp</PanelButton>
                 </div>
                 {items.map((item) => (
-                    <article key={item.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-surface p-4">
+                    <article key={item.id} className="flex flex-wrap items-start gap-3 simple-card p-5">
                         <input
                             type="checkbox"
                             aria-label={`Incluir «${item.title}» en el mensaje`}
@@ -128,7 +128,7 @@ export function AdminNews() {
                         <div className="min-w-0 flex-1 basis-60">
                             <p className="text-sm font-semibold text-fg">{item.title}</p>
                             <p className="mt-1 text-sm text-fg-muted">{item.body}</p>
-                            <p className="mt-2 text-xs text-fg-muted">{item.publishedAt ? `Publicada el ${new Date(item.publishedAt).toLocaleDateString('es-CL')}` : 'Borrador'}</p>
+                            <p className="mt-2 text-sm text-fg-muted">{item.publishedAt ? `Publicada el ${new Date(item.publishedAt).toLocaleDateString('es-CL')}` : 'Borrador'}</p>
                         </div>
                         <div className="flex gap-2">
                             <PanelButton variant="secondary" onClick={() => { setDraft({ id: item.id, title: item.title, body: item.body, linkHref: item.linkHref ?? '', linkLabel: item.linkLabel ?? '', published: Boolean(item.publishedAt) }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Editar</PanelButton>

@@ -30,11 +30,17 @@ import {
     deletePanelListing,
     generatePanelListingVideo,
 } from '@simple/utils';
-import { MarketplaceMyCatalogPublications, PanelButtonLink, PanelNotice, PanelPageHeader, PanelPillNav, PanelSegmentedToggle, usePanelConfirm } from '../panel/index.js';
+import { SimpleTabs } from '../layout/index.js';
+import { MarketplaceMyCatalogPublications, PanelButtonLink, PanelCard, PanelEmptyState, PanelNotice, PanelPageHeader, PanelSegmentedToggle, usePanelConfirm } from '../panel/index.js';
 import { OwnerListingCard, type OwnerListingAction, type OwnerListingStatus } from '../listings/index.js';
 
 type FilterKey = 'all' | 'active' | 'review_required' | 'paused' | 'sold' | 'draft';
 type KindTab = 'listings' | 'services' | 'products';
+const KIND_TABS: ReadonlyArray<{ id: KindTab; label: string }> = [
+    { id: 'listings', label: 'Avisos' },
+    { id: 'services', label: 'Servicios' },
+    { id: 'products', label: 'Productos' },
+];
 type ManagedStatus = Extract<ListingStatus, 'draft' | 'active' | 'paused' | 'sold'>;
 
 const STATUS_LABELS: Record<ListingStatus, string> = {
@@ -495,32 +501,48 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
         };
     };
 
+    const noListings = !loading && listings.length === 0;
+
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
-                title="Mis publicaciones"
+                title="Publicaciones"
                 description={kindTab === 'listings'
-                    ? `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
+                    ? noListings ? undefined : `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
-                        ? 'Edita servicios, packs y promociones de tu catálogo'
-                        : 'Edita stock, precios y visibilidad de tus productos'}
-                actions={kindTab === 'listings' ? (
-                    <PanelButtonLink variant="primary" size="sm" href="/panel/publicar" className="h-9 px-4 text-sm">
-                        <IconPlus size={13} /> Nueva publicación
+                        ? 'Lo que haces por tus clientes, con packs y promociones'
+                        : 'Lo que vendes además de tus avisos'}
+                actions={kindTab !== 'listings' || !noListings ? (
+                    <PanelButtonLink variant="primary" size="sm" href={kindTab === 'services' ? '/panel/publicar?op=service' : kindTab === 'products' ? '/panel/publicar?op=product' : '/panel/publicar'} className="h-11 px-5">
+                        <IconPlus size={18} /> Publicar
                     </PanelButtonLink>
                 ) : undefined}
             />
 
-            <div className="mb-4">
-                <PanelSegmentedToggle
-                    items={[
-                        { key: 'listings', label: 'Avisos' },
-                        { key: 'services', label: 'Servicios' },
-                        { key: 'products', label: 'Productos' },
-                    ]}
-                    activeKey={kindTab}
-                    onChange={(key) => setKindTab(key as KindTab)}
+            <div className="mb-5 flex flex-wrap items-center gap-3">
+                <SimpleTabs
+                    label="Qué publicaciones ver"
+                    items={KIND_TABS}
+                    value={kindTab}
+                    onChange={setKindTab}
+                    className="mr-auto max-w-full"
                 />
+                {kindTab === 'listings' && !noListings ? (
+                    <div className="flex w-full items-center gap-2 sm:w-auto">
+                        <div className="min-w-0 flex-1 sm:w-64">
+                            <ModernSelect value={filter} onChange={(value) => setFilter(value as typeof filter)} options={filters.map((item) => ({ value: item.id, label: `${item.label}, ${item.count}` }))} ariaLabel="Filtrar publicaciones" />
+                        </div>
+                        <PanelSegmentedToggle
+                            items={[
+                                { key: 'vertical', label: 'Tarjetas', icon: <IconGridDots size={18} />, ariaLabel: 'Vista tarjetas' },
+                                { key: 'horizontal', label: 'Lista', icon: <IconList size={18} />, ariaLabel: 'Vista lista' },
+                            ]}
+                            activeKey={viewMode}
+                            onChange={(key) => setViewMode(key as 'horizontal' | 'vertical')}
+                            iconOnly
+                        />
+                    </div>
+                ) : null}
             </div>
 
             {kindTab === 'services' || kindTab === 'products' ? (
@@ -533,54 +555,17 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
 
             {notice ? <PanelNotice className="mb-4">{notice}</PanelNotice> : null}
 
-            <div className="mb-5">
-                <div className="sm:hidden flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                        <ModernSelect value={filter} onChange={(value) => setFilter(value as typeof filter)} options={filters.map((item) => ({ value: item.id, label: `${item.label} (${item.count})` }))} ariaLabel="Filtrar publicaciones" />
-                    </div>
-                    <PanelSegmentedToggle
-                        className="shrink-0"
-                        items={[
-                            { key: 'vertical', label: 'Tarjetas', icon: <IconGridDots size={13} />, ariaLabel: 'Vista tarjetas' },
-                            { key: 'horizontal', label: 'Lista', icon: <IconList size={13} />, ariaLabel: 'Vista lista' },
-                        ]}
-                        activeKey={viewMode}
-                        onChange={(key) => setViewMode(key as 'horizontal' | 'vertical')}
-                        iconOnly
-                    />
-                </div>
-                <div className="hidden items-center gap-3 sm:flex">
-                    <div className="min-w-0 flex-1 overflow-x-auto">
-                        <PanelPillNav
-                            items={filters.map((item) => ({
-                                key: item.id,
-                                label: `${item.label} (${item.count})`,
-                                tone: item.id === 'review_required' && item.count > 0 ? item.tone : 'neutral',
-                                badge: item.id === 'review_required' && item.count > 0 ? String(item.count) : undefined,
-                            }))}
-                            activeKey={filter}
-                            onChange={(key) => setFilter(key as typeof filter)}
-                            ariaLabel="Filtros de publicaciones"
-                            breakpoint="sm"
-                            showMobileDropdown={false}
-                            size="sm"
-                        />
-                    </div>
-                    <PanelSegmentedToggle
-                        className="shrink-0"
-                        items={[
-                            { key: 'vertical', label: 'Tarjetas', icon: <IconGridDots size={13} />, ariaLabel: 'Vista tarjetas' },
-                            { key: 'horizontal', label: 'Lista', icon: <IconList size={13} />, ariaLabel: 'Vista lista' },
-                        ]}
-                        activeKey={viewMode}
-                        onChange={(key) => setViewMode(key as 'horizontal' | 'vertical')}
-                        iconOnly
-                    />
-                </div>
-            </div>
-
             {loading ? <PanelNotice tone="neutral">Cargando publicaciones…</PanelNotice> : null}
-            {!loading && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
+            {noListings ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Aún no publicas nada"
+                        description="Con unas fotos, el precio y la comuna ya puedes publicar."
+                        action={<PanelButtonLink variant="primary" href="/panel/publicar"><IconPlus size={18} aria-hidden /> Publicar</PanelButtonLink>}
+                    />
+                </PanelCard>
+            ) : null}
+            {!loading && !noListings && filtered.length === 0 ? <PanelNotice tone="neutral">No tienes publicaciones en este estado.</PanelNotice> : null}
 
             {!loading && filtered.length > 0 ? (
                 <div

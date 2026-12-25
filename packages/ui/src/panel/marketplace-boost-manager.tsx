@@ -1,21 +1,22 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    IconArrowRight,
+    IconExternalLink,
     IconPlayerPause,
     IconPlayerPlay,
-    IconRocket,
     IconX,
 } from '@tabler/icons-react';
 import {
     activateFreeBoost,
+    confirmCheckout,
     fetchBoostCatalog,
     fetchBoostOrders,
     getBoostSectionMeta,
     getVerticalAdvertisingConfig,
+    isMarketplacePaidPromotionEnabled,
+    startBoostCheckout,
     updateBoostOrderStatus,
     type AdvertisingVertical,
     type BoostOrder,
@@ -23,45 +24,30 @@ import {
     type BoostPlanId,
     type BoostSection,
     type BoostTargetType,
-    type ConfirmCheckoutResponse,
     type FreeBoostQuota,
 } from '@simple/utils';
 import { ModernSelect } from '../modern-select.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
-import { PanelBlockHeader, PanelChoiceCard, PanelNotice, PanelStatusBadge } from './panel-primitives.js';
+import { PanelButtonLink } from './panel-button-link.js';
+import { PanelEmptyState } from './panel-display.js';
+import { PanelField } from './panel-display.js';
+import { PanelNotice } from './panel-primitives.js';
+import { SimpleLoading } from '../layout/simple-action.js';
+import { SimpleMenu } from '../layout/simple-menu.js';
+import { SimpleListCard } from '../layout/simple-tasks.js';
 
 export type MarketplaceBoostManagerProps = {
     vertical: AdvertisingVertical;
-    paidBoostsEnabled?: boolean;
     /** URL de retorno tras Mercado Pago. Si se omite, usa la ruta actual con `?tab=boost`. */
     returnUrl?: string;
-    initialListingId?: string | null;
-    startBoostCheckout: (input: {
-        returnUrl: string;
-        listingId: string;
-        targetType?: BoostTargetType;
-        section: BoostSection;
-        planId: BoostPlanId;
-    }) => Promise<{ ok: boolean; orderId?: string; checkoutUrl?: string | null; error?: string }>;
-    confirmCheckout: (input: {
-        orderId: string;
-        paymentId?: string | null;
-    }) => Promise<ConfirmCheckoutResponse>;
 };
 
 function statusLabel(status: BoostOrder['status']) {
     if (status === 'active') return 'Activo';
     if (status === 'scheduled') return 'Programado';
     if (status === 'paused') return 'Pausado';
-    return 'Finalizado';
-}
-
-function statusTone(status: BoostOrder['status']): 'success' | 'warning' | 'neutral' | 'info' {
-    if (status === 'active') return 'success';
-    if (status === 'scheduled') return 'info';
-    if (status === 'paused') return 'warning';
-    return 'neutral';
+    return 'Terminado';
 }
 
 function formatClDate(value: number | string) {
@@ -74,16 +60,6 @@ function formatClCurrency(value: number) {
     return `$${value.toLocaleString('es-CL')}`;
 }
 
-function formatFreeBoostQuotaLabel(quota: FreeBoostQuota): string {
-    if (quota.unlimited || quota.max < 0 || quota.remaining < 0) {
-        return quota.used > 0 ? `${quota.used} usados · Ilimitados` : 'Ilimitados';
-    }
-    if (quota.max === 0) {
-        return 'No incluido';
-    }
-    return `${quota.used}/${quota.max}`;
-}
-
 function hasFreeBoostAvailable(quota: FreeBoostQuota): boolean {
     if (quota.unlimited || quota.remaining < 0) return true;
     return quota.remaining > 0;
@@ -91,23 +67,20 @@ function hasFreeBoostAvailable(quota: FreeBoostQuota): boolean {
 
 function freeBoostButtonLabel(quota: FreeBoostQuota): string {
     if (quota.unlimited || quota.remaining < 0) {
-        return 'Usar impulso gratis (ilimitado)';
+        return 'Destacar gratis';
     }
-    return `Usar impulso gratis (${quota.remaining} restante${quota.remaining === 1 ? '' : 's'})`;
+    return quota.remaining === 1 ? 'Destacar gratis, te queda 1' : `Destacar gratis, te quedan ${quota.remaining}`;
 }
 
 export function MarketplaceBoostManager({
     vertical,
-    paidBoostsEnabled = true,
     returnUrl,
-    initialListingId,
-    startBoostCheckout,
-    confirmCheckout,
 }: MarketplaceBoostManagerProps) {
     const config = getVerticalAdvertisingConfig(vertical);
     const isOperatorVertical = vertical === 'agenda' || vertical === 'serenatas';
     const operatorSectionOptions = config.boostSections;
     const searchParams = useSearchParams();
+    const initialListingId = searchParams.get('listingId');
     const [orders, setOrders] = useState<BoostOrder[]>([]);
     const [listings, setListings] = useState<Array<{ id: string; title: string; subtitle: string; section: BoostSection; href: string; targetType?: BoostTargetType }>>([]);
     const [plansBySection, setPlansBySection] = useState<Partial<Record<BoostSection, BoostPlan[]>>>({});
@@ -144,7 +117,7 @@ export function MarketplaceBoostManager({
     const selectedPlan = plans.find((item) => item.id === selectedPlanId) ?? plans[0] ?? null;
     const sectionSlots = reserved[section];
     const hasBoostSlot = !sectionSlots || sectionSlots.used < sectionSlots.max;
-    const canManagePaidPromotion = paidBoostsEnabled && (!accountIsShared || canManageAccount);
+    const canManagePaidPromotion = isMarketplacePaidPromotionEnabled(vertical) && (!accountIsShared || canManageAccount);
 
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -213,13 +186,13 @@ export function MarketplaceBoostManager({
             });
 
             if (!result.ok) {
-                setError(result.error ?? 'No pudimos validar el pago del impulso.');
+                setError(result.error ?? 'No pudimos validar el pago.');
                 return;
             }
 
             if (result.status === 'approved' || result.status === 'authorized') {
                 await loadData();
-                setMessage('Impulso activado correctamente con Mercado Pago.');
+                setMessage('Pago recibido. Ya está destacado.');
                 return;
             }
 
@@ -230,9 +203,9 @@ export function MarketplaceBoostManager({
             }
 
             await loadData();
-            setError('El pago del impulso no fue aprobado.');
+            setError('El pago no fue aprobado.');
         })();
-    }, [confirmCheckout, handledPurchaseId, loadData, searchParams]);
+    }, [handledPurchaseId, loadData, searchParams]);
 
     const activateFree = async () => {
         if (!selectedListing || !selectedPlan) return;
@@ -249,12 +222,12 @@ export function MarketplaceBoostManager({
 
         setSubmitting(false);
         if (!result.ok) {
-            setError(result.error ?? 'No pudimos activar el impulso gratuito.');
+            setError(result.error ?? 'No pudimos destacarlo.');
             return;
         }
 
         await loadData();
-        setMessage('Impulso gratuito activado.');
+        setMessage('Listo, ya está destacado.');
     };
 
     const startPaidCheckout = async () => {
@@ -267,7 +240,7 @@ export function MarketplaceBoostManager({
             ? `${window.location.origin}${window.location.pathname}?tab=boost`
             : '');
 
-        const checkout = await startBoostCheckout({
+        const checkout = await startBoostCheckout(vertical, {
             returnUrl: resolvedReturnUrl,
             listingId: selectedListing.id,
             targetType: selectedListing.targetType,
@@ -277,7 +250,7 @@ export function MarketplaceBoostManager({
 
         setSubmitting(false);
         if (!checkout.ok || !checkout.checkoutUrl) {
-            setError(checkout.error ?? 'No pudimos iniciar el pago del impulso.');
+            setError(checkout.error ?? 'No pudimos iniciar el pago.');
             return;
         }
 
@@ -290,11 +263,11 @@ export function MarketplaceBoostManager({
         const nextStatus = order.status === 'paused' ? 'active' : 'paused';
         const ok = await updateBoostOrderStatus(order.id, nextStatus);
         if (!ok) {
-            setError('No pudimos actualizar el impulso.');
+            setError('No pudimos guardar el cambio.');
             return;
         }
         await loadData();
-        setMessage(nextStatus === 'paused' ? 'Boost pausado.' : 'Boost reanudado.');
+        setMessage(nextStatus === 'paused' ? 'Quedó en pausa.' : 'Vuelve a estar destacado.');
     };
 
     const endBoost = async (order: BoostOrder) => {
@@ -302,245 +275,125 @@ export function MarketplaceBoostManager({
         setMessage('');
         const ok = await updateBoostOrderStatus(order.id, 'ended');
         if (!ok) {
-            setError('No pudimos finalizar el impulso.');
+            setError('No pudimos terminarlo.');
             return;
         }
         await loadData();
-        setMessage('Impulso finalizado.');
+        setMessage('Destacado terminado.');
     };
 
-    if (loading) {
-        return <PanelNotice tone="neutral">Cargando impulsos…</PanelNotice>;
-    }
+    if (loading) return <PanelCard><SimpleLoading label="Cargando tus destacados" /></PanelCard>;
+
+    const freeAvailable = hasFreeBoostAvailable(freeBoostQuota);
+    const openOrders = orders.filter((order) => order.status !== 'ended');
+    const endedOrders = orders.filter((order) => order.status === 'ended');
 
     return (
-        <div className="space-y-6">
-            <div className={`grid grid-cols-2 ${canManagePaidPromotion ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3`}>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Impulsos activos</p>
-                    <p className="text-xl font-semibold">{orders.filter((item) => item.status === 'active').length}</p>
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Gratis este mes</p>
-                    <p className="text-xl font-semibold">{formatFreeBoostQuotaLabel(freeBoostQuota)}</p>
-                    {freeBoostQuota.planName ? (
-                        <p className="type-caption mt-1 text-(--fg-muted)">Plan {freeBoostQuota.planName}</p>
-                    ) : null}
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Cupos {sectionMeta[section]?.label ?? 'sección'}</p>
-                    <p className="text-xl font-semibold">
-                        {sectionSlots ? `${sectionSlots.used}/${sectionSlots.max}` : '—'}
-                    </p>
-                </div>
-                {canManagePaidPromotion ? (
-                    <div className="campaign-stat-tile">
-                        <p className="type-caption text-(--fg-muted)">Impulso de pago</p>
-                        <p className="text-xl font-semibold">{selectedPlan ? formatClCurrency(selectedPlan.price) : '—'}</p>
-                    </div>
-                ) : null}
-            </div>
-
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}
-            {!paidBoostsEnabled ? (
-                <PanelNotice tone="neutral">
-                    Los impulsos pagados están pausados mientras ampliamos las publicaciones y visitas de SimplePropiedades. Publicar sigue siendo gratis.
-                </PanelNotice>
-            ) : null}
-            {accountIsShared && !canManageAccount ? (
-                <PanelNotice tone="neutral">
-                    Aquí aparecen tus publicaciones y las que tienes asignadas. Para contratar impulsos pagados del espacio, coordínalo con su administrador.
-                </PanelNotice>
-            ) : null}
 
-            <PanelCard size="md">
-                <PanelBlockHeader
-                    title={config.copy.boostActivateTitle}
-                    description={config.copy.boostActivateDescription}
-                />
-
-                {listings.length === 0 ? (
-                    <PanelNotice tone="neutral">
-                        {config.copy.boostEmptyTargets}{' '}
-                        <Link href={config.copy.boostEmptyTargetsLink} className="font-medium underline">
-                            Ir a configurar
-                        </Link>
-                        .
-                    </PanelNotice>
-                ) : !paidBoostsEnabled && !hasFreeBoostAvailable(freeBoostQuota) ? (
-                    <PanelNotice tone="neutral">
-                        Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye impulsos sin costo. Los impulsos pagados están pausados durante la etapa inicial; puedes seguir publicando gratis.
-                    </PanelNotice>
-                ) : (
-                    <div className="space-y-5">
-                        <div>
-                            <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
-                                {config.copy.boostTargetLabel}
-                            </label>
+            {listings.length === 0 ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title={config.copy.boostActivateTitle}
+                        description={config.copy.boostEmptyTargets}
+                        action={<PanelButtonLink variant="primary" href={config.copy.boostEmptyTargetsLink}>{isOperatorVertical ? 'Ir a Mi negocio' : 'Publicar'}</PanelButtonLink>}
+                    />
+                </PanelCard>
+            ) : !canManagePaidPromotion && !freeAvailable ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Por ahora no puedes destacar"
+                        description={accountIsShared && !canManageAccount
+                            ? 'Lo contrata quien administra el espacio. Pídeselo a esa persona.'
+                            : 'Estamos sumando publicaciones y visitas antes de abrir los destacados. Publicar sigue siendo gratis.'}
+                    />
+                </PanelCard>
+            ) : (
+                <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5" aria-label={config.copy.boostActivateTitle}>
+                    <div>
+                        <h2 className="text-xl font-semibold tracking-tight">{config.copy.boostActivateTitle}</h2>
+                        <p className="mt-1 text-(--fg-muted)">{config.copy.boostActivateDescription}</p>
+                    </div>
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+                        <PanelField label={config.copy.boostTargetLabel}>
                             <ModernSelect
                                 value={selectedListingId}
                                 onChange={setSelectedListingId}
-                                options={listings.map((item) => ({
-                                    value: item.id,
-                                    label: item.title,
-                                }))}
-                                ariaLabel="Seleccionar publicación"
-                                placeholder="Seleccionar publicación"
+                                options={listings.map((item) => ({ value: item.id, label: item.title }))}
+                                ariaLabel={config.copy.boostTargetLabel}
                             />
-                            {selectedListing ? (
-                                <p className="type-caption mt-2 text-(--fg-muted)">
-                                    {selectedListing.subtitle}
-                                    {isOperatorVertical ? ` · Visibilidad: ${sectionMeta[section]?.label ?? section}` : ` · Sección: ${sectionMeta[section]?.label ?? section}`}
-                                </p>
-                            ) : null}
-                        </div>
-
+                        </PanelField>
                         {isOperatorVertical ? (
-                            <div>
-                                <label className="type-caption font-medium mb-1 block text-(--fg-secondary)">
-                                    Dónde destacar
-                                </label>
+                            <PanelField label="Dónde">
                                 <ModernSelect
                                     value={selectedSection}
                                     onChange={(value) => setSelectedSection(value as BoostSection)}
-                                    options={operatorSectionOptions.map((item) => ({
-                                        value: item.id,
-                                        label: item.label,
-                                    }))}
-                                    ariaLabel="Seleccionar sección de visibilidad"
-                                    placeholder="Seleccionar sección"
+                                    options={operatorSectionOptions.map((item) => ({ value: item.id, label: item.label }))}
+                                    ariaLabel="Dónde destacar"
                                 />
-                            </div>
+                            </PanelField>
                         ) : null}
-
-                        {sectionSlots && sectionSlots.used >= sectionSlots.max ? (
-                            <PanelNotice tone="warning">
-                                No quedan cupos disponibles en {sectionMeta[section]?.label ?? 'esta sección'}. Podrás activar otro impulso cuando se libere un cupo.
-                            </PanelNotice>
-                        ) : null}
-
-                        <div>
-                            <p className="text-sm font-medium mb-3">Plan de visibilidad</p>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                {plans.map((plan) => (
-                                    <PanelChoiceCard
-                                        key={plan.id}
-                                        selected={selectedPlan?.id === plan.id}
-                                        onClick={() => setSelectedPlanId(plan.id)}
-                                    >
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <span className="w-8 h-8 rounded-lg inline-flex items-center justify-center campaign-icon-tile">
-                                                <IconRocket size={16} />
-                                            </span>
-                                            <p className="text-sm font-semibold">{plan.name}</p>
-                                        </div>
-                                        <p className="type-caption text-(--fg-muted)">{plan.days} días · hasta {plan.visibilityLift} visibilidad</p>
-                                        {canManagePaidPromotion ? (
-                                            <p className="text-base font-semibold mt-2">{formatClCurrency(plan.price)}</p>
-                                        ) : null}
-                                    </PanelChoiceCard>
-                                ))}
-                            </div>
-                        </div>
-
-                        {freeBoostQuota.max === 0 && !freeBoostQuota.unlimited && canManagePaidPromotion ? (
-                            <PanelNotice tone="neutral">
-                                Tu plan {freeBoostQuota.planName ?? 'Gratis'} no incluye impulsos gratis este mes.
-                                Puedes activar un impulso de pago o mejorar a Profesional (3 gratis/mes).
-                            </PanelNotice>
-                        ) : null}
-
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            {hasFreeBoostAvailable(freeBoostQuota) && selectedPlan ? (
-                                <PanelButton
-                                    onClick={() => void activateFree()}
-                                    variant="secondary"
-                                    disabled={submitting || !selectedListing || !hasBoostSlot}
-                                    className="sm:flex-1"
-                                >
-                                    {freeBoostButtonLabel(freeBoostQuota)}
-                                </PanelButton>
-                            ) : null}
-                            {canManagePaidPromotion ? (
-                                <PanelButton
-                                    onClick={() => void startPaidCheckout()}
-                                    variant="primary"
-                                    disabled={submitting || !selectedListing || !selectedPlan || (sectionSlots?.used ?? 0) >= (sectionSlots?.max ?? 10)}
-                                    className="sm:flex-1"
-                                >
-                                    Pagar con Mercado Pago <IconArrowRight size={14} />
-                                </PanelButton>
-                            ) : null}
-                        </div>
                     </div>
-                )}
-            </PanelCard>
 
-            <PanelCard size="md">
-                <PanelBlockHeader
-                    title={accountIsShared && canManageAccount ? 'Impulsos del espacio' : 'Tus impulsos'}
-                    description="Revisa y administra los impulsos activos."
-                />
-
-                {orders.length === 0 ? (
-                    <PanelNotice tone="neutral">Aún no tienes impulsos activados.</PanelNotice>
-                ) : (
-                    <div className="space-y-3">
-                        {orders.map((order) => {
-                            const listing = order.listing;
-                            const href = listing?.href;
-                            return (
-                                <div
-                                    key={order.id}
-                                    className="rounded-xl border p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:justify-between campaign-border-card"
-                                >
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <p className="text-sm font-semibold truncate">
-                                                {listing?.title ?? `Publicación ${order.listingId}`}
-                                            </p>
-                                            <PanelStatusBadge label={statusLabel(order.status)} tone={statusTone(order.status)} />
-                                            {order.price === 0 ? (
-                                                <PanelStatusBadge label="Gratis" tone="info" />
-                                            ) : null}
-                                        </div>
-                                        <p className="type-caption mt-1 text-(--fg-secondary)">
-                                            {order.sectionLabel ?? sectionMeta[order.section]?.label} · {order.planName} · {order.days} días
-                                        </p>
-                                        <p className="type-caption mt-1 text-(--fg-muted)">
-                                            {formatClDate(order.startAt)} – {formatClDate(order.endAt)}
-                                            {order.price > 0 ? ` · ${formatClCurrency(order.price)}` : ''}
-                                        </p>
-                                        {href ? (
-                                            <Link href={href} className="inline-flex mt-2 text-xs font-medium text-(--fg-secondary)">
-                                                Ver publicación
-                                            </Link>
-                                        ) : null}
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                                        {order.status === 'active' || order.status === 'scheduled' ? (
-                                            <PanelButton onClick={() => void togglePause(order)} variant="secondary" size="sm">
-                                                <IconPlayerPause size={14} /> Pausar
-                                            </PanelButton>
-                                        ) : null}
-                                        {order.status === 'paused' ? (
-                                            <PanelButton onClick={() => void togglePause(order)} variant="secondary" size="sm">
-                                                <IconPlayerPlay size={14} /> Reanudar
-                                            </PanelButton>
-                                        ) : null}
-                                        {order.status !== 'ended' ? (
-                                            <PanelButton onClick={() => void endBoost(order)} variant="danger" size="sm">
-                                                <IconX size={14} /> Finalizar
-                                            </PanelButton>
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Por cuántos días">
+                        {plans.map((plan) => (
+                            <button key={plan.id} type="button" className="simple-option bg-(--bg-subtle)!" aria-pressed={selectedPlan?.id === plan.id} onClick={() => setSelectedPlanId(plan.id)}>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-xl font-semibold tracking-tight">{plan.days} días</span>
+                                    <span className="block text-sm">{plan.name}</span>
+                                </span>
+                                {canManagePaidPromotion ? <span className="font-semibold tabular-nums">{formatClCurrency(plan.price)}</span> : null}
+                            </button>
+                        ))}
                     </div>
-                )}
-            </PanelCard>
+
+                    {!hasBoostSlot ? <PanelNotice tone="warning">Ya no quedan lugares en {sectionMeta[section]?.label ?? 'esta sección'}. Vuelve a intentarlo cuando se libere uno.</PanelNotice> : null}
+
+                    <div className="flex flex-wrap gap-2">
+                        {freeAvailable && selectedPlan ? (
+                            <PanelButton onClick={() => void activateFree()} variant={canManagePaidPromotion ? 'secondary' : 'primary'} disabled={submitting || !selectedListing || !hasBoostSlot}>
+                                {freeBoostButtonLabel(freeBoostQuota)}
+                            </PanelButton>
+                        ) : null}
+                        {canManagePaidPromotion ? (
+                            <PanelButton onClick={() => void startPaidCheckout()} variant="primary" loading={submitting} disabled={!selectedListing || !selectedPlan || !hasBoostSlot}>
+                                Pagar con Mercado Pago
+                            </PanelButton>
+                        ) : null}
+                    </div>
+                </section>
+            )}
+
+            {[
+                { title: accountIsShared && canManageAccount ? 'Destacados del espacio' : 'Tus destacados', items: openOrders },
+                { title: 'Anteriores', items: endedOrders },
+            ].filter((group) => group.items.length > 0).map((group) => (
+                <SimpleListCard key={group.title} title={group.title}>
+                    {group.items.map((order) => {
+                        const title = order.listing?.title ?? 'Publicación';
+                        return (
+                            <li key={order.id} className="simple-row">
+                                <span className="min-w-0 flex-1">
+                                    <span className="simple-row__title">{title}</span>
+                                    <span className="simple-row__detail">{[order.sectionLabel ?? sectionMeta[order.section]?.label, `del ${formatClDate(order.startAt)} al ${formatClDate(order.endAt)}`, order.price > 0 ? formatClCurrency(order.price) : 'gratis'].filter(Boolean).join(', ')}</span>
+                                </span>
+                                {order.status === 'ended' ? null : <span className={`simple-tag shrink-0 ${order.status === 'active' ? 'simple-tag--signal' : ''}`}>{statusLabel(order.status)}</span>}
+                                <SimpleMenu
+                                    label={`Opciones de ${title}`}
+                                    items={[
+                                        order.listing?.href ? { label: 'Ver publicación', icon: <IconExternalLink size={20} />, href: order.listing.href } : null,
+                                        order.status === 'active' || order.status === 'scheduled' ? { label: 'Pausar', icon: <IconPlayerPause size={20} />, onSelect: () => void togglePause(order) } : null,
+                                        order.status === 'paused' ? { label: 'Reanudar', icon: <IconPlayerPlay size={20} />, onSelect: () => void togglePause(order) } : null,
+                                        order.status !== 'ended' ? { label: 'Terminar', icon: <IconX size={20} />, onSelect: () => void endBoost(order) } : null,
+                                    ]}
+                                />
+                            </li>
+                        );
+                    })}
+                </SimpleListCard>
+            ))}
         </div>
     );
 }

@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { TicketEventView } from '@simple/types';
+import { SimpleLoading } from '@simple/ui/layout';
 import { PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
 import { EventAddons } from '@/components/panel/event/event-addons';
 import { EventBoxOffice } from '@/components/panel/event/event-box-office';
@@ -36,13 +37,13 @@ export default function TicketEventPage() {
         return () => { active = false; };
     }, [eventId]);
 
-    if (error) return <p className="tk-error">{error}</p>;
-    if (!event) return <p className="p-6 text-sm text-(--fg-muted)">Cargando evento…</p>;
+    if (error) return <p className="simple-notice simple-notice--error">{error}</p>;
+    if (!event) return <SimpleLoading label="Cargando el evento" />;
     const tabs = TABS.filter((t) => t.key !== 'solicitudes' || event.ticketTypes.some((x) => x.requiresApproval));
     const select = (key: string) => { setTab(key); window.history.replaceState(null, '', `?ver=${key}`); };
     return (
         <div className="space-y-5">
-            <PanelPageHeader title={event.title} description={`${eventStatusLabel(event.status)} · ${formatEventDate(event.startsAt, event.timezone)}`} />
+            <PanelPageHeader title={event.title} description={`${eventStatusLabel(event.status)}, ${formatEventDate(event.startsAt, event.timezone)}`} />
             <PanelSectionTabs items={tabs.map((t) => ({ ...t, href: `?ver=${t.key}` }))} activeKey={tab} onChange={select} ariaLabel="Secciones del evento" />
             {tab === 'resumen' ? <EventSummary event={event} /> : null}
             {tab === 'editar' ? <EventWizard initialEvent={event} onSaved={setEvent} /> : null}

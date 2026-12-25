@@ -8,6 +8,7 @@ import { BusinessCatalogServiceFormFields, type BusinessCatalogServiceFormValues
 import { BusinessCatalogServiceModal } from './business-catalog-service-modal.js';
 import { BusinessServiceListRow } from './business-service-list-row.js';
 import { PanelButton } from './panel-button.js';
+import { PanelButtonLink } from './panel-button-link.js';
 import { PanelEmptyState } from './panel-display.js';
 import { PanelNotice } from './panel-primitives.js';
 import { usePanelConfirm } from './panel-confirm-provider.js';
@@ -230,8 +231,10 @@ export function BusinessCatalogServiceEditor<
     const isEmpty = items.length === 0 && !formOpen;
     // Mis publicaciones (createHref): crear solo con el + Publicar del header de la app.
     const manageOnly = Boolean(createHref);
-    const emptyAction = manageOnly ? undefined : (
-        <PanelButton type="button" onClick={openCreate} disabled={createActionDisabled}>
+    const emptyAction = manageOnly ? (
+        <PanelButtonLink variant="primary" href={createHref!}><IconPlus size={18} aria-hidden /> Publicar</PanelButtonLink>
+    ) : (
+        <PanelButton type="button" variant="primary" onClick={openCreate} disabled={createActionDisabled}>
             <IconPlus size={16} />
             {copy.actionLabel}
         </PanelButton>
@@ -239,14 +242,14 @@ export function BusinessCatalogServiceEditor<
 
     return (
         <div className={className}>
-            <BusinessCatalogEditorToolbar
+            {/* Sin servicios, el botón está en la tarjeta de abajo. */}
+            {isEmpty ? null : <BusinessCatalogEditorToolbar
                 summary={summary}
                 actionLabel={copy.actionLabel}
                 onAction={manageOnly ? undefined : openCreate}
-                actionHref={undefined}
                 hideAction={formOpen || manageOnly}
                 actionDisabled={createActionDisabled}
-            />
+            />}
             {listNotice ? <PanelNotice tone="warning">{listNotice}</PanelNotice> : null}
 
             {formOpen && formLayout === 'inline' ? (
@@ -288,7 +291,7 @@ export function BusinessCatalogServiceEditor<
                     action={emptyAction}
                 />
             ) : (
-                <div className="flex flex-col gap-3">
+                <div className="simple-card px-5 py-2">
                     {items.map((item) => {
                         const row = adapter.getRowProps(item);
                         const listRow = (

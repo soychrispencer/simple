@@ -1,7 +1,6 @@
 'use client';
 
-import { orderVehicleCardTags } from '@simple/ui/listings';
-import { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection, type SliderCardData } from '@simple/ui/marketplace';
+import { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection, type MarketplaceCardData } from '@simple/ui/marketplace';
 import VehicleListingCard from '@/components/listings/vehicle-listing-card';
 import { fetchPublicListings, type PublicListingSection } from '@/lib/public-listings';
 
@@ -11,18 +10,17 @@ const SECTIONS: ListingSliderSection<PublicListingSection>[] = [
     { key: 'auction', label: 'Subastas', badge: 'Subasta', href: '/subastas' },
 ];
 
-const renderCard = (data: SliderCardData<PublicListingSection>) => (
-    <VehicleListingCard data={{ ...data, meta: orderVehicleCardTags(data.meta) }} mode="grid" />
+const renderCard = (data: MarketplaceCardData<PublicListingSection>) => (
+    <VehicleListingCard data={data} mode="grid" />
 );
 
-export function HomeListingSliders() {
+export function HomeListingSliders({ section }: { section: PublicListingSection }) {
     return (
         <>
-            <BoostedListingsSlider vertical="autos" sections={SECTIONS} renderCard={renderCard} />
+            <BoostedListingsSlider vertical="autos" sections={SECTIONS} section={section} renderCard={renderCard} />
             <RecentListingsSlider
-                appName="SimpleAutos"
-                subtitle="Las últimas publicaciones de vehículos."
                 sections={SECTIONS}
+                section={section}
                 fetchListings={fetchPublicListings}
                 renderCard={renderCard}
             />

@@ -14,6 +14,8 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'node',
+        // La librería importa `next/navigation` sin extensión: Node solo no la resuelve.
+        server: { deps: { inline: [/@teispace\/next-themes/] } },
         projects: [
             { extends: true, test: { name: 'node', environment: 'node', include: ['{packages,apps,services}/**/src/**/*.{test,spec}.ts'] } },
             { extends: true, test: { name: 'browser', environment: 'jsdom', include: ['{packages,apps,services}/**/src/**/*.{test,spec}.tsx'] } },

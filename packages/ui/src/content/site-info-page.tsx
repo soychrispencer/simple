@@ -106,7 +106,7 @@ export function SiteInfoPage({ page }: { page: SiteInfoPageData }) {
                                     {section.paragraphs.map((paragraph) => (
                                         <p
                                             key={paragraph}
-                                            className="text-sm leading-7 text-(--fg-secondary) md:text-[15px]"
+                                            className="text-sm leading-7 text-(--fg-secondary) md:text-[0.9375rem]"
                                         >
                                             {paragraph}
                                         </p>

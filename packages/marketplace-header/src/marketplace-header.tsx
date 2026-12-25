@@ -5,12 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@simple/ui/theme';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
-    IconBell, IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconMessage, IconChevronDown,
+    IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconChevronDown,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { resolveAccountAvatarUrl } from '@simple/utils';
-import { BrandLogo } from '@simple/ui/brand';
-import { PanelButton } from '@simple/ui/panel';
+import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
+import { PanelButton, PanelNotificationBell, type PanelNotificationItem } from '@simple/ui/panel';
 
 export type MarketplacePanelNavItem = {
   href: string;
@@ -34,9 +34,14 @@ export type PanelNotification = {
   categoryLabel?: string;
 };
 
-function notificationListIcon(type: PanelNotification['type']) {
-  if (type === 'message_thread') return IconMessage;
-  return IconSparkles;
+function notificationKind({ type, href, categoryLabel = '' }: PanelNotification): PanelNotificationItem['kind'] {
+  if (/invitaci|alta /i.test(categoryLabel)) return 'people';
+  if (type === 'message_thread') return 'message';
+  if (/cancelad|rechazad|expirad/i.test(categoryLabel)) return 'cancel';
+  if (/\/(compras|pedidos)/.test(href)) return 'order';
+  if (href.startsWith('/producto/')) return 'price';
+  if (/solicitud|serenata|oferta|recordatorio|cierre/i.test(categoryLabel)) return 'calendar';
+  return 'other';
 }
 
 function HeaderAccountAvatar({
@@ -111,12 +116,18 @@ export type MarketplaceHeaderProps = {
     clearCache: () => void;
     syncFromApi: () => Promise<unknown>;
   };
+  /** En celular y tablet, tocar el ícono abre la pantalla para cambiar de app. */
+  appSwitcher?: boolean;
   /** Ruta de inicio al hacer clic en el logo (default "/"). */
   homeHref?: string;
   /** Contenido central opcional. Si se entrega, reemplaza la navegación pública en desktop. */
   centerSlot?: ReactNode;
   /** Acciones personalizadas opcionales a la derecha. Si se entrega, reemplaza el bloque por defecto. */
   rightSlot?: ReactNode;
+  /** Botón propio de la app, antes de los avisos (el carro de Tiendas). También lo ve quien no ha ingresado. */
+  extraAction?: ReactNode;
+  /** Opciones propias de la app dentro del menú de la cuenta (la moneda en Fans). */
+  accountExtra?: ReactNode;
   /** Contenido opcional para el menú hamburguesa mobile. */
   renderMobileMenu?: (closeMenu: () => void) => ReactNode;
   /** Slot opcional para notificaciones cuando una vertical ya tiene su propio flujo. */
@@ -136,7 +147,58 @@ export type MarketplaceHeaderProps = {
     panelLinkPrefetch?: boolean;
     guestLoginLabel?: string;
     guestRegisterLabel?: string;
+    /** Registro propio de la app; si no se entrega, abre el registro común. */
+    onGuestRegister?: () => void;
 };
+
+/** Campana con las novedades de la cuenta; también se usa en el panel. */
+export function MarketplaceNotificationBell({
+  fetchPanelNotifications,
+  panelLinkPrefetch = true,
+  onNotificationOpened,
+  onMarkAllNotificationsRead,
+}: Pick<MarketplaceHeaderProps, 'fetchPanelNotifications' | 'panelLinkPrefetch' | 'onNotificationOpened' | 'onMarkAllNotificationsRead'>) {
+  const pathname = usePathname() ?? '';
+  const [notifications, setNotifications] = useState<PanelNotification[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const run = async () => {
+      const items = await fetchPanelNotifications();
+      if (active) setNotifications(items);
+    };
+    const onRefresh = () => void run();
+    void run();
+    window.addEventListener('simple:panel-notifications-changed', onRefresh);
+    return () => {
+      active = false;
+      window.removeEventListener('simple:panel-notifications-changed', onRefresh);
+    };
+  }, [pathname, fetchPanelNotifications]);
+
+  // Estas apps solo entregan las que faltan por leer.
+  const items = useMemo<PanelNotificationItem[]>(() => notifications.map((item) => ({
+    id: item.id,
+    kind: notificationKind(item),
+    title: item.title,
+    label: item.categoryLabel,
+    createdAt: item.createdAt,
+    href: item.href,
+    unread: true,
+  })), [notifications]);
+
+  return (
+    <PanelNotificationBell
+      items={items}
+      prefetch={panelLinkPrefetch}
+      onItemOpened={(id) => {
+        const item = notifications.find((candidate) => candidate.id === id);
+        if (item) void onNotificationOpened?.(item);
+      }}
+      onMarkAllRead={onMarkAllNotificationsRead ? () => void onMarkAllNotificationsRead() : undefined}
+    />
+  );
+}
 
 export function MarketplaceHeader({
   brandAppId,
@@ -146,9 +208,12 @@ export function MarketplaceHeader({
   isPanelNavActive,
   fetchPanelNotifications,
   savedListings,
+  appSwitcher = false,
   homeHref = '/',
   centerSlot,
   rightSlot,
+  extraAction,
+  accountExtra,
   renderMobileMenu,
   notificationSlot,
   primaryActionLabel = 'Publicar',
@@ -161,6 +226,7 @@ export function MarketplaceHeader({
     panelLinkPrefetch = true,
     guestLoginLabel = 'Iniciar sesión',
     guestRegisterLabel = 'Crear cuenta',
+    onGuestRegister,
 }: MarketplaceHeaderProps) {
   const desktopNavigationClass = desktopNavigationAt === 'xl' ? 'hidden xl:flex' : desktopNavigationAt === 'lg' ? 'hidden lg:flex' : 'hidden md:flex';
   const mobileNavigationClass = desktopNavigationAt === 'xl' ? 'relative xl:hidden' : desktopNavigationAt === 'lg' ? 'relative lg:hidden' : 'relative md:hidden';
@@ -168,15 +234,13 @@ export function MarketplaceHeader({
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [publicNavOpen, setPublicNavOpen] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState<PanelNotification[]>([]);
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const accountRef = useRef<HTMLDivElement | null>(null);
-  const notificationsRef = useRef<HTMLDivElement | null>(null);
   const publicNavRef = useRef<HTMLDivElement | null>(null);
   const { user, isLoggedIn, requireAuth, logout: authLogout, openAuth } = useAuth();
   const logout = onLogout ?? authLogout;
@@ -197,7 +261,6 @@ export function MarketplaceHeader({
   useEffect(() => {
     setMenuOpen(false);
     setAccountOpen(false);
-    setNotificationsOpen(false);
     setPublicNavOpen(null);
   }, [pathname, isLoggedIn]);
 
@@ -210,40 +273,16 @@ export function MarketplaceHeader({
   }, [isLoggedIn, savedListings]);
 
   useEffect(() => {
-    let active = true;
-    if (notificationSlot || !isLoggedIn) {
-      setNotifications([]);
-      return;
-    }
-    const run = async () => {
-      const items = await fetchPanelNotifications();
-      if (!active) return;
-      setNotifications(items);
-    };
-    void run();
-    const onRefresh = () => {
-      void run();
-    };
-    window.addEventListener('simple:panel-notifications-changed', onRefresh);
-    return () => {
-      active = false;
-      window.removeEventListener('simple:panel-notifications-changed', onRefresh);
-    };
-  }, [isLoggedIn, pathname, fetchPanelNotifications, notificationSlot]);
-
-  useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target)) setMenuOpen(false);
       if (!accountRef.current?.contains(target)) setAccountOpen(false);
-      if (!notificationsRef.current?.contains(target)) setNotificationsOpen(false);
       if (!publicNavRef.current?.contains(target)) setPublicNavOpen(null);
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setMenuOpen(false);
       setAccountOpen(false);
-      setNotificationsOpen(false);
       setPublicNavOpen(null);
     };
     document.addEventListener('pointerdown', handleOutside);
@@ -257,6 +296,8 @@ export function MarketplaceHeader({
   // Solo desde la portada: en una publicación o en la página de un profesional, se queda donde está.
   const entryOptions = pathname === '/' || pathname.startsWith('/para/') ? { goToPanel: true } : undefined;
 
+  const handleRegister = onGuestRegister ?? (() => openAuth('register', entryOptions));
+
   const handlePrimaryAction = () => {
     if (requireAuth(() => router.push(primaryActionHref))) {
       router.push(primaryActionHref);
@@ -266,15 +307,24 @@ export function MarketplaceHeader({
   const panelItems = useMemo(() => getPanelNavItems(), [getPanelNavItems]);
   const userName = user?.name?.trim() || 'Usuario';
   const userAvatar = user?.avatar ?? null;
-  const unreadNotifications = notifications.length;
   return (
     <header
       className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
     >
       <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-2 py-2 sm:gap-3 md:min-h-[4.5rem]">
-        <Link href={homeHref} className="flex items-center gap-2 group shrink-0">
+        {appSwitcher ? (
+          <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
+            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+          </button>
+        ) : (
+          <Link href={homeHref} className="flex shrink-0 items-center lg:hidden">
+            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+          </Link>
+        )}
+        <Link href={homeHref} className="hidden shrink-0 items-center gap-2 group lg:flex">
           <BrandLogo appId={brandAppId} />
         </Link>
+        {switcherOpen ? <AppSwitcher currentAppId={brandAppId} onClose={() => setSwitcherOpen(false)} /> : null}
 
         {centerSlot ? (
           <div className="flex min-w-0 flex-1 justify-center px-2">
@@ -295,7 +345,6 @@ export function MarketplaceHeader({
                       onClick={() => {
                         setPublicNavOpen((prev) => (prev === l.href ? null : l.href));
                         setAccountOpen(false);
-                        setNotificationsOpen(false);
                         setMenuOpen(false);
                       }}
                       className="header-nav-link inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
@@ -364,112 +413,26 @@ export function MarketplaceHeader({
             <div className="flex items-center gap-2">{rightSlot}</div>
           ) : (
             <>
+          {extraAction}
           {isLoggedIn && notificationSlot ? notificationSlot : null}
 
           {isLoggedIn && !notificationSlot && (
-            <div className="relative" ref={notificationsRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotificationsOpen((prev) => !prev);
-                  setAccountOpen(false);
-                  setMenuOpen(false);
-                }}
-                className="relative header-icon-chip"
-                aria-label="Notificaciones"
-                aria-expanded={notificationsOpen}
-              >
-                <IconBell size={16} stroke={1.9} />
-                {unreadNotifications > 0 ? (
-                  <span
-                    className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full px-1 flex items-center justify-center text-2xs font-semibold bg-(--fg) text-(--bg)"
-                  >
-                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                  </span>
-                ) : null}
-              </button>
-
-              {notificationsOpen ? (
-                <div
-                  className="header-popover header-popover--wide p-3 animate-slide-down"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-3 px-1 py-1">
-                    <p className="text-sm font-semibold text-(--fg)">
-                      Notificaciones
-                    </p>
-                    <span className="shrink-0 text-xs text-(--fg-muted)">
-                      {unreadNotifications} sin leer
-                    </span>
-                  </div>
-                  <div className="max-h-[min(65dvh,28rem)] space-y-1.5 overflow-y-auto overscroll-contain px-0.5">
-                    {notifications.length === 0 ? (
-                      <div className="rounded-lg px-3 py-5 text-sm leading-relaxed text-(--fg-muted)">
-                        Sin novedades por ahora.
-                      </div>
-                    ) : (
-                      notifications.map((item) => {
-                        const ItemIcon = notificationListIcon(item.type);
-                        return (
-                        <Link
-                          key={item.id}
-                          href={item.href}
-                          prefetch={panelLinkPrefetch}
-                          onClick={() => {
-                            void onNotificationOpened?.(item);
-                            setNotificationsOpen(false);
-                          }}
-                          className="flex items-start gap-3 rounded-card px-3 py-3 transition-colors hover:bg-(--bg-subtle)"
-                        >
-                          <span
-                            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-card bg-(--bg-subtle) text-(--fg-muted)"
-                          >
-                            <ItemIcon size={17} stroke={1.75} />
-                          </span>
-                          <span className="min-w-0 flex-1 space-y-1">
-                            {item.categoryLabel ? (
-                              <p className="text-xs font-medium uppercase tracking-wide text-(--fg-muted)">
-                                {item.categoryLabel}
-                              </p>
-                            ) : null}
-                            <p className="text-sm leading-relaxed text-(--fg)">
-                              {item.title}
-                            </p>
-                            <p className="text-xs leading-relaxed text-(--fg-muted)">
-                              {item.time}
-                            </p>
-                          </span>
-                        </Link>
-                        );
-                      })
-                    )}
-                  </div>
-                  {onMarkAllNotificationsRead && notifications.length > 0 ? (
-                    <div className="mt-2 border-t border-(--border) pt-2">
-                      <button
-                        type="button"
-                        className="w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) hover:text-(--fg)"
-                        onClick={() => {
-                          void onMarkAllNotificationsRead();
-                          setNotificationsOpen(false);
-                        }}
-                      >
-                        Marcar todas como leídas
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+            <MarketplaceNotificationBell
+              fetchPanelNotifications={fetchPanelNotifications}
+              panelLinkPrefetch={panelLinkPrefetch}
+              onNotificationOpened={onNotificationOpened}
+              onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+            />
           )}
 
           {mounted && (
             <button
               type="button"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              className={`header-icon-chip ${isLoggedIn ? 'header-theme-toggle' : ''}`}
+              className={`header-icon-chip ${isLoggedIn || appSwitcher ? 'header-theme-toggle' : ''}`}
               aria-label="Cambiar tema"
             >
-              {resolvedTheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
+              {resolvedTheme === 'dark' ? <IconSun size={20} stroke={1.8} /> : <IconMoon size={20} stroke={1.8} />}
             </button>
           )}
 
@@ -479,10 +442,9 @@ export function MarketplaceHeader({
                 type="button"
                 onClick={() => {
                   setAccountOpen((prev) => !prev);
-                  setNotificationsOpen(false);
                   setMenuOpen(false);
                 }}
-                className="header-icon-chip overflow-hidden"
+                className="header-icon-chip header-icon-chip--person overflow-hidden"
                 aria-label="Panel de usuario"
                 aria-expanded={accountOpen}
               >
@@ -549,6 +511,8 @@ export function MarketplaceHeader({
                     })}
                   </nav>
 
+                  {accountExtra ? <div className="mt-2 border-t border-(--border) px-1 pt-3">{accountExtra}</div> : null}
+
                   <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2 border-(--border) bg-(--surface)">
                     <button
                       type="button"
@@ -589,10 +553,10 @@ export function MarketplaceHeader({
               </PanelButton>
             ) : (
               <div className="flex items-center gap-2">
-                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm header-login-button">
+                <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestLoginLabel}
                 </PanelButton>
-                <PanelButton onClick={() => openAuth('register', entryOptions)} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
+                <PanelButton onClick={handleRegister} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
                   {guestRegisterLabel}
                 </PanelButton>
               </div>
@@ -600,8 +564,9 @@ export function MarketplaceHeader({
           </div>
           ) : null}
 
-          {isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
-            showPrimaryAction ? (
+          {isLoggedIn && appSwitcher && /^\/panel(\/|$)/.test(pathname) ? null : isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
+            // Con la barra de abajo (appSwitcher), la acción principal ya está ahí.
+            showPrimaryAction && !appSwitcher ? (
               /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */
               <div className={mobileNavigationClass}>
                 <button
@@ -654,14 +619,14 @@ export function MarketplaceHeader({
                         openAuth('login', entryOptions);
                       }}
                       variant="secondary"
-                      className="w-full h-10 text-sm header-login-button"
+                      className="w-full h-10 text-sm"
                     >
                       {guestLoginLabel}
                     </PanelButton>
                     <PanelButton
                       onClick={() => {
                         setMenuOpen(false);
-                        openAuth('register', entryOptions);
+                        handleRegister();
                       }}
                       variant="primary"
                       className="w-full h-10 text-sm"
@@ -671,6 +636,16 @@ export function MarketplaceHeader({
                   </div>
                 ) : null}
 
+                {appSwitcher && !isLoggedIn ? (
+                  <button
+                    type="button"
+                    onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
+                  >
+                    {resolvedTheme === 'dark' ? <IconSun size={17} aria-hidden /> : <IconMoon size={17} aria-hidden />}
+                    {resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                  </button>
+                ) : null}
                 {publicLinks.length > 0 ? <div className="my-2 border-t border-(--border)" /> : null}
 
                 {publicLinks.map((l) => {

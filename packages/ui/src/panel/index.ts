@@ -17,6 +17,16 @@ export {
     type PanelSwitchProps,
     type FormErrorProps,
 } from './panel-primitives';
+export {
+    PanelTextField,
+    PanelAreaField,
+    PanelSelectField,
+    PanelSwitchRow,
+    type PanelTextFieldProps,
+    type PanelAreaFieldProps,
+    type PanelSelectFieldProps,
+    type PanelSwitchRowProps,
+} from './panel-fields';
 export { PanelFilterChip, type PanelFilterChipProps } from './panel-filter-chip';
 export { PanelShell, PANEL_MOBILE_MENU_EVENT, openPanelMobileMenu, type PanelShellProps } from './panel-shell';
 export {
@@ -26,7 +36,7 @@ export {
     type PanelCommandItem,
     type PanelCommandPaletteProps,
 } from './panel-command-palette';
-export { PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellProps } from './panel-settings-shell';
+export { PanelSettingsShell, type PanelSettingsShellProps } from './panel-settings-shell';
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
@@ -53,7 +63,9 @@ export {
     useOptionalPanelUndo,
     type PanelUndoAction,
 } from './panel-undo-provider';
+export { OperatorSiteLayoutPreview } from './operator-site-layout-preview';
 export { PanelInstallAppProvider, PanelInstallAppCard } from './panel-install-app';
+export { PanelWeekStrip } from './panel-week-strip';
 export { PanelHelpTip } from './panel-help-tip';
 export { PanelSortableList, type PanelSortableItem } from './panel-sortable-list';
 export { PanelUsageTracker, normalizePanelUsagePath, type PanelUsageVertical } from './panel-usage-tracker';
@@ -83,7 +95,6 @@ export {
     AccountSubscriptionBillingModal,
     type AccountSubscriptionBillingModalProps,
 } from './account-subscription-billing-modal';
-export { MarketplaceAccountAppearancePage } from './account-appearance-page';
 export { PanelMarketplacePlanBanner, type PanelMarketplacePlanBannerProps } from './panel-marketplace-plan-banner';
 export { MarketplacePublishMessageNotice, type MarketplacePublishMessageNoticeProps } from './marketplace-listing-plan-limit-notice';
 export {
@@ -111,9 +122,7 @@ export {
     MARKETPLACE_SUBSCRIPTION_LAUNCH_NOTICE,
 } from './business-copy';
 export {
-    applyMarketplaceMiNegocioNavBadge,
     marketplaceMiNegocioHasProAccess,
-    marketplaceMiNegocioNavBadge,
 } from './marketplace-mi-negocio-access';
 export { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 export { MarketplacePanelShell } from './marketplace-panel-shell';
@@ -126,8 +135,6 @@ export { PanelAccountLocationContent, type PanelAccountLocationContentProps } fr
 export {
     PanelAccountPlatforms,
     PanelAccountHelp,
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
     ACCOUNT_PLATFORMS_PAGE,
     ACCOUNT_HELP_PAGE,
     SIMPLE_SUPPORT_WHATSAPP_URL,
@@ -136,12 +143,8 @@ export {
 } from './account-platforms';
 export {
     PanelAccountShell,
-    DEFAULT_ACCOUNT_SECTION_TABS,
+    ACCOUNT_SECTION_DESCRIPTIONS,
     MARKETPLACE_ACCOUNT_SECTION_TABS,
-    MARKETPLACE_ACCOUNT_SAVED_TAB,
-    MARKETPLACE_PUBLIC_PROFILE_BUSINESS_TABS,
-    buildAccountSectionTabs,
-    ACCOUNT_PAGE_DEFAULTS,
     type PanelAccountShellProps,
 } from './account-shell';
 export {
@@ -203,7 +206,6 @@ export {
     BusinessOperationalAlertSettingRow,
     BusinessOperationalAlertsSubsection,
 } from './business-operational-alert-setting-row.js';
-export { createMarketplaceMiNegocioServiciosPage } from './marketplace-mi-negocio-servicios-page.js';
 export { createMarketplaceMiNegocioDireccionesPage } from './marketplace-mi-negocio-direcciones-page.js';
 export {
     BusinessPaymentMethodsEditor,
@@ -243,8 +245,6 @@ export {
 } from './panel-business-publish-requirements.js';
 export { MarketplaceBusinessPublishToggle } from './marketplace-business-publish-toggle';
 export {
-    billingAccessBadgeLabel,
-    businessSetupProgress,
     businessSetupSubtitle,
     isBusinessSetupComplete,
     nextBusinessSetupStep,
@@ -258,13 +258,9 @@ export {
     type PanelBillingAccess,
     type PanelBillingStatus,
 } from './business-setup';
-export { PanelBusinessSetupCard, type PanelBusinessSetupCardProps } from './business-setup-card';
 export {
-    AGENDA_BUSINESS_TABS,
     SERENATAS_BUSINESS_TABS,
-    MARKETPLACE_AUTOS_BUSINESS_TABS,
-    MARKETPLACE_PROPIEDADES_BUSINESS_TABS,
-    getMarketplaceBusinessTabs,
+    MARKETPLACE_BUSINESS_TABS,
 } from './business-tabs';
 export {
     BUSINESS_PAGE_DEFAULTS,
@@ -281,8 +277,6 @@ export {
     MARKETPLACE_PUBLIC_PRODUCTS_CATEGORY_HINT,
     PUBLIC_PROFILE_CATALOG_EMPTY_MESSAGE,
     PUBLIC_PROFILE_PRODUCTS_EMPTY_MESSAGE,
-    BUSINESS_CATALOG_EDITOR_SECTION,
-    BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION,
     BUSINESS_SCHEDULE_PAGE,
     BUSINESS_SCHEDULE_EMPTY,
     BUSINESS_BLOCKED_DAYS_SECTION,
@@ -350,8 +344,6 @@ export {
 } from './business-copy';
 export {
     FINANCE_NAV_LABEL,
-    AGENDA_FINANCE_PAGE,
-    SERENATAS_FINANCE_PAGE,
     SUBSCRIPTION_BILLING_HISTORY,
     BUSINESS_PAYMENT_METHODS_PAGE,
 } from './finance-copy';
@@ -562,7 +554,6 @@ export { MarketplaceMyCatalogPublications } from './marketplace-my-catalog-publi
 export type { CatalogPublicationKind } from './marketplace-my-catalog-publications.js';
 export { MarketplacePublicProductsPage } from './marketplace-public-products-page.js';
 export { MarketplaceCatalogLocationFilters, type MarketplaceCatalogLocationFiltersProps } from './marketplace-catalog-location-filters.js';
-export { createMarketplaceMiNegocioProductosPage } from './marketplace-mi-negocio-productos-page.js';
 export { PublicProfileEditor, type PublicProfileEditorProps, type PublicProfileEditorSection, type PublicProfileVertical } from './public-profile-editor';
 export { OperatorProfileFields, type OperatorProfileFieldsProps } from './operator-profile-fields';
 export {
@@ -581,13 +572,10 @@ export {
 } from './subscription-manager';
 
 export {
-    PanelBottomNav,
     PanelPillNav,
     PanelSearchField,
     PanelSegmentedToggle,
     PanelStepNav,
-    type PanelBottomNavItem,
-    type PanelBottomNavProps,
     type PanelPillNavItem,
     type PanelPillNavProps,
     type PanelSearchFieldProps,
@@ -610,6 +598,7 @@ export {
     PanelList,
     PanelListHeader,
     PanelListRow,
+    PanelHeaderTabs,
     PanelPageHeader,
     PanelStatCard,
     PanelSummaryCard,
@@ -640,7 +629,6 @@ export {
 } from './panel-messages-inbox.js';
 export {
     MarketplaceContactsView,
-    type MarketplaceContactsCopy,
     type MarketplaceContactsViewProps,
 } from './marketplace-contacts-view.js';
 export {
@@ -678,10 +666,6 @@ export { ToastProvider, useToast } from './toast';
 
 export { Skeleton, SkeletonCard, SkeletonList } from './skeleton';
 
-export { FinanceSummaryCards, type FinanceSummaryCard } from './finance-summary-cards';
-export { FinancePeriodFilter, type PeriodOption } from './finance-period-filter';
-export { FinanceBarChart, type BarChartData } from './finance-bar-chart';
-export { FinanceDataTable, type FinanceColumn } from './finance-data-table';
 
 export {
     FacebookMarketplaceAssistCard,
@@ -694,18 +678,42 @@ export {
     type ListingDistributionDialogProps,
 } from './listing-distribution-panel.js';
 
-export { MarketplaceFinanceView } from './marketplace-finance-view';
 export { AccountWorkspaceSetup, type AccountWorkspaceSetupVertical } from './account-workspace-setup.js';
 export { PostRegistrationRoleWizard } from './post-registration-role-wizard.js';
 export { PostRegistrationRoleWizardGate } from './post-registration-role-wizard-gate.js';
-export { MarketplaceBoostManager, type MarketplaceBoostManagerProps } from './marketplace-boost-manager.js';
-export { MarketplacePublicidadShell, type MarketplacePublicidadShellProps } from './marketplace-publicidad-shell.js';
-export {
-    MarketplaceCampaignBuilder,
-    type MarketplaceCampaignBuilderProps,
-    type MarketplaceAdvertisingClient,
-} from './marketplace-campaign-builder.js';
+export { MarketplaceAdvertisingPage, type MarketplaceAdvertisingPageProps } from './marketplace-advertising-page.js';
+export { MarketplaceSubscriptionPage } from './marketplace-subscription-page.js';
 
 export { AccountTeamManager, type AccountTeamManagerProps } from './account-team-manager.js';
 export { PanelQrShareCard, type PanelQrShareCardProps } from './panel-qr-share-card.js';
 export { ClpInput, type ClpInputProps } from './clp-input.js';
+export {
+    PanelHome, PanelHomeHeader, PanelHomeMain, PanelHomeSide, PanelHomeAction, PanelSignalCard, PanelFiguresCard,
+    type PanelFigure, type PanelFigureLink, type PanelSignalCardProps,
+} from './panel-home.js';
+export { PanelNotificationBell, type PanelNotificationBellProps, type PanelNotificationItem } from './panel-notification-bell';
+export { PanelAccountPage, type PanelAccountPageProps } from './account-page';
+export { MarketplaceTeamPage } from './account-team-page';
+export {
+    buildAccountTabs,
+    buildBusinessTabs,
+    buildPanelNav,
+    createPanelMatcher,
+    panelSectionIcon,
+    panelSectionLabel,
+    pickAccountTabs,
+    withPanelAttention,
+    type PanelAccountKey,
+    type PanelAccountTab,
+    type PanelBusinessKey,
+    type PanelBusinessTab,
+    type PanelSectionId,
+    type PanelTreeEntry,
+    type PanelTreeItem,
+} from './panel-tree';
+export { PanelBottomNav, panelBarItem } from './panel-bottom-nav';
+export { panelNavCommands, panelTabCommands } from './panel-tree-commands';
+export { PanelTitleAction } from './panel-title-action.js';
+export { countTitle, PanelPeopleList, PanelPersonHeader, PanelTimeline, type PanelPerson } from './panel-people.js';
+export { PanelReviews, type PanelReview } from './panel-reviews.js';
+export { PanelNumbers, PanelBars, PanelBarsCard, PanelMonthsCard, type PanelMonth, type PanelNumberRow, type PanelBarItem } from './panel-numbers.js';

@@ -3,50 +3,46 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import {
-    IconAlertTriangle,
-    IconCalendar,
-    IconCheck,
-    IconClock,
-    IconCopy,
-    IconExternalLink,
-    IconGift,
-    IconLink,
-    IconMessage,
-    IconPackage,
-    IconPencil,
-    IconPlus,
-    IconRobot,
-    IconSparkles,
-    IconTrash,
-    IconUpload,
-    IconUsers,
-    IconX,
-} from '@tabler/icons-react';
+import { IconCopy, IconPlus } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { PanelButton, PanelCard, PanelNotice, PanelPageHeader, PanelScrollModal, PanelSectionTabs, PanelEmptyState } from '@simple/ui/panel';
+import { SimpleAction } from '@simple/ui/layout';
+import { PanelField, PanelMiNegocioShell, PanelPageFrame, PanelPageHeader, panelSectionLabel, type PanelBusinessKey, type PanelSectionId } from '@simple/ui/panel';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
-    formatApproximateCurrency,
     useFansDisplayCurrency,
     type FansCreatorKind,
-    type FansCurrencyCode,
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
-import { ContentLaneBadge, CreatorKindBadge } from '@/components/creator-badge';
 import { FansShell } from '@/components/fans-shell';
-import { CreatorAvatar, StudioSkeleton } from '@/components/fans-ui';
-import { StudioPostsManager } from '@/components/studio-composer-vault';
+import { GuestAccessCard, StudioSkeleton } from '@/components/fans-ui';
+import { StudioPostsManager } from '@/components/studio-posts';
 import { StudioMetricsDashboard } from '@/components/studio-metrics';
 import { StudioAgencyAccess } from '@/components/studio-agency-access';
 import { StudioPageEditor } from '@/components/studio-page-editor';
+import { StudioStore, type StoreSection } from '@/components/studio-store';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 import { POST_CREATED_EVENT, openPublishModal } from '@/lib/publish-bus';
+import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
 type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page';
-type GrowthSubTab = 'catalog' | 'campaigns' | 'orders';
-type StudioCreateModalKind = 'tier' | 'tip' | 'collection' | 'promo' | 'vip_pass';
+
+/** Cada parte es una sección del menú. */
+const SECTION_OF: Record<StudioTab, PanelSectionId> = {
+    metrics: 'estadisticas',
+    posts: 'publicaciones',
+    growth: 'tienda',
+    payouts: 'finanzas',
+    page: 'mi-negocio',
+};
+
+const PAYMENTS_HREF = '/studio?tab=page&s=pagos';
+
+const BUSINESS_COPY: Partial<Record<PanelBusinessKey, string>> = {
+    apariencia: 'Lo que ven tus fans.',
+    configuraciones: 'Dónde recibes el dinero de tus fans.',
+    equipo: 'Quién te ayuda a manejar tu página.',
+};
 
 /** Misma regla que la API (sanitizeFansHandle): minúsculas, sin tildes, solo a-z 0-9 y guion bajo. */
 function suggestFansHandle(raw: string, opts: { keepTrailing?: boolean } = {}): string {
@@ -69,43 +65,11 @@ function resolveStudioTab(raw: string | null): StudioTab {
     return 'metrics';
 }
 
-function resolveGrowthSubTab(tabParam: string | null, sectionParam: string | null): GrowthSubTab {
+function resolveGrowthSubTab(tabParam: string | null, sectionParam: string | null): StoreSection {
     const val = sectionParam || tabParam;
     if (val === 'campaigns' || val === 'promos') return 'campaigns';
     if (val === 'orders' || val === 'pedidos') return 'orders';
     return 'catalog';
-}
-
-function formatOrderDate(value?: string | null): string {
-    if (!value) return 'Fecha reciente';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return 'Fecha reciente';
-    return d.toLocaleDateString('es-CL', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
-
-function getOrderDeadlineMeta(req: { createdAt?: string | null; deliveryDays?: number | null }) {
-    const days = Number(req.deliveryDays) > 0 ? Number(req.deliveryDays) : 3;
-    const createdMs = req.createdAt ? new Date(req.createdAt).getTime() : NaN;
-    if (Number.isNaN(createdMs)) {
-        return { label: `Plazo: ${days} días`, tone: 'neutral' as const };
-    }
-    const dueMs = createdMs + days * 24 * 60 * 60 * 1000;
-    const daysLeft = Math.ceil((dueMs - Date.now()) / (24 * 60 * 60 * 1000));
-    if (daysLeft < 0) {
-        return { label: `Atrasado ${Math.abs(daysLeft)}d`, tone: 'danger' as const };
-    }
-    if (daysLeft === 0) {
-        return { label: 'Vence hoy', tone: 'warn' as const };
-    }
-    if (daysLeft === 1) {
-        return { label: 'Vence mañana', tone: 'warn' as const };
-    }
-    return { label: `Plazo: ${days}d (${daysLeft}d rest.)`, tone: 'neutral' as const };
 }
 
 function StudioContent() {
@@ -116,7 +80,7 @@ function StudioContent() {
 
     const [currency, setCurrency] = useFansDisplayCurrency();
     const [tab, setTab] = useState<StudioTab>(() => resolveStudioTab(rawTabParam));
-    const [growthSubTab, setGrowthSubTab] = useState<GrowthSubTab>(() =>
+    const [growthSubTab, setGrowthSubTab] = useState<StoreSection>(() =>
         resolveGrowthSubTab(rawTabParam, searchParams.get('section')),
     );
     const [loading, setLoading] = useState(true);
@@ -138,62 +102,7 @@ function StudioContent() {
     const [aiDisclosure, setAiDisclosure] = useState('Perfil IA transparente operado con control humano.');
     const [twinEmail, setTwinEmail] = useState('');
 
-    // Monetization, Campaigns & Agency quick forms (USD base)
-    const [activeCreateModal, setActiveCreateModal] = useState<StudioCreateModalKind | null>(null);
-    const [tierName, setTierName] = useState('');
-    const [tierPrice, setTierPrice] = useState('12');
-    const [tierPeriodDays, setTierPeriodDays] = useState(30);
-    const [tierTrialDays, setTierTrialDays] = useState(0);
-    const [tierDesc, setTierDesc] = useState('');
-    const [tierPerksInput, setTierPerksInput] = useState('');
-
-    const [tipTitle, setTipTitle] = useState('');
-    const [tipPrice, setTipPrice] = useState('5');
-    const [tipDesc, setTipDesc] = useState('');
-
-    const [promoCode, setPromoCode] = useState('');
-    const [promoSource, setPromoSource] = useState('TikTok Bio');
-    const [promoDiscountPct, setPromoDiscountPct] = useState('15');
-    const [promoMaxRedemptions, setPromoMaxRedemptions] = useState('');
-    const [promoExpiresHours, setPromoExpiresHours] = useState('');
-
-    const [collectionTitle, setCollectionTitle] = useState('');
-    const [collectionDesc, setCollectionDesc] = useState('');
-    const [collectionPrice, setCollectionPrice] = useState('15');
-    const [collectionVaultIds, setCollectionVaultIds] = useState<string[]>([]);
-
-    const [vipPassLabel, setVipPassLabel] = useState('Acceso exclusivo 24 horas');
-    const [vipPassCode, setVipPassCode] = useState('');
-    const [vipPassHours, setVipPassHours] = useState(24);
-    const [vipPassMaxUses, setVipPassMaxUses] = useState('25');
-
-    const [agendaSlugDraft, setAgendaSlugDraft] = useState('');
-    const [crDeliveryMap, setCrDeliveryMap] = useState<Record<string, { vaultItemId: string; note: string }>>({});
-    const [ordersFilter, setOrdersFilter] = useState<'all' | 'open' | 'delivered' | 'rejected'>('all');
-    const [activeOrderModal, setActiveOrderModal] = useState<{ mode: 'deliver' | 'reject'; request: any } | null>(null);
-    const [submittingOrderId, setSubmittingOrderId] = useState<string | null>(null);
-    const [openingOrderChatId, setOpeningOrderChatId] = useState<string | null>(null);
-    const [confirmDeleteCampaignKey, setConfirmDeleteCampaignKey] = useState<string | null>(null);
-    const [togglingCampaignKey, setTogglingCampaignKey] = useState<string | null>(null);
-    const [uploadingOfferMedia, setUploadingOfferMedia] = useState(false);
-
-    // Inline editing for tiers & tip menu
-    const [editingTierId, setEditingTierId] = useState<string | null>(null);
-    const [editTierName, setEditTierName] = useState('');
-    const [editTierPrice, setEditTierPrice] = useState('');
-    const [editTierPeriodDays, setEditTierPeriodDays] = useState(30);
-    const [editTierTrialDays, setEditTierTrialDays] = useState(0);
-    const [editTierDesc, setEditTierDesc] = useState('');
-    const [editTierPerksInput, setEditTierPerksInput] = useState('');
-    const [editingTipId, setEditingTipId] = useState<string | null>(null);
-    const [editTipTitle, setEditTipTitle] = useState('');
-    const [editTipPrice, setEditTipPrice] = useState('');
-    const [editTipDesc, setEditTipDesc] = useState('');
-    const [editingCollectionId, setEditingCollectionId] = useState<string | null>(null);
-    const [editCollectionTitle, setEditCollectionTitle] = useState('');
-    const [editCollectionDesc, setEditCollectionDesc] = useState('');
-    const [editCollectionPrice, setEditCollectionPrice] = useState('');
-
+    // La página que administra y la invitación de una agencia que llega por enlace.
     const loadOverview = useCallback(async (profileIdOverride?: string) => {
         if (!user) return;
         setLoading(true);
@@ -204,7 +113,6 @@ function StudioContent() {
             setOverview(res);
             if (res.activeProfile?.id) {
                 setSelectedProfileId(res.activeProfile.id);
-                setAgendaSlugDraft(res.activeProfile.agendaSlug || '');
             }
         }
         setLoading(false);
@@ -236,9 +144,9 @@ function StudioContent() {
         const mpStatus = searchParams.get('mp');
         const mpMsg = searchParams.get('mpMessage');
         if (mpStatus === 'connected' || mpStatus === 'error') {
-            setTab('payouts');
+            setTab('page');
             setNotice(mpMsg || (mpStatus === 'connected' ? 'Mercado Pago conectado.' : 'Error conectando Mercado Pago.'));
-            window.history.replaceState(null, '', '/studio?tab=payouts');
+            window.history.replaceState(null, '', PAYMENTS_HREF);
             return;
         }
         if (user && searchParams.get('fans_order')) {
@@ -262,9 +170,8 @@ function StudioContent() {
 
     const activeProfile = overview?.activeProfile;
     const activeStudioRole = (activeProfile?.studioRole ?? overview?.studioRole ?? 'owner') as string;
-    const canEditContent = ['owner', 'manager', 'editor'].includes(activeStudioRole);
-    const canViewGrowth = ['owner', 'manager', 'chatter'].includes(activeStudioRole);
-    const canViewFinancials = ['owner', 'manager', 'accounting'].includes(activeStudioRole);
+    const access = fansAccess(activeStudioRole);
+    const { edit: canEditContent, sell: canViewGrowth, money: canViewFinancials } = access;
     const activePlanMeta = (overview?.plans ?? []).find((pl: any) => pl.id === activeProfile?.saasPlan);
     const maxProfileSlots = overview?.studioCoverage?.maxProfiles ?? activePlanMeta?.maxProfiles ?? 1;
     const ownedProfilesList = overview?.profiles ?? [];
@@ -276,20 +183,6 @@ function StudioContent() {
         || activeProfile?.saasPlan === 'studio'
         || activeProfile?.saasPlan === 'pro',
     );
-    const pendingCustomRequestsCount = (overview?.customRequests ?? []).filter(
-        (r: any) => r.status === 'pending' || r.status === 'in_progress',
-    ).length;
-    const totalTierSubscribers = (overview?.tiers ?? []).reduce(
-        (sum: number, t: any) => sum + (Number(t.subscribersCount) || 0),
-        0,
-    );
-    const catalogProductsCount =
-        (overview?.tiers?.length ?? 0)
-        + (overview?.collections?.length ?? 0)
-        + (overview?.tipMenu?.length ?? 0);
-    const campaignsCount =
-        (overview?.promoLinks?.length ?? 0) + (overview?.vipPasses?.length ?? 0);
-
     useEffect(() => {
         if (!user) return;
         const onCreated = () => {
@@ -298,18 +191,6 @@ function StudioContent() {
         window.addEventListener(POST_CREATED_EVENT, onCreated);
         return () => window.removeEventListener(POST_CREATED_EVENT, onCreated);
     }, [user, loadOverview]);
-
-    useEffect(() => {
-        if (!activeCreateModal && !activeOrderModal) return;
-        const onKeyDown = (ev: KeyboardEvent) => {
-            if (ev.key === 'Escape') {
-                setActiveCreateModal(null);
-                setActiveOrderModal(null);
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [activeCreateModal, activeOrderModal]);
 
     useEffect(() => {
         if (!activeProfile) return;
@@ -326,22 +207,17 @@ function StudioContent() {
         }
     }, [activeProfile, canEditContent, canViewGrowth, canViewFinancials, tab]);
 
+    // La parte abierta queda en la dirección, para poder volver a ella o compartirla.
+    function switchTab(next: StudioTab, section?: StoreSection) {
+        setTab(next);
+        if (section) setGrowthSubTab(section);
+        window.history.replaceState(null, '', `/studio?tab=${next}${section ? `&section=${section}` : ''}`);
+    }
+
     const clearAgencyInvite = useCallback(() => {
         setInviteAgencyId(null);
-        if (searchParams.get('agencia')) router.replace('/studio?tab=page');
+        if (searchParams.get('agencia')) router.replace('/studio?tab=page&s=equipo');
     }, [router, searchParams]);
-
-    const roleEs = (role: string) =>
-        role === 'owner'
-            ? 'Titular'
-            : role === 'manager'
-                ? 'Manager'
-                : role === 'chatter'
-                    ? 'Mensajes'
-                    : role === 'editor'
-                        ? 'Editor'
-                        : 'Finanzas';
-
 
     async function handleCreateProfile(e: React.FormEvent) {
         e.preventDefault();
@@ -371,7 +247,7 @@ function StudioContent() {
         setHandle('');
         setHandleTouched(false);
         setDisplayName('');
-        setNotice('¡Listo, tu perfil está creado! Último paso: verifica tu identidad en Mi cuenta para publicar, empezar tus 14 días gratis y aparecer en Explorar.');
+        setNotice('Tu página ya existe. Ahora verifica tu identidad para empezar a publicar.');
         void loadOverview(res.profile?.id);
     }
 
@@ -381,2413 +257,212 @@ function StudioContent() {
             body: JSON.stringify({ decision }),
         });
         if (res.ok) {
-            setNotice(decision === 'accepted' ? 'Consentimiento firmado: colaboración publicada con reparto automático.' : 'Colaboración rechazada.');
+            setNotice(decision === 'accepted' ? 'Aceptaste la publicación. Tu parte se calcula sola.' : 'Rechazaste la invitación.');
             void loadOverview();
         }
     }
 
-    function parsePerksList(raw: string): string[] {
-        return raw
-            .split(/[,;\n]/)
-            .map((item) => item.trim())
-            .filter(Boolean)
-            .slice(0, 8);
+    const allowed: Record<StudioTab, boolean> = {
+        metrics: true,
+        posts: canEditContent,
+        growth: canViewGrowth,
+        payouts: canViewFinancials,
+        page: canEditContent || canViewFinancials,
+    };
+    const businessTabs = studioBusinessTabs(access);
+    const wantedBusiness: PanelBusinessKey = searchParams.get('s') === 'pagos' ? 'configuraciones' : searchParams.get('s') === 'equipo' || inviteAgencyId ? 'equipo' : 'apariencia';
+    const businessKey = businessTabs.find((item) => item.key === wantedBusiness)?.key ?? businessTabs[0]?.key;
+    const billing = activeProfile?.billingState;
+    const billingNote = !activeProfile || billing?.effectiveStatus === 'active' ? null
+        : billing?.effectiveStatus === 'pending_verification' ? { title: 'Verifica tu identidad para publicar', body: 'Al aprobarla empiezan tus 14 días gratis. Mientras tanto puedes armar tu página.', href: '/cuenta?tab=verification', action: 'Verificar' }
+        : billing?.effectiveStatus === 'trialing' ? { title: `Te quedan ${billing.daysRemaining ?? 14} días gratis`, body: 'Elige un plan antes de que terminen.', href: '/cuenta?tab=plan', action: 'Ver planes' }
+        : billing?.effectiveStatus === 'grace' ? { title: `Tu plan venció, quedan ${billing.daysRemaining ?? 0} días`, body: 'Renuévalo para que tu página no se pause.', href: '/cuenta?tab=plan', action: 'Renovar' }
+        : { title: 'Tu página está en pausa', body: 'Tus fans siguen viendo lo que compraron. Elige un plan para volver a vender.', href: '/cuenta?tab=plan', action: 'Ver planes' };
+
+    async function copyPageLink() {
+        const url = activeProfile.customDomain && activeProfile.customDomainStatus === 'active' ? `https://${activeProfile.customDomain}` : `${window.location.origin}/creador/${activeProfile.handle}`;
+        await navigator.clipboard?.writeText(url);
+        setNotice('Copiamos el enlace de tu página.');
     }
 
-    async function handleCreateTier(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile || !tierName.trim()) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tiers`, {
-            method: 'POST',
-            body: JSON.stringify({
-                name: tierName.trim(),
-                description: tierDesc.trim() || null,
-                priceAmount: Number(tierPrice) || 12,
-                billingPeriodDays: tierPeriodDays,
-                trialDays: tierTrialDays,
-                perks: parsePerksList(tierPerksInput),
-            }),
-        });
-        if (res.ok) {
-            setTierName('');
-            setTierDesc('');
-            setTierPerksInput('');
-            setActiveCreateModal(null);
-            setNotice('Plan de suscripción creado.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo crear el plan.');
-        }
-    }
+    const pageLinks = activeProfile ? (
+        <>
+            <Link href={`/creador/${activeProfile.handle}`} className="simple-chip">Ver página</Link>
+            <button type="button" className="simple-chip" onClick={() => void copyPageLink()}><IconCopy size={18} aria-hidden /> Copiar enlace</button>
+        </>
+    ) : null;
 
-    async function handleCreateTipMenu(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile || !tipTitle.trim()) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tip-menu`, {
-            method: 'POST',
-            body: JSON.stringify({
-                title: tipTitle.trim(),
-                description: tipDesc.trim() || null,
-                priceAmount: Number(tipPrice) || 5,
-            }),
-        });
-        if (res.ok) {
-            setTipTitle('');
-            setTipDesc('');
-            setActiveCreateModal(null);
-            setNotice('Opción de aporte agregada.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo crear el aporte.');
-        }
-    }
+    const walletSection = (section: 'wallet' | 'methods') => (
+        <StudioWalletPricing
+            profile={activeProfile}
+            wallet={overview.wallet}
+            plans={overview.plans ?? []}
+            usdcNetworks={overview.usdcNetworks ?? []}
+            section={section}
+            displayCurrency={currency}
+            onRefresh={() => void loadOverview()}
+            onNotice={setNotice}
+            onOpenCheckout={setCheckoutTarget}
+        />
+    );
 
-    async function handleSaveTierEdit(tierId: string) {
-        if (!activeProfile || !editTierName.trim()) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tiers/${tierId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                name: editTierName.trim(),
-                description: editTierDesc.trim() || null,
-                priceAmount: Number(editTierPrice) || 1,
-                billingPeriodDays: editTierPeriodDays,
-                trialDays: editTierTrialDays,
-                perks: parsePerksList(editTierPerksInput),
-            }),
-        });
-        if (res.ok) {
-            setEditingTierId(null);
-            setNotice('Plan actualizado correctamente.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo actualizar el plan.');
-        }
-    }
+    const banners = activeProfile ? (
+        <>
+            {isAgencyPlan && ownedProfilesList.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                    {ownedProfilesList.length > 1 ? <select aria-label="Página que administras" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select w-auto! min-w-48 flex-1 bg-(--surface)! sm:flex-none">{ownedProfilesList.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}</select> : null}
+                    {canManageAgency ? <Link href="/agencia" className="simple-chip">Todas tus páginas</Link> : null}
+                    {canManageAgency && ownedProfilesList.length < maxProfileSlots ? <button type="button" className="simple-chip" onClick={() => setShowCreateForm(true)}>Nueva página</button> : null}
+                </div>
+            ) : null}
 
-    async function handleSaveTipEdit(itemId: string) {
-        if (!activeProfile || !editTipTitle.trim()) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tip-menu/${itemId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                title: editTipTitle.trim(),
-                description: editTipDesc.trim() || null,
-                priceAmount: Number(editTipPrice) || 1,
-            }),
-        });
-        if (res.ok) {
-            setEditingTipId(null);
-            setNotice('Opción de aporte actualizada.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo actualizar la opción.');
-        }
-    }
+            {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
-    async function handleCreatePromo(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/promo-links`, {
-            method: 'POST',
-            body: JSON.stringify({
-                code: promoCode,
-                sourceLabel: promoSource,
-                discountPct: Math.max(0, Math.min(80, Number(promoDiscountPct) || 0)),
-                maxRedemptions: Number(promoMaxRedemptions) > 0 ? Number(promoMaxRedemptions) : null,
-                expiresInHours: Number(promoExpiresHours) > 0 ? Number(promoExpiresHours) : null,
-            }),
-        });
-        if (res.ok) {
-            setPromoCode('');
-            setPromoMaxRedemptions('');
-            setPromoExpiresHours('');
-            setActiveCreateModal(null);
-            setNotice('Campaña promocional creada.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No pudimos crear el código promocional.');
-        }
-    }
+            {billingNote ? (
+                <section className="simple-card flex flex-wrap items-center justify-between gap-4 p-5 lg:p-6">
+                    <div className="min-w-0 flex-1 basis-64"><h2 className="text-xl font-semibold tracking-tight">{billingNote.title}</h2><p className="mt-1 text-(--fg-muted)">{billingNote.body}</p></div>
+                    <Link href={billingNote.href} className="simple-chip simple-chip--ink">{billingNote.action}</Link>
+                </section>
+            ) : null}
 
-    async function handleCreateCollection(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile || !collectionTitle.trim() || collectionVaultIds.length === 0) {
-            setNotice('Elige un título y al menos un archivo para crear el pack.');
-            return;
-        }
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/collections`, {
-            method: 'POST',
-            body: JSON.stringify({
-                title: collectionTitle.trim(),
-                description: collectionDesc.trim(),
-                priceAmount: Math.max(1, Number(collectionPrice) || 1),
-                vaultItemIds: collectionVaultIds,
-            }),
-        });
-        if (res.ok) {
-            setCollectionTitle('');
-            setCollectionDesc('');
-            setCollectionVaultIds([]);
-            setActiveCreateModal(null);
-            setNotice('Pack publicado en tu perfil.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo crear el pack.');
-        }
-    }
+            {(overview.pendingCollabInvites ?? []).map((invite: any) => (
+                <section key={invite.id} className="simple-card grid gap-4 p-5">
+                    <div><h2 className="font-semibold">@{invite.authorHandle} te invita a una publicación</h2><p className="text-(--fg-muted)">Recibes el {invite.revenueSharePct}% de lo que venda. {invite.postCaption?.slice(0, 80)}</p></div>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => void handleRespondCollab(invite.id, 'accepted')} className="simple-chip simple-chip--ink">Aceptar</button>
+                        <button type="button" onClick={() => void handleRespondCollab(invite.id, 'rejected')} className="simple-chip simple-chip--soft">Rechazar</button>
+                    </div>
+                </section>
+            ))}
+        </>
+    ) : null;
 
-    async function handleSaveCollectionEdit(collectionId: string) {
-        if (!activeProfile || !editCollectionTitle.trim()) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/collections/${collectionId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                title: editCollectionTitle.trim(),
-                description: editCollectionDesc.trim(),
-                priceAmount: Math.max(1, Number(editCollectionPrice) || 1),
-            }),
-        });
-        if (res.ok) {
-            setEditingCollectionId(null);
-            setNotice('Pack actualizado correctamente.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo actualizar el pack.');
-        }
-    }
-
-    async function handleToggleCollectionActive(collectionId: string, nextActive: boolean) {
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/collections/${collectionId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ isActive: nextActive }),
-        });
-        if (res.ok) {
-            setNotice(nextActive ? 'Pack reactivado en tu perfil.' : 'Pack pausado temporalmente.');
-            void loadOverview();
-        }
-    }
-
-    async function handleToggleTierActive(tierId: string, nextActive: boolean) {
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tiers/${tierId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ isActive: nextActive }),
-        });
-        if (res.ok) {
-            setNotice(nextActive ? 'Suscripción reactivada.' : 'Suscripción pausada temporalmente.');
-            void loadOverview();
-        }
-    }
-
-    async function handleCreateVipPass(e: React.FormEvent) {
-        e.preventDefault();
-        if (!activeProfile) return;
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/vip-passes`, {
-            method: 'POST',
-            body: JSON.stringify({
-                code: vipPassCode,
-                label: vipPassLabel.trim() || `Acceso exclusivo ${vipPassHours}h`,
-                durationHours: vipPassHours,
-                maxRedemptions: Math.max(1, Number(vipPassMaxUses) || 20),
-            }),
-        });
-        if (res.ok) {
-            setVipPassCode('');
-            setActiveCreateModal(null);
-            setNotice('Enlace de acceso exclusivo creado.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo crear el pase exclusivo.');
-        }
-    }
-
-    async function handleSaveAgendaIntegration(nextAgendaSlug?: string | null) {
-        if (!activeProfile) return;
-        const slugValue = nextAgendaSlug !== undefined ? nextAgendaSlug : (agendaSlugDraft.trim() || null);
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ agendaSlug: slugValue }),
-        });
-        if (res.ok) {
-            setNotice(slugValue ? 'Reservas 1 a 1 activadas en tu perfil.' : 'Reservas 1 a 1 desactivadas.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No pudimos actualizar las reservas 1 a 1.');
-        }
-    }
-
-    async function handleDirectOfferUpload(
-        files: FileList | null,
-        onUploaded: (ids: string[]) => void,
-        folderName = 'Campañas y packs',
-    ) {
-        if (!activeProfile || !files || files.length === 0) return;
-        setUploadingOfferMedia(true);
-        const ids: string[] = [];
-        let err = '';
-        for (const file of Array.from(files)) {
-            const fd = new FormData();
-            fd.append('file', file);
-            fd.append('folderName', folderName);
-            fd.append('title', file.name.replace(/\.[^.]+$/, '') || 'Media');
-            const res = await fetch(`/api/fans/studio/profiles/${activeProfile.id}/vault/upload`, {
-                method: 'POST',
-                credentials: 'include',
-                body: fd,
-            });
-            const json = await res.json().catch(() => ({ ok: false }));
-            if (res.ok && json.item?.id) {
-                ids.push(json.item.id);
-            } else {
-                err = json.error || `Error subiendo ${file.name}`;
-            }
-        }
-        setUploadingOfferMedia(false);
-        if (ids.length > 0) {
-            onUploaded(ids);
-            setNotice(ids.length === 1 ? 'Archivo subido y listo para usar.' : `${ids.length} archivos subidos.`);
-            void loadOverview();
-        } else if (err) {
-            setNotice(err);
-        }
-    }
-
-    async function handleRespondCustomRequest(requestId: string, action: 'deliver' | 'reject') {
-        if (!activeProfile) return;
-        const entry = crDeliveryMap[requestId] ?? { vaultItemId: '', note: '' };
-        if (action === 'deliver' && !entry.vaultItemId) {
-            setNotice('Elige o sube el archivo del pedido antes de entregar.');
-            return;
-        }
-        setSubmittingOrderId(requestId);
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/custom-requests/${requestId}/respond`, {
-            method: 'POST',
-            body: JSON.stringify({
-                action,
-                deliveredVaultItemId: action === 'deliver' ? entry.vaultItemId : undefined,
-                creatorNote: entry.note.trim() || undefined,
-            }),
-        });
-        setSubmittingOrderId(null);
-        setNotice(res.ok ? (action === 'deliver' ? 'Pedido entregado por DM y pago liberado.' : 'Pedido rechazado y pago reembolsado al fan.') : (res.error || 'Error respondiendo pedido.'));
-        if (res.ok) {
-            setActiveOrderModal(null);
-            setCrDeliveryMap((prev) => {
-                const next = { ...prev };
-                delete next[requestId];
-                return next;
-            });
-            void loadOverview();
-        }
-    }
-
-    async function handleOpenOrderChat(req: any) {
-        if (req.conversationId) {
-            router.push(`/mensajes?conv=${encodeURIComponent(req.conversationId)}`);
-            return;
-        }
-        if (!activeProfile || !req.fanUserId) {
-            router.push('/mensajes');
-            return;
-        }
-        setOpeningOrderChatId(req.id);
-        const res = await fansFetch<{ conversation?: { id: string } }>('/api/fans/messages/conversations', {
-            method: 'POST',
-            body: JSON.stringify({ creatorProfileId: activeProfile.id, fanUserId: req.fanUserId }),
-        });
-        setOpeningOrderChatId(null);
-        if (res.ok && res.conversation?.id) {
-            router.push(`/mensajes?conv=${encodeURIComponent(res.conversation.id)}`);
-        } else {
-            setNotice(res.error || 'No se pudo abrir el chat con este fan.');
-        }
-    }
-
-    async function handleToggleCampaignActive(kind: 'promo' | 'pass', id: string, nextActive: boolean) {
-        if (!activeProfile) return;
-        const key = `${kind}:${id}`;
-        setTogglingCampaignKey(key);
-        const path = kind === 'promo'
-            ? `/api/fans/studio/profiles/${activeProfile.id}/promo-links/${id}`
-            : `/api/fans/studio/profiles/${activeProfile.id}/vip-passes/${id}`;
-        const res = await fansFetch(path, {
-            method: 'PATCH',
-            body: JSON.stringify({ isActive: nextActive }),
-        });
-        setTogglingCampaignKey(null);
-        if (res.ok) {
-            setNotice(nextActive ? (kind === 'promo' ? 'Campaña reactivada.' : 'Pase reactivado.') : (kind === 'promo' ? 'Campaña pausada.' : 'Pase pausado.'));
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo actualizar el estado.');
-        }
-    }
-
-    async function handleDeleteCampaignItem(kind: 'promo' | 'pass', id: string) {
-        if (!activeProfile) return;
-        const path = kind === 'promo'
-            ? `/api/fans/studio/profiles/${activeProfile.id}/promo-links/${id}`
-            : `/api/fans/studio/profiles/${activeProfile.id}/vip-passes/${id}`;
-        const res = await fansFetch(path, { method: 'DELETE' });
-        setConfirmDeleteCampaignKey(null);
-        if (res.ok) {
-            setNotice(kind === 'promo' ? 'Campaña eliminada.' : 'Pase eliminado.');
-            void loadOverview();
-        } else {
-            setNotice(res.error || 'No se pudo eliminar.');
-        }
+    if (!authLoading && !user) {
+        return (
+            <FansShell currency={currency} onCurrencyChange={setCurrency}>
+                <div className="container-app py-4 lg:pt-0 lg:pb-8"><GuestAccessCard title="Vive de lo que creas" description="Abre tu página, pon tus precios y cobra directo en tu cuenta. Los primeros 14 días son gratis." ctaLabel="Crear mi cuenta" onCtaClick={() => openAuth('register')} /></div>
+            </FansShell>
+        );
     }
 
     return (
-        <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="mx-auto max-w-4xl py-4 space-y-5">
-                {notice ? (
-                    <PanelNotice tone="info" className="flex items-center justify-between gap-3">
-                        <span>{notice}</span>
-                        <button type="button" className="shrink-0 text-xs font-semibold underline" onClick={() => setNotice(null)}>Cerrar</button>
-                    </PanelNotice>
-                ) : null}
-
-                {!authLoading && !user ? (
-                    <div className="rounded-card border p-8 text-center space-y-4 bg-(--surface) border-(--border)">
-                        <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
-                        >
-                            <IconSparkles size={13} /> Para creadores
-                        </span>
-                        <h1 className="type-page-title">Conviértete en creador en SimpleFans</h1>
-                        <p className="text-xs max-w-md mx-auto leading-relaxed text-(--fg-muted)">
-                            Publica contenido, crea tus suscripciones en USD y cobra directo con <strong>0% comisión siempre</strong>. Incluye 14 días de prueba gratis sin pago adelantado al aprobar tu verificación.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => openAuth('register')}
-                            className="h-10 rounded-button px-6 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Comenzar 14 días de prueba
-                        </button>
+        <FansShell currency={currency} onCurrencyChange={setCurrency} section={overview && !activeProfile ? 'hazte-creador' : SECTION_OF[tab]} profile={activeProfile}>
+            <PanelPageFrame className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
+                {loading && !overview ? <StudioSkeleton /> : showCreateForm && (!activeProfile || canManageAgency) ? (
+                    <form onSubmit={handleCreateProfile} className="grid w-full max-w-xl gap-6">
+                        <h1 className="type-page-title">{activeProfile ? 'Nueva página' : 'Abre tu página'}</h1>
+                        {notice ? <p className="simple-notice simple-notice--error" role="alert">{notice}</p> : null}
+                        <div className="simple-card grid gap-5 p-5 lg:p-6">
+                            <PanelField label="Nombre">
+                                <input
+                                    required
+                                    minLength={2}
+                                    value={displayName}
+                                    onChange={(e) => {
+                                        setDisplayName(e.target.value);
+                                        if (!handleTouched) setHandle(suggestFansHandle(e.target.value));
+                                    }}
+                                    placeholder="Como te verán tus fans"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="Usuario" hint={`simplefans.app/creador/${handle || 'tu_usuario'}`}>
+                                <input
+                                    required
+                                    minLength={3}
+                                    value={handle}
+                                    onChange={(e) => {
+                                        setHandleTouched(true);
+                                        setHandle(suggestFansHandle(e.target.value, { keepTrailing: true }));
+                                    }}
+                                    placeholder="tu_usuario"
+                                    className="form-input"
+                                />
+                            </PanelField>
+                            <PanelField label="De qué se trata, opcional"><input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Rutinas de fuerza y comida real" className="form-input" /></PanelField>
+                            <PanelField label="Sobre ti, opcional"><textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="form-textarea" /></PanelField>
+                        </div>
+                        <div className="grid gap-3">
+                            <h2 className="font-semibold">Quién aparece</h2>
+                            <div className="flex flex-wrap gap-2">
+                                {([['human_verified', 'Yo'], ['ai_virtual', 'Un personaje con IA'], ['ai_authorized_twin', 'Alguien más, con IA']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={creatorKind === id} onClick={() => setCreatorKind(id)} className="simple-chip">{label}</button>)}
+                            </div>
+                            {creatorKind !== 'human_verified' ? (
+                                <div className="simple-card animate-slide-down grid gap-5 p-5">
+                                    <PanelField label="Aviso que verán tus fans"><input value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="form-input" /></PanelField>
+                                    {creatorKind === 'ai_authorized_twin' ? <PanelField label="Correo de la persona que autoriza su imagen"><input type="email" value={twinEmail} onChange={(e) => setTwinEmail(e.target.value)} className="form-input" /></PanelField> : null}
+                                </div>
+                            ) : null}
+                        </div>
+                        <p className="text-(--fg-muted)">Después te pediremos tu documento y una foto tuya. Con eso aprobado puedes publicar y empiezan tus 14 días gratis.</p>
+                        <SimpleAction type="submit" disabled={creatingProfile}>{creatingProfile ? 'Creando…' : 'Crear mi página'}</SimpleAction>
+                        <button type="button" onClick={() => setShowCreateForm(false)} className="simple-chip w-full">Cancelar</button>
+                    </form>
+                ) : !activeProfile ? (
+                    <div className="grid w-full max-w-xl gap-6">
+                        <div><h1 className="type-page-title">Vive de lo que creas</h1><p className="mt-3 text-lg text-(--fg-muted)">Vende suscripciones, packs y pedidos desde tu propia página.</p></div>
+                        <ul className="simple-card px-6 py-2">
+                            <li className="simple-row">Lo que vendes es tuyo. No cobramos comisión.</li>
+                            <li className="simple-row">El pago llega directo a tu cuenta.</li>
+                            <li className="simple-row">Pruebas 14 días gratis, sin pagar antes.</li>
+                        </ul>
+                        <SimpleAction onClick={() => setShowCreateForm(true)}>Abrir mi página</SimpleAction>
                     </div>
-                ) : loading ? (
-                    <StudioSkeleton />
                 ) : (
                     <>
-                        {/* Encabezado del Studio, igual que las secciones del panel de SimpleAgenda. */}
-                        {activeProfile ? (
-                            <>
-                            <PanelPageHeader
-                                title="Estudio"
-                                description="Tu contenido, tus ventas y tu página en un solo lugar."
-                                className="mb-0! lg:mb-0!"
-                                actions={(
-                                    <>
-                                        <PanelButton className="whitespace-nowrap" ariaLabel="Copiar enlace de tu página"
-                                            size="sm"
-                                            onClick={() => {
-                                                const customUrl = activeProfile.customDomain && activeProfile.customDomainStatus === 'active'
-                                                    ? `https://${activeProfile.customDomain}`
-                                                    : `${window.location.origin}/creador/${activeProfile.handle}`;
-                                                void navigator.clipboard?.writeText(customUrl);
-                                                setNotice(`Enlace copiado: ${customUrl}`);
-                                            }}
-                                        >
-                                            <IconCopy size={15} /> <span className="hidden sm:inline">Copiar enlace</span>
-                                        </PanelButton>
-                                        {canManageAgency && ownedProfilesList.length < maxProfileSlots ? (
-                                            <PanelButton size="sm" className="whitespace-nowrap" ariaLabel="Nuevo perfil" onClick={() => setShowCreateForm((v) => !v)}>
-                                                <IconPlus size={15} /> <span className="hidden sm:inline">Nuevo perfil</span>
-                                            </PanelButton>
-                                        ) : null}
-                                        {canEditContent ? (
-                                            <PanelButton size="sm" variant="primary" className="whitespace-nowrap" onClick={() => openPublishModal({ profileId: activeProfile.id })}>
-                                                <IconPlus size={15} /> Publicar
-                                            </PanelButton>
-                                        ) : null}
-                                    </>
+                        {tab === 'page' && businessKey ? (
+                            <PanelMiNegocioShell tabs={businessTabs} activeKey={businessKey} description={BUSINESS_COPY[businessKey]} headerActions={pageLinks}>
+                                {banners}
+                                {businessKey === 'apariencia' ? (
+                                    <StudioPageEditor activeProfile={activeProfile} canUseCustomDomain={canUseCustomDomain} onRefresh={() => void loadOverview()} onNotice={setNotice} />
+                                ) : businessKey === 'configuraciones' ? walletSection('methods') : (
+                                    <StudioAgencyAccess activeProfile={activeProfile} auditLogs={overview.auditLogs ?? []} inviteAgencyId={inviteAgencyId} onInviteHandled={clearAgencyInvite} onRefresh={() => void loadOverview()} onNotice={setNotice} />
                                 )}
-                            />
-                            <PanelCard size="sm" className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex items-center gap-3 flex-wrap">
-                                    {canManageAgency ? (
-                                        <Link
-                                            href="/agencia"
-                                            className="h-10 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1 transition hover:bg-(--bg-subtle) border-(--border) bg-(--bg)"
-                                        >
-                                            ← Agencia
-                                        </Link>
-                                    ) : null}
-                                    {isAgencyPlan && ownedProfilesList.length > 0 ? (
-                                        <select aria-label="Perfil que administras"
-                                            value={selectedProfileId}
-                                            onChange={(e) => void loadOverview(e.target.value)}
-                                            className="form-select w-auto"
-                                        >
-                                            {overview.profiles.map((p: any) => (
-                                                <option key={p.id} value={p.id}>
-                                                    @{p.handle} · {p.displayName} ({roleEs(p.studioRole)})
-                                                </option>
-                                            ))}
-                                        </select>
-                                    ) : (
-                                        <div className="flex items-center gap-2.5">
-                                            <CreatorAvatar
-                                                src={activeProfile.avatarUrl}
-                                                name={activeProfile.displayName}
-                                                size="md"
-                                                isAi={Boolean(activeProfile.isAiProfile)}
-                                            />
-                                            <div>
-                                                <div className="text-xs font-bold">{activeProfile.displayName}</div>
-                                                <div className="text-2xs text-(--fg-muted)">@{activeProfile.handle}</div>
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        <CreatorKindBadge creatorKind={activeProfile.creatorKind} verificationStatus={activeProfile.verificationStatus} compact />
-                                        <ContentLaneBadge lane={activeProfile.contentLane} />
-                                        <Link
-                                            href={`/creador/${activeProfile.handle}`}
-                                            className="inline-flex items-center gap-1 text-xs font-semibold hover:underline pl-1 text-(--accent-ink)"
-                                        >
-                                            Ver perfil <IconExternalLink size={13} />
-                                        </Link>
-                                    </div>
-                                </div>
-                            </PanelCard>
-                            </>
-                        ) : !showCreateForm ? (
-                            <div className="rounded-card border p-6 sm:p-8 space-y-5 bg-(--surface) border-(--border)">
-                                <div className="space-y-2 max-w-2xl">
-                                    <span
-                                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
-                                    >
-                                        <IconSparkles size={13} /> Conviértete en creador
-                                    </span>
-                                    <h1 className="type-page-title">
-                                        Monetiza tu contenido y comunidad con 0% comisión
-                                    </h1>
-                                    <p className="text-xs sm:text-sm leading-relaxed text-(--fg-muted)">
-                                        Crea tu página de creador para ofrecer suscripciones mensuales en USD, packs de contenido, aportes y pedidos personalizados, cobrando directo en tu cuenta.
-                                    </p>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold text-(--accent-ink)">0% comisión siempre</div>
-                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
-                                            Cada venta de suscripciones, packs, aportes o pedidos va directo para ti.
-                                        </p>
-                                    </div>
-                                    <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold text-(--accent-ink)">Cobro directo</div>
-                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
-                                            Tus fans te pagan por transferencia, link de pago, Mercado Pago o USDC, directo a tu cuenta.
-                                        </p>
-                                    </div>
-                                    <div className="rounded-2xl p-3.5 space-y-1 bg-(--bg-subtle)">
-                                        <div className="text-xs font-bold text-(--accent-ink)">14 días de prueba gratis</div>
-                                        <p className="text-2xs leading-relaxed text-(--fg-muted)">
-                                            Diseña tu página y catálogo sin pagar por adelantado hasta aprobar tu verificación.
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-3 pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCreateForm(true)}
-                                        className="h-10 rounded-button px-6 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        <IconSparkles size={14} /> Quiero ser creador
-                                    </button>
-                                    <Link
-                                        href="/explorar"
-                                        className="h-10 rounded-button border px-5 text-xs font-semibold inline-flex items-center bg-(--bg) border-(--border)"
-                                    >
-                                        Explorar creadores
-                                    </Link>
-                                </div>
-                            </div>
-                        ) : null}
-
-                        {activeProfile && activeProfile.billingState?.effectiveStatus !== 'active' ? (
-                            <div
-                                className={`rounded-card border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3 ${activeProfile.billingState?.effectiveStatus === 'paused' || activeProfile.billingState?.effectiveStatus === 'grace' ? 'border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.08)]' : 'border-[rgba(14,165,233,0.35)] bg-[rgba(14,165,233,0.08)]'}`}
-                            >
-                                <div className="space-y-0.5">
-                                    <div className="font-bold">
-                                        {activeProfile.billingState?.effectiveStatus === 'pending_verification'
-                                            ? 'Verifica tu identidad para iniciar tus 14 días de prueba gratis'
-                                            : activeProfile.billingState?.effectiveStatus === 'trialing'
-                                                ? `Prueba gratis activa · Quedan ${activeProfile.billingState.daysRemaining ?? 14} días`
-                                                : activeProfile.billingState?.effectiveStatus === 'grace'
-                                                    ? `Período de gracia · Quedan ${activeProfile.billingState.daysRemaining ?? 0} días para renovar`
-                                                    : 'Perfil comercial pausado · Renueva un plan para reactivar ventas'}
-                                    </div>
-                                    <div className="text-(--fg-muted)">
-                                        {activeProfile.billingState?.effectiveStatus === 'pending_verification'
-                                            ? 'Necesitas la verificación aprobada para publicar. Mientras tanto arma tu página y tus precios, sin pagar nada: los 14 días gratis empiezan al aprobarse.'
-                                            : activeProfile.billingState?.effectiveStatus === 'trialing'
-                                                ? 'Ya apareces en Explorar y puedes cobrar directo sin comisiones. Elige tu plan antes del vencimiento.'
-                                                : activeProfile.billingState?.effectiveStatus === 'grace'
-                                                    ? 'Tus ventas siguen activas durante la gracia. Renueva en Mi cuenta con Mercado Pago o USDC.'
-                                                    : 'Tus fans conservan lo que ya compraron, pero nuevas publicaciones y ventas están pausadas hasta activar un plan.'}
-                                    </div>
-                                </div>
-                                <Link
-                                    href={activeProfile.billingState?.effectiveStatus === 'pending_verification' ? '/cuenta?tab=verification' : '/cuenta?tab=plan'}
-                                    className="h-8 rounded-button px-3.5 text-xs font-semibold shrink-0 inline-flex items-center bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    {activeProfile.billingState?.effectiveStatus === 'pending_verification' ? 'Ir a verificación →' : 'Ver planes en Mi cuenta →'}
-                                </Link>
-                            </div>
-                        ) : null}
-
-                        {/* Create Creator / AI Profile Card */}
-                        {showCreateForm && (!activeProfile || canManageAgency) ? (
-                            <form
-                                onSubmit={handleCreateProfile}
-                                className="rounded-card border p-5 space-y-3 bg-(--surface) border-(--accent)"
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-base font-bold">
-                                        {activeProfile ? 'Crear nuevo perfil' : 'Configura tu perfil de creador'}
-                                    </h2>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCreateForm(false)}
-                                        className="h-8 rounded-button border px-3 text-xs font-semibold bg-(--bg) border-(--border)"
-                                    >
-                                        Cancelar
-                                    </button>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    {([
-                                        { id: 'human_verified', label: 'Persona real' },
-                                        { id: 'ai_virtual', label: 'Perfil IA' },
-                                        { id: 'ai_authorized_twin', label: 'Gemelo IA autorizado' },
-                                    ] as const).map((opt) => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => setCreatorKind(opt.id)}
-                                            className={`h-10 rounded-button border px-3 text-xs font-semibold ${creatorKind === opt.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-2.5">
-                                    <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                        Nombre público
-                                        <input
-                                            required
-                                            minLength={2}
-                                            value={displayName}
-                                            onChange={(e) => {
-                                                setDisplayName(e.target.value);
-                                                if (!handleTouched) setHandle(suggestFansHandle(e.target.value));
-                                            }}
-                                            placeholder="Como te verán tus fans"
-                                            className="form-input"
-                                        />
-                                    </label>
-                                    <label className="grid min-w-0 gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                        Tu @usuario
-                                        <span className="flex h-10 min-w-0 items-center rounded-button border px-3 text-xs font-normal bg-(--bg) border-(--border)">
-                                            <span className="text-(--fg-muted)">@</span>
-                                            <input
-                                                required
-                                                minLength={3}
-                                                value={handle}
-                                                onChange={(e) => {
-                                                    setHandleTouched(true);
-                                                    setHandle(suggestFansHandle(e.target.value, { keepTrailing: true }));
-                                                }}
-                                                placeholder="tu_usuario"
-                                                className="w-full min-w-0 flex-1 bg-transparent outline-none text-(--fg)"
-                                            />
-                                        </span>
-                                        <span className="truncate font-normal">
-                                            Tu página: simplefans.app/creador/{handle || 'tu_usuario'}
-                                        </span>
-                                    </label>
-                                </div>
-                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                    <span>Titular <span className="font-normal">(opcional)</span></span>
-                                    <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Ej: Rutinas de fuerza y nutrición real" className="form-input" />
-                                </label>
-                                <label className="grid gap-1 text-2xs font-semibold text-(--fg-muted)">
-                                    <span>Sobre ti <span className="font-normal">(opcional)</span></span>
-                                    <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Cuéntales a tus fans qué van a encontrar en tu perfil" className="form-textarea min-h-0" />
-                                </label>
-
-                                {creatorKind !== 'human_verified' ? (
-                                    <div className="rounded-2xl p-3 space-y-2 text-xs bg-(--fans-ai-subtle)">
-                                        <div className="font-bold flex items-center gap-1 text-(--fans-ai)">
-                                            <IconRobot size={15} /> Aviso visible de Perfil IA
-                                        </div>
-                                        <input aria-label="Aviso visible de Perfil IA" value={aiDisclosure} onChange={(e) => setAiDisclosure(e.target.value)} className="form-input form-input--sm" />
-                                        {creatorKind === 'ai_authorized_twin' ? (
-                                            <input type="email" value={twinEmail} onChange={(e) => setTwinEmail(e.target.value)} placeholder="Correo de quien autoriza la imagen" className="form-input form-input--sm" />
-                                        ) : null}
-                                    </div>
-                                ) : null}
-
-                                <p className="text-2xs leading-relaxed text-(--fg-muted)">
-                                    Precios en dólares (US$). Después de crear tu perfil verificas tu identidad en Mi cuenta (documento y selfie):
-                                    al aprobarse puedes publicar, empiezan tus 14 días gratis y apareces en Explorar. Mientras tanto puedes armar tu página y tus precios.
-                                </p>
-
-                                <button
-                                    type="submit"
-                                    disabled={creatingProfile}
-                                    className="h-10 rounded-button px-5 text-xs font-semibold disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    {creatingProfile ? 'Creando tu perfil…' : 'Crear mi perfil'}
-                                </button>
-                            </form>
-                        ) : null}
-
-                        {/* Pending Collaboration Consent Inbox */}
-                        {overview?.pendingCollabInvites?.length > 0 ? (
-                            <div className="rounded-card border p-4 space-y-2.5 bg-(--accent-soft) border-(--accent)">
-                                <div className="text-xs font-bold flex items-center gap-1.5 text-(--accent-ink)">
-                                    <IconUsers size={16} /> Invitaciones de colaboración pendientes ({overview.pendingCollabInvites.length})
-                                </div>
-                                {overview.pendingCollabInvites.map((inv: any) => (
-                                    <div key={inv.id} className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 bg-(--surface)/80 border-(--border)">
-                                        <div className="text-xs">
-                                            <strong>@{inv.authorHandle}</strong> te invitó con <strong>{inv.revenueSharePct}%</strong> de ganancia: &ldquo;{inv.postCaption?.slice(0, 60)}&rdquo;
-                                        </div>
-                                        <div className="flex gap-2">
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'accepted')} className="h-8 rounded-button px-3 text-xs font-semibold text-white bg-success-solid">
-                                                Aceptar
-                                            </button>
-                                            <button type="button" onClick={() => void handleRespondCollab(inv.id, 'rejected')} className="h-8 rounded-button px-3 text-xs font-semibold text-error border border-error-border">
-                                                Rechazar
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : null}
-
-                        {activeProfile ? (
+                            </PanelMiNegocioShell>
+                        ) : (
                             <>
-                                {/* Pestañas del Studio: las mismas del panel de SimpleAgenda. KYC y plan viven en /cuenta. */}
-                                <PanelSectionTabs
-                                    ariaLabel="Secciones del Estudio"
-                                    activeKey={tab}
-                                    onChange={(key) => setTab(key as StudioTab)}
-                                    items={([
-                                        { key: 'metrics', label: 'Métricas', allowed: canEditContent || canViewGrowth || canViewFinancials },
-                                        { key: 'posts', label: 'Publicaciones', badge: overview?.posts?.length ? String(overview.posts.length) : undefined, allowed: canEditContent },
-                                        { key: 'growth', label: 'Tienda', badge: pendingCustomRequestsCount > 0 ? String(pendingCustomRequestsCount) : undefined, tone: pendingCustomRequestsCount > 0 ? 'warning' as const : undefined, allowed: canViewGrowth },
-                                        { key: 'payouts', label: 'Finanzas', allowed: canViewFinancials },
-                                        { key: 'page', label: 'Mi página', allowed: canEditContent || activeStudioRole === 'owner' || activeStudioRole === 'manager' },
-                                    ]).filter((t) => t.allowed).map(({ allowed: _allowed, ...t }) => ({ ...t, href: `/studio?tab=${t.key}` }))}
+                                <PanelPageHeader
+                                    className="mb-0! lg:mb-0!"
+                                    title={panelSectionLabel(SECTION_OF[tab])}
+                                    actions={tab === 'posts' && canEditContent ? <button type="button" className="simple-chip simple-chip--ink" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : tab === 'metrics' ? pageLinks : null}
                                 />
-
-                                {tab === 'metrics' ? (
-                                    <StudioMetricsDashboard
-                                        profile={activeProfile}
-                                        analytics={overview?.analytics ?? null}
-                                        wallet={overview?.wallet ?? null}
-                                        posts={overview?.posts ?? []}
-                                        tiers={overview?.tiers ?? []}
-                                        collections={overview?.collections ?? []}
-                                        promoLinks={overview?.promoLinks ?? []}
-                                        vipPasses={overview?.vipPasses ?? []}
-                                        pendingOrdersCount={pendingCustomRequestsCount}
-                                        displayCurrency={currency}
-                                        canEditContent={canEditContent}
-                                        canViewStore={canViewGrowth}
-                                        canViewFinanzas={canViewFinancials}
-                                        onGoToPosts={() => setTab('posts')}
-                                        onGoToStore={(sub) => {
-                                            if (sub) setGrowthSubTab(sub);
-                                            setTab('growth');
-                                        }}
-                                        onGoToFinanzas={() => setTab('payouts')}
-                                        onNewPost={() => openPublishModal({ profileId: activeProfile.id })}
-                                    />
-                                ) : null}
-
-                                {tab === 'payouts' && canViewFinancials ? (
-                                    <StudioWalletPricing
-                                        profile={activeProfile}
-                                        wallet={overview?.wallet}
-                                        analytics={overview?.analytics ?? null}
-                                        plans={overview?.plans ?? []}
-                                        packs={overview?.packs ?? []}
-                                        featuredBoosts={overview?.featuredBoosts ?? []}
-                                        studioCoverage={overview?.studioCoverage ?? null}
-                                        studioExtraProfileAddon={overview?.studioExtraProfileAddon ?? null}
-                                        platformBilling={overview?.platformBilling ?? null}
-                                        usdcNetworks={overview?.usdcNetworks ?? []}
-                                        section="wallet"
-                                        displayCurrency={currency}
-                                        onRefresh={() => void loadOverview()}
-                                        onNotice={setNotice}
-                                        onOpenCheckout={(target) => setCheckoutTarget(target)}
-                                    />
-                                ) : null}
-
-                                {tab === 'page' ? (
-                                    <div className="space-y-4">
-                                        <StudioPageEditor
-                                            activeProfile={activeProfile}
-                                            canUseCustomDomain={canUseCustomDomain}
-                                            onRefresh={() => void loadOverview()}
-                                            onNotice={setNotice}
-                                        />
-                                        <StudioAgencyAccess
-                                            activeProfile={activeProfile}
-                                            auditLogs={overview?.auditLogs ?? []}
-                                            inviteAgencyId={inviteAgencyId}
-                                            onInviteHandled={clearAgencyInvite}
-                                            onRefresh={() => void loadOverview()}
-                                            onNotice={setNotice}
-                                        />
-                                    </div>
-                                ) : null}
-
-                                {tab === 'posts' ? (
-                                    <StudioPostsManager
-                                        profile={activeProfile}
-                                        posts={overview?.posts ?? []}
-                                        displayCurrency={currency}
-                                        onNewPost={() => openPublishModal({ profileId: activeProfile.id })}
-                                        onGoToMetrics={() => setTab('metrics')}
-                                        onRefresh={() => void loadOverview()}
-                                        onNotice={setNotice}
-                                    />
-                                ) : null}
-
-                                {tab === 'growth' ? (
-                                    <div className="space-y-4">
-                                        {/* Summary + Sub-navigation */}
-                                        <div className="rounded-card border p-3.5 space-y-3 bg-(--surface) border-(--border)">
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    {([
-                                                        { id: 'catalog', label: `Catálogo (${catalogProductsCount})` },
-                                                        { id: 'campaigns', label: `Campañas (${campaignsCount})` },
-                                                        {
-                                                            id: 'orders',
-                                                            label: pendingCustomRequestsCount > 0
-                                                                ? `Pedidos (${pendingCustomRequestsCount})`
-                                                                : `Pedidos (${overview?.customRequests?.length ?? 0})`,
-                                                            highlight: pendingCustomRequestsCount > 0,
-                                                        },
-                                                    ] as Array<{ id: GrowthSubTab; label: string; highlight?: boolean }>).map((sub) => (
-                                                        <button
-                                                            key={sub.id}
-                                                            type="button"
-                                                            onClick={() => setGrowthSubTab(sub.id)}
-                                                            className={`h-8 rounded-button px-3.5 text-xs font-semibold border transition ${growthSubTab === sub.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent)' : `border-(--border) bg-(--bg) ${sub.highlight ? 'text-[#d97706]' : 'text-(--fg-muted)'}`}`}
-                                                        >
-                                                            {sub.label}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                                <div className="flex items-center gap-3 text-2xs text-(--fg-muted)">
-                                                    <span><strong>{totalTierSubscribers}</strong> suscriptor{totalTierSubscribers === 1 ? '' : 'es'} activo{totalTierSubscribers === 1 ? '' : 's'}</span>
-                                                    <span>·</span>
-                                                    <Link href="/mensajes?broadcast=1" className="font-semibold hover:underline text-(--accent-ink)">
-                                                        Difusión masiva y Top fans →
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {growthSubTab === 'catalog' ? (
-                                            <div className="space-y-4">
-                                                {/* Subscription Tiers (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <div className="min-w-0">
-                                                            <h3 className="text-sm font-bold">Suscripciones ({overview?.tiers?.length ?? 0})</h3>
-                                                            <p className="text-2xs truncate text-(--fg-muted)">Planes recurrentes con acceso exclusivo a tu contenido.</p>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setActiveCreateModal('tier')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-button px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink) border-(--accent-border)"
-                                                        >
-                                                            <IconPlus size={14} /> Nueva suscripción
-                                                        </button>
-                                                    </div>
-
-                                                    {(overview?.tiers?.length ?? 0) === 0 ? (
-                                                        <PanelEmptyState title={null} description={<>Aún no tienes planes de suscripción. Toca <strong>Nueva suscripción</strong> para crear el primero.</>} />
-                                                    ) : (
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                        {(overview?.tiers ?? []).map((t: any) => {
-                                                            const tierCurr = (t.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
-                                                            const perksList: string[] = Array.isArray(t.perksJson) ? t.perksJson : [];
-                                                            return (
-                                                                <div key={t.id} className="text-xs p-3 rounded-2xl space-y-2 border bg-(--bg) border-(--border)">
-                                                                    {editingTierId === t.id ? (
-                                                                        <div className="space-y-2">
-                                                                            <div className="flex gap-1.5">
-                                                                                <input
-                                                                                    value={editTierName}
-                                                                                    onChange={(e) => setEditTierName(e.target.value)}
-                                                                                    placeholder="Nombre del plan"
-                                                                                    className="form-input form-input--sm flex-1 min-w-0"
-                                                                                />
-                                                                                <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input aria-label="Precio en dólares"
-                                                                                        type="number"
-                                                                                        min={1}
-                                                                                        value={editTierPrice}
-                                                                                        onChange={(e) => setEditTierPrice(e.target.value)}
-                                                                                        className="form-input form-input--sm pl-8"
-                                                                                    />
-                                                                                </div>
-                                                                            </div>
-                                                                            <div className="grid grid-cols-2 gap-1.5">
-                                                                                <select aria-label="Duración del plan"
-                                                                                    value={editTierPeriodDays}
-                                                                                    onChange={(e) => setEditTierPeriodDays(Number(e.target.value))}
-                                                                                    className="form-select form-input--sm w-auto"
-                                                                                >
-                                                                                    <option value={30}>30 días</option>
-                                                                                    <option value={90}>90 días</option>
-                                                                                    <option value={180}>180 días</option>
-                                                                                </select>
-                                                                                <select aria-label="Prueba gratis"
-                                                                                    value={editTierTrialDays}
-                                                                                    onChange={(e) => setEditTierTrialDays(Number(e.target.value))}
-                                                                                    className="form-select form-input--sm w-auto"
-                                                                                >
-                                                                                    <option value={0}>Sin prueba</option>
-                                                                                    <option value={3}>3 días gratis</option>
-                                                                                    <option value={7}>7 días gratis</option>
-                                                                                </select>
-                                                                            </div>
-                                                                            <input
-                                                                                value={editTierDesc}
-                                                                                onChange={(e) => setEditTierDesc(e.target.value)}
-                                                                                placeholder="Descripción del plan (opcional)"
-                                                                                className="form-input form-input--sm"
-                                                                            />
-                                                                            <input
-                                                                                value={editTierPerksInput}
-                                                                                onChange={(e) => setEditTierPerksInput(e.target.value)}
-                                                                                placeholder="Beneficios separados por coma"
-                                                                                className="form-input form-input--sm"
-                                                                            />
-                                                                            <div className="flex items-center gap-1.5 justify-end">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => setEditingTierId(null)}
-                                                                                    className="h-8 rounded-button border px-2.5 text-2xs font-semibold border-(--border)"
-                                                                                >
-                                                                                    Cancelar
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => void handleSaveTierEdit(t.id)}
-                                                                                    className="h-8 rounded-button px-3 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                                                >
-                                                                                    Guardar cambios
-                                                                                </button>
-                                                                            </div>
-                                                                        </div>
-                                                                    ) : (
-                                                                        <>
-                                                                            <div className="flex justify-between items-start gap-2">
-                                                                                <div className="min-w-0 space-y-0.5">
-                                                                                    <div className="font-bold truncate flex items-center gap-1.5">
-                                                                                        <span className="truncate">{t.name} · {formatApproximateCurrency(t.priceAmount, tierCurr, currency)}</span>
-                                                                                        {t.isActive === false ? (
-                                                                                            <span className="rounded-full bg-warning-subtle text-warning px-1.5 py-0.5 text-2xs font-bold shrink-0">
-                                                                                                Pausado
-                                                                                            </span>
-                                                                                        ) : null}
-                                                                                    </div>
-                                                                                    <div className="text-2xs text-(--fg-muted)">
-                                                                                        Cada {t.billingPeriodDays}d{t.trialDays ? ` · ${t.trialDays}d gratis` : ''} · {t.subscribersCount ?? 0} suscriptor(es)
-                                                                                    </div>
-                                                                                </div>
-                                                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => void handleToggleTierActive(t.id, t.isActive === false)}
-                                                                                        className={`h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface) border-(--border) ${t.isActive === false ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}
-                                                                                    >
-                                                                                        {t.isActive === false ? 'Activar' : 'Pausar'}
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        title="Editar plan"
-                                                                                        onClick={() => {
-                                                                                            setEditingTierId(t.id);
-                                                                                            setEditTierName(t.name);
-                                                                                            setEditTierPrice(String(t.priceAmount));
-                                                                                            setEditTierPeriodDays(t.billingPeriodDays || 30);
-                                                                                            setEditTierTrialDays(t.trialDays || 0);
-                                                                                            setEditTierDesc(t.description || '');
-                                                                                            setEditTierPerksInput(perksList.join(', '));
-                                                                                        }}
-                                                                                        className="text-(--accent-ink)"
-                                                                                    >
-                                                                                        <IconPencil size={14} />
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        title="Eliminar plan"
-                                                                                        onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tiers/${t.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                        className="text-error"
-                                                                                    >
-                                                                                        <IconTrash size={14} />
-                                                                                    </button>
-                                                                                </div>
-                                                                            </div>
-                                                                            {t.description ? (
-                                                                                <p className="text-2xs text-(--fg-muted)">{t.description}</p>
-                                                                            ) : null}
-                                                                            {perksList.length > 0 ? (
-                                                                                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                                                                    {perksList.map((perk, idx) => (
-                                                                                        <span key={`${t.id}-p-${idx}`} className="rounded-full border px-2 py-0.5 text-2xs font-medium bg-(--surface) text-(--fg-muted) border-(--border)">
-                                                                                            ✓ {perk}
-                                                                                        </span>
-                                                                                    ))}
-                                                                                </div>
-                                                                            ) : null}
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                    )}
-                                                </div>
-
-                                                {/* Packs de contenido */}
-                                                <div className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <div className="min-w-0">
-                                                            <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconPackage size={15} className="text-(--accent-ink)" /> Packs de contenido ({overview?.collections?.length ?? 0})
-                                                            </h3>
-                                                            <p className="text-2xs truncate text-(--fg-muted)">
-                                                                Sets completos de fotos, videos o audios para venta única en tu perfil.
-                                                            </p>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setActiveCreateModal('collection')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-button px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink) border-(--accent-border)"
-                                                        >
-                                                            <IconPlus size={14} /> Nuevo pack
-                                                        </button>
-                                                    </div>
-
-                                                    {(overview?.collections?.length ?? 0) === 0 ? (
-                                                        <PanelEmptyState title={null} description={<>Aún no tienes packs publicados. Toca <strong>Nuevo pack</strong> para agrupar fotos, videos o audios.</>} />
-                                                    ) : (
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                        {(overview?.collections ?? []).map((col: any) => {
-                                                            const colCurr = (col.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
-                                                            const rev = col.revenueAmount ?? ((col.salesCount ?? 0) * col.priceAmount);
-                                                            const isEditingCol = editingCollectionId === col.id;
-                                                            return (
-                                                                <div key={col.id} className="text-xs p-2.5 rounded-2xl border space-y-2 bg-(--bg) border-(--border)">
-                                                                    {isEditingCol ? (
-                                                                        <div className="space-y-2">
-                                                                            <div className="flex gap-1.5">
-                                                                                <input
-                                                                                    value={editCollectionTitle}
-                                                                                    onChange={(e) => setEditCollectionTitle(e.target.value)}
-                                                                                    placeholder="Título del pack"
-                                                                                    className="form-input form-input--sm flex-1 min-w-0"
-                                                                                />
-                                                                                <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input aria-label="Precio en dólares"
-                                                                                        type="number"
-                                                                                        min={1}
-                                                                                        value={editCollectionPrice}
-                                                                                        onChange={(e) => setEditCollectionPrice(e.target.value)}
-                                                                                        className="form-input form-input--sm pl-8"
-                                                                                    />
-                                                                                </div>
-                                                                            </div>
-                                                                            <input
-                                                                                value={editCollectionDesc}
-                                                                                onChange={(e) => setEditCollectionDesc(e.target.value)}
-                                                                                placeholder="Descripción del pack (opcional)"
-                                                                                className="form-input form-input--sm"
-                                                                            />
-                                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => setEditingCollectionId(null)}
-                                                                                    className="h-7 rounded-lg border px-2.5 text-2xs font-semibold border-(--border)"
-                                                                                >
-                                                                                    Cancelar
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => void handleSaveCollectionEdit(col.id)}
-                                                                                    className="h-7 rounded-button px-3 text-2xs font-bold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                                                >
-                                                                                    Guardar
-                                                                                </button>
-                                                                            </div>
-                                                                        </div>
-                                                                    ) : (
-                                                                    <div className="flex items-center justify-between gap-2.5">
-                                                                        <div className="flex items-center gap-2.5 min-w-0">
-                                                                            {col.coverUrl ? (
-                                                                                <img src={col.coverUrl} alt={col.title} className="h-11 w-11 rounded-xl object-cover shrink-0 bg-media" />
-                                                                            ) : (
-                                                                                <div className="h-11 w-11 rounded-xl shrink-0 flex items-center justify-center bg-(--surface) text-(--fg-muted)">
-                                                                                    <IconPackage size={16} />
-                                                                                </div>
-                                                                            )}
-                                                                            <div className="min-w-0">
-                                                                                <div className="font-bold truncate flex items-center gap-1.5">
-                                                                                    <span className="truncate">{col.title}</span>
-                                                                                    {col.isActive === false ? (
-                                                                                        <span className="rounded-full bg-warning-subtle text-warning px-1.5 py-0.5 text-2xs font-bold shrink-0">
-                                                                                            Pausado
-                                                                                        </span>
-                                                                                    ) : null}
-                                                                                </div>
-                                                                                <div className="text-2xs text-(--fg-muted)">
-                                                                                    {col.itemsCount} archivos · {formatApproximateCurrency(col.priceAmount, colCurr, currency)}
-                                                                                </div>
-                                                                                <div className="text-2xs font-semibold text-(--accent-ink)">
-                                                                                    {col.salesCount ?? 0} vendido(s){rev > 0 ? ` · ${formatApproximateCurrency(rev, colCurr, currency)}` : ''}
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className="flex items-center gap-1.5 shrink-0">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => void handleToggleCollectionActive(col.id, col.isActive === false)}
-                                                                                className={`h-6 rounded-lg border px-2 text-2xs font-bold bg-(--surface) border-(--border) ${col.isActive === false ? 'text-[#10B981]' : 'text-(--fg-muted)'}`}
-                                                                            >
-                                                                                {col.isActive === false ? 'Activar' : 'Pausar'}
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                title="Editar pack"
-                                                                                onClick={() => {
-                                                                                    setEditingCollectionId(col.id);
-                                                                                    setEditCollectionTitle(col.title);
-                                                                                    setEditCollectionDesc(col.description || '');
-                                                                                    setEditCollectionPrice(String(col.priceAmount));
-                                                                                }}
-                                                                                className="text-(--accent-ink)"
-                                                                            >
-                                                                                <IconPencil size={14} />
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/collections/${col.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                className="text-error p-0.5"
-                                                                                title="Eliminar pack"
-                                                                            >
-                                                                                <IconTrash size={14} />
-                                                                            </button>
-                                                                        </div>
-                                                                    </div>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                    )}
-                                                </div>
-
-                                                {/* Tip Menu (full-width section, 2-col inner cards) */}
-                                                <div className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <div className="min-w-0">
-                                                            <h3 className="text-sm font-bold">Lista de aportes ({overview?.tipMenu?.length ?? 0})</h3>
-                                                            <p className="text-2xs truncate text-(--fg-muted)">Detalles rápidos o regalos que tus fans compran al instante.</p>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setActiveCreateModal('tip')}
-                                                            className="h-8 sm:h-9 shrink-0 rounded-button px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink) border-(--accent-border)"
-                                                        >
-                                                            <IconPlus size={14} /> Nuevo aporte
-                                                        </button>
-                                                    </div>
-
-                                                    {(overview?.tipMenu?.length ?? 0) === 0 ? (
-                                                        <PanelEmptyState title={null} description={<>Aún no tienes opciones de aporte. Toca <strong>Nuevo aporte</strong> para crear la primera.</>} />
-                                                    ) : (
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                        {(overview?.tipMenu ?? []).map((m: any) => {
-                                                            const tipCurr = (m.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
-                                                            return (
-                                                                <div key={m.id} className="text-xs p-3 rounded-2xl border space-y-1.5 bg-(--bg) border-(--border)">
-                                                                    {editingTipId === m.id ? (
-                                                                        <div className="space-y-2">
-                                                                            <div className="flex items-center gap-1.5">
-                                                                                <input aria-label="Nombre de la opción de propina"
-                                                                                    value={editTipTitle}
-                                                                                    onChange={(e) => setEditTipTitle(e.target.value)}
-                                                                                    className="form-input form-input--sm flex-1 min-w-0"
-                                                                                />
-                                                                                <div className="relative w-24 shrink-0">
-                                                                                    <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-2xs font-bold text-(--fg-muted)">US$</span>
-                                                                                    <input aria-label="Precio en dólares"
-                                                                                        type="number"
-                                                                                        min={1}
-                                                                                        value={editTipPrice}
-                                                                                        onChange={(e) => setEditTipPrice(e.target.value)}
-                                                                                        className="form-input form-input--sm pl-8"
-                                                                                    />
-                                                                                </div>
-                                                                            </div>
-                                                                            <input
-                                                                                value={editTipDesc}
-                                                                                onChange={(e) => setEditTipDesc(e.target.value)}
-                                                                                placeholder="Descripción (opcional)"
-                                                                                className="form-input form-input--sm"
-                                                                            />
-                                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => setEditingTipId(null)}
-                                                                                    className="h-8 rounded-button border px-2.5 text-2xs font-semibold border-(--border)"
-                                                                                >
-                                                                                    Cancelar
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => void handleSaveTipEdit(m.id)}
-                                                                                    className="h-8 rounded-button px-3 text-2xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                                                >
-                                                                                    Guardar
-                                                                                </button>
-                                                                            </div>
-                                                                        </div>
-                                                                    ) : (
-                                                                        <div className="flex justify-between items-start gap-2">
-                                                                            <div className="min-w-0">
-                                                                                <div className="font-bold">
-                                                                                    {m.title} · {formatApproximateCurrency(m.priceAmount, tipCurr, currency)}
-                                                                                </div>
-                                                                                {m.description ? (
-                                                                                    <p className="text-2xs mt-0.5 text-(--fg-muted)">{m.description}</p>
-                                                                                ) : null}
-                                                                            </div>
-                                                                            <div className="flex items-center gap-1.5 shrink-0">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    title="Editar opción"
-                                                                                    onClick={() => {
-                                                                                        setEditingTipId(m.id);
-                                                                                        setEditTipTitle(m.title);
-                                                                                        setEditTipPrice(String(m.priceAmount));
-                                                                                        setEditTipDesc(m.description || '');
-                                                                                    }}
-                                                                                    className="text-(--accent-ink)"
-                                                                                >
-                                                                                    <IconPencil size={14} />
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    title="Eliminar opción"
-                                                                                    onClick={() => void fansFetch(`/api/fans/studio/profiles/${activeProfile.id}/tip-menu/${m.id}`, { method: 'DELETE' }).then(() => loadOverview())}
-                                                                                    className="text-error"
-                                                                                >
-                                                                                    <IconTrash size={14} />
-                                                                                </button>
-                                                                            </div>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                    )}
-                                                </div>
-
-                                                {/* Optional 1-on-1 Sessions Integration */}
-                                                {overview?.availableAgendaProfile || activeProfile.agendaSlug ? (
-                                                    <div className="rounded-card border p-4 sm:p-5 space-y-2.5 bg-(--surface) border-(--border)">
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                <IconCalendar size={15} className="text-(--accent-ink)" /> Sesiones y reservas 1 a 1
-                                                            </h3>
-                                                            {activeProfile.agendaSlug ? (
-                                                                <span className="rounded-full bg-success-subtle text-success px-2 py-0.5 text-2xs font-bold">
-                                                                    Conectado ✓
-                                                                </span>
-                                                            ) : null}
-                                                        </div>
-                                                        <p className="text-2xs text-(--fg-muted)">
-                                                            Opcional: permite que tus fans reserven videollamadas o asesorías 1 a 1 desde tu perfil usando tu agenda conectada.
-                                                        </p>
-                                                        <div className="flex flex-wrap gap-2">
-                                                            <input
-                                                                value={agendaSlugDraft}
-                                                                onChange={(e) => setAgendaSlugDraft(e.target.value)}
-                                                                placeholder={overview?.availableAgendaProfile?.slug || 'tu-usuario-agenda'}
-                                                                className="form-input form-input--sm flex-1 min-w-[180px]"
-                                                            />
-                                                            {overview?.availableAgendaProfile && agendaSlugDraft !== overview.availableAgendaProfile.slug ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        setAgendaSlugDraft(overview.availableAgendaProfile.slug);
-                                                                        void handleSaveAgendaIntegration(overview.availableAgendaProfile.slug);
-                                                                    }}
-                                                                    className="h-9 rounded-button border px-3 text-xs font-semibold text-(--accent-ink) border-(--accent)"
-                                                                >
-                                                                    Usar {overview.availableAgendaProfile.slug}
-                                                                </button>
-                                                            ) : null}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => void handleSaveAgendaIntegration()}
-                                                                className="h-9 rounded-button px-4 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                            >
-                                                                Guardar
-                                                            </button>
-                                                            {activeProfile.agendaSlug ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        setAgendaSlugDraft('');
-                                                                        void handleSaveAgendaIntegration(null);
-                                                                    }}
-                                                                    className="h-9 rounded-button border px-3 text-xs font-semibold text-error border-(--border)"
-                                                                >
-                                                                    Desconectar
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        ) : null}
-
-                                        {growthSubTab === 'campaigns' ? (() => {
-                                            const promoList = (overview?.promoLinks ?? []) as any[];
-                                            const passList = (overview?.vipPasses ?? []) as any[];
-                                            const totalClicks = promoList.reduce((acc, pl) => acc + (Number(pl.clicksCount) || 0), 0);
-                                            const totalPromoUses = promoList.reduce((acc, pl) => acc + (Number(pl.conversionsCount) || 0), 0);
-                                            const totalPassUses = passList.reduce((acc, vp) => acc + (Number(vp.redemptionsCount) || 0), 0);
-                                            const avgConvPct = totalClicks > 0 ? ((totalPromoUses / totalClicks) * 100).toFixed(1) : '0.0';
-
-                                            const renderCampaignStatusPill = (opts: { isPaused: boolean; isExpired: boolean; isExhausted: boolean }) => {
-                                                if (opts.isPaused) {
-                                                    return (
-                                                        <span className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--surface) text-(--fg-muted) border border-(--border)">
-                                                            Pausado
-                                                        </span>
-                                                    );
-                                                }
-                                                if (opts.isExpired) {
-                                                    return <span className="rounded-full bg-error-subtle text-error px-2.5 py-0.5 text-2xs font-bold">Vencido</span>;
-                                                }
-                                                if (opts.isExhausted) {
-                                                    return <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">Agotado</span>;
-                                                }
-                                                return <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">Activo</span>;
-                                            };
-
-                                            return (
-                                                <div className="space-y-4">
-                                                    {promoList.length > 0 || passList.length > 0 ? (
-                                                        <div className="grid grid-cols-3 gap-2.5">
-                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface) border-(--border)">
-                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Clics totales</div>
-                                                                <div className="text-base font-bold">{totalClicks}</div>
-                                                            </div>
-                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface) border-(--border)">
-                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Canjes totales</div>
-                                                                <div className="text-base font-bold">{totalPromoUses + totalPassUses}</div>
-                                                            </div>
-                                                            <div className="rounded-2xl border px-3.5 py-2.5 bg-(--surface) border-(--border)">
-                                                                <div className="text-2xs font-semibold text-(--fg-muted)">Conversión media</div>
-                                                                <div className="text-base font-bold text-(--accent-ink)">{avgConvPct}%</div>
-                                                            </div>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {/* Promo Links & Ad Campaign Tracking */}
-                                                    <div className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <div className="min-w-0">
-                                                                <h3 className="text-sm font-bold flex items-center gap-1.5"><IconLink size={15} /> Cupones y campañas</h3>
-                                                                <p className="text-2xs text-(--fg-muted)">Mide clics, tasa de conversión y cupos desde tus redes o anuncios.</p>
-                                                            </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setActiveCreateModal('promo')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-button px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink) border-(--accent-border)"
-                                                            >
-                                                                <IconPlus size={14} /> Nueva campaña
-                                                            </button>
-                                                        </div>
-
-                                                        {promoList.length === 0 ? (
-                                                            <PanelEmptyState title={null} description={<>Aún no tienes enlaces o cupones activos. Toca <strong>Nueva campaña</strong> para crear el primero.</>} />
-                                                        ) : (
-                                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                                {promoList.map((pl: any) => {
-                                                                    const clicks = Number(pl.clicksCount) || 0;
-                                                                    const uses = Number(pl.conversionsCount) || 0;
-                                                                    const convPct = clicks > 0 ? ((uses / clicks) * 100).toFixed(1) : '0.0';
-                                                                    const hasLimit = pl.maxRedemptions != null && Number(pl.maxRedemptions) > 0;
-                                                                    const maxUses = hasLimit ? Number(pl.maxRedemptions) : 0;
-                                                                    const remaining = hasLimit ? Math.max(0, maxUses - uses) : null;
-                                                                    const usedPct = hasLimit ? Math.min(100, Math.round((uses / maxUses) * 100)) : null;
-                                                                    const isExpired = Boolean(pl.expiresAt && new Date(pl.expiresAt).getTime() <= Date.now());
-                                                                    const isExhausted = hasLimit && uses >= maxUses;
-                                                                    const isPaused = pl.isActive === false;
-                                                                    const itemKey = `promo:${pl.id}`;
-                                                                    const confirmDel = confirmDeleteCampaignKey === itemKey;
-                                                                    const isToggling = togglingCampaignKey === itemKey;
-
-                                                                    return (
-                                                                        <div
-                                                                            key={pl.id}
-                                                                            className={`border-(--border) bg-(--bg) rounded-2xl border p-3.5 space-y-2.5 text-xs flex flex-col justify-between transition ${isPaused ? 'opacity-75' : ''}`}
-                                                                        >
-                                                                            <div className="space-y-2">
-                                                                                <div className="flex items-start justify-between gap-2">
-                                                                                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                                        <span className="font-bold text-sm tracking-tight">{pl.code}</span>
-                                                                                        <span
-                                                                                            className="rounded-full px-2 py-0.5 text-2xs font-bold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
-                                                                                        >
-                                                                                            {pl.discountPct > 0 ? `-${pl.discountPct}%` : 'Solo link'}
-                                                                                        </span>
-                                                                                    </div>
-                                                                                    {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
-                                                                                </div>
-
-                                                                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xs text-(--fg-muted)">
-                                                                                    <span className="font-semibold text-(--fg)">{pl.sourceLabel}</span>
-                                                                                    {pl.expiresAt ? (
-                                                                                        <span className="whitespace-nowrap">
-                                                                                            · Vence {new Date(pl.expiresAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                                                                        </span>
-                                                                                    ) : null}
-                                                                                </div>
-
-                                                                                <div className="flex flex-wrap items-center gap-2 text-2xs">
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) border-(--border)">
-                                                                                        {clicks} clics
-                                                                                    </span>
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-semibold bg-(--surface) border-(--border)">
-                                                                                        {uses} usos
-                                                                                    </span>
-                                                                                    <span className="rounded-lg border px-2 py-0.5 font-bold bg-(--surface) text-(--accent-ink) border-(--border)">
-                                                                                        {convPct}% conv.
-                                                                                    </span>
-                                                                                </div>
-
-                                                                                {hasLimit && usedPct !== null ? (
-                                                                                    <div className="space-y-1">
-                                                                                        <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
-                                                                                            <span>Cupos usados: {uses} / {maxUses}</span>
-                                                                                            <span>Quedan {remaining}</span>
-                                                                                        </div>
-                                                                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--surface)">
-                                                                                            <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${usedPct}%` }} />
-                                                                                        </div>
-                                                                                    </div>
-                                                                                ) : null}
-                                                                            </div>
-
-                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-(--border)">
-                                                                                <div className="flex items-center gap-1.5">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => {
-                                                                                            const url = `${window.location.origin}/creador/${activeProfile.handle}?promo=${encodeURIComponent(pl.code)}`;
-                                                                                            void navigator.clipboard?.writeText(url);
-                                                                                            setNotice(`Link copiado: ?promo=${pl.code}`);
-                                                                                        }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--surface) border-(--border)"
-                                                                                    >
-                                                                                        <IconCopy size={11} /> Copiar link
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => {
-                                                                                            void navigator.clipboard?.writeText(pl.code);
-                                                                                            setNotice(`Código copiado: ${pl.code}`);
-                                                                                        }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--surface) border-(--border)"
-                                                                                    >
-                                                                                        Código
-                                                                                    </button>
-                                                                                </div>
-
-                                                                                {confirmDel ? (
-                                                                                    <div className="flex items-center gap-1">
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => void handleDeleteCampaignItem('promo', pl.id)}
-                                                                                            className="h-7 rounded-full px-2.5 text-2xs font-bold bg-error-solid text-white"
-                                                                                        >
-                                                                                            Confirmar
-                                                                                        </button>
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => setConfirmDeleteCampaignKey(null)}
-                                                                                            className="h-7 rounded-full border px-2 text-2xs font-semibold border-(--border)"
-                                                                                        >
-                                                                                            Cancelar
-                                                                                        </button>
-                                                                                    </div>
-                                                                                ) : (
-                                                                                    <div className="flex items-center gap-1.5">
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            disabled={isToggling}
-                                                                                            onClick={() => void handleToggleCampaignActive('promo', pl.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-2xs font-semibold disabled:opacity-50 bg-(--surface) border-(--border)"
-                                                                                        >
-                                                                                            {isPaused ? 'Activar' : 'Pausar'}
-                                                                                        </button>
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-error bg-(--surface) border-(--border)"
-                                                                                            title="Eliminar campaña"
-                                                                                        >
-                                                                                            <IconTrash size={12} />
-                                                                                        </button>
-                                                                                    </div>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Exclusive Trial Passes */}
-                                                    <div className="rounded-card border p-4 sm:p-5 space-y-3.5 bg-(--surface) border-(--border)">
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <div className="min-w-0">
-                                                                <h3 className="text-sm font-bold flex items-center gap-1.5">
-                                                                    <IconGift size={15} className="text-(--accent-ink)" /> Pases de acceso exclusivo
-                                                                </h3>
-                                                                <p className="text-2xs text-(--fg-muted)">Invita gratis por tiempo limitado (24h, 48h o 72h) para que conozcan tu contenido exclusivo.</p>
-                                                            </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setActiveCreateModal('vip_pass')}
-                                                                className="h-8 sm:h-9 shrink-0 rounded-button px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap border transition hover:opacity-85 bg-(--accent-subtle) text-(--accent-ink) border-(--accent-border)"
-                                                            >
-                                                                <IconPlus size={14} /> Nuevo pase
-                                                            </button>
-                                                        </div>
-
-                                                        {passList.length === 0 ? (
-                                                            <PanelEmptyState title={null} description={<>Aún no tienes pases creados. Toca <strong>Nuevo pase</strong> para invitar gratis por tiempo limitado.</>} />
-                                                        ) : (
-                                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                                {passList.map((vp: any) => {
-                                                                    const used = Number(vp.redemptionsCount) || 0;
-                                                                    const max = Math.max(1, Number(vp.maxRedemptions) || 1);
-                                                                    const remaining = Math.max(0, max - used);
-                                                                    const usedPct = Math.min(100, Math.round((used / max) * 100));
-                                                                    const isPaused = vp.isActive === false;
-                                                                    const isExpired = Boolean(vp.expiresAt && new Date(vp.expiresAt).getTime() <= Date.now());
-                                                                    const isExhausted = used >= max;
-                                                                    const itemKey = `pass:${vp.id}`;
-                                                                    const confirmDel = confirmDeleteCampaignKey === itemKey;
-                                                                    const isToggling = togglingCampaignKey === itemKey;
-
-                                                                    return (
-                                                                        <div
-                                                                            key={vp.id}
-                                                                            className={`border-(--border) bg-(--bg) rounded-2xl border p-3.5 space-y-2.5 text-xs flex flex-col justify-between transition ${isPaused ? 'opacity-75' : ''}`}
-                                                                        >
-                                                                            <div className="space-y-2">
-                                                                                <div className="flex items-start justify-between gap-2">
-                                                                                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                                                                        <span className="font-bold text-sm tracking-tight">{vp.code}</span>
-                                                                                        <span
-                                                                                            className="rounded-full px-2 py-0.5 text-2xs font-bold whitespace-nowrap bg-(--accent-subtle) text-(--accent-ink)"
-                                                                                        >
-                                                                                            {vp.durationHours}h gratis
-                                                                                        </span>
-                                                                                    </div>
-                                                                                    {renderCampaignStatusPill({ isPaused, isExpired, isExhausted })}
-                                                                                </div>
-
-                                                                                <div className="text-2xs font-medium leading-snug text-(--fg-muted)">
-                                                                                    {vp.label}
-                                                                                </div>
-
-                                                                                <div className="space-y-1">
-                                                                                    <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
-                                                                                        <span>Canjes usados: {used} / {max}</span>
-                                                                                        <span>Quedan {remaining}</span>
-                                                                                    </div>
-                                                                                    <div className="h-1.5 rounded-full overflow-hidden bg-(--surface)">
-                                                                                        <div className="h-full rounded-full transition-all bg-(--accent)" style={{ width: `${usedPct}%` }} />
-                                                                                    </div>
-                                                                                </div>
-                                                                            </div>
-
-                                                                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-(--border)">
-                                                                                <div className="flex items-center gap-1.5">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => {
-                                                                                            const url = `${window.location.origin}/creador/${activeProfile.handle}?pass=${encodeURIComponent(vp.code)}`;
-                                                                                            void navigator.clipboard?.writeText(url);
-                                                                                            setNotice(`Link copiado: ?pass=${vp.code}`);
-                                                                                        }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-bold inline-flex items-center gap-1 bg-(--surface) border-(--border)"
-                                                                                    >
-                                                                                        <IconCopy size={11} /> Copiar link
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => {
-                                                                                            void navigator.clipboard?.writeText(vp.code);
-                                                                                            setNotice(`Código copiado: ${vp.code}`);
-                                                                                        }}
-                                                                                        className="h-7 rounded-full border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--surface) border-(--border)"
-                                                                                    >
-                                                                                        Código
-                                                                                    </button>
-                                                                                </div>
-
-                                                                                {confirmDel ? (
-                                                                                    <div className="flex items-center gap-1">
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => void handleDeleteCampaignItem('pass', vp.id)}
-                                                                                            className="h-7 rounded-full px-2.5 text-2xs font-bold bg-error-solid text-white"
-                                                                                        >
-                                                                                            Confirmar
-                                                                                        </button>
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => setConfirmDeleteCampaignKey(null)}
-                                                                                            className="h-7 rounded-full border px-2 text-2xs font-semibold border-(--border)"
-                                                                                        >
-                                                                                            Cancelar
-                                                                                        </button>
-                                                                                    </div>
-                                                                                ) : (
-                                                                                    <div className="flex items-center gap-1.5">
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            disabled={isToggling}
-                                                                                            onClick={() => void handleToggleCampaignActive('pass', vp.id, isPaused)}
-                                                                                            className="h-7 rounded-full border px-2.5 text-2xs font-semibold disabled:opacity-50 bg-(--surface) border-(--border)"
-                                                                                        >
-                                                                                            {isPaused ? 'Activar' : 'Pausar'}
-                                                                                        </button>
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            onClick={() => setConfirmDeleteCampaignKey(itemKey)}
-                                                                                            className="h-7 w-7 rounded-full border inline-flex items-center justify-center text-error bg-(--surface) border-(--border)"
-                                                                                            title="Eliminar pase"
-                                                                                        >
-                                                                                            <IconTrash size={12} />
-                                                                                        </button>
-                                                                                    </div>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })() : null}
-
-                                        {growthSubTab === 'orders' ? (() => {
-                                            const allOrders = (overview?.customRequests ?? []) as any[];
-                                            const openOrdersCount = allOrders.filter((r) => r.status === 'pending' || r.status === 'in_progress').length;
-                                            const deliveredOrdersCount = allOrders.filter((r) => r.status === 'delivered').length;
-                                            const rejectedOrdersCount = allOrders.filter((r) => r.status === 'rejected').length;
-                                            const filteredOrders = allOrders
-                                                .filter((r) => {
-                                                    if (ordersFilter === 'open') return r.status === 'pending' || r.status === 'in_progress';
-                                                    if (ordersFilter === 'delivered') return r.status === 'delivered';
-                                                    if (ordersFilter === 'rejected') return r.status === 'rejected';
-                                                    return true;
-                                                })
-                                                .sort((a, b) => {
-                                                    const aOpen = a.status === 'pending' || a.status === 'in_progress' ? 0 : 1;
-                                                    const bOpen = b.status === 'pending' || b.status === 'in_progress' ? 0 : 1;
-                                                    if (aOpen !== bOpen) return aOpen - bOpen;
-                                                    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-                                                });
-
-                                            return (
-                                                <div className="rounded-card border p-4 sm:p-5 space-y-4 bg-(--surface) border-(--border)">
-                                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                                        <div>
-                                                            <h3 className="text-sm font-bold">Pedidos personalizados ({allOrders.length})</h3>
-                                                            <p className="text-2xs text-(--fg-muted)">
-                                                                Contenido a pedido solicitado desde tu perfil · Pago retenido hasta la entrega · 0% comisión.
-                                                            </p>
-                                                        </div>
-                                                        {openOrdersCount > 0 ? (
-                                                            <span className="rounded-full bg-warning-subtle text-warning px-3 py-1 text-2xs font-bold">
-                                                                {openOrdersCount} por entregar
-                                                            </span>
-                                                        ) : null}
-                                                    </div>
-
-                                                    {allOrders.length > 0 ? (
-                                                        <div className="flex flex-wrap gap-1.5">
-                                                            {[
-                                                                { id: 'all' as const, label: `Todos (${allOrders.length})` },
-                                                                { id: 'open' as const, label: `Por entregar (${openOrdersCount})` },
-                                                                { id: 'delivered' as const, label: `Entregados (${deliveredOrdersCount})` },
-                                                                { id: 'rejected' as const, label: `Rechazados (${rejectedOrdersCount})` },
-                                                            ].map((pill) => {
-                                                                const active = ordersFilter === pill.id;
-                                                                return (
-                                                                    <button
-                                                                        key={pill.id}
-                                                                        type="button"
-                                                                        onClick={() => setOrdersFilter(pill.id)}
-                                                                        className={`h-8 rounded-button border px-3 text-2xs font-semibold transition ${active ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
-                                                                    >
-                                                                        {pill.label}
-                                                                    </button>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    ) : null}
-
-                                                    {allOrders.length === 0 ? (
-                                                        <p className="text-xs py-6 text-center text-(--fg-muted)">
-                                                            No tienes pedidos personalizados todavía.
-                                                        </p>
-                                                    ) : filteredOrders.length === 0 ? (
-                                                        <p className="text-xs py-6 text-center text-(--fg-muted)">
-                                                            No hay pedidos en esta categoría.
-                                                        </p>
-                                                    ) : (
-                                                        <div className="space-y-3">
-                                                            {filteredOrders.map((req: any) => {
-                                                                const isOpen = req.status === 'pending' || req.status === 'in_progress';
-                                                                const isDelivered = req.status === 'delivered';
-                                                                const reqCurr = (req.currency || activeProfile.currency || 'USD') as FansCurrencyCode;
-                                                                const deadline = getOrderDeadlineMeta(req);
-                                                                const draftVaultId = crDeliveryMap[req.id]?.vaultItemId || '';
-                                                                const draftFile = draftVaultId
-                                                                    ? (overview?.vaultItems ?? []).find((v: any) => v.id === draftVaultId)
-                                                                    : null;
-
-                                                                return (
-                                                                    <div
-                                                                        key={req.id}
-                                                                        className={`rounded-2xl border p-4 space-y-3 text-xs bg-(--bg) ${isOpen ? 'border-(--accent-border)' : 'border-(--border)'}`}
-                                                                    >
-                                                                        <div className="flex flex-wrap items-start justify-between gap-2">
-                                                                            <div className="space-y-1">
-                                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                                    <span className="text-sm font-bold">{req.fanName || 'Fan'}</span>
-                                                                                    <span
-                                                                                        className="rounded-full px-2.5 py-0.5 text-2xs font-bold bg-(--accent-subtle) text-(--accent-ink)"
-                                                                                    >
-                                                                                        {formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}
-                                                                                    </span>
-                                                                                </div>
-                                                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-(--fg-muted)">
-                                                                                    <span>Pedido el {formatOrderDate(req.createdAt)}</span>
-                                                                                    {isOpen ? (
-                                                                                        <span
-                                                                                            className={`inline-flex items-center gap-1 font-semibold ${
-                                                                                                deadline.tone === 'danger'
-                                                                                                    ? 'text-error'
-                                                                                                    : deadline.tone === 'warn'
-                                                                                                        ? 'text-warning'
-                                                                                                        : ''
-                                                                                            }`}
-                                                                                        >
-                                                                                            <IconClock size={12} /> {deadline.label}
-                                                                                        </span>
-                                                                                    ) : null}
-                                                                                </div>
-                                                                            </div>
-                                                                            {isOpen ? (
-                                                                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-1 text-2xs font-bold">
-                                                                                    Por entregar · Pago retenido
-                                                                                </span>
-                                                                            ) : isDelivered ? (
-                                                                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-1 text-2xs font-bold inline-flex items-center gap-1">
-                                                                                    <IconCheck size={11} /> Entregado
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span className="rounded-full bg-error-subtle text-error px-2.5 py-1 text-2xs font-bold">
-                                                                                    Rechazado · Reembolsado
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-
-                                                                        <div
-                                                                            className="rounded-xl border px-3 py-2.5 text-xs leading-relaxed bg-(--surface) border-(--border)"
-                                                                        >
-                                                                            {req.prompt}
-                                                                        </div>
-
-                                                                        {isOpen ? (
-                                                                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => setActiveOrderModal({ mode: 'deliver', request: req })}
-                                                                                        className="h-9 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                                                                    >
-                                                                                        <IconGift size={14} /> {draftFile ? 'Continuar entrega' : 'Entregar pedido'}
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        disabled={openingOrderChatId === req.id}
-                                                                                        onClick={() => void handleOpenOrderChat(req)}
-                                                                                        className="h-9 rounded-button border px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--surface) border-(--border)"
-                                                                                    >
-                                                                                        <IconMessage size={13} /> {openingOrderChatId === req.id ? 'Abriendo…' : 'Ir al chat'}
-                                                                                    </button>
-                                                                                </div>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() => setActiveOrderModal({ mode: 'reject', request: req })}
-                                                                                    className="h-9 rounded-button border px-3.5 text-xs font-semibold text-error bg-(--surface) border-(--border)"
-                                                                                >
-                                                                                    Rechazar
-                                                                                </button>
-                                                                            </div>
-                                                                        ) : (
-                                                                            <div
-                                                                                className="rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-2xs bg-(--surface) border-(--border)"
-                                                                            >
-                                                                                <div className="space-y-0.5 min-w-0">
-                                                                                    {isDelivered && req.deliveredVaultItemTitle ? (
-                                                                                        <div className="font-semibold">
-                                                                                            Archivo entregado: <span className="text-(--accent-ink)">{req.deliveredVaultItemTitle}</span>
-                                                                                        </div>
-                                                                                    ) : null}
-                                                                                    {req.creatorNote ? (
-                                                                                        <div className="text-(--fg-muted)">Nota: {req.creatorNote}</div>
-                                                                                    ) : null}
-                                                                                </div>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    disabled={openingOrderChatId === req.id}
-                                                                                    onClick={() => void handleOpenOrderChat(req)}
-                                                                                    className="h-7 rounded-full border px-3 text-2xs font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 bg-(--bg) border-(--border)"
-                                                                                >
-                                                                                    <IconMessage size={12} /> Ver chat
-                                                                                </button>
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })() : null}
-                                    </div>
-                                ) : null}
-
+                                {banners}
+                                {!allowed[tab] ? <p className="text-(--fg-muted)">Tu rol en esta página no incluye esta sección.</p> : null}
                             </>
+                        )}
+
+                        {tab === 'metrics' ? (
+                            <StudioMetricsDashboard
+                                profile={activeProfile}
+                                analytics={overview.analytics ?? null}
+                                wallet={overview.wallet ?? null}
+                                posts={overview.posts ?? []}
+                                tiers={overview.tiers ?? []}
+                                collections={overview.collections ?? []}
+                                promoLinks={overview.promoLinks ?? []}
+                                vipPasses={overview.vipPasses ?? []}
+                                displayCurrency={currency}
+                                canEditContent={canEditContent}
+                                canViewStore={canViewGrowth}
+                                canViewFinanzas={canViewFinancials}
+                                onGoToPosts={() => switchTab('posts')}
+                                onGoToStore={(section) => {
+                                    switchTab('growth', section);
+                                }}
+                                onGoToFinanzas={() => switchTab('payouts')}
+                            />
                         ) : null}
+
+                        {tab === 'payouts' && allowed.payouts ? walletSection('wallet') : null}
+
+                        {tab === 'posts' && allowed.posts ? (
+                            <StudioPostsManager profile={activeProfile} posts={overview.posts ?? []} displayCurrency={currency} onRefresh={() => void loadOverview()} onNotice={setNotice} />
+                        ) : null}
+
+                        {tab === 'growth' && allowed.growth ? <StudioStore key={activeProfile.id} overview={overview} section={growthSubTab} displayCurrency={currency} onSectionChange={(section) => switchTab('growth', section)} onRefresh={() => void loadOverview()} onNotice={setNotice} /> : null}
                     </>
                 )}
-            </div>
-            {activeCreateModal ? (
-                <PanelScrollModal
-                    title={activeCreateModal === 'tier'
-                        ? 'Nueva suscripción'
-                        : activeCreateModal === 'tip'
-                            ? 'Nuevo aporte rápido'
-                            : activeCreateModal === 'collection'
-                                ? 'Nuevo pack de contenido'
-                                : activeCreateModal === 'promo'
-                                    ? 'Nueva campaña / cupón'
-                                    : 'Nuevo pase de acceso exclusivo'}
-                    description={activeCreateModal === 'tier'
-                        ? 'Define precio base en USD, duración del ciclo y beneficios exclusivos.'
-                        : activeCreateModal === 'tip'
-                            ? 'Crea un regalo o aporte rápido con precio directo.'
-                            : activeCreateModal === 'collection'
-                                ? 'Agrupa fotos, videos o audios para venta única en tu perfil.'
-                                : activeCreateModal === 'promo'
-                                    ? 'Mide clics y conversiones desde tus redes o anuncios.'
-                                    : 'Regala acceso temporal sin tarjeta para convertir nuevos suscriptores.'}
-                    onClose={() => setActiveCreateModal(null)}
-                    size={activeCreateModal === 'collection' ? 'lg' : 'md'}
-                >
-                        {activeCreateModal === 'tier' ? (
-                            <form onSubmit={handleCreateTier} className="space-y-3">
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-nombre" className="text-2xs font-bold block text-(--fg-muted)">Nombre</label>
-                                        <input id="fans-studio-nombre"
-                                            required
-                                            autoFocus
-                                            value={tierName}
-                                            onChange={(e) => setTierName(e.target.value)}
-                                            placeholder="Ej: Acceso Mensual"
-                                            className="form-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
-                                        <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input aria-label="Precio en dólares"
-                                                required
-                                                type="number"
-                                                min={1}
-                                                value={tierPrice}
-                                                onChange={(e) => setTierPrice(e.target.value)}
-                                                className="form-input pl-10"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-ciclo-de-cobro" className="text-2xs font-bold block text-(--fg-muted)">Ciclo de cobro</label>
-                                        <select id="fans-studio-ciclo-de-cobro" value={tierPeriodDays} onChange={(e) => setTierPeriodDays(Number(e.target.value))} className="form-select">
-                                            <option value={30}>Mensual (30 días)</option>
-                                            <option value={90}>Trimestral (90 días)</option>
-                                            <option value={180}>Semestral (180 días)</option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-prueba-gratis" className="text-2xs font-bold block text-(--fg-muted)">Prueba gratis</label>
-                                        <select id="fans-studio-prueba-gratis" value={tierTrialDays} onChange={(e) => setTierTrialDays(Number(e.target.value))} className="form-select">
-                                            <option value={0}>Sin prueba gratis</option>
-                                            <option value={3}>3 días gratis</option>
-                                            <option value={7}>7 días gratis</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="fans-studio-descripcion-opcional" className="text-2xs font-bold block text-(--fg-muted)">Descripción (opcional)</label>
-                                    <input id="fans-studio-descripcion-opcional"
-                                        value={tierDesc}
-                                        onChange={(e) => setTierDesc(e.target.value)}
-                                        placeholder="Qué incluye este plan"
-                                        className="form-input"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="fans-studio-beneficios-separados-por-coma" className="text-2xs font-bold block text-(--fg-muted)">Beneficios separados por coma</label>
-                                    <input id="fans-studio-beneficios-separados-por-coma"
-                                        value={tierPerksInput}
-                                        onChange={(e) => setTierPerksInput(e.target.value)}
-                                        placeholder="Ej: Chat directo, Fotos semanales, Descuento en packs"
-                                        className="form-input"
-                                    />
-                                </div>
-                                <div className="modal-actions pt-1">
-                                    <PanelButton variant="secondary" type="button" onClick={() => setActiveCreateModal(null)}>
-                                        Cancelar
-                                    </PanelButton>
-                                    <PanelButton type="submit">
-                                        Crear suscripción
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        ) : null}
-
-                        {activeCreateModal === 'tip' ? (
-                            <form onSubmit={handleCreateTipMenu} className="space-y-3">
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-titulo-del-aporte" className="text-2xs font-bold block text-(--fg-muted)">Título del aporte</label>
-                                        <input id="fans-studio-titulo-del-aporte"
-                                            required
-                                            autoFocus
-                                            value={tipTitle}
-                                            onChange={(e) => setTipTitle(e.target.value)}
-                                            placeholder="Ej: Saludo personalizado"
-                                            className="form-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
-                                        <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input aria-label="Precio en dólares"
-                                                required
-                                                type="number"
-                                                min={1}
-                                                value={tipPrice}
-                                                onChange={(e) => setTipPrice(e.target.value)}
-                                                className="form-input pl-10"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="fans-studio-que-incluye-opcional" className="text-2xs font-bold block text-(--fg-muted)">Qué incluye (opcional)</label>
-                                    <input id="fans-studio-que-incluye-opcional"
-                                        value={tipDesc}
-                                        onChange={(e) => setTipDesc(e.target.value)}
-                                        placeholder="Ej: Te envío un audio dedicándote tu rutina"
-                                        className="form-input"
-                                    />
-                                </div>
-                                <div className="modal-actions pt-1">
-                                    <PanelButton variant="secondary" type="button" onClick={() => setActiveCreateModal(null)}>
-                                        Cancelar
-                                    </PanelButton>
-                                    <PanelButton type="submit">
-                                        Agregar aporte
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        ) : null}
-
-                        {activeCreateModal === 'collection' ? (
-                            <form onSubmit={handleCreateCollection} className="space-y-3">
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-nombre-del-pack" className="text-2xs font-bold block text-(--fg-muted)">Nombre del pack</label>
-                                        <input id="fans-studio-nombre-del-pack"
-                                            required
-                                            autoFocus
-                                            value={collectionTitle}
-                                            onChange={(e) => setCollectionTitle(e.target.value)}
-                                            placeholder="Ej: Set Verano"
-                                            className="form-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-2xs font-bold block text-(--fg-muted)">Precio (USD)</label>
-                                        <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">US$</span>
-                                            <input aria-label="Precio en dólares"
-                                                required
-                                                type="number"
-                                                min={1}
-                                                value={collectionPrice}
-                                                onChange={(e) => setCollectionPrice(e.target.value)}
-                                                className="form-input pl-10"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="fans-studio-descripcion-opcional-2" className="text-2xs font-bold block text-(--fg-muted)">Descripción (opcional)</label>
-                                    <input id="fans-studio-descripcion-opcional-2"
-                                        value={collectionDesc}
-                                        onChange={(e) => setCollectionDesc(e.target.value)}
-                                        placeholder="Qué incluye este pack…"
-                                        className="form-input"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-2xs font-bold text-(--fg-muted)">
-                                            Archivos incluidos ({collectionVaultIds.length} elegido(s))
-                                        </span>
-                                        <label
-                                            className="h-8 rounded-button border px-3 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--bg) border-(--accent)"
-                                        >
-                                            <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo…' : 'Subir media'}
-                                            <input
-                                                type="file"
-                                                multiple
-                                                accept="image/*,video/*,audio/*"
-                                                className="hidden"
-                                                disabled={uploadingOfferMedia}
-                                                onChange={(e) => {
-                                                    const files = e.target.files;
-                                                    void handleDirectOfferUpload(files, (ids) => {
-                                                        setCollectionVaultIds((prev) => Array.from(new Set([...prev, ...ids])));
-                                                    });
-                                                    e.target.value = '';
-                                                }}
-                                            />
-                                        </label>
-                                    </div>
-                                    {(overview?.vaultItems ?? []).length > 0 ? (
-                                        <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-2.5 rounded-2xl border bg-(--bg) border-(--border)">
-                                            {overview.vaultItems.map((vi: any) => {
-                                                const picked = collectionVaultIds.includes(vi.id);
-                                                return (
-                                                    <button
-                                                        key={vi.id}
-                                                        type="button"
-                                                        onClick={() => setCollectionVaultIds((prev) => picked ? prev.filter((id) => id !== vi.id) : [...prev, vi.id])}
-                                                        className={`rounded-full px-2.5 py-1 text-2xs font-bold border transition ${picked ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--surface) text-(--fg-muted)'}`}
-                                                    >
-                                                        {picked ? '✓ ' : ''}{vi.title}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Sube una o más fotos/videos con el botón de arriba para armar tu pack.
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="modal-actions pt-1">
-                                    <PanelButton variant="secondary" type="button" onClick={() => setActiveCreateModal(null)}>
-                                        Cancelar
-                                    </PanelButton>
-                                    <PanelButton type="submit">
-                                        Publicar pack
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        ) : null}
-
-                        {activeCreateModal === 'promo' ? (
-                            <form onSubmit={handleCreatePromo} className="space-y-3">
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-codigo" className="text-2xs font-bold block text-(--fg-muted)">Código</label>
-                                        <input id="fans-studio-codigo"
-                                            autoFocus
-                                            value={promoCode}
-                                            onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                                            placeholder="Ej: PROMO20"
-                                            className="form-input uppercase"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-descuento" className="text-2xs font-bold block text-(--fg-muted)">Descuento (%)</label>
-                                        <div className="relative">
-                                            <input id="fans-studio-descuento"
-                                                type="number"
-                                                min={0}
-                                                max={80}
-                                                value={promoDiscountPct}
-                                                onChange={(e) => setPromoDiscountPct(e.target.value)}
-                                                className="form-input pr-7"
-                                            />
-                                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-(--fg-muted)">%</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <label htmlFor="fans-studio-canal-u-origen" className="text-2xs font-bold block text-(--fg-muted)">Canal u origen</label>
-                                    <input id="fans-studio-canal-u-origen"
-                                        value={promoSource}
-                                        onChange={(e) => setPromoSource(e.target.value)}
-                                        placeholder="Ej: TikTok Bio, Instagram Ads"
-                                        className="form-input"
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-cupo-maximo" className="text-2xs font-bold block text-(--fg-muted)">Cupo máximo</label>
-                                        <input id="fans-studio-cupo-maximo"
-                                            type="number"
-                                            min={1}
-                                            value={promoMaxRedemptions}
-                                            onChange={(e) => setPromoMaxRedemptions(e.target.value)}
-                                            placeholder="Sin límite"
-                                            className="form-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-vigencia" className="text-2xs font-bold block text-(--fg-muted)">Vigencia</label>
-                                        <select id="fans-studio-vigencia"
-                                            value={promoExpiresHours}
-                                            onChange={(e) => setPromoExpiresHours(e.target.value)}
-                                            className="form-select"
-                                        >
-                                            <option value="">Permanente</option>
-                                            <option value="24">Flash 24h</option>
-                                            <option value="48">Flash 48h</option>
-                                            <option value="168">7 días</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="modal-actions pt-1">
-                                    <PanelButton variant="secondary" type="button" onClick={() => setActiveCreateModal(null)}>
-                                        Cancelar
-                                    </PanelButton>
-                                    <PanelButton type="submit">
-                                        Crear campaña
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        ) : null}
-
-                        {activeCreateModal === 'vip_pass' ? (
-                            <form onSubmit={handleCreateVipPass} className="space-y-3">
-                                <div className="grid grid-cols-2 gap-2.5">
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-codigo-opcional" className="text-2xs font-bold block text-(--fg-muted)">Código (opcional)</label>
-                                        <input id="fans-studio-codigo-opcional"
-                                            autoFocus
-                                            value={vipPassCode}
-                                            onChange={(e) => setVipPassCode(e.target.value.toUpperCase())}
-                                            placeholder="Automático"
-                                            className="form-input uppercase"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-duracion" className="text-2xs font-bold block text-(--fg-muted)">Duración</label>
-                                        <select id="fans-studio-duracion"
-                                            value={vipPassHours}
-                                            onChange={(e) => setVipPassHours(Number(e.target.value))}
-                                            className="form-select"
-                                        >
-                                            <option value={24}>24 horas</option>
-                                            <option value={48}>48 horas</option>
-                                            <option value={72}>72 horas</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                    <div className="sm:col-span-2 space-y-1">
-                                        <label htmlFor="fans-studio-etiqueta-visible" className="text-2xs font-bold block text-(--fg-muted)">Etiqueta visible</label>
-                                        <input id="fans-studio-etiqueta-visible"
-                                            value={vipPassLabel}
-                                            onChange={(e) => setVipPassLabel(e.target.value)}
-                                            placeholder="Ej: Invitación exclusiva"
-                                            className="form-input"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-cupos" className="text-2xs font-bold block text-(--fg-muted)">Cupos</label>
-                                        <input id="fans-studio-cupos"
-                                            type="number"
-                                            min={1}
-                                            max={500}
-                                            value={vipPassMaxUses}
-                                            onChange={(e) => setVipPassMaxUses(e.target.value)}
-                                            className="form-input"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="modal-actions pt-1">
-                                    <PanelButton variant="secondary" type="button" onClick={() => setActiveCreateModal(null)}>
-                                        Cancelar
-                                    </PanelButton>
-                                    <PanelButton type="submit">
-                                        Crear pase
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        ) : null}
-                </PanelScrollModal>
-            ) : null}
-
-            {activeOrderModal ? (() => {
-                const req = activeOrderModal.request;
-                const reqCurr = (req.currency || activeProfile?.currency || 'USD') as FansCurrencyCode;
-                const draft = crDeliveryMap[req.id] ?? { vaultItemId: '', note: '' };
-                const selectedVaultItem = (overview?.vaultItems ?? []).find((v: any) => v.id === draft.vaultItemId) ?? null;
-                const isSubmitting = submittingOrderId === req.id;
-
-                return (
-                    <PanelScrollModal
-                        title={activeOrderModal.mode === 'deliver' ? 'Entregar pedido personalizado' : 'Rechazar pedido'}
-                        subtitle={`${req.fanName || 'Fan'} · ${formatApproximateCurrency(req.offeredAmount, reqCurr, currency)} · Pedido el ${formatOrderDate(req.createdAt)}`}
-                        onClose={() => setActiveOrderModal(null)}
-                    >
-                        <div className="space-y-4">
-                            <div className="rounded-2xl border p-3 text-xs space-y-1 bg-(--bg) border-(--border)">
-                                <div className="text-2xs font-bold uppercase tracking-wide text-(--fg-muted)">
-                                    Lo que pidió el fan
-                                </div>
-                                <p className="leading-relaxed">{req.prompt}</p>
-                            </div>
-
-                            {activeOrderModal.mode === 'deliver' ? (
-                                <div className="space-y-3">
-                                    <div className="space-y-2">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <label className="text-2xs font-bold text-(--fg-muted)">
-                                                1. Archivo del pedido
-                                            </label>
-                                            <label
-                                                className="h-8 rounded-button border px-3 text-2xs font-semibold inline-flex items-center gap-1.5 cursor-pointer text-(--accent-ink) bg-(--accent-subtle) border-(--accent)"
-                                            >
-                                                <IconUpload size={13} /> {uploadingOfferMedia ? 'Subiendo archivo…' : 'Subir video, foto o audio'}
-                                                <input
-                                                    type="file"
-                                                    accept="image/*,video/*,audio/*"
-                                                    className="hidden"
-                                                    disabled={uploadingOfferMedia}
-                                                    onChange={(e) => {
-                                                        const files = e.target.files;
-                                                        void handleDirectOfferUpload(
-                                                            files,
-                                                            (ids) => {
-                                                                if (ids[0]) {
-                                                                    setCrDeliveryMap((prev) => ({
-                                                                        ...prev,
-                                                                        [req.id]: { ...draft, vaultItemId: ids[0] },
-                                                                    }));
-                                                                }
-                                                            },
-                                                            'Pedidos personalizados',
-                                                        );
-                                                        e.target.value = '';
-                                                    }}
-                                                />
-                                            </label>
-                                        </div>
-
-                                        <select aria-label="Archivo para entregar"
-                                            value={draft.vaultItemId}
-                                            onChange={(e) => setCrDeliveryMap((prev) => ({
-                                                ...prev,
-                                                [req.id]: { ...draft, vaultItemId: e.target.value },
-                                            }))}
-                                            className="form-select"
-                                        >
-                                            <option value="">Sin archivo elegido — selecciona uno o súbelo arriba…</option>
-                                            {(overview?.vaultItems ?? []).map((vi: any) => (
-                                                <option key={vi.id} value={vi.id}>{vi.title} ({vi.mediaType})</option>
-                                            ))}
-                                        </select>
-
-                                        {selectedVaultItem ? (
-                                            <div
-                                                className="rounded-2xl border p-2.5 flex items-center justify-between gap-3 bg-(--accent-subtle) border-(--accent-border)"
-                                            >
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    {selectedVaultItem.mediaType === 'image' && selectedVaultItem.url ? (
-                                                        <img
-                                                            src={selectedVaultItem.url}
-                                                            alt={selectedVaultItem.title}
-                                                            className="h-10 w-10 rounded-lg object-cover shrink-0 border border-(--border)"
-                                                        />
-                                                    ) : (
-                                                        <div
-                                                            className="h-10 w-10 rounded-lg border flex items-center justify-center text-2xs font-bold uppercase shrink-0 bg-(--surface) border-(--border)"
-                                                        >
-                                                            {selectedVaultItem.mediaType || 'FILE'}
-                                                        </div>
-                                                    )}
-                                                    <div className="min-w-0">
-                                                        <div className="text-xs font-bold truncate">{selectedVaultItem.title}</div>
-                                                        <div className="text-2xs text-(--fg-muted)">
-                                                            Listo para desbloquear al fan · {selectedVaultItem.mediaType}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setCrDeliveryMap((prev) => ({
-                                                        ...prev,
-                                                        [req.id]: { ...draft, vaultItemId: '' },
-                                                    }))}
-                                                    className="text-2xs font-bold shrink-0 text-(--fg-muted)"
-                                                >
-                                                    Quitar
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <p className="text-2xs text-(--fg-muted)">
-                                                Debes subir o elegir un archivo específico antes de poder confirmar la entrega.
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-2-nota-de-entrega-para-el-fan-opcional" className="text-2xs font-bold block text-(--fg-muted)">
-                                            2. Nota de entrega para el fan (opcional)
-                                        </label>
-                                        <textarea id="fans-studio-2-nota-de-entrega-para-el-fan-opcional"
-                                            rows={3}
-                                            value={draft.note}
-                                            onChange={(e) => setCrDeliveryMap((prev) => ({
-                                                ...prev,
-                                                [req.id]: { ...draft, note: e.target.value },
-                                            }))}
-                                            placeholder="Ej: ¡Hola! Aquí tienes tu video personalizado con los tips que me pediste."
-                                            className="form-textarea min-h-0 resize-none"
-                                        />
-                                    </div>
-
-                                    <div className="rounded-xl border px-3 py-2 text-2xs bg-(--bg) text-(--fg-muted) border-(--border)">
-                                        Al enviar, este archivo se entregará directamente por chat al fan y el pago retenido pasará a tu saldo disponible.
-                                    </div>
-
-                                    <div className="modal-actions pt-1">
-                                        <PanelButton variant="secondary"
-                                            type="button"
-                                            onClick={() => setActiveOrderModal(null)}
-                                        >
-                                            Cancelar
-                                        </PanelButton>
-                                        <PanelButton
-                                            type="button"
-                                            disabled={!draft.vaultItemId || isSubmitting || uploadingOfferMedia}
-                                            onClick={() => void handleRespondCustomRequest(req.id, 'deliver')}
-                                        >
-                                            {isSubmitting ? 'Enviando entrega…' : 'Enviar por chat y liberar pago'}
-                                        </PanelButton>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    <div className="rounded-2xl border border-error-border bg-error-subtle p-3 flex items-start gap-2.5 text-xs text-error">
-                                        <IconAlertTriangle size={16} className="shrink-0 mt-0.5" />
-                                        <div>
-                                            Si rechazas este pedido, se cancelará definitivamente, avisaremos al fan y se reembolsará el pago retenido ({formatApproximateCurrency(req.offeredAmount, reqCurr, currency)}).
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <label htmlFor="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f" className="text-2xs font-bold block text-(--fg-muted)">
-                                            Motivo del rechazo (opcional, lo verá el fan)
-                                        </label>
-                                        <textarea id="fans-studio-motivo-del-rechazo-opcional-lo-vera-el-f"
-                                            rows={3}
-                                            value={draft.note}
-                                            onChange={(e) => setCrDeliveryMap((prev) => ({
-                                                ...prev,
-                                                [req.id]: { ...draft, note: e.target.value },
-                                            }))}
-                                            placeholder="Ej: En este momento no puedo grabar ese formato, ¡disculpa!"
-                                            className="form-textarea min-h-0 resize-none"
-                                        />
-                                    </div>
-
-                                    <div className="modal-actions pt-1">
-                                        <PanelButton variant="secondary"
-                                            type="button"
-                                            onClick={() => setActiveOrderModal(null)}
-                                        >
-                                            Volver
-                                        </PanelButton>
-                                        <PanelButton variant="danger"
-                                            type="button"
-                                            disabled={isSubmitting}
-                                            onClick={() => void handleRespondCustomRequest(req.id, 'reject')}
-                                        >
-                                            {isSubmitting ? 'Rechazando…' : 'Confirmar rechazo y reembolsar'}
-                                        </PanelButton>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </PanelScrollModal>
-                );
-            })() : null}
+            </PanelPageFrame>
 
             <CheckoutBottomSheet
                 target={checkoutTarget}
@@ -2804,7 +479,7 @@ function StudioContent() {
 
 export default function StudioPage() {
     return (
-        <Suspense fallback={<div className="p-8 text-center text-sm">Cargando tu Estudio…</div>}>
+        <Suspense fallback={null}>
             <StudioContent />
         </Suspense>
     );

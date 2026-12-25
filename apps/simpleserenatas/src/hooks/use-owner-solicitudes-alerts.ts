@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Serenata } from '@/lib/serenatas-api';
 import { isOwnerMarketplaceActionAlert } from '@/lib/serenata-pending';
-import {
-    isSolicitudesSoundMuted,
-    playSolicitudAlertSound,
-    setSolicitudesSoundMuted,
-} from '@/lib/solicitudes-alert-sound';
+import { createAlertSound } from '@simple/utils';
+
+const requestSound = createAlertSound('simpleserenatas:solicitudes-sound-muted');
 
 type Options = {
     serenatas: Serenata[];
@@ -24,7 +22,7 @@ function readNotificationPermission(): BrowserNotificationPermission {
 
 export function useOwnerSolicitudesAlerts({ serenatas, enabled, onRefresh }: Options) {
     const [soundMuted, setSoundMuted] = useState(() =>
-        typeof window === 'undefined' ? true : isSolicitudesSoundMuted(),
+        typeof window === 'undefined' ? true : requestSound.isMuted(),
     );
     const [notificationPermission, setNotificationPermission] = useState<BrowserNotificationPermission>(() =>
         typeof window === 'undefined' ? 'default' : readNotificationPermission(),
@@ -42,7 +40,7 @@ export function useOwnerSolicitudesAlerts({ serenatas, enabled, onRefresh }: Opt
     );
 
     useEffect(() => {
-        setSoundMuted(isSolicitudesSoundMuted());
+        setSoundMuted(requestSound.isMuted());
     }, []);
 
     useEffect(() => {
@@ -56,8 +54,8 @@ export function useOwnerSolicitudesAlerts({ serenatas, enabled, onRefresh }: Opt
         }
 
         const newIds = ids.filter((id) => !knownIdsRef.current.has(id));
-        if (newIds.length > 0 && !isSolicitudesSoundMuted()) {
-            playSolicitudAlertSound();
+        if (newIds.length > 0 && !requestSound.isMuted()) {
+            requestSound.play();
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 const first = pending.find((item) => item.id === newIds[0]);
                 const title = newIds.length === 1 ? 'Nueva solicitud' : `${newIds.length} solicitudes nuevas`;
@@ -87,11 +85,11 @@ export function useOwnerSolicitudesAlerts({ serenatas, enabled, onRefresh }: Opt
     }, [enabled, onRefresh, pending.length]);
 
     function toggleSoundMuted() {
-        const next = !isSolicitudesSoundMuted();
-        setSolicitudesSoundMuted(next);
+        const next = !requestSound.isMuted();
+        requestSound.setMuted(next);
         setSoundMuted(next);
         if (!next) {
-            playSolicitudAlertSound();
+            requestSound.play();
         }
     }
 

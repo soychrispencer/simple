@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { BUSINESS_CALENDAR_COLORS } from '@simple/utils';
 import { PanelField } from './panel-display.js';
 
@@ -32,12 +33,8 @@ export function BusinessCatalogCalendarColorField({
                         onClick={() => onChange(color)}
                         aria-label={`Color ${color}`}
                         aria-pressed={value === color}
-                        className="h-8 w-8 rounded-full transition-transform hover:scale-110"
-                        style={{
-                            background: color,
-                            outline: value === color ? `2px solid ${color}` : '2px solid transparent',
-                            outlineOffset: '2px',
-                        }}
+                        className={`h-8 w-8 rounded-full bg-(--swatch) outline-2 outline-offset-2 transition-transform hover:scale-110 ${value === color ? 'outline-(--swatch)' : 'outline-transparent'}`}
+                        style={{ '--swatch': color } as CSSProperties}
                     />
                 ))}
             </div>

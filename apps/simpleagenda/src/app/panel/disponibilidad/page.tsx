@@ -8,9 +8,7 @@ import { AgendaOpenSwitch } from '@/components/panel/agenda-open-switch';
 export default function DisponibilidadHorariosPage() {
     return (
         <AgendaMiNegocioShell
-            group="disponibilidad"
             activeKey="horarios"
-            title="Disponibilidad"
             description="Tu semana tipo, bloqueos y vacaciones."
         >
             <div className="space-y-6">

@@ -6,10 +6,7 @@ import { BusinessOperatorServicesEditor } from './business-operator-services-edi
 
 export type CatalogPublicationKind = 'service' | 'product';
 
-/**
- * Administración de catálogo en Mis publicaciones.
- * Crear solo desde el + Publicar del header; aquí solo se edita.
- */
+/** Servicios y productos dentro de Publicaciones: se crean con Publicar y aquí se editan. */
 export function MarketplaceMyCatalogPublications({
     vertical,
     kind,

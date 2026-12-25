@@ -780,10 +780,11 @@ export const serenatasApi = {
     registerOwner: () => request<{ profile: OwnerProfile }>('/subscriptions/owner/start-trial', { method: 'POST' }),
     musicians: () => request<{ items: MusicianDirectoryItem[] }>('/musicians'),
     musicianProfile: (musicianId: string) => request<{ item: MusicianPublicProfile }>(`/musicians/${musicianId}`),
-    serenatas: (date?: string, as?: ActiveProfile, options?: { needsClosure?: boolean }) => {
+    serenatas: (date?: string, as?: ActiveProfile, options?: { needsClosure?: boolean; work?: boolean }) => {
         const params = new URLSearchParams();
         if (date) params.set('date', date);
         if (options?.needsClosure) params.set('needsClosure', '1');
+        if (options?.work) params.set('work', '1');
         const query = params.toString();
         return request<{ items: Serenata[] }>(
             withActiveProfile(query ? `/serenatas?${query}` : '/serenatas', as),

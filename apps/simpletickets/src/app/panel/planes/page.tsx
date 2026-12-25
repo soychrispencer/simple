@@ -1,17 +1,18 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { IconCheck } from '@tabler/icons-react';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelAccountShell, useToast } from '@simple/ui/panel';
 import { useSearchParams } from 'next/navigation';
-import { IconCheck, IconCreditCard, IconSparkles } from '@tabler/icons-react';
 import type { TicketBillingOverviewResponse } from '@simple/types';
-import { PanelButton, PanelCard, PanelNotice, PanelStatCard, useToast } from '@simple/ui/panel';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { accountTabs } from '@/components/panel/panel-section-tabs';
 import {
     createTicketBillingCheckout,
     fetchTicketBillingOverview,
     verifyTicketBillingPayment,
 } from '@/lib/tickets-api';
-import { formatClp, formatShortDate } from '@/lib/format';
+import { formatClp, formatShortDate, plural } from '@/lib/format';
 
 function BillingPlansContent() {
     const searchParams = useSearchParams();
@@ -70,179 +71,72 @@ function BillingPlansContent() {
     }
 
     return (
-        <TicketsSettingsShell
-            activeKey="planes"
-            description="Cero comisiones por entrada vendida: SimpleTickets cobra solo por las herramientas y capacidad del plan que elijas."
-        >
-            <div className="space-y-6">
-
-            {data && !data.enforcementActive ? (
-                <PanelNotice tone="info">
-                    Modo piloto activo: puedes probar las funciones profesionales mientras validamos la estructura comercial definitiva. Todos los cobros futuros son siempre por suscripción o licencia por evento (0% comisión por entrada).
-                </PanelNotice>
-            ) : null}
-
-            {loading || !data ? (
-                <PanelCard className="p-8 text-center text-sm text-(--fg-muted)">Cargando configuración de planes…</PanelCard>
-            ) : (
-                <>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <PanelStatCard
-                            label="Plan activo"
-                            value={data.activePlanName}
-                            meta={data.subscriptionExpiresAt
-                                ? `Vigente hasta ${formatShortDate(data.subscriptionExpiresAt)}`
-                                : 'Sin fecha de término'}
-                        />
-                        <PanelStatCard
-                            label="Eventos activos"
-                            value={data.limits.maxActiveEvents ? `${data.usage.activeEvents} / ${data.limits.maxActiveEvents}` : String(data.usage.activeEvents)}
-                            meta={`Licencias por evento disponibles: ${data.availableEventLicenses}`}
-                        />
-                        <PanelStatCard
-                            label="Marcas organizadoras"
-                            value={`${data.usage.organizersCount} / ${data.limits.maxOrganizersPerAccount ?? 1}`}
-                            meta="Varias marcas en Productora"
-                        />
-                        <PanelStatCard
-                            label="Comisión por entrada"
-                            value="0%"
-                            meta="Cobras directo en tu Mercado Pago"
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <PanelAccountShell tabs={accountTabs} activeKey="plan" description="Pagas por las herramientas, nunca una comisión por entrada.">
+            {loading && !data ? <SimpleLoading label="Cargando planes" /> : !data ? <p className="simple-notice simple-notice--error">No pudimos cargar los planes. Recarga la página en un momento.</p> : (
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                    {!data.enforcementActive ? <p className="simple-notice">Estamos en etapa de prueba: puedes usar todas las funciones y los precios pueden cambiar.</p> : null}
+                    <section className="simple-card simple-card--signal p-6">
+                        <p className="font-semibold">Tu plan</p>
+                        <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter">{data.activePlanName}</p>
+                        <p className="mt-3 text-sm">
+                            {data.limits.maxActiveEvents ? `${data.usage.activeEvents} de ${data.limits.maxActiveEvents} eventos activos` : plural(data.usage.activeEvents, 'evento activo', 'eventos activos')}
+                            {data.subscriptionExpiresAt ? `, hasta el ${formatShortDate(data.subscriptionExpiresAt)}` : ''}
+                            {data.availableEventLicenses ? `. Tienes ${plural(data.availableEventLicenses, 'evento pagado', 'eventos pagados')} por usar` : ''}
+                        </p>
+                    </section>
+                    <div className="grid gap-4 md:grid-cols-2">
                         {data.plans.map((plan) => {
                             const isCurrent = plan.planId === data.activePlanId;
                             const limits = plan.limits ?? {};
+                            const features = [
+                                limits.maxActiveEvents ? plural(limits.maxActiveEvents, 'evento activo', 'eventos activos') : 'Eventos sin límite',
+                                limits.maxTicketsPerEvent ? `Hasta ${limits.maxTicketsPerEvent.toLocaleString('es-CL')} entradas por evento` : 'Entradas sin límite',
+                                limits.maxAccessPointsPerEvent ? plural(limits.maxAccessPointsPerEvent, 'puerta', 'puertas') : 'Puertas sin límite',
+                                limits.couponsEnabled ? 'Códigos de descuento' : null,
+                                limits.promotersEnabled ? 'Promotores' : null,
+                                (limits.maxOrganizersPerAccount ?? 1) > 1 ? `${limits.maxOrganizersPerAccount} marcas` : null,
+                            ].filter(Boolean);
                             return (
-                                <PanelCard
-                                    key={plan.id}
-                                    className={`flex flex-col justify-between p-5 ${
-                                        isCurrent ? 'border-(--accent) ring-1 ring-(--accent)' : ''
-                                    }`}
-                                >
-                                    <div className="space-y-3">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <h2 className="text-base font-semibold text-(--fg)">{plan.name}</h2>
-                                            {plan.isHypothesis ? (
-                                                <span className="rounded-full border border-(--border) px-2 py-0.5 text-2xs font-semibold uppercase text-(--fg-muted)">
-                                                    Propuesto
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                        <div>
-                                            <p className="text-2xl font-bold text-(--fg)">
-                                                {plan.priceClp === 0 ? '$0' : formatClp(plan.priceClp)}
-                                            </p>
-                                            <p className="text-xs text-(--fg-muted)">
-                                                {plan.billingMode === 'free'
-                                                    ? 'Para validar tu primer evento'
-                                                    : plan.billingMode === 'per_event'
-                                                        ? 'Pago único por evento'
-                                                        : 'Suscripción mensual'}
-                                            </p>
-                                        </div>
-                                        <ul className="space-y-1.5 border-t border-(--border) pt-3 text-xs text-(--fg-secondary)">
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className="text-(--accent)" />
-                                                Eventos activos: {limits.maxActiveEvents ?? 'Ilimitados'}
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className="text-(--accent)" />
-                                                Cupo máx/evento: {limits.maxTicketsPerEvent ?? 'Ilimitado'}
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className="text-(--accent)" />
-                                                Puertas QR/evento: {limits.maxAccessPointsPerEvent ?? 'Ilimitadas'}
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className="text-(--accent)" />
-                                                Marcas: {limits.maxOrganizersPerAccount ?? 1}
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className={limits.couponsEnabled ? 'text-(--accent)' : 'text-(--fg-muted)'} />
-                                                Cupones e invitaciones: {limits.couponsEnabled ? 'Sí' : 'No'}
-                                            </li>
-                                            <li className="flex items-center gap-2">
-                                                <IconCheck size={14} className={limits.promotersEnabled ? 'text-(--accent)' : 'text-(--fg-muted)'} />
-                                                Promotores y atribución: {limits.promotersEnabled ? 'Sí' : 'No'}
-                                            </li>
-                                        </ul>
+                                <article key={plan.id} className="simple-card flex flex-col gap-5 p-6">
+                                    <div>
+                                        <h2 className="text-xl font-semibold tracking-tight">{plan.name}</h2>
+                                        <p className="mt-3 text-[2.25rem] leading-none font-semibold tracking-tight">{formatClp(plan.priceClp)}</p>
+                                        <p className="mt-1.5 text-sm text-(--fg-muted)">{plan.billingMode === 'free' ? 'Tu primer evento' : plan.billingMode === 'per_event' ? 'por evento' : 'al mes'}</p>
                                     </div>
-
-                                    <div className="pt-5">
-                                        {plan.planId === 'free' ? (
-                                            <PanelButton variant="secondary" size="sm" className="w-full" disabled>
-                                                {isCurrent ? 'Plan base activo' : 'Plan inicial'}
-                                            </PanelButton>
-                                        ) : (
-                                            <PanelButton
-                                                variant={isCurrent ? 'secondary' : 'primary'}
-                                                size="sm"
-                                                className="w-full"
-                                                disabled={busyPlan !== null}
-                                                onClick={() => void handleCheckout(plan.planId as 'event' | 'pro' | 'producer')}
-                                            >
-                                                <IconCreditCard size={15} />
-                                                {busyPlan === plan.planId
-                                                    ? 'Conectando pago…'
-                                                    : plan.billingMode === 'per_event'
-                                                        ? 'Comprar licencia'
-                                                        : isCurrent
-                                                            ? 'Renovar / extender'
-                                                            : `Activar ${plan.name}`}
-                                            </PanelButton>
-                                        )}
-                                    </div>
-                                </PanelCard>
+                                    <ul className="grid flex-1 content-start gap-2.5">
+                                        {features.map((feature) => <li key={feature} className="flex gap-2.5"><IconCheck size={20} className="mt-0.5 shrink-0" aria-hidden />{feature}</li>)}
+                                    </ul>
+                                    {plan.planId === 'free' ? (isCurrent ? <p className="font-semibold">Es tu plan actual</p> : null) : (
+                                        <button type="button" className={`simple-chip w-full ${isCurrent ? 'simple-chip--soft' : 'simple-chip--ink'}`} disabled={busyPlan !== null} onClick={() => void handleCheckout(plan.planId as 'event' | 'pro' | 'producer')}>
+                                            {busyPlan === plan.planId ? 'Abriendo el pago' : plan.billingMode === 'per_event' ? 'Pagar un evento' : isCurrent ? 'Renovar' : `Elegir ${plan.name}`}
+                                        </button>
+                                    )}
+                                </article>
                             );
                         })}
                     </div>
-
                     {data.licenses.length > 0 ? (
-                        <PanelCard className="overflow-hidden">
-                            <div className="flex items-center gap-2 border-b border-(--border) px-4 py-3 text-sm font-semibold text-(--fg)">
-                                <IconSparkles size={16} className="text-(--accent)" />
-                                <span>Historial de licencias y activaciones</span>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="table-stack w-full text-left text-xs">
-                                    <thead className="border-b border-(--border) bg-(--bg-subtle) text-(--fg-muted)">
-                                        <tr>
-                                            <th className="px-4 py-2.5">Plan</th>
-                                            <th className="px-4 py-2.5">Estado</th>
-                                            <th className="px-4 py-2.5">Evento asociado</th>
-                                            <th className="px-4 py-2.5">Activado</th>
-                                            <th className="px-4 py-2.5">Vigencia</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-(--border)">
-                                        {data.licenses.map((lic) => (
-                                            <tr key={lic.id}>
-                                                <td data-label="Plan" className="px-4 py-2.5 font-semibold uppercase">{lic.planId}</td>
-                                                <td data-label="Estado" className="px-4 py-2.5">{lic.status}</td>
-                                                <td data-label="Evento asociado" className="px-4 py-2.5">{lic.eventTitle ?? 'Espacio completo'}</td>
-                                                <td data-label="Activado" className="px-4 py-2.5">{formatShortDate(lic.grantedAt)}</td>
-                                                <td data-label="Vigencia" className="px-4 py-2.5">{lic.expiresAt ? formatShortDate(lic.expiresAt) : 'Sin vencimiento'}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </PanelCard>
+                        <section className="simple-card px-6 pt-6 pb-2">
+                            <h2 className="mb-1 text-xl font-semibold tracking-tight">Lo que has contratado</h2>
+                            <ul>
+                                {data.licenses.map((lic) => (
+                                    <li key={lic.id} className="simple-row">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="simple-row__title">{data.plans.find((plan) => plan.planId === lic.planId)?.name ?? lic.planId}</p>
+                                            <p className="simple-row__detail">{lic.eventTitle ?? 'Toda la cuenta'}</p>
+                                        </div>
+                                        <p className="text-right text-sm text-(--fg-muted)">{formatShortDate(lic.grantedAt)}<span className="block">{lic.expiresAt ? `hasta ${formatShortDate(lic.expiresAt)}` : 'sin vencimiento'}</span></p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
                     ) : null}
-                </>
+                </div>
             )}
-            </div>
-        </TicketsSettingsShell>
+        </PanelAccountShell>
     );
 }
 
 export default function OrganizerBillingPlansPage() {
-    return (
-        <Suspense fallback={<div className="p-6 text-sm text-(--fg-muted)">Cargando planes…</div>}>
-            <BillingPlansContent />
-        </Suspense>
-    );
+    return <Suspense fallback={<SimpleLoading />}><BillingPlansContent /></Suspense>;
 }

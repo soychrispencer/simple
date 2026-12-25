@@ -1,15 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconShieldCheck, IconTrash, IconUserPlus } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
+import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
+import { PanelMiNegocioShell, PanelSelectField, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import {
     TICKET_STAFF_ROLE_OPTIONS,
     type TicketEventView,
     type TicketStaffMemberView,
     type TicketStaffRole,
 } from '@simple/types';
-import { PanelButton, PanelCard, PanelSelect, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { businessTabs } from '@/components/panel/panel-section-tabs';
 import {
     assignTicketStaff,
     fetchOrganizerEvents,
@@ -89,112 +90,34 @@ export default function OrganizerTeamPage() {
     }
 
     return (
-        <TicketsSettingsShell
-            activeKey="equipo"
-            description="Asigna roles específicos para producción, finanzas, marketing o validación QR en puerta."
-        >
-            <div className="space-y-6">
-
-            <PanelCard className="p-5">
-                <form onSubmit={handleAssign} className="space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-(--fg)">
-                        <IconUserPlus size={16} className="text-(--accent)" />
-                        <span>Asignar colaborador</span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div>
-                            <label htmlFor="tickets-equipo-correo-de-cuenta-simple" className="mb-1 block text-xs font-medium text-(--fg-secondary)">Correo de cuenta Simple *</label>
-                            <input id="tickets-equipo-correo-de-cuenta-simple"
-                                type="email"
-                                required
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="puerta@productora.cl"
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Rol en SimpleTickets</label>
-                            <PanelSelect
-                                value={role}
-                                onChange={(e) => setRole(e.target.value as TicketStaffRole)}
-                            >
-                                {TICKET_STAFF_ROLE_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                ))}
-                            </PanelSelect>
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-xs font-medium text-(--fg-secondary)">Alcance de eventos</label>
-                            <PanelSelect
-                                value={eventId}
-                                onChange={(e) => setEventId(e.target.value)}
-                            >
-                                <option value="">Todos los eventos del espacio</option>
-                                {events.map((ev) => (
-                                    <option key={ev.id} value={ev.id}>{ev.title}</option>
-                                ))}
-                            </PanelSelect>
-                        </div>
-                    </div>
-                    <p className="text-xs text-(--fg-muted)">
-                        {TICKET_STAFF_ROLE_OPTIONS.find((o) => o.value === role)?.description}
-                    </p>
-                    <div>
-                        <PanelButton type="submit" disabled={saving}>
-                            {saving ? 'Guardando…' : 'Asignar permiso'}
-                        </PanelButton>
-                    </div>
-                </form>
-            </PanelCard>
-
-            <PanelCard className="overflow-hidden">
-                {loading ? (
-                    <div className="p-8 text-center text-sm text-(--fg-muted)">Cargando equipo…</div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="table-stack w-full text-left text-sm">
-                            <thead className="border-b border-(--border) bg-(--bg-subtle) text-xs font-semibold text-(--fg-muted)">
-                                <tr>
-                                    <th className="px-4 py-3">Persona</th>
-                                    <th className="px-4 py-3">Rol</th>
-                                    <th className="px-4 py-3">Alcance</th>
-                                    <th className="px-4 py-3 text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-(--border)">
-                                {members.map((m) => (
-                                    <tr key={m.id}>
-                                        <td data-label="Persona" className="px-4 py-3">
-                                            <p className="font-medium text-(--fg)">{m.name}</p>
-                                            <p className="text-xs text-(--fg-muted)">{m.email}</p>
-                                        </td>
-                                        <td data-label="Rol" className="px-4 py-3">
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-semibold text-(--accent)">
-                                                <IconShieldCheck size={12} />
-                                                {ROLE_LABEL[m.ticketRole] ?? m.ticketRole}
-                                            </span>
-                                        </td>
-                                        <td data-label="Alcance" className="px-4 py-3 text-xs text-(--fg-secondary)">
-                                            {m.eventTitle ?? 'Todos los eventos'}
-                                        </td>
-                                        <td data-label="Acciones" className="px-4 py-3 text-right">
-                                            {m.source === 'workspace_owner' ? (
-                                                <span className="text-xs text-(--fg-muted)">Titular del espacio</span>
-                                            ) : (
-                                                <PanelButton ariaLabel="Quitar del equipo" variant="danger" size="sm" onClick={() => void handleRemove(m)}>
-                                                    <IconTrash size={14} />
-                                                </PanelButton>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+        <PanelMiNegocioShell tabs={businessTabs} activeKey="equipo" description="Cada persona entra con su cuenta Simple y ve solo lo que le corresponde.">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                {loading && !members.length ? <SimpleLoading label="Cargando tu equipo" /> : (
+                    <ul className="simple-card px-5 py-2">
+                        {members.map((m) => (
+                            <li key={m.id} className="simple-row">
+                                <span className="simple-row__icon" aria-hidden>{m.name.charAt(0)}</span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="simple-row__title">{m.name}</p>
+                                    <p className="simple-row__detail">{m.email}</p>
+                                    <p className="simple-row__detail">{m.source === 'workspace_owner' ? 'Titular' : ROLE_LABEL[m.ticketRole] ?? m.ticketRole}, {m.eventTitle ?? 'todos los eventos'}</p>
+                                </div>
+                                {m.source === 'workspace_owner' ? null : <SimpleMenu label={`Opciones de ${m.name}`} items={[{ label: 'Quitar del equipo', icon: <IconTrash size={20} />, onSelect: () => void handleRemove(m) }]} />}
+                            </li>
+                        ))}
+                    </ul>
                 )}
-            </PanelCard>
+                <form onSubmit={handleAssign} className="simple-card grid gap-5 p-6">
+                    <h2 className="text-xl font-semibold tracking-tight">Sumar a alguien</h2>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <PanelTextField label="Correo de su cuenta Simple" type="email" required value={email} onChange={setEmail} placeholder="nombre@correo.cl" />
+                        <PanelSelectField label="Qué hace" value={role} onChange={(v) => setRole(v as TicketStaffRole)} options={TICKET_STAFF_ROLE_OPTIONS} />
+                        <PanelSelectField label="En qué eventos" value={eventId} onChange={setEventId} options={[{ value: '', label: 'Todos' }, ...events.map((ev) => ({ value: ev.id, label: ev.title }))]} />
+                    </div>
+                    <p className="text-(--fg-muted)">{TICKET_STAFF_ROLE_OPTIONS.find((o) => o.value === role)?.description}</p>
+                    <div><button type="submit" className="simple-chip simple-chip--ink" disabled={saving}>{saving ? 'Guardando' : 'Sumar al equipo'}</button></div>
+                </form>
             </div>
-        </TicketsSettingsShell>
+        </PanelMiNegocioShell>
     );
 }

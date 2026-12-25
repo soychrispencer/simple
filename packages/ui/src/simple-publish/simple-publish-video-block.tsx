@@ -82,7 +82,7 @@ export function SimplePublishVideoBlock({
                     <div className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-(--border) p-2.5">
                         <video
                             src={uploadPreviewUrl ?? undefined}
-                            className="h-20 w-[72px] rounded-xl bg-black object-cover"
+                            className="h-20 w-[4.5rem] rounded-xl bg-black object-cover"
                             muted
                             playsInline
                         />
@@ -96,7 +96,7 @@ export function SimplePublishVideoBlock({
                             <button
                                 type="button"
                                 onClick={onClearUpload}
-                                className="flex h-9 w-9 items-center justify-center rounded-full border border-(--border) text-(--fg-muted)"
+                                className="flex h-9 w-9 items-center justify-center rounded-button border border-(--border) text-(--fg-muted)"
                                 aria-label="Quitar clip"
                             >
                                 <IconX size={16} />

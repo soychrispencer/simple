@@ -8,8 +8,8 @@ import { MarketplaceFooter } from '@simple/ui/layout';
 export function FansPublicFooter() {
     return (
         <MarketplaceFooter
-            logo={<BrandLogo appId="simplefans" size="sm" />}
-            description="Suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan directo y nosotros no cobramos comisión."
+            logo={<BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" />}
+            description="Suscripciones, contenido exclusivo y sesiones 1 a 1. Tus fans te pagan a ti."
             legalNotice="Solo para mayores de 18 años. SimpleFans no retiene tu dinero: cada pago va directo al creador. Fotos ilustrativas de Unsplash."
             copyrightName="SimpleFans"
             platformLinks={[]}
@@ -21,7 +21,7 @@ export function FansPublicFooter() {
                     links: [
                         { label: 'Explorar creadores', href: '/explorar' },
                         { label: 'En vivo', href: '/live' },
-                        { label: 'Cómo funciona', href: '/#como-funciona' },
+                        { label: 'Cuánto ganas', href: '/#creadores' },
                         { label: 'Preguntas', href: '/#faq' },
                     ],
                 },

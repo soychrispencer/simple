@@ -87,7 +87,7 @@ export function getProviderGroupPublishRequirements(
         },
         {
             id: 'cover',
-            label: 'Portada (16:9)',
+            label: 'Portada',
             met: Boolean(group?.coverUrl?.trim()),
             href: panelMiNegocioHref('datos'),
         },
@@ -105,7 +105,7 @@ export function getProviderGroupPublishRequirements(
         },
         {
             id: 'services',
-            label: 'Al menos un servicio con precio',
+            label: 'Un servicio con precio',
             met: activeServiceCount > 0,
             href: panelSectionHref('servicios'),
         },

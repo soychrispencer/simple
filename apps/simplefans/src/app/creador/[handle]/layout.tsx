@@ -5,12 +5,12 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
     const { handle } = await params;
     const creator = await getCreatorShareData(handle);
     if (!creator) {
-        return { title: `@${handle} · SimpleFans` };
+        return { title: `@${handle}, SimpleFans` };
     }
-    const title = `${creator.displayName} (@${creator.handle}) · SimpleFans`;
+    const title = `${creator.displayName} (@${creator.handle}), SimpleFans`;
     const description = [creator.headline, creator.priceLabel ? `Suscríbete ${creator.priceLabel}.` : null]
         .filter(Boolean)
-        .join(' · ') || `Contenido exclusivo de ${creator.displayName} en SimpleFans.`;
+        .join(', ') || `Contenido exclusivo de ${creator.displayName} en SimpleFans.`;
     return {
         title,
         description,

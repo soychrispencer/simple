@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { PublicProfileVertical } from '@simple/utils';
-import { getMarketplaceBusinessTabs } from './business-tabs.js';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
 import { MARKETPLACE_BUSINESS_HORARIOS_PAGE, MARKETPLACE_PUBLIC_PROFILE_PAGE } from './business-copy.js';
 import { MarketplaceBusinessPublishToggle } from './marketplace-business-publish-toggle.js';
 import { PublicProfileEditor, type PublicProfileEditorSection } from './public-profile-editor.js';
@@ -37,7 +37,7 @@ export function MarketplaceMiNegocioSectionPage({
     return (
         <PanelMiNegocioShell
             activeKey={activeKey}
-            tabs={getMarketplaceBusinessTabs(vertical)}
+            tabs={MARKETPLACE_BUSINESS_TABS}
             title={title}
             description={description}
             publishToggle={<MarketplaceBusinessPublishToggle vertical={vertical} />}
@@ -67,7 +67,7 @@ export function createMarketplaceMiNegocioPaginaPage(vertical: PublicProfileVert
         return (
             <MarketplaceMiNegocioSectionPage
                 vertical={vertical}
-                activeKey="pagina"
+                activeKey="datos"
                 section="pagina"
                 title={MARKETPLACE_PUBLIC_PROFILE_PAGE.title}
                 description={MARKETPLACE_PUBLIC_PROFILE_PAGE.description}

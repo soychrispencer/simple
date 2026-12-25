@@ -11,8 +11,6 @@ export default function ArriendosPage() {
         <PublicPropertyListingPage
             section="rent"
             title="Propiedades en arriendo"
-            breadcrumbLabel="Arriendos"
-            description="Casas, departamentos y oficinas en arriendo en todo Chile."
         />
     );
 }

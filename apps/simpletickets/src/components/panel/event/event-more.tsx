@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import type { TicketCashlessSummary, TicketEventCancelSummary, TicketEventView } from '@simple/types';
-import { PanelButton, PanelCard, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, usePanelConfirm, useToast, PanelTextField, PanelSwitchRow } from '@simple/ui/panel';
 import { formatClp, plural } from '@/lib/format';
 import { cancelOrganizerEvent } from '@/lib/tickets-api';
 import { addDates, fetchCashless } from '@/lib/tickets-panel-api';
-import { Field, fromLocalInput, messageOf, Toggle, toLocalInput } from '../fields';
+import { fromLocalInput, messageOf, toLocalInput } from '../fields';
 
 const DAY = 86_400_000;
 
@@ -44,11 +44,11 @@ function EventDates({ event }: { event: TicketEventView }) {
     }
     return (
         <PanelCard className="space-y-3">
-            <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-(--fg)">Más fechas</h2><p className="tk-hint">Cada función tiene sus propios cupos y ventas. En la página se puede cambiar entre ellas.</p></div>
+            <div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-semibold tracking-tight">Más fechas</h2><p className="mt-1 text-sm text-(--fg-muted)">Cada función tiene sus propios cupos y ventas. En la página se puede cambiar entre ellas.</p></div>
                 <PanelButton size="sm" disabled={dates.length >= 30} onClick={() => setDates((prev) => [...prev, next(fromLocalInput(prev.at(-1) ?? '') ?? event.startsAt, 7)])}><IconPlus size={14} />Fecha</PanelButton></div>
-            {dates.map((d, i) => <div key={i} className="flex items-end gap-2"><Field className="flex-1 sm:max-w-xs" label={`Función ${i + 1}`} type="datetime-local" value={d} onChange={(v) => setDates((prev) => prev.map((x, n) => (n === i ? v : x)))} /><button type="button" aria-label="Quitar fecha" className="tk-step" onClick={() => setDates((prev) => prev.filter((_, n) => n !== i))}><IconTrash size={15} /></button></div>)}
+            {dates.map((d, i) => <div key={i} className="flex items-end gap-2"><PanelTextField className="flex-1 sm:max-w-xs" label={`Función ${i + 1}`} type="datetime-local" value={d} onChange={(v) => setDates((prev) => prev.map((x, n) => (n === i ? v : x)))} /><button type="button" aria-label="Quitar fecha" className="simple-round simple-round--muted" onClick={() => setDates((prev) => prev.filter((_, n) => n !== i))}><IconTrash size={15} /></button></div>)}
             {dates.length ? <PanelButton variant="accent" size="sm" disabled={busy || dates.some((d) => !d)} onClick={() => void save()}>{busy ? 'Creando…' : `Crear ${plural(dates.length, 'fecha')}`}</PanelButton> : null}
-            {created ? <p role="status" className="tk-ok">Se crearon {plural(created, 'fecha')}. <Link href="/panel/eventos" className="font-semibold underline">Ver en tus eventos</Link></p> : null}
+            {created ? <p role="status" className="simple-notice bg-(--bg-subtle)">Se crearon {plural(created, 'fecha')}. <Link href="/panel/eventos" className="font-semibold underline">Ver en tus eventos</Link></p> : null}
         </PanelCard>
     );
 }
@@ -59,9 +59,9 @@ function CashlessSummary({ eventId }: { eventId: string }) {
     if (!data) return null;
     return (
         <PanelCard className="space-y-4">
-            <h2 className="text-sm font-semibold text-(--fg)">Consumo con la entrada</h2>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Cargado', data.loaded], ['Consumido', data.charged], ['Devuelto', data.refunded], ['Saldo por usar', data.outstanding]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-(--fg-muted)">{label}</dt><dd className="tickets-nums text-lg font-semibold text-(--fg)">{formatClp(value)}</dd></div>)}</dl>
-            {data.byProduct.length ? <table className="tk-table"><thead><tr><th>Producto</th><th>Ventas</th><th>Total</th></tr></thead><tbody>{data.byProduct.map((p) => <tr key={p.description}><td>{p.description}</td><td>{p.count}</td><td>{formatClp(p.total)}</td></tr>)}</tbody></table> : null}
+            <h2 className="text-xl font-semibold tracking-tight">Consumo con la entrada</h2>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{([['Cargado', data.loaded], ['Consumido', data.charged], ['Devuelto', data.refunded], ['Saldo por usar', data.outstanding]] as const).map(([label, value]) => <div key={label}><dt className="text-sm text-(--fg-muted)">{label}</dt><dd className="tabular-nums text-lg font-semibold text-(--fg)">{formatClp(value)}</dd></div>)}</dl>
+            {data.byProduct.length ? <table><thead><tr><th>Producto</th><th>Ventas</th><th>Total</th></tr></thead><tbody>{data.byProduct.map((p) => <tr key={p.description}><td>{p.description}</td><td>{p.count}</td><td>{formatClp(p.total)}</td></tr>)}</tbody></table> : null}
         </PanelCard>
     );
 }
@@ -87,14 +87,14 @@ function CancelEvent({ event, onChange }: { event: TicketEventView; onChange: (e
         }
     }
     if (event.status === 'cancelled') return (
-        <PanelCard className="space-y-2"><h2 className="text-sm font-semibold text-(--color-error-text)">Evento cancelado</h2><p className="text-sm text-(--fg-secondary)">Ya no vende ni recibe ingresos.</p>
-            {summary ? <p className="text-sm text-(--fg-secondary)">{summary.refundsApproved} devoluciones hechas · {summary.refundsReview} por revisar en Ventas · {summary.freeOrdersVoided} gratuitas anuladas.</p> : null}</PanelCard>
+        <PanelCard className="space-y-2"><h2 className="text-(--color-error-text) text-xl font-semibold tracking-tight">Evento cancelado</h2><p className="text-(--fg-muted)">Ya no vende ni recibe ingresos.</p>
+            {summary ? <p className="text-(--fg-muted)">{summary.refundsApproved} devoluciones hechas, {summary.refundsReview} por revisar en Finanzas, {summary.freeOrdersVoided} gratuitas anuladas.</p> : null}</PanelCard>
     );
     return (
         <PanelCard className="space-y-3">
-            <h2 className="text-sm font-semibold text-(--fg)">Cancelar evento</h2>
-            <Field label="Motivo que verán los asistentes" value={reason} onChange={setReason} />
-            <Toggle label="Devolver el dinero por Mercado Pago" hint="Las ventas por transferencia o en efectivo quedan marcadas para que las devuelvas tú." checked={refund} onChange={setRefund} />
+            <h2 className="text-xl font-semibold tracking-tight">Cancelar evento</h2>
+            <PanelTextField label="Motivo que verán los asistentes" value={reason} onChange={setReason} />
+            <PanelSwitchRow title="Devolver el dinero por Mercado Pago" detail="Las ventas por transferencia o en efectivo quedan marcadas para que las devuelvas tú." checked={refund} onChange={setRefund} />
             <PanelButton variant="danger" size="sm" disabled={busy || reason.trim().length < 3} onClick={() => void cancel()}>{busy ? 'Cancelando…' : 'Cancelar evento'}</PanelButton>
         </PanelCard>
     );

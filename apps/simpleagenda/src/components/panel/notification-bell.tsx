@@ -1,39 +1,23 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { IconBell, IconCalendar, IconCalendarCancel } from '@tabler/icons-react';
-import { fmtTimeAgo } from '@simple/utils';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PanelNotificationBell, type PanelNotificationItem } from '@simple/ui/panel';
 import { fetchNotifications, markNotificationsSeen, type AgendaNotification } from '@/lib/agenda-api';
 
-const POLL_INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
+const POLL_INTERVAL_MS = 2 * 60 * 1000;
 
-function NotifIcon({ type }: { type: string }) {
-    if (type === 'cancellation') return <IconCalendarCancel size={15} stroke={1.8} />;
-    return <IconCalendar size={15} stroke={1.8} />;
-}
-
-function notifColor(type: string): string {
-    if (type === 'cancellation') return 'var(--color-error)';
-    if (type === 'today') return 'var(--accent-ink)';
-    return 'var(--fg-secondary)';
-}
-
+/** Reservas, cancelaciones y citas de hoy. Al abrir la lista se dan por vistas. */
 export function NotificationBell() {
-    const [items, setItems] = useState<AgendaNotification[]>([]);
+    const [notifications, setNotifications] = useState<AgendaNotification[]>([]);
     const [lastSeenAt, setLastSeenAt] = useState<number | null>(null);
-    const [open, setOpen] = useState(false);
-    const panelRef = useRef<HTMLDivElement>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
-
-    const unread = items.filter((n) => lastSeenAt === null || n.createdAt > lastSeenAt).length;
 
     const load = useCallback(async () => {
         try {
             const result = await fetchNotifications();
-            setItems(result.items);
+            setNotifications(result.items);
             setLastSeenAt(result.lastSeenAt);
         } catch {
-            // silently ignore
+            // Se reintenta en la próxima consulta.
         }
     }, []);
 
@@ -43,106 +27,21 @@ export function NotificationBell() {
         return () => clearInterval(interval);
     }, [load]);
 
-    useEffect(() => {
-        if (!open) return;
-        function handleClickOutside(e: MouseEvent) {
-            if (
-                panelRef.current && !panelRef.current.contains(e.target as Node) &&
-                buttonRef.current && !buttonRef.current.contains(e.target as Node)
-            ) {
-                setOpen(false);
-            }
-        }
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [open]);
+    const items = useMemo<PanelNotificationItem[]>(() => notifications.map((item) => ({
+        id: item.id,
+        kind: item.type === 'cancellation' ? 'cancel' : 'calendar',
+        title: item.title,
+        body: item.body,
+        createdAt: item.createdAt,
+        href: '/panel/agenda',
+        unread: lastSeenAt === null || item.createdAt > lastSeenAt,
+    })), [lastSeenAt, notifications]);
 
-    const handleOpen = async () => {
-        const wasOpen = open;
-        setOpen((prev) => !prev);
-        if (!wasOpen && unread > 0) {
-            const now = Date.now();
-            setLastSeenAt(now); // optimistic update
-            try {
-                await markNotificationsSeen();
-            } catch {
-                // ignore, will sync on next poll
-            }
-        }
+    const markSeen = () => {
+        if (!items.some((item) => item.unread)) return;
+        setLastSeenAt(Date.now());
+        void markNotificationsSeen().catch(() => undefined);
     };
 
-    return (
-        <div className="relative">
-            <button
-                ref={buttonRef}
-                onClick={() => void handleOpen()}
-                className="header-icon-chip relative"
-                aria-label="Notificaciones"
-            >
-                <IconBell size={16} />
-                {unread > 0 ? (
-                    <span
-                        className="absolute -top-1 -right-1 min-w-4 h-4 rounded-full flex items-center justify-center text-2xs font-bold leading-none px-0.5 bg-(--color-error-solid) text-white"
-                    >
-                        {unread > 9 ? '9+' : unread}
-                    </span>
-                ) : null}
-            </button>
-
-            {open ? (
-                <div
-                    ref={panelRef}
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-[320px] rounded-xl border animate-slide-down overflow-hidden bg-(--surface) shadow-md border-(--border)"
-                >
-                    <div className="flex items-center justify-between px-3.5 py-3 border-b border-(--border)">
-                        <span className="text-sm font-semibold text-(--fg)">Notificaciones</span>
-                    </div>
-
-                    <div className="max-h-90 overflow-y-auto divide-y border-(--border)">
-                        {items.length === 0 ? (
-                            <div className="px-4 py-8 text-center">
-                                <IconBell size={28} className="mx-auto mb-2 opacity-30 text-(--fg-muted)" />
-                                <p className="text-sm text-(--fg-muted)">Sin notificaciones recientes</p>
-                            </div>
-                        ) : (
-                            items.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className="flex items-start gap-3 px-3.5 py-3 transition-colors hover:bg-(--bg-subtle)"
-                                >
-                                    <span
-                                        className="mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-(--bg-subtle)"
-                                        style={{ color: notifColor(item.type) }}
-                                    >
-                                        <NotifIcon type={item.type} />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-medium leading-snug text-(--fg)">
-                                            {item.title}
-                                        </p>
-                                        <p className="text-xs mt-0.5 leading-snug text-(--fg-secondary)">
-                                            {item.body}
-                                        </p>
-                                        <p className="text-2xs mt-1 text-(--fg-muted)">
-                                            {fmtTimeAgo(item.createdAt)}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-
-                    <div className="px-3.5 py-2.5 border-t text-center border-(--border)">
-                        <a
-                            href="/panel/agenda"
-                            onClick={() => setOpen(false)}
-                            className="text-xs font-medium transition-colors hover:underline text-(--accent-ink)"
-                        >
-                            Ver agenda completa →
-                        </a>
-                    </div>
-                </div>
-            ) : null}
-        </div>
-    );
+    return <PanelNotificationBell items={items} onOpen={markSeen} />;
 }

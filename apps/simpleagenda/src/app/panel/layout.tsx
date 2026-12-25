@@ -12,18 +12,17 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     return (
         <AuthGuard>
             <PanelUsageTracker vertical="agenda" />
-            <SubscriptionGate>
                 <PanelConfirmProvider>
                 <PanelUndoProvider>
                 <PanelInstallAppProvider>
                     <AgendaVocabProvider>
                         <PostRegistrationRoleWizardGate vertical="agenda" enabled>
                             <div className="agenda-panel-workspace flex min-h-dvh min-w-0 flex-col bg-(--bg) text-(--fg)">
-                                <div className="agenda-panel-quick-action shrink-0">
+                                <div className="shrink-0 lg:hidden">
                                     <Header variant="panel" />
                                 </div>
                                 <PanelShell>
-                                    {children}
+                                    <SubscriptionGate>{children}</SubscriptionGate>
                                 </PanelShell>
                             </div>
                         </PostRegistrationRoleWizardGate>
@@ -31,7 +30,6 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
                 </PanelInstallAppProvider>
                 </PanelUndoProvider>
                 </PanelConfirmProvider>
-            </SubscriptionGate>
         </AuthGuard>
     );
 }

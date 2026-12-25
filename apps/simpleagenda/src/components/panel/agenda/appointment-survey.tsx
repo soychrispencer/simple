@@ -52,7 +52,7 @@ export function AppointmentSurvey({ appointmentId, phone }: { appointmentId: str
                     className="inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 agenda-panel-btn-outline h-10 rounded-button text-sm font-medium border-(--border) text-(--fg)"
                 >
                     {loading ? <IconLoader2 size={13} className="animate-spin" /> : <IconHeart size={13} />}
-                    Generar enlace NPS
+                    Crear encuesta
                 </button>
             ) : (
                 <div className="flex flex-col gap-2">
@@ -66,7 +66,7 @@ export function AppointmentSurvey({ appointmentId, phone }: { appointmentId: str
                             type="button"
                             onClick={() => void copy()}
                             className="flex-1 inline-flex items-center justify-center gap-2 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline h-10 rounded-button text-sm font-medium border-(--border) text-(--fg)"
-                            aria-label="Copiar enlace NPS"
+                            aria-label="Copiar enlace de la encuesta"
                         >
                             {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
                             {copied ? 'Copiado' : 'Copiar enlace'}

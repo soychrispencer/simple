@@ -5,9 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { use } from 'react';
 import {
-    IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
-import { ClpInput, PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
-import { PanelButton, PanelField, PanelNotice, PanelEmptyState, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
+    IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
+import { ClpInput, PanelCard, PanelPillNav, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelNotice, PanelEmptyState, PanelStatusBadge, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
 import { formatClpInput, isAgendaGroupService } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -65,11 +66,11 @@ const statusLabel: Record<AgendaGroupAttendeeStatus, string> = {
     cancelled: 'Cancelado',
 };
 
-const statusTone: Record<AgendaGroupAttendeeStatus, { bg: string; color: string }> = {
-    registered: { bg: 'var(--accent-soft)', color: 'var(--accent-ink)' },
-    attended: { bg: 'var(--color-success-subtle)', color: 'var(--color-success)' },
-    no_show: { bg: 'var(--color-warning-subtle)', color: 'var(--color-warning)' },
-    cancelled: { bg: 'var(--bg-muted)', color: 'var(--fg-muted)' },
+const statusTone: Record<AgendaGroupAttendeeStatus, 'accent' | 'success' | 'warning' | 'neutral'> = {
+    registered: 'accent',
+    attended: 'success',
+    no_show: 'warning',
+    cancelled: 'neutral',
 };
 
 const paymentLabel: Record<string, string> = {
@@ -91,10 +92,10 @@ const sessionStatusLabel: Record<AgendaGroupSessionStatus, string> = {
     cancelled: 'Cancelada',
 };
 
-const sessionStatusTone: Record<AgendaGroupSessionStatus, { bg: string; color: string }> = {
-    scheduled: { bg: 'var(--accent-soft)', color: 'var(--accent-ink)' },
-    completed: { bg: 'var(--color-success-subtle)', color: 'var(--color-success)' },
-    cancelled: { bg: 'var(--color-error-bg)', color: 'var(--color-error)' },
+const sessionStatusTone: Record<AgendaGroupSessionStatus, 'accent' | 'success' | 'danger'> = {
+    scheduled: 'accent',
+    completed: 'success',
+    cancelled: 'danger',
 };
 
 export default function GroupServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -302,7 +303,6 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
     }
 
     const sessionStatus = service.sessionStatus ?? 'scheduled';
-    const statusTone_ = sessionStatusTone[sessionStatus];
 
     return (
         <AgendaMisServiciosShell
@@ -337,9 +337,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={statusTone_}>
-                                {sessionStatusLabel[sessionStatus]}
-                            </span>
+                            <PanelStatusBadge label={sessionStatusLabel[sessionStatus]} tone={sessionStatusTone[sessionStatus]} />
                         </div>
                         <div className="flex items-center gap-3 flex-wrap text-xs mb-1 text-(--fg-muted)">
                             <span className="flex items-center gap-1">
@@ -402,25 +400,18 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             </PanelCard>
 
             {sessions.length > 1 ? (
-                <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Fechas de la sesión">
-                    {sessions.map((item) => {
-                        const active = item === session;
-                        const count = item.bookings.length + attendees.filter((a) => a.status !== 'cancelled' && sameMoment(a.sessionStartsAt ?? service.startsAt, item.startsAt)).length;
-                        return (
-                            <button
-                                key={item.startsAt}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setSelectedStart(item.startsAt)}
-                                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${active
-                                    ? 'border-transparent bg-(--signal,var(--accent)) font-semibold text-[#101113]'
-                                    : `border-border hover:border-(--fg-muted)/50 ${item.past ? 'text-fg-muted' : ''}`}`}
-                            >
-                                {formatChip(item.startsAt)} · {count}/{service.capacity ?? 0}
-                            </button>
-                        );
-                    })}
+                <div className="mb-4">
+                    <PanelPillNav
+                        size="sm"
+                        ariaLabel="Fechas de la sesión"
+                        activeKey={session?.startsAt ?? ''}
+                        onChange={setSelectedStart}
+                        items={sessions.map((item) => ({
+                            key: item.startsAt,
+                            label: formatChip(item.startsAt),
+                            badge: `${item.bookings.length + attendees.filter((a) => a.status !== 'cancelled' && sameMoment(a.sessionStartsAt ?? service.startsAt, item.startsAt)).length}/${service.capacity ?? 0}`,
+                        }))}
+                    />
                 </div>
             ) : null}
 
@@ -465,19 +456,16 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             )) : (
                 <div className="flex flex-col gap-2">
                     {sessionAttendees.map((a) => {
-                        const tone = statusTone[a.status];
                         return (
                             <PanelCard key={a.id} size="sm">
-                                <div className="flex items-start gap-3">
+                                <div className="flex items-start gap-3 max-sm:flex-wrap">
                                     <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-muted)">
                                         <IconUser size={14} />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-sm font-semibold text-(--fg)">{a.clientName}</span>
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={tone}>
-                                                {statusLabel[a.status]}
-                                            </span>
+                                            <PanelStatusBadge label={statusLabel[a.status]} tone={statusTone[a.status]} />
                                         </div>
                                         <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5 text-(--fg-muted)">
                                             {a.clientEmail && (
@@ -497,61 +485,22 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             )}
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                        {a.status === 'registered' && (
+                                    <div className="flex shrink-0 items-center gap-2 max-sm:basis-full">
+                                        {a.status === 'registered' ? (
                                             <>
-                                                <span title="Marcar como asistió">
-                                                    <PanelButton ariaLabel="Marcar como asistió"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => void handleChangeStatus(a, 'attended')}
-                                                        disabled={actionId === a.id}
-                                                    >
-                                                        <IconUserCheck size={14} className="text-(--color-success)" />
-                                                    </PanelButton>
-                                                </span>
-                                                <span title="Marcar como no asistió">
-                                                    <PanelButton ariaLabel="Marcar como no asistió"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => void handleChangeStatus(a, 'no_show')}
-                                                        disabled={actionId === a.id}
-                                                    >
-                                                        <IconUserX size={14} className="text-(--color-warning)" />
-                                                    </PanelButton>
-                                                </span>
+                                                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleChangeStatus(a, 'attended')} disabled={actionId === a.id}>Asistió</button>
+                                                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleChangeStatus(a, 'no_show')} disabled={actionId === a.id}>No vino</button>
                                             </>
-                                        )}
-                                        {(a.status === 'attended' || a.status === 'no_show') && (
-                                            <span title="Volver a inscrito">
-                                                <PanelButton ariaLabel="Volver a inscrito"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => void handleChangeStatus(a, 'registered')}
-                                                    disabled={actionId === a.id}
-                                                >
-                                                    <IconUser size={14} />
-                                                </PanelButton>
-                                            </span>
-                                        )}
-                                        <span title="Editar">
-                                            <PanelButton ariaLabel="Editar asistente"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => openEditAttendee(a)}
-                                                disabled={actionId === a.id}
-                                            >
-                                                <IconEdit size={14} />
-                                            </PanelButton>
-                                        </span>
-                                        <PanelButton ariaLabel="Eliminar asistente"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => handleDelete(a.id)}
+                                        ) : null}
+                                        <SimpleMenu
+                                            label={`Más opciones de ${a.clientName}`}
                                             disabled={actionId === a.id}
-                                        >
-                                            {actionId === a.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
-                                        </PanelButton>
+                                            items={[
+                                                (a.status === 'attended' || a.status === 'no_show') && { label: 'Volver a inscrito', icon: <IconUser size={18} aria-hidden />, onSelect: () => void handleChangeStatus(a, 'registered') },
+                                                { label: 'Editar', icon: <IconEdit size={18} aria-hidden />, onSelect: () => openEditAttendee(a) },
+                                                { label: 'Eliminar', icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => handleDelete(a.id) },
+                                            ]}
+                                        />
                                     </div>
                                 </div>
                             </PanelCard>
@@ -635,7 +584,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                             <PanelField label="Monto pagado" hint="Opcional. Deja vacío si aún no paga.">
                                 <ClpInput
                                     value={form.pricePaid}
-                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
+                                    onValueChange={(pricePaid) => setForm((f) => ({ ...f, pricePaid }))}
                                     placeholder={formatClpInput(service.price) || '0'}
                                     className="form-input form-input--sm"
                                 />

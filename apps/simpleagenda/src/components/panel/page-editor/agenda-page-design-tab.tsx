@@ -1,12 +1,13 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import {
     IconCheck,
     IconDeviceDesktop,
     IconMoon,
     IconSun,
 } from '@tabler/icons-react';
-import { PanelCard } from '@simple/ui/panel';
+import { OperatorSiteLayoutPreview, PanelCard } from '@simple/ui/panel';
 import {
     normalizeOperatorSiteAccentHex,
     OPERATOR_SITE_ACCENT_OPTIONS,
@@ -39,61 +40,8 @@ const LAYOUT_OPTIONS: Array<{
     },
 ];
 
-function LayoutSchematic({ layout, accent }: { layout: OperatorSiteLayout; accent: string }) {
-    if (layout === 'booking') {
-        return (
-            <div className="grid h-20 w-full grid-cols-[1.2fr_1fr] gap-2 rounded-lg border border-black/10 bg-white p-2 dark:border-white/10 dark:bg-zinc-900">
-                <div className="flex flex-col justify-center gap-1.5">
-                    <div className="h-3 w-3 rounded-full" style={{ background: accent }} />
-                    <div className="h-2 w-4/5 rounded bg-zinc-200 dark:bg-zinc-700" />
-                    <div className="h-1.5 w-3/5 rounded bg-zinc-100 dark:bg-zinc-800" />
-                </div>
-                <div className="flex flex-col justify-between rounded-md border border-zinc-200 p-1.5 dark:border-zinc-700">
-                    <div className="h-1.5 w-2/3 rounded bg-zinc-200 dark:bg-zinc-700" />
-                    <div className="space-y-1">
-                        <div className="h-2 rounded bg-zinc-100 dark:bg-zinc-800" />
-                        <div className="h-2 rounded opacity-85" style={{ background: accent }} />
-                    </div>
-                </div>
-            </div>
-        );
-    }
-    if (layout === 'portfolio') {
-        return (
-            <div className="flex h-20 w-full flex-col justify-between rounded-lg border border-black/10 bg-white p-2 dark:border-white/10 dark:bg-zinc-900">
-                <div className="flex h-9 items-end justify-between rounded-md p-1.5" style={{ background: `${accent}22` }}>
-                    <div className="space-y-1">
-                        <div className="h-2 w-16 rounded bg-zinc-800/80 dark:bg-white/80" />
-                        <div className="h-1 w-10 rounded bg-zinc-500/60 dark:bg-white/50" />
-                    </div>
-                    <div className="h-3 w-8 rounded-full" style={{ background: accent }} />
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                    <div className="h-5 rounded bg-zinc-100 dark:bg-zinc-800" />
-                    <div className="h-5 rounded bg-zinc-100 dark:bg-zinc-800" />
-                    <div className="h-5 rounded bg-zinc-100 dark:bg-zinc-800" />
-                </div>
-            </div>
-        );
-    }
-    return (
-        <div className="flex h-20 w-full flex-col justify-between rounded-lg border border-black/10 bg-white p-2 dark:border-white/10 dark:bg-zinc-900">
-            <div className="flex items-center gap-2 rounded-md border border-zinc-200 px-2 py-1.5 dark:border-zinc-700">
-                <div className="h-4 w-4 shrink-0 rounded-full" style={{ background: accent }} />
-                <div className="flex-1 space-y-1">
-                    <div className="h-1.5 w-14 rounded bg-zinc-300 dark:bg-zinc-600" />
-                    <div className="h-1 w-9 rounded bg-zinc-200 dark:bg-zinc-700" />
-                </div>
-                <div className="h-2.5 w-7 rounded-full" style={{ background: accent }} />
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-                <div className="h-6 rounded bg-zinc-100 dark:bg-zinc-800" />
-                <div className="h-6 rounded bg-zinc-100 dark:bg-zinc-800" />
-            </div>
-        </div>
-    );
-}
-
+/** Verde con que nace la página si no se elige otro color. */
+const AUTO_ACCENT = '#6D9F32';
 
 /** Estilo, color y tema de la página (Pro). Portada y logo se editan en Contenido › Portada. */
 export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }: {
@@ -107,7 +55,7 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
     const customColor = normalizeOperatorSiteAccentHex(appearance.accentColor);
     const accentOption = OPERATOR_SITE_ACCENT_OPTIONS.find((option) => option.id === appearance.accentColor);
     const accentSelection = customColor ? 'custom' : accentOption && accentOption.id !== 'teal' ? accentOption.id : 'auto';
-    const currentAccentHex = accentSelection === 'auto' ? '#6D9F32' : operatorSiteAccentCssValue(appearance.accentColor);
+    const currentAccentHex = accentSelection === 'auto' ? AUTO_ACCENT : operatorSiteAccentCssValue(appearance.accentColor);
     const industry = resolveOperatorSiteIndustry(`${profile.operatorSubtype ?? ''} ${profile.profession ?? ''}`).id;
     const recommendedLayout: OperatorSiteLayout = industry === 'beauty' ? 'portfolio' : industry === 'fitness' || industry === 'education' ? 'studio' : 'booking';
 
@@ -135,7 +83,9 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                                         : 'border-(--border) bg-(--surface) hover:border-(--fg-muted)/40'
                                                 }`}
                                             >
-                                                <LayoutSchematic layout={option.id} accent={currentAccentHex} />
+                                                <div className="w-full">
+                                                    <OperatorSiteLayoutPreview layout={option.id} imageUrl={profile.coverUrl ?? profile.avatarUrl ?? undefined} name={profile.displayName ?? undefined} profession={profile.profession ?? undefined} accentColor={currentAccentHex} />
+                                                </div>
                                                 <div className="w-full">
                                                     <div className="flex items-center justify-between gap-1.5">
                                                         <span className="text-xs font-semibold text-fg">{option.name}</span>
@@ -167,13 +117,13 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                         type="button"
                                         disabled={!!operation}
                                         onClick={() => changeAppearance('accentColor', 'auto')}
-                                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                                        className={`inline-flex items-center gap-2 rounded-button border px-3 py-1 text-xs font-medium transition ${
                                             accentSelection === 'auto'
                                                 ? 'border-(--accent) bg-(--accent-subtle) text-accent-ink'
                                                 : 'border-(--border) text-fg-secondary hover:text-fg'
                                         }`}
                                     >
-                                        <span className="size-3 rounded-full bg-[#6D9F32]" />
+                                        <span className="size-3 rounded-full bg-(--swatch)" style={{ '--swatch': AUTO_ACCENT } as CSSProperties} />
                                         Original SimpleAgenda
                                     </button>
                                 </div>
@@ -190,10 +140,10 @@ export function AgendaPageDesignTab({ profile, appearance, onChange, disabled }:
                                                 aria-label={opt.label}
                                                 aria-pressed={selected}
                                                 onClick={() => changeAppearance('accentColor', opt.id)}
-                                                className={`relative flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110 ${
+                                                className={`relative flex size-8 items-center justify-center rounded-full bg-(--swatch) transition-transform hover:scale-110 ${
                                                     selected ? 'ring-2 ring-(--fg) ring-offset-2 ring-offset-(--surface)' : ''
                                                 }`}
-                                                style={{ background: opt.value }}
+                                                style={{ '--swatch': opt.value } as CSSProperties}
                                             >
                                                 {selected ? <IconCheck size={14} color="#FFFFFF" stroke={2.5} /> : null}
                                             </button>

@@ -58,7 +58,7 @@ export function NoShowPolicyFields({
             {!requiresAdvancePayment ? (
                 <p className="rounded-xl border px-3 py-2 text-xs bg-(--bg-subtle) text-(--fg-secondary) border-(--border)">
                     Hoy no pides pago anticipado, así que esta regla no se muestra al reservar.{' '}
-                    <Link href="/panel/cobros/como-te-pagan" className="font-semibold underline">Activarlo en Cobros</Link>
+                    <Link href="/panel/cobros/como-te-pagan" className="font-semibold underline">Activarlo en Pagos</Link>
                 </p>
             ) : null}
 

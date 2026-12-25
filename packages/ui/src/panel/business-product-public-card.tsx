@@ -103,7 +103,7 @@ export function BusinessProductPublicCard({
                     {showConsult && consultHref ? (
                         <Link
                             href={consultHref}
-                            className="inline-flex h-9 w-full items-center justify-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-fg transition-colors hover:bg-bg-muted"
+                            className="inline-flex h-9 w-full items-center justify-center rounded-button border border-border bg-surface px-4 text-sm font-medium text-fg transition-colors hover:bg-bg-muted"
                         >
                             Consultar
                         </Link>

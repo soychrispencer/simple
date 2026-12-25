@@ -1,39 +1,64 @@
 'use client';
 
-import { MediaImage } from '@simple/ui/content';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { IconChevronRight } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
-import { EventCard } from '@/components/public/event-card';
+import { MediaImage } from '@simple/ui/content';
+import { SimpleLoading } from '@simple/ui/layout';
+import { TicketsPage } from '@/components/layout/tickets-page';
+import { EventGrid } from '@/components/public/event-card';
 import { fetchCommunity, type CommunityState } from '@/lib/tickets-public-api';
 
 export default function SavedPage() {
-    const { isLoggedIn, openAuth } = useAuth();
+    const { isLoggedIn, authLoading, openAuth } = useAuth();
     const [state, setState] = useState<CommunityState | null>(null);
-    useEffect(() => { void fetchCommunity().then(setState).catch(() => setState(null)); }, [isLoggedIn]);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        if (!isLoggedIn) return;
+        void fetchCommunity().then(setState).catch(() => setFailed(true));
+    }, [isLoggedIn]);
+
     return (
-        <>
-            <Header variant="site" />
-            <main className="container-app flex-1 space-y-8 py-10">
-                <h1 className="type-public-title">Guardados</h1>
-                {state?.authenticated ? (
+        <TicketsPage>
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 pt-3 pb-12 lg:pt-8 lg:pb-16">
+                <h1 className="type-page-title">Guardados</h1>
+                {authLoading || (isLoggedIn && !state && !failed) ? <SimpleLoading /> : !isLoggedIn ? (
+                    <div className="simple-card grid justify-items-start gap-2 p-6">
+                        <p className="text-xl font-semibold tracking-tight">Guarda lo que quieres ver</p>
+                        <p className="text-(--fg-muted)">Ingresa para guardar eventos y seguir a quienes los organizan.</p>
+                        <button type="button" className="simple-chip simple-chip--ink mt-2" onClick={() => openAuth('login')}>Ingresar</button>
+                    </div>
+                ) : failed || !state ? (
+                    <p className="simple-notice simple-notice--error">No pudimos cargar tus guardados. Recarga la página en un momento.</p>
+                ) : (
                     <>
-                        {state.favorites.length
-                            ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{state.favorites.map((e) => <EventCard key={e.id} event={e} />)}</div>
-                            : <div className="tickets-card p-8 text-center text-sm text-(--fg-secondary)"><p>Toca “Guardar” en un evento y lo encontrarás aquí.</p><Link href="/#eventos" className="tk-btn mt-4">Ver eventos</Link></div>}
-                        {state.following.length ? (
-                            <section><h2 className="mb-3 text-lg font-semibold text-(--fg)">Organizadores que sigues</h2>
-                                <div className="flex flex-wrap gap-2">{state.following.map((f) => <Link key={f.slug} href={`/organizador/${encodeURIComponent(f.slug)}`} className="tk-btn-ghost">{f.logoUrl ? <MediaImage src={f.logoUrl} alt="" className="h-5 w-5 rounded object-cover" /> : null}{f.displayName}</Link>)}</div>
+                        {state.favorites.length > 0 ? <EventGrid events={state.favorites} /> : (
+                            <div className="simple-card grid justify-items-start gap-2 p-6">
+                                <p className="text-xl font-semibold tracking-tight">Aún no guardas eventos</p>
+                                <p className="text-(--fg-muted)">Toca el corazón en un evento y lo encontrarás aquí.</p>
+                                <Link href="/" className="simple-chip simple-chip--ink mt-2">Ver eventos</Link>
+                            </div>
+                        )}
+                        {state.following.length > 0 ? (
+                            <section className="grid gap-4 lg:max-w-xl">
+                                <h2 className="type-section-title">Sigues a</h2>
+                                <ul className="simple-card px-5 py-2">
+                                    {state.following.map((organizer) => (
+                                        <li key={organizer.slug} className="simple-row">
+                                            <Link href={`/organizador/${encodeURIComponent(organizer.slug)}`} className="simple-row__main">
+                                                <span className="simple-row__icon overflow-hidden">{organizer.logoUrl ? <MediaImage src={organizer.logoUrl} alt="" className="size-full object-cover" /> : organizer.displayName.charAt(0)}</span>
+                                                <span className="simple-row__title flex-1">{organizer.displayName}</span>
+                                                <IconChevronRight size={20} className="shrink-0" aria-hidden />
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
                             </section>
                         ) : null}
                     </>
-                ) : (
-                    <div className="tickets-card p-8 text-center text-sm text-(--fg-secondary)"><p>Inicia sesión para guardar eventos y seguir a tus organizadores favoritos.</p><button type="button" className="tk-btn mt-4" onClick={() => openAuth('login')}>Iniciar sesión</button></div>
                 )}
-            </main>
-            <Footer />
-        </>
+            </div>
+        </TicketsPage>
     );
 }

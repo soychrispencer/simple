@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import { IconRocket, IconShare3, IconCopy, IconBrandWhatsapp, IconBrandInstagram, IconCheck, IconTag } from '@tabler/icons-react';
-import { fetchAccountPublicProfile, formatListingPrice, resolveAppMediaUrl } from '@simple/utils';
+import { useState, useRef } from 'react';
+import { IconRocket, IconShare3, IconCopy, IconBrandWhatsapp, IconBrandInstagram, IconCheck } from '@tabler/icons-react';
+import { formatListingPrice } from '@simple/utils';
 import { PanelStatusBadge } from '../panel/panel-primitives';
 import ListingEngagementRow from './shared/listing-engagement-row';
 import ListingOwnerActions from './shared/listing-owner-actions';
 import ListingAnchoredMenu from './shared/listing-anchored-menu';
 import { buildReelSpecsFromMetaTags } from './shared/build-reel-specs';
-import { ownerStatusPalette, variantBadgeLabel, defaultCtaByVariant } from './shared/utils';
+import { ownerStatusPalette, variantBadgeLabel } from './shared/utils';
 import MarketplaceReelListingCard from './marketplace-reel-listing-card';
 import type { MarketplaceReelChip } from './marketplace-reel-listing-card';
 import type { ListingPrice, OwnerListingCardProps } from './types';
@@ -38,8 +38,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         status,
         statusLabel,
         engagement,
-        sellerName = 'Tu negocio',
-        sellerAvatarUrl,
         secondaryActions,
         mode,
         onClick,
@@ -48,36 +46,6 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
         onBoost,
         shareOptions,
     } = props;
-
-    const [resolvedSellerName, setResolvedSellerName] = useState(sellerName);
-    const [resolvedSellerAvatarUrl, setResolvedSellerAvatarUrl] = useState(sellerAvatarUrl);
-
-    useEffect(() => {
-        setResolvedSellerName(sellerName);
-        setResolvedSellerAvatarUrl(sellerAvatarUrl);
-    }, [sellerAvatarUrl, sellerName]);
-
-    useEffect(() => {
-        if (sellerAvatarUrl && sellerName !== 'Tu negocio') return;
-        let cancelled = false;
-        void fetchAccountPublicProfile(accent === 'propiedades' ? 'propiedades' : 'autos')
-            .then((response) => {
-                if (cancelled || !response?.ok || !response.profile) return;
-                const profile = response.profile;
-                if (!sellerAvatarUrl) {
-                    const logo = resolveAppMediaUrl(profile.avatarImageUrl);
-                    if (logo) setResolvedSellerAvatarUrl(logo);
-                }
-                if (sellerName === 'Tu negocio') {
-                    const name = profile.displayName?.trim() || profile.companyName?.trim();
-                    if (name) setResolvedSellerName(name);
-                }
-            })
-            .catch(() => undefined);
-        return () => {
-            cancelled = true;
-        };
-    }, [accent, sellerAvatarUrl, sellerName]);
 
     const palette = ownerStatusPalette(status, statusLabel);
 
@@ -103,9 +71,9 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
             type="button"
             disabled={!onBoost}
             onClick={handleBoost}
-            className="marketplace-reel-cta min-w-0 disabled:cursor-not-allowed disabled:opacity-50"
+            className="simple-chip simple-chip--soft min-w-0 flex-1 justify-center gap-1.5"
         >
-            <IconRocket size={16} className="mr-1 inline shrink-0" />
+            <IconRocket size={16} className="shrink-0" />
             Impulsar
         </button>
     );
@@ -166,7 +134,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                 <button
                     type="button"
                     onClick={handleClick}
-                    className="marketplace-reel-card__icon-btn"
+                    className="simple-round simple-round--muted"
                     aria-label="Compartir"
                     aria-expanded={open}
                 >
@@ -209,7 +177,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             onClick={handleInstagram}
                             className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
-                            <IconBrandInstagram size={14} className="text-pink-500" />
+                            <IconBrandInstagram size={14} className="text-(--brand-instagram)" />
                             <span>Instagram</span>
                         </button>
                     )}
@@ -224,85 +192,41 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
     };
 
     const reelChips: MarketplaceReelChip[] = [
-        { label: variantBadgeLabel(variant), icon: <IconTag size={10} /> },
+        { label: variantBadgeLabel(variant) },
     ];
 
-    const reelFooterActions = mode === 'list' ? (
-        <div className="flex w-full min-w-0 flex-col gap-2">
-            <ListingEngagementRow engagement={engagement} layout="row" dense tone="panel" />
-            <div className="flex items-center justify-end gap-1.5">
-                <ShareMenuDropdown />
-                {boostReelButton}
-                <ListingOwnerActions
-                    variant="reel"
-                    secondary={secondaryActions}
-                    busyActionKey={busyActionKey}
-                    menuPlacement="auto"
-                />
-            </div>
-        </div>
-    ) : (
-        <div className="flex w-full min-w-0 flex-col gap-2">
-            <ListingEngagementRow engagement={engagement} layout="row" dense tone="reel" />
-            <div className="marketplace-reel-card__actions w-full">
-                <ShareMenuDropdown />
-                {boostReelButton}
-            </div>
-        </div>
-    );
-
-    const ownerIdentityMenu = mode === 'grid' ? (
-        <ListingOwnerActions
-            variant="reel"
-            secondary={secondaryActions}
-            busyActionKey={busyActionKey}
-            menuPlacement="auto"
-        />
-    ) : null;
-
-    const reelCard = (
+    return (
         <MarketplaceReelListingCard
             mode={mode}
             accent={accent}
             href={href}
             title={title}
             price={formatOwnerCardPrice(price)}
-            priceOriginal={price.original != null ? formatOwnerCardPrice({ ...price, amount: price.original }) : undefined}
             location={location}
             images={images.map((image) => image.src)}
             specs={buildReelSpecsFromMetaTags(metaTags, accent)}
             chips={reelChips}
-            sellerName={resolvedSellerName}
-            sellerAvatarUrl={resolvedSellerAvatarUrl}
-            ctaLabel={defaultCtaByVariant(variant)}
             onNavigate={activate}
             shareText={title}
-            footerActions={reelFooterActions}
-            identityMenu={ownerIdentityMenu}
-            className={mode === 'grid' ? 'h-full' : mode === 'list' ? 'marketplace-reel-card--owner-list' : undefined}
+            footerActions={(
+                <>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {statusBadge}
+                        <ListingEngagementRow engagement={engagement} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        {boostReelButton}
+                        <ShareMenuDropdown />
+                        <ListingOwnerActions
+                            variant="reel"
+                            secondary={secondaryActions}
+                            busyActionKey={busyActionKey}
+                            menuPlacement="auto"
+                        />
+                    </div>
+                </>
+            )}
+            className={mode === 'grid' ? 'h-full' : undefined}
         />
-    );
-
-    if (mode === 'list') {
-        return (
-            <div
-                className="relative w-full rounded-2xl"
-                style={{ boxShadow: `inset 3px 0 0 ${palette.borderColor}` }}
-            >
-                {reelCard}
-                <div className="pointer-events-none absolute right-2.5 top-2.5 z-20">
-                    {statusBadge}
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="relative h-full w-full">
-            {reelCard}
-            <div className="pointer-events-none absolute right-2.5 top-2.5 z-20">
-                {statusBadge}
-            </div>
-        </div>
     );
 }

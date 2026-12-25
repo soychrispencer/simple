@@ -531,8 +531,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 onPointerDown={(event) => startPointerDrag(event, item)}
                 className={joinClasses(
                     'relative overflow-hidden rounded-card border ease-out',
-                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150', 'bg-(--surface) touch-none', isActivelyDragging ? 'opacity-52 cursor-grabbing z-[5] pointer-events-none' : 'opacity-100 cursor-grab z-[1] pointer-events-auto', isDropTarget ? 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal,var(--accent))_20%,transparent),0_10px_26px_color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]' : 'shadow-(--shadow-xs)')}
-                style={{ borderColor: isDropTarget ? 'var(--signal, var(--accent))' : isCover ? 'var(--border-strong)' : 'var(--border)', transform: isDropTarget ? 'scale(1.015)' : 'scale(1)', willChange: isActivelyDragging ? 'opacity' : 'auto' }}
+                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150', 'bg-(--surface) touch-none', isActivelyDragging ? 'opacity-52 will-change-[opacity] cursor-grabbing z-[5] pointer-events-none' : 'opacity-100 cursor-grab z-[1] pointer-events-auto', isDropTarget ? 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal,var(--accent))_20%,transparent),0_10px_26px_color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]' : 'shadow-(--shadow-xs)', isDropTarget ? 'scale-[1.015] border-(--signal)' : isCover ? 'border-(--border-strong)' : 'border-(--border)')}
             >
                 <div className="relative aspect-4/3 overflow-hidden rounded-card">
                     {item.previewUrl ? (
@@ -570,7 +569,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             type="button"
                             aria-label={`Eliminar ${label}`}
                             data-panel-media-action="true"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(17,24,39,0.76)] text-white"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-button bg-[rgba(17,24,39,0.76)] text-white"
                             onClick={() => removeItem(item.id)}
                         >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -587,7 +586,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                             <button
                                 type="button"
                                 data-panel-media-action="true"
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-2xs font-semibold text-(--fg) bg-(--surface)/92"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-button px-2.5 py-1 text-2xs font-semibold text-(--fg) bg-(--surface)/92"
                                 onClick={() => setCover(item.id)}
                             >
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -809,7 +808,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                         <div className="rounded-card border p-4 bg-(--bg-muted) border-(--border)">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                                 <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface) w-29 border-(--border)">
-                                    <div className="relative w-[116px] overflow-hidden rounded-card border border-(--border)/80 bg-[#020617]">
+                                    <div className="relative w-[7.25rem] overflow-hidden rounded-card border border-(--border)/80 bg-black">
                                         <video
                                             src={asset.previewUrl}
                                             muted

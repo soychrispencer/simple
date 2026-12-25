@@ -70,8 +70,8 @@ export function AgendaPagePreviewFrame({ src, frameRef, onOpenFull, openingFull 
                         ref={frameRef}
                         src={src}
                         title="Vista previa de tu página"
-                        className="absolute left-0 top-0 border-0"
-                        style={{ width, height, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+                        className="absolute left-0 top-0 origin-top-left border-0"
+                        style={{ width, height, transform: `scale(${scale})` }}
                     />
                 </div>
             </div>

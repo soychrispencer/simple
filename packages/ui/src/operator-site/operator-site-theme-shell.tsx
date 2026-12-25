@@ -128,6 +128,7 @@ export function OperatorSiteThemeShell({
                 data-os-layout={layout}
                 data-os-industry={industry}
                 data-os-color={resolvedColor}
+                data-os-accent={hasOperatorAccent(accentColor) ? 'custom' : undefined}
                 style={accentStyle}
                 suppressHydrationWarning
             >

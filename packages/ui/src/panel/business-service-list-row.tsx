@@ -1,10 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { resolveAppMediaUrl } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
-import { PanelCard } from './panel-card.js';
 import { PanelIconButton } from './panel-display.js';
 import { PanelStatusBadge, PanelSwitch, type PanelStatusBadgeProps } from './panel-primitives.js';
 import {
@@ -20,7 +19,7 @@ export type BusinessServiceListRowProps = {
     isActive: boolean;
     /** Color del servicio (calendario). Franja en la miniatura. */
     accentColor?: string | null;
-    /** Reemplaza la insignia Activo/Pausado por defecto. */
+    /** Reemplaza la insignia de pausado. */
     statusBadge?: Pick<PanelStatusBadgeProps, 'label' | 'tone'>;
     /** Oculta la miniatura (p. ej. promociones sin imagen). */
     hideThumbnail?: boolean;
@@ -36,25 +35,7 @@ export type BusinessServiceListRowProps = {
 };
 
 function MetaContent({ meta }: { meta: ReactNode }) {
-    if (typeof meta === 'string') {
-        const parts = meta.split(' · ').map((part) => part.trim()).filter(Boolean);
-        if (parts.length <= 1) {
-            return <p className="text-sm text-fg-muted">{meta}</p>;
-        }
-        return (
-            <div className="flex flex-wrap gap-1.5">
-                {parts.map((part, index) => (
-                    <span
-                        key={`${part}-${index}`}
-                        className="inline-flex items-center rounded-md bg-bg-muted px-2 py-0.5 text-xs text-fg-secondary"
-                    >
-                        {part}
-                    </span>
-                ))}
-            </div>
-        );
-    }
-    return <div className="text-sm text-fg-muted">{meta}</div>;
+    return <div className="text-sm text-fg-muted">{typeof meta === 'string' ? meta.split(' · ').filter(Boolean).join(', ') : meta}</div>;
 }
 
 function ListRowThumbnail({
@@ -74,15 +55,12 @@ function ListRowThumbnail({
     if (!resolved && emptyThumbnail === 'color') {
         return (
             <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-xl border border-(--border) sm:self-center"
-                style={{
-                    background: `color-mix(in oklab, ${stripeColor} 12%, var(--surface))`,
-                }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-xl border border-(--border) bg-[color-mix(in_oklab,var(--swatch)_12%,var(--surface))] sm:self-center"
+                style={{ '--swatch': stripeColor } as CSSProperties}
                 aria-hidden
             >
                 <span
-                    className="h-3.5 w-3.5 rounded-full ring-2 ring-(--surface)"
-                    style={{ background: stripeColor }}
+                    className="h-3.5 w-3.5 rounded-full bg-(--swatch) ring-2 ring-(--surface)"
                 />
                 <span className="sr-only">{name}</span>
             </div>
@@ -91,7 +69,7 @@ function ListRowThumbnail({
 
     return (
         <div
-            className={`relative h-[4.75rem] w-[5.75rem] shrink-0 sm:h-[5.25rem] sm:w-[6.5rem] ${BUSINESS_CATALOG_IMAGE_FRAME_COMPACT_CLASS}`}
+            className={`relative size-14 shrink-0 self-start sm:self-center ${BUSINESS_CATALOG_IMAGE_FRAME_COMPACT_CLASS}`}
         >
             {resolved ? (
                 <img
@@ -101,21 +79,12 @@ function ListRowThumbnail({
                 />
             ) : (
                 <div
-                    className="absolute inset-0 flex items-center justify-center"
-                    style={{
-                        background: accentColor
-                            ? `color-mix(in oklab, ${accentColor} 14%, var(--bg-muted))`
-                            : 'var(--bg-muted)',
-                    }}
+                    className={`absolute inset-0 flex items-center justify-center ${accentColor ? 'bg-[color-mix(in_oklab,var(--swatch)_14%,var(--bg-muted))]' : 'bg-(--bg-muted)'}`}
+                    style={accentColor ? { '--swatch': accentColor } as CSSProperties : undefined}
                 >
                     <IconPhoto size={22} className="text-fg-muted/70" stroke={1.5} />
                 </div>
             )}
-            <div
-                className="absolute inset-x-0 bottom-0 h-1"
-                style={{ background: stripeColor }}
-                aria-hidden
-            />
             <span className="sr-only">{name}</span>
         </div>
     );
@@ -141,15 +110,7 @@ export function BusinessServiceListRow({
     onDelete,
 }: BusinessServiceListRowProps) {
     return (
-        <PanelCard
-            size="sm"
-            className={[
-                'overflow-hidden p-0',
-                isActive ? '' : 'opacity-65',
-                isEditing ? 'ring-2 ring-accent/40' : '',
-            ].filter(Boolean).join(' ')}
-        >
-            <div className="flex min-h-[5.5rem] items-stretch gap-4 p-4">
+            <div className={`simple-row items-center gap-4 ${isActive ? '' : 'opacity-65'}`}>
                 {hideThumbnail ? null : (
                     <ListRowThumbnail
                         imageUrl={imageUrl}
@@ -160,18 +121,12 @@ export function BusinessServiceListRow({
                 )}
 
                 <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                    <div className="min-w-0 flex-1 space-y-2">
+                    <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-semibold text-fg">{name}</p>
+                            <p className="truncate font-semibold text-fg">{name}</p>
                             {statusBadge ? (
                                 <PanelStatusBadge label={statusBadge.label} tone={statusBadge.tone} size="xs" />
-                            ) : (
-                                <PanelStatusBadge
-                                    label={isActive ? 'Activo' : 'Pausado'}
-                                    tone={isActive ? 'success' : 'neutral'}
-                                    size="xs"
-                                />
-                            )}
+                            ) : isActive ? null : <PanelStatusBadge label="Pausado" tone="neutral" size="xs" />}
                         </div>
                         {meta ? <MetaContent meta={meta} /> : null}
                         {description ? (
@@ -179,7 +134,7 @@ export function BusinessServiceListRow({
                         ) : null}
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border pt-3 sm:border-t-0 sm:pt-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 ">
                         {toggling ? (
                             <IconLoader2 size={14} className="animate-spin text-fg-muted" />
                         ) : (
@@ -214,6 +169,5 @@ export function BusinessServiceListRow({
                     </div>
                 </div>
             </div>
-        </PanelCard>
     );
 }

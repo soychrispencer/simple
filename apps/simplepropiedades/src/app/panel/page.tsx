@@ -1,39 +1,18 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { IconChevronRight, IconHome, IconShoppingBag, IconUsers } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
 import { fetchMyPanelListings, type PanelListing } from '@simple/utils';
-import { fmtTimeAgo, getListingCoverUrl } from '@simple/utils';
-import { PanelRoleWorkspace } from '@/components/panel/panel-role-workspace';
 import { PanelIntentSelector } from '@/components/panel/panel-intent-selector';
-import {
-    fetchAccountWorkspace,
-    fetchCurrentAccountContext,
-    fetchMarketplaceOperatorAnalytics,
-    fetchVerticalOnboarding,
-    type AccountWorkspaceState,
-    type MarketplaceOperatorAnalytics,
-} from '@simple/utils';
-import {
-    PanelBlockHeader, PanelButton, PanelCard, PanelList, PanelListRow, PanelNotice, PanelPageHeader, PanelStatCard,
-} from '@simple/ui/panel';
+import { fetchAccountWorkspace, fetchCurrentAccountContext, fetchVerticalOnboarding, type AccountWorkspaceState } from '@simple/utils';
+import { PanelPageHeader } from '@simple/ui/panel';
+import { MarketplacePanelHome } from '@simple/ui/marketplace';
 
 const WORKSPACE_SETUP_DISMISSED_PREFIX = 'simplepropiedades:workspace-setup-dismissed-session';
 const WORKSPACE_INTENT_DISMISSED_PREFIX = 'simplepropiedades-panel-intent-dismissed-v1';
 
-const LISTING_STATUS_TEXT: Record<string, string> = {
-    active: 'activa',
-    paused: 'pausada',
-    draft: 'en borrador',
-    sold: 'cerrada',
-    archived: 'archivada',
-};
-
 export default function PanelHomePage() {
     const [items, setItems] = useState<PanelListing[]>([]);
     const [loading, setLoading] = useState(true);
-    const [operatorAnalytics, setOperatorAnalytics] = useState<MarketplaceOperatorAnalytics | null>(null);
     const [workspaceState, setWorkspaceState] = useState<AccountWorkspaceState | null>(null);
     const [workspaceLoading, setWorkspaceLoading] = useState(true);
     const [workspaceAccountId, setWorkspaceAccountId] = useState('');
@@ -45,10 +24,6 @@ export default function PanelHomePage() {
             setItems(result.items);
             setLoading(false);
         });
-    }, []);
-
-    useEffect(() => {
-        void fetchMarketplaceOperatorAnalytics('propiedades').then(setOperatorAnalytics);
     }, []);
 
     useEffect(() => {
@@ -92,187 +67,42 @@ export default function PanelHomePage() {
         return () => window.removeEventListener('simple:marketplace-workspace-ready', onWorkspaceReady);
     }, []);
 
-    const activeItems = useMemo(
-        () => items.filter((item) => item.status === 'active' || item.status === 'paused').sort((a, b) => b.updatedAt - a.updatedAt),
-        [items]
-    );
     const workspaceReady = Boolean(
         workspaceState?.memberRole === 'agent'
         || workspaceState?.workspace?.onboardingCompletedAt
         || workspaceSetupDismissed
         || workspaceState?.canManage === false
     );
-    const panelDescription = workspaceState?.memberRole === 'agent'
-        ? 'Tu cartera, conversaciones y próximos pasos en un solo lugar.'
-        : workspaceReady
-            ? 'Resumen de publicaciones, alcance y contactos.'
-            : 'Configura cómo trabajas para ver primero las herramientas que necesitas.';
-    const firstPublishHref = workspaceState?.workspace?.operatorSubtype === 'developer'
-        ? '/panel/publicar?op=project'
-        : '/panel/publicar';
-
-    const stats = useMemo(() => {
-        const totalViews = items.reduce((sum, item) => sum + item.views, 0);
-        const totalFavs = items.reduce((sum, item) => sum + item.favs, 0);
-        const totalLeads = items.reduce((sum, item) => sum + item.leads, 0);
-        return [
-            { label: 'Publicaciones', value: String(items.length), sub: `${activeItems.length} activas o pausadas` },
-            { label: 'Vistas', value: totalViews.toLocaleString('es-CL'), sub: 'A tus publicaciones' },
-            { label: 'Favoritos', value: totalFavs.toLocaleString('es-CL'), sub: 'Propiedades guardadas' },
-            { label: 'Contactos', value: totalLeads.toLocaleString('es-CL'), sub: 'Consultas recibidas' },
-        ];
-    }, [activeItems.length, items]);
+    const workspace = workspaceState?.workspace;
+    const action = workspace?.operatorSubtype === 'developer'
+        ? { href: '/panel/publicar?op=project', label: 'Publicar un proyecto' }
+        : workspace?.operatorSubtype === 'appraiser'
+            ? { href: '/panel/mi-negocio', label: 'Completar mi perfil' }
+            : { href: '/panel/publicar', label: 'Publicar una propiedad' };
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
-            <PanelPageHeader title="Mi panel" description={panelDescription} />
-
-            <div className="grid gap-4">
-                <PanelIntentSelector
-                    hidden={loading || workspaceLoading || items.length > 0 || !workspaceReady || workspaceIntentDismissed}
-                    accountId={workspaceAccountId}
-                    operatorSubtype={workspaceState?.workspace?.operatorSubtype}
-                    memberRole={workspaceState?.memberRole}
-                    onDismiss={() => setWorkspaceIntentDismissed(true)}
-                />
-                {!workspaceLoading && (
-                    (
-                        workspaceState?.memberRole === 'agent'
-                        || Boolean(workspaceState?.workspace?.onboardingCompletedAt)
-                        || workspaceSetupDismissed
-                        || workspaceState?.canManage === false
-                    )
-                    && (items.length > 0 || workspaceIntentDismissed)
-                ) ? (
-                    <PanelRoleWorkspace
-                        analytics={operatorAnalytics}
-                        workspace={workspaceState?.workspace}
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
+            {!workspaceLoading && !workspaceReady ? (
+                <PanelPageHeader title="Configura tu espacio" description="Cuéntanos cómo trabajas para ver primero las herramientas que necesitas." />
+            ) : (
+                <MarketplacePanelHome
+                    vertical="propiedades"
+                    items={items}
+                    loading={loading || workspaceLoading}
+                    action={action}
+                    emptyTitle="Publica tu primera propiedad"
+                    agent={workspaceState?.memberRole === 'agent'}
+                    showTeam={workspace?.accountKind === 'company' && Boolean(workspaceState?.canManage)}
+                >
+                    <PanelIntentSelector
+                        hidden={items.length > 0 || workspaceIntentDismissed}
+                        accountId={workspaceAccountId}
+                        operatorSubtype={workspace?.operatorSubtype}
                         memberRole={workspaceState?.memberRole}
+                        onDismiss={() => setWorkspaceIntentDismissed(true)}
                     />
-                ) : null}
-                {workspaceReady ? (
-                    <div className="grid gap-4">
-                        {workspaceState?.workspace?.accountKind === 'company'
-                            && workspaceState.workspace.onboardingCompletedAt
-                            && workspaceState.canManage ? (
-                            <Link href="/panel/equipo" className="block">
-                                <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--bg-muted) text-(--fg)">
-                                            <IconUsers size={18} />
-                                        </div>
-                                        <div>
-                                            <p className="font-semibold text-(--fg)">Equipo</p>
-                                            <p className="text-sm text-(--fg-muted)">Invita a tu equipo y define qué puede gestionar cada persona.</p>
-                                        </div>
-                                    </div>
-                                    <IconChevronRight size={14} className="text-(--fg-faint)" />
-                                </PanelCard>
-                            </Link>
-                        ) : null}
-                        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                            {stats.map((item) => (
-                                <PanelStatCard key={item.label} label={item.label} value={item.value} meta={item.sub} />
-                            ))}
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                            <Link href="/panel/publicaciones?tab=products" className="block lg:col-span-2">
-                                <PanelCard size="md" className="flex items-center justify-between gap-4 transition-opacity hover:opacity-95">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--bg-muted) text-(--fg)">
-                                            <IconShoppingBag size={18} />
-                                        </div>
-                                        <div>
-                                            <p className="font-semibold text-(--fg)">Productos</p>
-                                            <p className="text-sm text-(--fg-muted)">Publícalos y adminístralos desde Publicaciones.</p>
-                                        </div>
-                                    </div>
-                                    <IconChevronRight size={14} className="text-(--fg-faint)" />
-                                </PanelCard>
-                            </Link>
-
-                            <PanelCard size="md">
-                                <PanelBlockHeader
-                                    title="Publicaciones activas"
-                                    actions={(
-                                        <Link href="/panel/publicaciones" className="text-sm flex items-center gap-1 text-(--fg-muted)">
-                                            Ver todas
-                                            <IconChevronRight size={11} />
-                                        </Link>
-                                    )}
-                                />
-                                {loading ? null : activeItems.length === 0 ? (
-                                    <div className="space-y-3">
-                                        <PanelNotice tone="neutral">Aún no tienes publicaciones activas.</PanelNotice>
-                                        <Link href={firstPublishHref}>
-                                            <PanelButton type="button" className="w-full">
-                                                {workspaceState?.workspace?.operatorSubtype === 'developer'
-                                                    ? 'Publicar mi primer proyecto'
-                                                    : 'Publicar mi primera propiedad'}
-                                            </PanelButton>
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <PanelList className="border-0 rounded-2xl">
-                                        {activeItems.slice(0, 5).map((item, index) => {
-                                            const coverUrl = getListingCoverUrl(item);
-                                            return (
-                                            <PanelListRow key={item.id} divider={index > 0} className="flex items-center gap-3 px-4 py-3">
-                                                <div className="w-12 h-9 rounded-md shrink-0 overflow-hidden flex items-center justify-center bg-(--bg-muted) text-(--fg-faint)">
-                                                    {coverUrl ? (
-                                                        <img src={coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-                                                    ) : (
-                                                        <IconHome size={14} />
-                                                    )}
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="type-listing-title line-clamp-1 text-(--fg)">{item.title}</p>
-                                                    <div className="text-sm text-(--fg-muted)">
-                                                        {item.price} · {item.views.toLocaleString('es-CL')} visitas · {item.leads.toLocaleString('es-CL')} contactos
-                                                    </div>
-                                                </div>
-                                                <IconChevronRight size={13} className="text-(--fg-faint)" />
-                                            </PanelListRow>
-                                            );
-                                        })}
-                                    </PanelList>
-                                )}
-                            </PanelCard>
-
-                            <PanelCard size="md">
-                                <PanelBlockHeader title="Actividad reciente" />
-                                {loading ? null : items.length === 0 ? (
-                                    <div className="space-y-3">
-                                        <PanelNotice tone="neutral">Cuando publiques avisos aquí verás su actividad reciente.</PanelNotice>
-                                        <Link href={firstPublishHref}>
-                                            <PanelButton type="button" variant="secondary" className="w-full">Crear publicación</PanelButton>
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <PanelList className="border-0 rounded-2xl">
-                                        {items
-                                            .slice()
-                                            .sort((a, b) => b.updatedAt - a.updatedAt)
-                                            .slice(0, 4)
-                                            .map((item, index) => (
-                                                <PanelListRow key={item.id} divider={index > 0} className="flex items-start gap-3 px-4 py-2.5">
-                                                    <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-(--fg-muted)" />
-                                                    <div>
-                                                        <p className="text-sm text-(--fg-secondary)">
-                                                            {item.title} quedó <strong>{LISTING_STATUS_TEXT[item.status] ?? item.status}</strong>.
-                                                        </p>
-                                                        <p className="text-xs text-(--fg-muted)">{fmtTimeAgo(item.updatedAt)}</p>
-                                                    </div>
-                                                </PanelListRow>
-                                            ))}
-                                    </PanelList>
-                                )}
-                            </PanelCard>
-                        </div>
-                    </div>
-                ) : null}
-            </div>
+                </MarketplacePanelHome>
+            )}
         </div>
     );
 }

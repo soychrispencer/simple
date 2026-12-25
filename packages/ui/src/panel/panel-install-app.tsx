@@ -143,7 +143,7 @@ export function PanelInstallAppCard({ appName, storageKey, className }: { appNam
             <button
                 type="button"
                 onClick={dismiss}
-                className="shrink-0 rounded-full p-1 opacity-60 hover:opacity-100 text-(--fg-muted)"
+                className="shrink-0 rounded-button p-1 opacity-60 hover:opacity-100 text-(--fg-muted)"
                 aria-label="Ahora no"
                 title="Ahora no"
             >

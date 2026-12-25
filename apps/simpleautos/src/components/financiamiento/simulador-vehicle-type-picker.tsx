@@ -62,7 +62,7 @@ export function SimuladorVehicleTypePicker({
                 if (options?.collapseOthers === 'desktop') setShowOthersDesktop(false);
             }}
             selected={value === item.value}
-            className="min-h-[52px] px-3"
+            className="min-h-[3.25rem] px-3"
         >
             <div className="flex items-center gap-2.5">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -82,7 +82,7 @@ export function SimuladorVehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersMobile((current) => !current)}
                     selected={isOtherMobile}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -104,7 +104,7 @@ export function SimuladorVehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersDesktop((current) => !current)}
                     selected={isOtherDesktop}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">

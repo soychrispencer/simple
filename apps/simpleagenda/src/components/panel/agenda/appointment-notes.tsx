@@ -62,16 +62,16 @@ export function AppointmentNotes({ notes, timezone, onOpenDocument }: {
 
     return (
         <div>
-            <div className="mb-2 flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-xs font-semibold agenda-panel-fg">
-                    <IconNotes size={13} /> Nota de sesión
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 whitespace-nowrap font-semibold agenda-panel-fg">
+                    <IconNotes size={18} aria-hidden /> Nota de sesión
                 </p>
                 <div className="flex items-center gap-1.5">
                 <button
                     type="button"
                     onClick={() => onOpenDocument()}
                     title="Generar indicaciones o certificado PDF"
-                    className="inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-9 rounded-button text-xs font-medium border-(--border) text-(--fg-secondary)"
+                    className="inline-flex items-center gap-1 border px-3 transition-colors hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium border-(--border) text-(--fg-secondary)"
                 >
                     <IconFileText size={13} />
                     PDF
@@ -84,7 +84,7 @@ export function AppointmentNotes({ notes, timezone, onOpenDocument }: {
                 <button
                     onClick={() => void notes.save()}
                     disabled={notes.saving || notes.loading || !notes.changed}
-                    className={`inline-flex items-center gap-1 border px-2.5 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 justify-center h-9 rounded-button text-sm font-medium border-(--border) ${notes.saved ? 'text-(--accent-ink)' : 'text-(--fg-secondary)'}`}
+                    className={`inline-flex items-center gap-1 border px-3 transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 justify-center h-10 rounded-button text-sm font-medium border-(--border) ${notes.saved ? 'text-(--accent-ink)' : 'text-(--fg-secondary)'}`}
                 >
                     {notes.saving ? <IconLoader2 size={11} className="animate-spin" /> : notes.saved ? <IconCheck size={11} /> : null}
                     {notes.saved ? 'Guardado' : 'Guardar'}

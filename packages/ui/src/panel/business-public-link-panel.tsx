@@ -431,10 +431,10 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                             <button
                                 type="button"
                                 onClick={startEditSlug}
-                                className="shrink-0 rounded-lg p-1.5 text-(--fg-secondary) transition-colors hover:opacity-70"
-                                title="Editar enlace"
+                                className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors hover:opacity-70"
+                            aria-label="Editar enlace"
                             >
-                                <IconEdit size={14} />
+                                Editar
                             </button>
                         </div>
 
@@ -443,7 +443,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 variant="accent"
                                 onClick={() => void handleCopy()}
                                 disabled={!publicUrl}
-                                className="min-w-[140px] flex-1 justify-center"
+                                className="min-w-[8.75rem] flex-1 justify-center"
                             >
                                 {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
                                 {copied ? 'Copiado' : 'Copiar link'}

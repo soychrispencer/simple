@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconLoader2 } from '@tabler/icons-react';
+import { IconLoader2, IconPlus } from '@tabler/icons-react';
 import { BusinessCatalogEditorToolbar } from './business-catalog-editor-toolbar.js';
 import { BusinessCatalogInlineFormCard } from './business-catalog-inline-form-card.js';
 import { BusinessCatalogServiceModal } from './business-catalog-service-modal.js';
@@ -210,12 +210,13 @@ export function CatalogItemEditor<T extends CatalogListItem, V extends object>({
 
     return (
         <div className={className}>
-            <BusinessCatalogEditorToolbar
+            {/* Sin nada creado, el botón está en la tarjeta de abajo. */}
+            {items.length === 0 ? null : <BusinessCatalogEditorToolbar
                 actionLabel={copy.actionLabel}
                 summary={summary}
                 onAction={openCreate}
                 hideAction={formOpen}
-            />
+            />}
             {listNotice ? <PanelNotice tone="warning">{listNotice}</PanelNotice> : null}
 
             {formOpen && formLayout === 'inline' ? (
@@ -250,9 +251,13 @@ export function CatalogItemEditor<T extends CatalogListItem, V extends object>({
             ) : null}
 
             {items.length === 0 && !formOpen ? (
-                <PanelEmptyState title={copy.emptyTitle} description={copy.emptyDescription} />
+                <PanelEmptyState
+                    title={copy.emptyTitle}
+                    description={copy.emptyDescription}
+                    action={<PanelButton variant="primary" onClick={openCreate}><IconPlus size={18} aria-hidden /> {copy.actionLabel}</PanelButton>}
+                />
             ) : (
-                <div className="flex flex-col gap-3">
+                <div className="simple-card px-5 py-2">
                     {items.map((item) => {
                         const row = adapter.getRowProps(item);
                         return (

@@ -97,7 +97,7 @@ export type SubscriptionManagerPayments = {
         paymentId?: string | null;
     }) => Promise<ConfirmCheckoutResponse>;
     startSubscriptionCheckout: (input: {
-        planId: SubscriptionPlanId;
+        planId: Exclude<SubscriptionPlanId, 'free'>;
         billingCycle?: 'monthly' | 'annual';
         returnUrl: string;
     }) => Promise<{ ok: boolean; orderId?: string; checkoutUrl?: string | null; error?: string; alreadyActive?: boolean; message?: string }>;

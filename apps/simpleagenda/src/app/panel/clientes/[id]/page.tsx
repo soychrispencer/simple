@@ -1,9 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-    IconArrowLeft,
+    IconBrandWhatsapp,
+    IconCalendarPlus,
+    IconMail,
+    IconPhone,
     IconCalendarEvent,
     IconLoader2,
     IconCheck,
@@ -19,16 +23,14 @@ import {
     IconPhoto,
     IconPill,
     IconFile,
-    IconUserCircle,
-    IconId,
     IconPlus,
     IconX,
     IconTag,
     IconPackage,
     IconEdit,
-    IconHistory,
     IconCertificate,
 } from '@tabler/icons-react';
+import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
 import {
     fetchAgendaClient,
     fetchAgendaClientTimeline,
@@ -60,13 +62,19 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { usePanelUndo } from '@simple/ui/panel';
+import { SimpleMenu } from '@simple/ui/layout';
+import { PanelPersonHeader, PanelPillNav, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
 import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
-import { STATUS_COLORS, STATUS_LABELS } from '@/lib/appointment-status';
+import { STATUS_LABELS, STATUS_TONES } from '@/lib/appointment-status';
+import { capitalize } from '@/components/panel/agenda/agenda-helpers';
+
+/** Etiqueta con el color que eligió el profesional. */
+const TAG_CLASS = 'border border-(--tag) bg-(--tag)/13 text-(--tag)';
+const tagColor = (color: string | null | undefined) => ({ '--tag': color ?? 'var(--accent-ink)' }) as CSSProperties;
 
 const TIMELINE_LABELS: Record<string, string> = {
     'relationship.created': 'Alta en agenda',
@@ -171,7 +179,7 @@ export default function ClienteFichaPage() {
                 setAvailablePacks(catalog.filter((p) => p.isActive));
                 setTimeline(events);
                 if (data.client.referredByClientId) {
-                    void fetchAgendaClient(data.client.referredByClientId).then((referrer) => {
+                    void fetchAgendaClient(data.client.referredByClientId).catch(() => null).then((referrer) => {
                         if (referrer) setReferrerName(`${referrer.client.firstName} ${referrer.client.lastName ?? ''}`.trim());
                     }).catch(() => undefined);
                 }
@@ -376,7 +384,7 @@ export default function ClienteFichaPage() {
 
     if (loading) {
         return (
-            <div className="container-app panel-page py-4 lg:py-8 flex items-center gap-2 text-sm text-(--fg-muted)">
+            <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8 flex items-center gap-2 text-sm text-(--fg-muted)">
                 <IconLoader2 size={16} className="animate-spin" /> Cargando ficha...
             </div>
         );
@@ -385,7 +393,7 @@ export default function ClienteFichaPage() {
     if (!client) return null;
 
     const fullName = `${client.firstName} ${client.lastName ?? ''}`.trim();
-    const initials = `${client.firstName.charAt(0)}${(client.lastName ?? '').charAt(0)}`.toUpperCase();
+    const whatsappPhone = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
     const sortedAppts = [...appointments].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
 
     const age = client.dateOfBirth ? (() => {
@@ -402,80 +410,57 @@ export default function ClienteFichaPage() {
     const totalPaid = completedAppts.reduce((sum, a) => sum + (a.price ? parseFloat(a.price) : 0), 0);
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
-            {/* Back */}
-            <button
-                onClick={() => router.push('/panel/clientes')}
-                className="inline-flex items-center gap-1.5 text-sm mb-6 hover:underline text-(--fg-muted)"
-            >
-                <IconArrowLeft size={14} />
-                Volver a {vocab.clients}
-            </button>
-
-            {/* Header card */}
-            <div className="rounded-2xl border p-5 mb-6 bg-(--surface) border-(--border)">
-                <div className="flex items-start gap-4">
-                    <div
-                        className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0 bg-(--accent-subtle) text-(--accent-ink)"
-                    >
-                        {initials}
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
+            {/* Nombre y lo que más se hace con esta persona */}
+            <div className="mb-6">
+                <PanelPersonHeader
+                    name={fullName}
+                    detail={client.city}
+                    back={capitalize(vocab.clients)}
+                    onBack={() => router.push('/panel/clientes')}
+                    menu={(
+                        <SimpleMenu
+                            soft={false}
+                            label={`Más opciones de ${client.firstName}`}
+                            items={[
+                                { label: exportingData ? 'Descargando…' : 'Descargar sus datos', icon: <IconDownload size={18} aria-hidden />, disabled: exportingData, onSelect: () => void handleExportData() },
+                                { label: `Eliminar ${vocab.client}`, icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => setConfirmDelete(true) },
+                            ]}
+                        />
+                    )}
+                >
+                    <div className="simple-scroll-row -mx-4 mt-5 px-4 lg:mx-0 lg:flex-wrap lg:px-0">
+                        <Link href={`/panel/agenda?nueva=1&cliente=${client.id}`} className="simple-chip simple-chip--ink">
+                            <IconCalendarPlus size={18} aria-hidden /> Agendar
+                        </Link>
+                        {whatsappPhone ? (
+                            <a href={buildWhatsAppClickUrl(whatsappPhone, `Hola ${client.firstName}, te escribo desde mi agenda.`)} target="_blank" rel="noopener noreferrer" className="simple-chip">
+                                <IconBrandWhatsapp size={18} aria-hidden /> WhatsApp
+                            </a>
+                        ) : null}
+                        {client.phone ? <a href={`tel:${client.phone}`} className="simple-chip"><IconPhone size={18} aria-hidden /> Llamar</a> : null}
+                        {client.email ? <a href={`mailto:${client.email}`} className="simple-chip"><IconMail size={18} aria-hidden /> Correo</a> : null}
+                        <button type="button" onClick={handleEditClient} className="simple-chip">
+                            <IconEdit size={18} aria-hidden /> Editar
+                        </button>
                     </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                                <h1 className="type-page-title text-(--fg)">{fullName}</h1>
-                                {client.city && <p className="text-xs mt-0.5 text-(--fg-muted)">{client.city}</p>}
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => void handleExportData()}
-                                    disabled={exportingData}
-                                    aria-label={`Descargar los datos del ${vocab.client}`}
-                                    title={`Descargar los datos del ${vocab.client} (por si los pide)`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) disabled:opacity-60 text-(--fg-muted) border-(--border)"
-                                >
-                                    {exportingData ? <IconLoader2 size={15} className="animate-spin" /> : <IconDownload size={15} />}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleEditClient}
-                                    aria-label={`Editar ${vocab.client}`}
-                                    title={`Editar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                                >
-                                    <IconEdit size={15} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => { setConfirmDelete(true); }}
-                                    aria-label={`Eliminar ${vocab.client}`}
-                                    title={`Eliminar ${vocab.client}`}
-                                    className="w-9 h-9 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--color-error) border-(--border)"
-                                >
-                                    <IconTrash size={15} />
-                                </button>
-                            </div>
-                        </div>
-
+                </PanelPersonHeader>
+                <div>
+                    <div>
                         {exportError ? <p role="alert" className="mt-2 text-xs text-(--color-error)">{exportError}</p> : null}
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-3">
                             {assignedTags.map((t) => (
                                 <span
                                     key={t.id}
-                                    className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full text-xs font-medium"
-                                    style={{
-                                        background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                        color: t.color ?? 'var(--accent-ink)',
-                                        border: `1px solid ${t.color ?? 'var(--accent-border, var(--border))'}`,
-                                    }}
+                                    className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full text-xs font-medium ${TAG_CLASS}`}
+                                    style={tagColor(t.color)}
                                 >
                                     {t.name}
                                     <button
                                         type="button"
                                         onClick={() => void handleUnassignTag(t.id)}
-                                        className="rounded-full p-0.5 hover:bg-(--bg-subtle) transition-colors"
+                                        className="rounded-button p-0.5 hover:bg-(--bg-subtle) transition-colors"
                                         aria-label={`Quitar etiqueta ${t.name}`}
                                     >
                                         <IconX size={10} />
@@ -485,7 +470,7 @@ export default function ClienteFichaPage() {
                             <button
                                 type="button"
                                 onClick={() => setTagPickerOpen((v) => !v)}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors border border-dashed border-(--border) ${tagPickerOpen ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-button text-xs font-medium transition-colors border border-dashed border-(--border) ${tagPickerOpen ? 'bg-(--accent-soft) text-(--accent-ink)' : 'bg-(--bg-muted) text-(--fg-muted)'}`}
                                 aria-expanded={tagPickerOpen}
                             >
                                 <IconPlus size={11} />
@@ -505,12 +490,8 @@ export default function ClienteFichaPage() {
                                                 type="button"
                                                 onClick={() => void handleAssignTag(t)}
                                                 disabled={tagBusy}
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                                                style={{
-                                                    background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                                    color: t.color ?? 'var(--accent-ink)',
-                                                    border: `1px solid ${t.color ?? 'var(--accent-border, var(--border))'}`,
-                                                }}
+                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-button text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${TAG_CLASS}`}
+                                                style={tagColor(t.color)}
                                             >
                                                 <IconTag size={10} />
                                                 {t.name}
@@ -551,39 +532,26 @@ export default function ClienteFichaPage() {
             </div>
 
             <div className={`mb-6 grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:gap-4 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
-                <StatCard label="Sesiones" value={String(completedAppts.length)} />
-                <StatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
-                <StatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
-                {age !== null && <StatCard label="Edad" value={`${age} años`} />}
+                <PanelStatCard label="Sesiones" value={String(completedAppts.length)} />
+                <PanelStatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
+                <PanelStatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
+                {age !== null && <PanelStatCard label="Edad" value={`${age} años`} />}
             </div>
 
             {/* Tabs */}
-            <div
-                className="flex items-center gap-1 mb-5 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0"
-                role="tablist"
-                aria-label={`Secciones del ${vocab.client}`}
-            >
-                {[
-                    { key: 'overview' as const, label: 'Resumen', icon: IconUserCircle },
-                    { key: 'history' as const, label: `Historial${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconHistory },
-                    { key: 'notes' as const, label: `Notas${attachments.length > 0 ? ` · ${attachments.length} archivo${attachments.length === 1 ? '' : 's'}` : ''}`, icon: IconNotes },
-                    { key: 'data' as const, label: 'Datos', icon: IconId },
-                ].map(({ key, label, icon: Icon }) => {
-                    const isActive = activeTab === key;
-                    return (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => setActiveTab(key)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs whitespace-nowrap transition-colors ${isActive ? 'bg-(--accent-soft) text-(--accent-ink) font-semibold' : 'bg-transparent text-(--fg-muted) font-medium'}`}
-                        >
-                            <Icon size={13} />
-                            {label}
-                        </button>
-                    );
-                })}
+            <div className="mb-5">
+                <PanelPillNav
+                    size="sm"
+                    ariaLabel={`Secciones del ${vocab.client}`}
+                    activeKey={activeTab}
+                    onChange={(key) => setActiveTab(key as typeof activeTab)}
+                    items={[
+                        { key: 'overview', label: 'Resumen' },
+                        { key: 'history', label: 'Historial', badge: appointments.length > 0 ? String(appointments.length) : undefined },
+                        { key: 'notes', label: 'Notas', badge: attachments.length > 0 ? String(attachments.length) : undefined },
+                        { key: 'data', label: 'Datos' },
+                    ]}
+                />
             </div>
 
             {/* Tab: Resumen */}
@@ -633,13 +601,12 @@ export default function ClienteFichaPage() {
                                     const expired = cp.expiresAt && new Date(cp.expiresAt) < new Date();
                                     const isMembership = cp.kind === 'membership';
                                     const renewLabel = cp.renewsAt ? new Date(cp.renewsAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }) : null;
-                                    const statusTone =
-                                        cp.status === 'cancelled' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Cancelada' } :
-                                        isMembership && cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Sin sesiones este mes' } :
-                                        cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Completado' } :
-                                        cp.status === 'refunded' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Reembolsado' } :
-                                        expired || cp.status === 'expired' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Expirado' } :
-                                        { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Activo' };
+                                    const status =
+                                        cp.status === 'cancelled' ? 'Cancelada'
+                                            : cp.status === 'completed' ? (isMembership ? 'Sin sesiones este mes' : 'Completado')
+                                                : cp.status === 'refunded' ? 'Reembolsado'
+                                                    : expired || cp.status === 'expired' ? 'Expirado'
+                                                        : 'Activo';
                                     return (
                                         <div key={cp.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg) border-(--border)">
                                             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
@@ -648,9 +615,7 @@ export default function ClienteFichaPage() {
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="text-sm font-medium text-(--fg)">{cp.name}</p>
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={{ background: statusTone.bg, color: statusTone.fg }}>
-                                                        {statusTone.label}
-                                                    </span>
+                                                    <PanelStatusBadge label={status} tone={status === 'Activo' ? 'accent' : 'neutral'} />
                                                 </div>
                                                 <p className="text-xs mt-0.5 text-(--fg-muted)">
                                                     {isMembership ? 'Membresía · ' : null}
@@ -672,10 +637,10 @@ export default function ClienteFichaPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => void handleDeleteClientPack(cp.id)}
-                                                className="p-1.5 rounded-lg hover:bg-(--bg-muted)"
+                                                className="shrink-0 rounded-button px-2 py-1 text-xs font-medium hover:bg-(--bg-muted) text-(--fg-secondary)"
                                                 aria-label="Eliminar bono"
                                             >
-                                                <IconTrash size={14} className="text-(--fg-muted)" />
+                                                Eliminar
                                             </button>
                                         </div>
                                     );
@@ -856,24 +821,14 @@ export default function ClienteFichaPage() {
                                             {kindLabel}{sizeLabel ? ` · ${sizeLabel}` : ''} · {dateLabel}
                                         </p>
                                     </div>
-                                    <a
-                                        href={att.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        download={att.name}
-                                        aria-label="Descargar"
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) shrink-0 text-(--fg-muted) border-(--border)"
-                                    >
-                                        <IconDownload size={13} />
-                                    </a>
-                                    <button
-                                        onClick={() => void handleDeleteAttachment(att.id)}
+                                    <SimpleMenu
+                                        label={`Opciones de ${att.name}`}
                                         disabled={isDeleting}
-                                        aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border shrink-0 disabled:opacity-50 text-(--fg-muted) border-(--border)"
-                                    >
-                                        {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
-                                    </button>
+                                        items={[
+                                            { label: 'Abrir o descargar', icon: <IconDownload size={18} aria-hidden />, href: att.url, external: true },
+                                            { label: 'Eliminar', icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => void handleDeleteAttachment(att.id) },
+                                        ]}
+                                    />
                                 </div>
                             );
                         })}
@@ -901,18 +856,14 @@ export default function ClienteFichaPage() {
                                 className="rounded-2xl border overflow-hidden bg-(--surface) border-(--border)"
                             >
                                 <div className="flex items-center gap-4 p-4">
-                                    <div
-                                        className="w-2 h-2 rounded-full shrink-0 mt-0.5"
-                                        style={{ background: STATUS_COLORS[appt.status] ?? 'var(--fg-muted)' }}
-                                    />
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-(--fg)">
-                                            {fmt.dateLong(appt.startsAt)} — {fmt.time(appt.startsAt)}
+                                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-(--fg)">
+                                            {fmt.dateLong(appt.startsAt)}, {fmt.time(appt.startsAt)}
+                                            <PanelStatusBadge label={STATUS_LABELS[appt.status] ?? appt.status} tone={STATUS_TONES[appt.status]} />
                                         </p>
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                                             <p className="text-xs text-(--fg-muted)">
-                                                {STATUS_LABELS[appt.status] ?? appt.status}
-                                                {appt.price ? ` · ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: appt.currency, minimumFractionDigits: 0 }).format(parseFloat(appt.price))}` : ''}
+                                                {appt.price ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: appt.currency, minimumFractionDigits: 0 }).format(parseFloat(appt.price)) : ''}
                                             </p>
                                             <span className="inline-flex items-center gap-1 text-xs text-(--fg-muted)">
                                                 {appt.modality === 'online'
@@ -996,7 +947,7 @@ export default function ClienteFichaPage() {
                                 return (
                                     <li key={event.id} className="relative">
                                         <span
-                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-(--accent)"
+                                            className="absolute -left-[1.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-(--accent)"
                                             aria-hidden
                                         />
                                         <p className="text-sm font-medium text-(--fg)">
@@ -1072,15 +1023,6 @@ export default function ClienteFichaPage() {
                 />
             )}
 
-        </div>
-    );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
-            <p className="text-2xl font-bold text-(--fg)">{value}</p>
-            <p className="text-xs mt-0.5 text-(--fg-muted)">{label}</p>
         </div>
     );
 }

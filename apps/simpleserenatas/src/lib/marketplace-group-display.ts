@@ -13,29 +13,6 @@ export function profileLocation(group: ProviderGroup) {
     return [group.comunaBase, group.region].filter(Boolean).join(', ') || 'Zona por confirmar';
 }
 
-/** Cobertura en tarjetas (texto corto + tooltip con detalle). */
-export function zonesCoverageChip(group: ProviderGroup): { label: string; title: string } | null {
-    const comunas = group.serviceComunas ?? [];
-    if (comunas.length === 0) return null;
-    if (comunas.length === 1) {
-        return {
-            label: comunas[0]!,
-            title: `Puede ir a serenatas en ${comunas[0]}`,
-        };
-    }
-    return {
-        label: `${comunas.length} comunas`,
-        title: `Puede ir a serenatas en ${comunas.length} comunas: ${comunas.join(', ')}`,
-    };
-}
-
-export function profileBaseLocationLines(group: ProviderGroup) {
-    const comuna = group.comunaBase?.trim() || 'Zona por confirmar';
-    const region = group.region?.trim() || '';
-    const full = profileLocation(group);
-    return { comuna, region, full };
-}
-
 /** Texto breve para perfil: pocas comunas nombradas, el resto resumido. */
 export function profileZonesSummary(group: ProviderGroup, maxVisible = 4): string | null {
     const comunas = group.serviceComunas ?? [];
@@ -82,19 +59,6 @@ export function formatGroupRating(group: Pick<ProviderGroup, 'ratingAverage' | '
     return `${average.toFixed(1)} (${count})`;
 }
 
-export function groupDescriptionFallback(group: ProviderGroup) {
-    return group.description?.trim() || 'Este mariachi aún no publica descripción comercial.';
-}
-
-export function hasCustomGroupDescription(group: ProviderGroup) {
-    return Boolean(group.description?.trim());
-}
-
-export function baseLocationMetaLine(group: ProviderGroup) {
-    const { comuna, region } = profileBaseLocationLines(group);
-    return region ? `${comuna} · ${region}` : comuna;
-}
-
 export function cardFeaturedService(group: ProviderGroup) {
     const service = group.servicesPreview?.[0];
     if (!service) return null;
@@ -105,16 +69,9 @@ export function cardFeaturedService(group: ProviderGroup) {
     ].filter(Boolean);
     return {
         name: service.name,
-        details: details.join(' · '),
+        details: details.join(', '),
         price: serviceEffectivePrice(service),
     };
-}
-
-export function extraServicesLabel(group: ProviderGroup) {
-    const total = group.activeServicesCount ?? group.servicesPreview?.length ?? 0;
-    if (total <= 1) return null;
-    const extra = total - 1;
-    return `+${extra} servicio${extra === 1 ? '' : 's'} más`;
 }
 
 export function filterMarketplaceGroupsByName(items: ProviderGroup[], query: string) {
@@ -146,10 +103,4 @@ export function sortMarketplaceGroups(items: ProviderGroup[], sort: MarketplaceG
 export function cheapestService(services: ProviderGroupService[]): ProviderGroupService | null {
     if (services.length === 0) return null;
     return services.reduce((min, service) => (serviceEffectivePrice(service) < serviceEffectivePrice(min) ? service : min));
-}
-
-export function extraServicesCount(group: ProviderGroup) {
-    const preview = group.servicesPreview?.length ?? 0;
-    const total = group.activeServicesCount ?? preview;
-    return Math.max(0, total - preview);
 }

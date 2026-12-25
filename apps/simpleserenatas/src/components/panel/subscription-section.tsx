@@ -2,12 +2,8 @@
 
 import { useCallback } from 'react';
 import { PanelNotice, SubscriptionManager } from '@simple/ui/panel';
-import {
-    confirmCheckout,
-    fetchSubscriptionCatalog,
-    startSubscriptionCheckout,
-    type SubscriptionPlanId,
-} from '@/lib/payments';
+import { confirmCheckout, type SubscriptionPlanId } from '@simple/utils';
+import { fetchSubscriptionCatalog, startSubscriptionCheckout } from '@/lib/payments';
 import { serenatasApi } from '@/lib/serenatas-api';
 
 export function SubscriptionSection({ billingProfileType }: { billingProfileType: 'provider' | 'musician' }) {

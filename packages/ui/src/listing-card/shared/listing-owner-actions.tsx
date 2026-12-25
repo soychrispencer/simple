@@ -43,7 +43,7 @@ export default function ListingOwnerActions({
                         e.stopPropagation();
                         primary.onSelect();
                     }}
-                    className={`h-9 rounded-full px-4 text-[12px] font-semibold ${stretchPrimary ? 'flex-1' : ''}`}
+                    className={`h-9 rounded-button px-4 text-2xs font-semibold ${stretchPrimary ? 'flex-1' : ''}`}
                 >
                     {primary.label}
                 </PanelButton>
@@ -58,7 +58,7 @@ export default function ListingOwnerActions({
                                     e.stopPropagation();
                                     setOpen((v) => !v);
                                 }}
-                                className="marketplace-reel-card__icon-btn"
+                                className="simple-round simple-round--muted"
                                 aria-label="Más acciones"
                                 aria-expanded={open}
                             >
@@ -74,7 +74,7 @@ export default function ListingOwnerActions({
                                     e.stopPropagation();
                                     setOpen((v) => !v);
                                 }}
-                                className="h-9 w-9 rounded-full"
+                                className="h-9 w-9 rounded-button"
                             >
                                 <IconDots size={16} />
                             </PanelIconButton>

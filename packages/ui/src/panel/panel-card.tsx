@@ -5,6 +5,7 @@ import { joinClasses } from '../shared/join-classes';
 export type PanelCardProps = {
     children: React.ReactNode;
     className?: string;
+    id?: string;
     tone?: 'surface' | 'default' | 'subtle';
     size?: 'sm' | 'md' | 'lg';
 };
@@ -14,6 +15,7 @@ export function PanelCard(props: PanelCardProps) {
     const {
         children,
         className,
+        id,
         tone = 'surface',
         size = 'md',
     } = props;
@@ -26,6 +28,7 @@ export function PanelCard(props: PanelCardProps) {
 
     return (
         <div
+            id={id}
             className={joinClasses('panel-card', `panel-card--${tone}`, paddingClass, className)}
         >
             {children}

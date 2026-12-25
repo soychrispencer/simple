@@ -39,7 +39,7 @@ export function PanelConfigPage(props: PanelConfigPageProps) {
     const { title, description, sections, extras, showProgress = false, loading = false, className } = props;
 
     return (
-        <div className={joinClasses('container-app panel-page py-4 lg:py-8 max-w-2xl', className)}>
+        <div className={joinClasses('container-app panel-page py-4 lg:pt-0 lg:pb-8 max-w-2xl', className)}>
             <PanelPageHeader title={title} description={description} />
 
             <div className="space-y-6">

@@ -18,7 +18,6 @@ import {
 import { PanelField } from './panel-display.js';
 import { PanelSelect } from './panel-select.js';
 import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
-import { FLOATING_POPOVER_Z_INDEX } from '../floating-portal.js';
 import {
     PANEL_DROPDOWN_POPOVER_CLASS,
 } from '../shared/select-options.js';

@@ -1892,8 +1892,8 @@ export function createFansRouter(deps: FansRouterDeps) {
                 ok: false,
                 code: 'PROFILE_LIMIT_REACHED',
                 error: studioCoverage.active
-                    ? `Tu Estudio / Agencia alcanzó el límite de ${studioCoverage.maxProfiles} perfil(es). Suma un perfil adicional (+US$15/mes) en Mi cuenta → Mi plan.`
-                    : 'Los planes individuales permiten 1 perfil creador. Activa Estudio / Agencia para operar múltiples perfiles.',
+                    ? `Tu Estudio llegó al límite de ${studioCoverage.maxProfiles} páginas. Suma otra (+US$15/mes) en Configuración → Plan.`
+                    : 'Los planes individuales permiten 1 página. Con Estudio manejas varias.',
             }, 402);
         }
 
@@ -2352,7 +2352,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'CREATOR_PLAN_PAUSED',
-                error: 'Tu perfil está pausado por vencimiento de prueba o plan. Renueva en Estudio → Dinero y planes para subir nuevos archivos.',
+                error: 'Tu perfil está pausado por vencimiento de prueba o plan. Renueva en Configuración → Plan para subir nuevos archivos.',
             }, 402);
         }
         if (buffer.byteLength > uploadPlan.maxFileSizeBytes) {
@@ -2478,7 +2478,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 code: postBilling.effectiveStatus === 'pending_verification' ? 'KYC_VERIFICATION_REQUIRED' : 'CREATOR_PLAN_PAUSED',
                 error: postBilling.effectiveStatus === 'pending_verification'
                     ? 'Completa y aprueba tu verificación de identidad para iniciar tus 14 días de prueba y publicar.'
-                    : 'Tu perfil está pausado. Activa o renueva un plan en Estudio → Dinero y planes para volver a publicar.',
+                    : 'Tu perfil está pausado. Activa o renueva un plan en Configuración → Plan para volver a publicar.',
             }, postBilling.effectiveStatus === 'pending_verification' ? 422 : 402);
         }
         if (data.collaborators.length > plan.maxCollabsPerPost) {
@@ -3345,7 +3345,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3410,7 +3410,7 @@ export function createFansRouter(deps: FansRouterDeps) {
             return c.json({
                 ok: false,
                 code: 'STUDIO_PLAN_REQUIRED',
-                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio / Agencia.',
+                error: 'La gestión de equipos, roles y operadores está disponible únicamente en el plan Estudio.',
             }, 402);
         }
 
@@ -3506,7 +3506,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const access = await getCreatorProfileAccess(db, profileId, user.id);
         if (!access || !access.isOwnerOrOperator) return c.json({ ok: false, error: 'No autorizado.' }, 403);
         if (normalizeFansSaasPlanId(access.profile.saasPlan) !== 'studio') {
-            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio / Agencia activo.' }, 422);
+            return c.json({ ok: false, error: 'Los perfiles adicionales requieren el plan Estudio activo.' }, 422);
         }
         const body = await c.req.json().catch(() => null) as { paymentMethodId?: string; returnPath?: string } | null;
         const provider = resolvePlatformProvider(body?.paymentMethodId);
@@ -4904,7 +4904,7 @@ export function createFansRouter(deps: FansRouterDeps) {
         const [created] = await db.insert(fansConversations).values({
             creatorProfileId: creator.id,
             fanUserId: targetFanUserId,
-            lastMessagePreview: targetFanUserId === user.id ? `Chat iniciado con @${creator.handle}` : 'Chat iniciado desde Estudio',
+            lastMessagePreview: targetFanUserId === user.id ? `Chat iniciado con @${creator.handle}` : 'Chat iniciado desde tu página',
         }).returning();
 
         return c.json({ ok: true, conversation: created }, 201);
@@ -5702,7 +5702,7 @@ export function createFansRouter(deps: FansRouterDeps) {
                 code: liveBilling.effectiveStatus === 'pending_verification' ? 'KYC_VERIFICATION_REQUIRED' : 'CREATOR_PLAN_PAUSED',
                 error: liveBilling.effectiveStatus === 'pending_verification'
                     ? 'Aprueba tu verificación de identidad para iniciar tus 14 días de prueba y transmitir en vivo.'
-                    : 'Tu plan está pausado. Renuévalo en Estudio para volver a transmitir en vivo.',
+                    : 'Tu plan está pausado. Renuévalo en Configuración → Plan para volver a transmitir en vivo.',
             }, 402);
         }
         const effectivePlans = await loadEffectiveFansSaasPlans(db);

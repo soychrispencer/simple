@@ -97,7 +97,7 @@ function SortableTile({
                     onRemove(photo.id);
                 }}
                 onPointerDown={(event) => event.stopPropagation()}
-                className="absolute top-1.5 right-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white shadow-sm opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+                className="absolute top-1.5 right-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-button bg-black/70 text-white shadow-sm opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                 aria-label="Quitar foto"
             >
                 <IconX size={14} />

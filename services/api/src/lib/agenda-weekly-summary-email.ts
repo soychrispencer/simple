@@ -77,7 +77,7 @@ export async function sendAgendaWeeklySummaryEmail(
     const headline = `Tu semana ${range}`;
     const firstName = profile.displayName?.split(' ')[0];
     const intro = `${firstName ? `Hola, ${firstName}. ` : ''}Así te fue en los últimos 7 días y lo que viene.`;
-    const footnote = 'Te llega cada lunes. Puedes apagarlo en Configuración › Avisos de citas.';
+    const footnote = 'Te llega cada lunes. Puedes apagarlo en Mi negocio › Avisos a clientes.';
     const actionUrl = `${appUrl}/panel`;
 
     const textBody = [

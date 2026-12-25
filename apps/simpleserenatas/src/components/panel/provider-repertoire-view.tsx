@@ -101,7 +101,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
         setFormStatus({
             loading: false,
             error: null,
-            ok: `${addedCount} canción${addedCount === 1 ? '' : 'es'} agregada${addedCount === 1 ? '' : 's'} al repertorio.`,
+            ok: `${addedCount} ${addedCount === 1 ? 'canción' : 'canciones'} agregada${addedCount === 1 ? '' : 's'} al repertorio.`,
         });
         await loadSongs();
         await refreshAll();
@@ -219,7 +219,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                             <button
                                 type="button"
                                 onClick={() => setLocalSearch('')}
-                                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-bg-subtle hover:text-fg"
+                                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-button text-fg-muted hover:bg-bg-subtle hover:text-fg"
                                 aria-label="Limpiar búsqueda"
                             >
                                 <IconX size={14} />
@@ -231,7 +231,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                         <div>
                             <h3 className="text-base font-semibold text-fg">Mis canciones</h3>
                             <p className="text-sm text-fg-muted">
-                                {songs.length} canción{songs.length === 1 ? '' : 'es'} publicada{songs.length === 1 ? '' : 's'}.
+                                {songs.length} {songs.length === 1 ? 'canción' : 'canciones'} publicada{songs.length === 1 ? '' : 's'}.
                             </p>
                         </div>
                     </div>
@@ -308,7 +308,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                                             >
                                                                 <div className="min-w-0">
                                                                     <p className="text-sm font-medium leading-none text-fg">{instrument}</p>
-                                                                    <p className="mt-1 max-w-[140px] truncate text-xs text-fg-muted">
+                                                                    <p className="mt-1 max-w-[8.75rem] truncate text-xs text-fg-muted">
                                                                         {existing ? existing.originalFilename || 'PDF guardado' : 'Sin partitura'}
                                                                     </p>
                                                                 </div>

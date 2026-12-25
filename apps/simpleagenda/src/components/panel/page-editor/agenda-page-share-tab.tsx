@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { IconBrandGoogle, IconCheck, IconCode, IconCopy, IconEyeOff, IconLayoutGrid, IconPhoto, IconSearch, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconEyeOff, IconPhoto, IconSearch, IconTrash } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, PanelSwitch } from '@simple/ui/panel';
 import {
     normalizeGoogleReviewUrl,
@@ -74,7 +74,7 @@ export function AgendaPageShareTab({
     const pageUrl = profile.customDomain && profile.customDomainStatus === 'verified' ? `https://${profile.customDomain}` : `${APP_URL}/${slug}`;
     const embedUrl = `${APP_URL}/${slug}/reservar`;
     const iframeCode = `<iframe src="${embedUrl}" title="Reserva con ${draft.displayName || 'nosotros'}" style="width:100%;min-height:720px;border:0" loading="lazy"></iframe>`;
-    const buttonCode = `<a href="${pageUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#002E32;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none">Reservar hora</a>`;
+    const buttonCode = `<a href="${pageUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#0B0B0C;color:#fff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none">Reservar hora</a>`;
     const instagramUrl = `${pageUrl}?utm_source=instagram&utm_medium=bio`;
 
     const seoTitle = content.seoTitle.trim() || `${draft.displayName || 'Tu negocio'}${profile.profession ? ` — ${profile.profession}` : ''}`;
@@ -131,11 +131,11 @@ export function AgendaPageShareTab({
                     description="El título y la descripción que se ven al buscarte o al compartir tu link."
                     badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} reason={ai.blockedReason} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
                 >
-                    <div className="space-y-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
+                    <div className="space-y-1 rounded-xl border border-(--border) bg-white p-3.5 simple-light">
                         <p className="flex items-center gap-1.5 text-2xs text-success">
                             <IconSearch size={12} aria-hidden /> {pageUrl.replace(/^https?:\/\//, '')}
                         </p>
-                        <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">{seoTitle}</p>
+                        <p className="text-sm font-semibold text-(--brand-google-link)">{seoTitle}</p>
                         <p className="line-clamp-2 text-xs text-fg-secondary">{seoDescription}</p>
                     </div>
                     <TextField label="Título en Google" value={content.seoTitle} onChange={(value) => onContentChange('seoTitle', value)} maxLength={65} placeholder={seoTitle} disabled={disabled} />

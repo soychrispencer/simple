@@ -26,10 +26,10 @@ export type ListingDistributionPanelProps = {
 };
 
 function channelIcon(key: string) {
-    if (key.startsWith('instagram')) return <IconBrandInstagram size={16} className="text-[#E4405F]" />;
-    if (key === 'facebook' || key === 'portal:facebook') return <IconBrandFacebook size={16} className="text-[#1877F2]" />;
+    if (key.startsWith('instagram')) return <IconBrandInstagram size={16} className="text-(--brand-instagram)" />;
+    if (key === 'facebook' || key === 'portal:facebook') return <IconBrandFacebook size={16} className="text-(--brand-facebook)" />;
     if (key === 'tiktok') return <IconBrandTiktok size={16} />;
-    if (key === 'youtube') return <IconBrandYoutube size={16} className="text-error" />;
+    if (key === 'youtube') return <IconBrandYoutube size={16} className="text-(--brand-youtube)" />;
     if (key === 'simple') return <IconMapPin size={16} className="text-accent-ink" />;
     return null;
 }

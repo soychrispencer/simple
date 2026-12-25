@@ -121,7 +121,7 @@ export function AgendaBlockSlotModal({ start, onClose, onCreated }: {
                                 key={item}
                                 type="button"
                                 onClick={() => setReason(item)}
-                                className="rounded-full border border-(--border) px-2.5 py-1 text-xs agenda-panel-muted hover:bg-(--bg-subtle)"
+                                className="rounded-button border border-(--border) px-2.5 py-1 text-xs agenda-panel-muted hover:bg-(--bg-subtle)"
                             >
                                 {item}
                             </button>

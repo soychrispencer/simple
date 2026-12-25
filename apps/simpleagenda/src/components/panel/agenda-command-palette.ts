@@ -1,49 +1,32 @@
-import type { PanelCommandItem, PanelCommandPaletteProps } from '@simple/ui/panel';
+import { panelNavCommands, panelTabCommands, type PanelCommandItem, type PanelCommandPaletteProps } from '@simple/ui/panel';
 import { fetchAgendaClients, type AgendaClient } from '@/lib/agenda-api';
-import { accountSectionTabs, availabilityTabs, myPageTabs, paymentsTabs, settingsTabs } from '@/components/panel/panel-section-tabs';
+import { accountTabs, businessTabs, financeTabs, myPageTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import type { PanelNavItem } from '@/components/panel/panel-nav-config';
 
-const SETTING_KEYWORDS: Record<string, string> = {
-    general: 'rubro tipo de cuenta exportar datos equipo',
-    horarios: 'horario disponibilidad semana bloqueos vacaciones',
-    atencion: 'online presencial direccion consulta comuna modalidad',
+const KEYWORDS: Record<string, string> = {
     reservas: 'confirmacion anticipacion cancelacion politicas recurrentes',
     avisos: 'recordatorios whatsapp notificaciones sonido correo',
-    integraciones: 'google calendar mercado pago whatsapp conectar',
-    plan: 'suscripcion pro factura pagar plan',
-    informacion: 'perfil nombre foto bio especialidad contacto redes trayectoria',
-    diseno: 'portada logo fotos galeria colores link qr dominio',
-    'como-te-pagan': 'transferencia mercado pago pago anticipado',
-    'por-cobrar': 'pendientes deudas saldo transferencias por confirmar sena',
+    contenido: 'bio especialidad contacto redes trayectoria',
+    diseno: 'portada logo fotos galeria colores',
+    compartir: 'enlace link qr dominio',
+    descuentos: 'promociones codigos rebajas',
+    anuncios: 'publicidad instagram google campana',
+    'por-cobrar': 'cobros pendientes deudas saldo transferencias por confirmar sena',
     pagados: 'pagos ingresos cobrados historial comprobante reembolso isapre',
-    seguridad: 'contrasena clave sesiones',
-    invita: 'referidos colegas recomendar',
-    preferencias: 'tema oscuro claro',
 };
-
-function tabItems(group: string, tabs: Array<{ key: string; label: string; href: string }>, prefix: string): PanelCommandItem[] {
-    return tabs.map((tab) => ({
-        id: `${prefix}-${tab.key}`,
-        label: `${prefix} › ${tab.label}`,
-        href: tab.href,
-        group,
-        keywords: SETTING_KEYWORDS[tab.key],
-    }));
-}
 
 /** Entradas fijas del buscador: menú + cada pestaña de ajustes. */
 export function buildAgendaCommandItems(navItems: PanelNavItem[], clientsLabel: string): PanelCommandItem[] {
     return [
-        ...navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
+        ...panelNavCommands(navItems),
         { id: 'nueva-cita', label: 'Nueva cita', href: '/panel/agenda?nueva=1', group: 'Acciones', keywords: 'agendar reservar' },
         { id: 'nuevo-cliente', label: `Agregar ${clientsLabel.toLowerCase().replace(/s$/, '')}`, href: '/panel/clientes?nuevo=1', group: 'Acciones', keywords: 'crear cliente paciente alumno' },
-        { id: 'estadisticas', label: 'Estadísticas', href: '/panel/analytics', group: 'Ir a', keywords: 'nps ingresos reportes' },
         { id: 'recomendaciones', label: `Recomendaciones de ${clientsLabel.toLowerCase()}`, href: '/panel/clientes/referidos', group: 'Ir a', keywords: 'referidos' },
-        ...tabItems('Disponibilidad', availabilityTabs, 'Disponibilidad'),
-        ...tabItems('Mi página', myPageTabs, 'Mi página'),
-        ...tabItems('Configuración', settingsTabs, 'Tu negocio'),
-        ...tabItems('Cobros', paymentsTabs, 'Cobros'),
-        ...tabItems('Configuración', accountSectionTabs, 'Tu cuenta'),
+        ...panelTabCommands('Finanzas', financeTabs, KEYWORDS),
+        ...panelTabCommands('Promoción', promotionTabs, KEYWORDS),
+        ...panelTabCommands('Mi negocio', businessTabs, KEYWORDS),
+        ...panelTabCommands('Página pública', myPageTabs, KEYWORDS),
+        ...panelTabCommands('Configuración', accountTabs, KEYWORDS),
     ];
 }
 

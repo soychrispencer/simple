@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
-    IconCreditCard,
     IconPlus,
     IconLoader2,
     IconCheck,
@@ -14,7 +13,6 @@ import {
     IconBrandWhatsapp,
     IconAlertTriangle,
     IconDownload,
-    IconChartBar,
     IconLock,
     IconReceipt,
     IconFileInvoice,
@@ -37,9 +35,10 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelPageHeader, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
-import { paymentsTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import {
     buildPaymentReminderWaMessage,
     buildWhatsAppClickUrl,
@@ -54,11 +53,11 @@ const STATUS_LABELS: Record<string, string> = {
     waived: 'Condonado',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--color-warning)',
-    paid: 'var(--accent-ink)',
-    refunded: 'var(--color-info)',
-    waived: 'var(--fg-muted)',
+const STATUS_TONES: Record<string, 'neutral' | 'warning' | 'success' | 'info'> = {
+    pending: 'warning',
+    paid: 'success',
+    refunded: 'info',
+    waived: 'neutral',
 };
 
 type Period = 'month' | '30d' | '90d' | 'all';
@@ -163,7 +162,6 @@ export default function PagadosPage() {
             .sort((a, b) => new Date(b.paidAt ?? b.createdAt).getTime() - new Date(a.paidAt ?? a.createdAt).getTime()),
         [payments],
     );
-    const totalPendingAmount = useMemo(() => pending.reduce((s, p) => s + Number(p.amount), 0), [pending]);
 
     const periodStart = useMemo(() => startOfPeriod(period), [period]);
 
@@ -400,38 +398,33 @@ export default function PagadosPage() {
     };
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
-            <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                <div className="min-w-0">
-                    <h1 className="type-page-title agenda-pagos-title">Cobros</h1>
-                    <p className="text-sm mt-0.5 agenda-pagos-muted">
-                        Lo que te deben, lo que te pagaron y cómo te pagan.
-                    </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    {isPro && payments.length > 0 && (
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
+            <PanelPageHeader
+                title="Finanzas"
+                actions={(
+                    <>
+                        {isPro && payments.length > 0 && (
+                            <button
+                                onClick={handleExportCsv}
+                                aria-label="Exportar cobros a una planilla"
+                                className="simple-chip"
+                            >
+                                <IconDownload size={18} aria-hidden /> Exportar
+                            </button>
+                        )}
                         <button
-                            onClick={handleExportCsv}
-                            aria-label="Descargar histórico en CSV"
-                            className="inline-flex items-center gap-1.5 px-3 border transition-colors hover:bg-(--bg-subtle) agenda-pagos-btn-outline justify-center h-10 rounded-button text-sm font-medium"
-                            title="Descargar histórico en CSV"
+                            onClick={() => setShowCreate(true)}
+                            aria-label="Registrar cobro"
+                            className="simple-chip simple-chip--ink"
                         >
-                            <IconDownload size={14} />
-                            <span className="hidden sm:inline">CSV</span>
+                            <IconPlus size={18} aria-hidden />
+                            Registrar cobro
                         </button>
-                    )}
-                    <button
-                        onClick={() => setShowCreate(true)}
-                        aria-label="Registrar cobro"
-                        className="inline-flex items-center gap-2 px-3 sm:px-4 agenda-pagos-btn-accent justify-center h-10 rounded-button text-sm font-medium"
-                    >
-                        <IconPlus size={15} />
-                        <span>Registrar<span className="hidden sm:inline"> cobro</span></span>
-                    </button>
-                </div>
-            </div>
+                    </>
+                )}
+            />
             <div className="mb-5">
-                <PanelSectionTabs items={paymentsTabs} activeKey="pagados" ariaLabel="Secciones de cobros" />
+                <PanelSectionTabs items={financeTabs} activeKey="pagados" ariaLabel="Secciones de finanzas" />
             </div>
 
             {loadError && (
@@ -441,30 +434,18 @@ export default function PagadosPage() {
                 </div>
             )}
 
-            {/* Period filter */}
-            <div className={`flex items-center gap-1.5 mb-4 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 ${isPro ? '' : 'hidden'}`} role="tablist" aria-label="Período del panel">
-                {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => {
-                    const active = period === p;
-                    return (
-                        <button
-                            key={p}
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setPeriod(p)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap transition-colors agenda-pagos-tab ${active ? 'agenda-pagos-tab--active' : ''}`}
-                        >
-                            {PERIOD_LABELS[p]}
-                        </button>
-                    );
-                })}
-            </div>
+            {isPro && settledPayments.length > 0 ? (
+                <div className="mb-4">
+                    <SimpleTabs filter label="Período" value={period} onChange={setPeriod} items={(Object.keys(PERIOD_LABELS) as Period[]).map((id) => ({ id, label: PERIOD_LABELS[id] }))} />
+                </div>
+            ) : null}
 
             {!loading && !hasProfessionalRut && settledPayments.some((p) => p.appointmentId) && (
                 <ProfessionalRutNotice onSaved={() => setHasProfessionalRut(true)} />
             )}
 
             {!loading && !isPro && (
-                <div className="mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm agenda-pagos-surface">
+                <div className="mb-6 flex items-start gap-3 simple-card p-5 text-sm">
                     <IconLock size={16} className="mt-0.5 shrink-0 text-(--accent-ink)" />
                     <p className="agenda-pagos-muted">
                         Con Pro ves cuánto cobraste por mes, por método de pago y puedes exportar a Excel. <Link href="/panel/configuracion/plan" className="font-semibold text-(--accent-ink)">Ver planes</Link>
@@ -472,181 +453,53 @@ export default function PagadosPage() {
                 </div>
             )}
 
-            {/* Summary cards */}
-            <div className={`grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 ${isPro ? '' : 'hidden'}`}>
-                {loading ? null : (
-                    <>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{formatClp(totalInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobrado · {PERIOD_LABELS[period].toLowerCase()}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalPendingAmount)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                Pendientes
-                                {overdueIds.size > 0 && (
-                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-medium agenda-pagos-overdue">
-                                        <IconAlertTriangle size={9} /> {overdueIds.size} atrasados
-                                    </span>
-                                )}
-                            </p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{paidInPeriod.length}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobros realizados</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{formatClp(avgInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Promedio por cobro</p>
-                        </div>
-                    </>
-                )}
-            </div>
-
-            {!loading && isPro && cashBox ? (
-                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
-                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">Caja · efectivo</p>
-                    <dl className="mt-2 grid grid-cols-2 gap-3">
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Hoy</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(cashBox.todayTotal)}</dd>
-                            <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(cashBox.periodTotal)}</dd>
-                            <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
-                        </div>
-                    </dl>
-                    <p className="mt-2 text-xs agenda-pagos-muted">Suma lo que marcas como pagado en efectivo. Úsalo para cuadrar la caja al final del día.</p>
-                </div>
-            ) : null}
-
-            {!loading && isPro && mercadoPagoInPeriod ? (
-                <div className="mb-6 rounded-2xl border p-4 agenda-pagos-surface">
-                    <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
-                        Mercado Pago · {PERIOD_LABELS[period].toLowerCase()}
-                    </p>
-                    <dl className="mt-2 grid grid-cols-3 gap-3">
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Bruto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-fg">{formatClp(mercadoPagoInPeriod.gross)}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-warning">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Neto</dt>
-                            <dd className="text-base font-semibold agenda-pagos-stat-accent">{formatClp(mercadoPagoInPeriod.net)}</dd>
-                        </div>
-                    </dl>
-                    <p className="mt-2 text-xs agenda-pagos-muted">
-                        Estimado con {MERCADO_PAGO_FEE_LABELS.instant}. Si elegiste recibirlo a los 10 días, la comisión es menor (2,89% + IVA). El detalle exacto está en tu cuenta de Mercado Pago.
-                    </p>
-                </div>
-            ) : null}
-
-            {/* Mini chart + method breakdown */}
-            {!loading && isPro && payments.some((p) => p.status === 'paid') && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-8">
-                    {/* 6-month bars */}
-                    <div className="lg:col-span-2 p-4 rounded-2xl border agenda-pagos-surface">
-                        <div className="flex items-center gap-2 mb-3">
-                            <IconChartBar size={14} className="agenda-pagos-muted" />
-                            <p className="text-xs font-semibold uppercase tracking-wider agenda-pagos-muted">
-                                Últimos 6 meses
-                            </p>
-                        </div>
-                        <div className="flex items-end gap-2 h-28">
-                            {monthlySeries.buckets.map((b, i) => {
-                                const heightPct = (b.total / monthlySeries.max) * 100;
-                                const isCurrent = i === monthlySeries.buckets.length - 1;
-                                return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
-                                        <div className="flex-1 w-full flex items-end">
-                                            <div
-                                                className={`w-full rounded-md transition-all border border-[color:var(--accent-border,var(--border))] ${isCurrent ? 'bg-(--signal)' : 'bg-(--accent-soft)'} ${b.total === 0 ? 'opacity-40' : 'opacity-100'}`}
-                                                style={{ height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-2xs capitalize truncate w-full text-center text-(--fg-muted)">
-                                            {b.label}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Method breakdown */}
-                    <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                        <p className="text-xs font-semibold uppercase tracking-wider mb-3 text-(--fg-muted)">
-                            Por método
-                        </p>
-                        {methodBreakdown.length === 0 ? (
-                            <p className="text-xs text-(--fg-muted)">Sin cobros en este período.</p>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {methodBreakdown.map((m) => (
-                                    <div key={m.key}>
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="text-xs text-(--fg)">{m.label}</span>
-                                            <span className="text-xs font-semibold text-(--fg-muted)">{m.pct}%</span>
-                                        </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
-                                            <div
-                                                className="h-full rounded-full transition-all bg-(--signal)"
-                                                style={{ width: `${m.pct}%` }}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
+            {!loading && isPro && settledPayments.length > 0 ? (
+                <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-4">
+                    <PanelNumbers
+                        signal={{ title: 'Has cobrado', value: formatClp(totalInPeriod), detail: `En ${paidInPeriod.length} ${paidInPeriod.length === 1 ? 'cobro' : 'cobros'}` }}
+                        rows={[
+                            ...(paidInPeriod.length > 1 ? [{ label: 'Promedio por cobro', value: formatClp(avgInPeriod) }] : []),
+                            ...(cashBox ? [{ label: 'En efectivo hoy, para cuadrar la caja', value: formatClp(cashBox.todayTotal) }, { label: 'En efectivo en este período', value: formatClp(cashBox.periodTotal) }] : []),
+                            ...(mercadoPagoInPeriod ? [{ label: 'Por Mercado Pago', value: formatClp(mercadoPagoInPeriod.gross) }, { label: 'Su comisión, aproximada', value: `−${formatClp(mercadoPagoInPeriod.fee)}` }] : []),
+                        ]}
+                        note={mercadoPagoInPeriod ? `Comisión estimada con ${MERCADO_PAGO_FEE_LABELS.instant}. Si recibes el dinero a los 10 días es menor (2,89% + IVA). El detalle exacto está en tu cuenta de Mercado Pago.` : undefined}
+                    />
+                    {payments.some((p) => p.status === 'paid') ? (
+                        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
+                            <div className="min-w-0 lg:col-span-2">
+                                <PanelMonthsCard title="Últimos 6 meses" empty="Aún no hay cobros." months={monthlySeries.buckets.map((bucket, index) => ({ key: `${index}`, label: bucket.label, amount: bucket.total, text: formatClp(bucket.total) }))} />
                             </div>
-                        )}
-                    </div>
+                            <PanelBarsCard title="Cómo te pagan" empty="Sin cobros en este período." of={100} items={methodBreakdown.map((method) => ({ key: method.key, label: method.label, value: `${method.pct}%`, amount: method.pct }))} />
+                        </div>
+                    ) : null}
                 </div>
-            )}
+            ) : null}
 
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (
-                <div
-                    className="rounded-2xl border flex flex-col items-center justify-center py-24 text-center bg-(--surface) border-(--border)"
-                >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 bg-(--accent-soft) text-(--accent-ink)">
-                        <IconCreditCard size={24} />
-                    </div>
-                    <h2 className="text-lg font-semibold mb-2 text-(--fg)">Aún no hay pagos registrados</h2>
-                    <p className="text-sm max-w-sm text-(--fg-muted)">
-                        Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.
-                        {pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}
-                    </p>
-                </div>
+                <PanelEmptyState
+                    title="Aún no hay pagos registrados"
+                    description={`Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.${pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}`}
+                />
             ) : (
-                <div className="rounded-2xl border overflow-hidden border-(--border)">
+                <div className="simple-card">
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
-                            className={`flex items-center gap-4 p-4 bg-(--surface) ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
+                            className={`flex flex-wrap items-center gap-4 px-5 py-4 ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                         >
                             <div
-                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                                style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 10%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
+                                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--bg-subtle)"
                             >
-                                {payment.method === 'cash' ? <IconCash size={16} /> : <IconBuildingBank size={16} />}
+                                {payment.method === 'cash' ? <IconCash size={20} /> : <IconBuildingBank size={20} />}
                             </div>
 
-                            <div className="flex-1 min-w-0">
+                            <div className="min-w-[12rem] flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <p className="text-sm font-semibold text-(--fg)">
+                                    <p className="text-xl font-semibold tracking-tight">
                                         {formatClp(payment.amount)}
                                     </p>
-                                    <span
-                                        className="px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 12%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
-                                    >
-                                        {STATUS_LABELS[payment.status] ?? payment.status}
-                                    </span>
+                                    <PanelStatusBadge label={STATUS_LABELS[payment.status] ?? payment.status} tone={STATUS_TONES[payment.status]} />
                                     {overdueIds.has(payment.id) && (
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                             <IconAlertTriangle size={10} />
@@ -666,14 +519,15 @@ export default function PagadosPage() {
                                     ) : null}
                                 </div>
                                 <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                    {clientName(payment.clientId) ?? '—'}
-                                    {payment.notes ? ` · ${payment.notes}` : ''}
-                                    {' · '}
-                                    {payment.paidAt ? `Pagado ${fmtDate(payment.paidAt)}` : `Creado ${fmtDate(payment.createdAt)}`}
+                                    {[
+                                        clientName(payment.clientId),
+                                        payment.notes,
+                                        payment.paidAt ? fmtDate(payment.paidAt) : `anotado el ${fmtDate(payment.createdAt)}`,
+                                    ].filter(Boolean).join(', ')}
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                                 {payment.status === 'pending' && (() => {
                                     const reminderHref = buildReminderHref(payment);
                                     return reminderHref ? (
@@ -682,11 +536,11 @@ export default function PagadosPage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             aria-label="Enviar recordatorio por WhatsApp"
-                                            className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--whatsapp-ink) border-(--border)"
+                                            className="simple-chip simple-chip--soft"
                                             title="Enviar recordatorio por WhatsApp"
                                         >
-                                            <IconBrandWhatsapp size={15} />
-                                            <span className="hidden sm:inline">Recordar</span>
+                                            <IconBrandWhatsapp size={18} aria-hidden />
+                                            Recordar
                                         </a>
                                     ) : null;
                                 })()}
@@ -695,55 +549,39 @@ export default function PagadosPage() {
                                         onClick={() => void handleMarkPaid(payment)}
                                         disabled={markingPaid === payment.id}
                                         aria-label="Marcar como pagado"
-                                        className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 bg-(--accent) text-(--accent-contrast)"
+                                        className="simple-chip simple-chip--soft disabled:opacity-60"
                                     >
                                         {markingPaid === payment.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />}
-                                        <span className="hidden sm:inline">Pagado</span>
+                                        Pagado
                                     </button>
                                 )}
-                                {payment.appointmentId && payment.status === 'paid' ? (
-                                    <a
-                                        href={`/comprobante/${encodeURIComponent(payment.appointmentId)}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Comprobante para reembolso"
-                                        title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
-                                    >
-                                        <IconReceipt size={14} />
-                                        <span className="hidden sm:inline">Comprobante</span>
-                                    </a>
-                                ) : null}
                                 {payment.status === 'paid' ? (
                                     <button
                                         type="button"
                                         onClick={() => setBoletaPaymentId(payment.id)}
                                         aria-label="Boleta de honorarios"
                                         title={payment.boletaIssuedAt ? 'Boleta de honorarios (emitida)' : 'Datos para emitir la boleta de honorarios en el SII'}
-                                        className={`inline-flex items-center justify-center gap-1 w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-button text-xs font-medium border transition-colors hover:bg-(--bg-subtle) border-(--border) ${payment.boletaIssuedAt ? 'text-(--fg-muted)' : 'text-(--fg-secondary)'}`}
+                                        className="simple-chip simple-chip--soft"
                                     >
-                                        <IconFileInvoice size={14} />
-                                        <span className="hidden sm:inline">Boleta</span>
+                                        <IconFileInvoice size={18} aria-hidden />
+                                        Boleta
                                     </button>
                                 ) : null}
                                 <button
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary) border-(--border)"
-                                    title="Editar cobro"
+                                    className="simple-chip simple-chip--soft"
                                 >
-                                    <IconEdit size={14} />
+                                    <IconEdit size={18} aria-hidden /> Editar
                                 </button>
-                                <button
-                                    type="button"
-                                    aria-label="Eliminar cobro"
-                                    onClick={() => handleDelete(payment)}
-                                    className="flex w-8 h-8 rounded-button items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border text-(--fg-muted) border-(--border)"
-                                    title="Eliminar cobro"
-                                >
-                                    <IconTrash size={13} />
-                                </button>
+                                <SimpleMenu
+                                    label="Más opciones del cobro"
+                                    items={[
+                                        Boolean(payment.appointmentId) && payment.status === 'paid' && { label: 'Comprobante para reembolso', icon: <IconReceipt size={18} aria-hidden />, href: `/comprobante/${encodeURIComponent(payment.appointmentId ?? '')}`, external: true },
+                                        { label: 'Eliminar cobro', icon: <IconTrash size={18} aria-hidden />, separated: Boolean(payment.appointmentId) && payment.status === 'paid', onSelect: () => handleDelete(payment) },
+                                    ]}
+                                />
                             </div>
                         </div>
                     ))}
@@ -843,7 +681,7 @@ export default function PagadosPage() {
                                 <ClpInput id="cobros-pagados-monto-clp"
                                     placeholder="Ej: 50.000"
                                     value={form.amount}
-                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
+                                    onValueChange={(amount) => setForm((p) => ({ ...p, amount }))}
                                     className="field-input"
                                 />
                             </div>
@@ -856,7 +694,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setForm((p) => ({ ...p, method: m }))}
-                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${form.method === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${form.method === m ? 'border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>
@@ -869,14 +707,14 @@ export default function PagadosPage() {
                                 <label className="text-xs font-medium text-(--fg-muted)">Estado</label>
                                 <div className="flex gap-2">
                                     {(['pending', 'paid'] as const).map((s) => (
-                                        <button
+                                        <PanelChoiceCard
                                             key={s}
+                                            selected={form.status === s}
                                             onClick={() => setForm((p) => ({ ...p, status: s }))}
-                                            className={`flex-1 py-2 rounded-xl border text-sm transition-colors ${form.status === s ? 'font-semibold' : 'font-normal'}`}
-                                            style={{ borderColor: form.status === s ? STATUS_COLORS[s] : 'var(--border)', color: form.status === s ? STATUS_COLORS[s] : 'var(--fg-secondary)' }}
+                                            className="flex-1 py-2 text-center text-sm"
                                         >
                                             {STATUS_LABELS[s]}
-                                        </button>
+                                        </PanelChoiceCard>
                                     ))}
                                 </div>
                             </div>
@@ -933,7 +771,7 @@ export default function PagadosPage() {
                                 <label htmlFor="cobros-pagados-monto-clp-2" className="text-xs font-medium text-(--fg-muted)">Monto (CLP) *</label>
                                 <ClpInput id="cobros-pagados-monto-clp-2"
                                     value={editAmount}
-                                    onValueChange={setEditAmount}
+                                    onValueChange={setEditAmount}
                                     className="field-input"
                                 />
                             </div>
@@ -944,7 +782,7 @@ export default function PagadosPage() {
                                         <button
                                             key={m}
                                             onClick={() => setEditMethod(m)}
-                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${editMethod === m ? 'border-(--signal) bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
+                                            className={`py-2 px-3 rounded-button border text-xs transition-colors ${editMethod === m ? 'border-(--accent) bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] text-(--accent-ink) font-semibold' : 'border-(--border) bg-transparent text-(--fg-secondary) font-normal'}`}
                                         >
                                             {METHOD_LABELS[m]}
                                         </button>

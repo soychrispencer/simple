@@ -149,7 +149,7 @@ export function useCheckout({ initialEvent, params, onDone }: {
     const attendeeQuestions = settings.questions.filter((q) => q.scope === 'attendee');
     const attendeeSlots = useMemo(() => {
         if (resaleId || (!settings.requireAttendeeNames && attendeeQuestions.length === 0)) return [];
-        return selected.flatMap((t) => Array.from({ length: (quantities[t.id] ?? 0) * (t.admitsPerUnit ?? 1) }, (_, i) => ({ key: `${t.id}:${i}`, typeId: t.id, label: `${t.name} · ${i + 1}` })));
+        return selected.flatMap((t) => Array.from({ length: (quantities[t.id] ?? 0) * (t.admitsPerUnit ?? 1) }, (_, i) => ({ key: `${t.id}:${i}`, typeId: t.id, label: `${t.name}, ${i + 1}` })));
     }, [selected, quantities, resaleId, settings.requireAttendeeNames, attendeeQuestions.length]);
 
     // ── Cotización: el servidor calcula siempre el precio que se muestra ──

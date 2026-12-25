@@ -304,6 +304,9 @@ importers:
       '@simple/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@simple/marketplace-header':
+        specifier: workspace:*
+        version: link:../../packages/marketplace-header
       '@simple/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -441,6 +444,64 @@ importers:
         version: 4.3.5
       typescript:
         specifier: 'catalog:'
+        version: 6.0.3
+
+  apps/simpleresto:
+    dependencies:
+      '@simple/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@simple/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@simple/marketplace-header':
+        specifier: workspace:*
+        version: link:../../packages/marketplace-header
+      '@simple/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@simple/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      '@tabler/icons-react':
+        specifier: ^3.44.0
+        version: 3.61.0(react@19.3.1)
+      next:
+        specifier: ^16.2.9
+        version: 16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-themes:
+        specifier: ^0.4.6
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
+      react:
+        specifier: ^19.2.7
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.7
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4.3.2
+        version: 4.3.5
+      '@types/node':
+        specifier: ^26.0.1
+        version: 26.6.12
+      '@types/qrcode':
+        specifier: ^1.5.5
+        version: 1.5.6
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.3.0(@types/react@19.3.4)
+      tailwindcss:
+        specifier: ^4.3.2
+        version: 4.3.5
+      typescript:
+        specifier: ^6.0.3
         version: 6.0.3
 
   apps/simpleserenatas:
@@ -3437,6 +3498,12 @@ packages:
 
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
+
+  next-themes@0.4.6:
+    resolution: {integrity: sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA==}
+    peerDependencies:
+      react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
+      react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
 
   next@16.5.3:
     resolution: {integrity: sha512-B70cRnJcU6bYtTNOp3dA2kQypTQ1hLvqUvKqK/nsuRDXOj6dMpsC3KLk2AFCE3ZAM22/9ZRRbnOkuonQN4k1tA==}
@@ -6493,6 +6560,11 @@ snapshots:
     optional: true
 
   natural-compare@1.4.0: {}
+
+  next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   next@16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

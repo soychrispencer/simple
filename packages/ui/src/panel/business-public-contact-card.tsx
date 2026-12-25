@@ -26,7 +26,6 @@ import { PanelField, PanelIconButton } from './panel-display.js';
 import {
     PANEL_DROPDOWN_POPOVER_CLASS,
 } from '../shared/select-options.js';
-import { FLOATING_POPOVER_Z_INDEX } from '../floating-portal.js';
 import {
     BUSINESS_PUBLIC_CONTACT_SECTION,
     BUSINESS_PUBLIC_WHATSAPP_LINKED_HINT,
@@ -149,7 +148,7 @@ export function BusinessPublicContactCard({
                             variant={whatsappLinked ? 'soft' : 'ghost'}
                             size="md"
                             disabled={disabled}
-                            className={`h-[42px] w-[42px] shrink-0 ${
+                            className={`h-[2.625rem] w-[2.625rem] shrink-0 ${
                                 whatsappLinked ? 'text-accent-ink ring-1 ring-accent/25' : 'text-fg-muted hover:text-fg'
                             }`}
                         >
@@ -252,14 +251,14 @@ export function BusinessPublicContactCard({
                                     <button
                                         type="button"
                                         onClick={() => setShowPlatformPicker((value) => !value)}
-                                        className="form-input inline-flex h-[42px] w-auto items-center gap-1.5 px-3 text-xs font-medium text-(--fg-secondary)"
+                                        className="form-input inline-flex h-[2.625rem] w-auto items-center gap-1.5 px-3 text-xs font-medium text-(--fg-secondary)"
                                         disabled={disabled}
                                     >
                                         Agregar red social <IconChevronDown size={14} className="text-(--fg-muted)" />
                                     </button>
                                     {showPlatformPicker ? (
                                         <div
-                                            className={`absolute left-0 mt-1.5 min-w-[200px] ${PANEL_DROPDOWN_POPOVER_CLASS}`}
+                                            className={`absolute left-0 mt-1.5 min-w-[12.5rem] ${PANEL_DROPDOWN_POPOVER_CLASS}`}
                                         >
                                             {available.map((platform) => {
                                                 const info = BUSINESS_SOCIAL_PLATFORM_META[platform];

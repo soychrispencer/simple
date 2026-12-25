@@ -783,7 +783,7 @@ La constitución pide mesas como anillo. Introducir entidad `Table` + mapa antes
 
 **Aprobada** con ajustes de `tableLabel` (origen), Settlement (frontera > carpetas), roadmap demostrable, y ADR-021 feature flags.
 
-Implementación vigente: **T0–T12** (+ pickup público). Post-roadmap por oleadas: [`SIMPLERESTO_WAVES.md`](./SIMPLERESTO_WAVES.md).
+Estado real de implementación: [`SIMPLERESTO_IMPLEMENTATION_STATUS.md`](./SIMPLERESTO_IMPLEMENTATION_STATUS.md). Fases: [`SIMPLERESTO_PLAN.md`](./SIMPLERESTO_PLAN.md). Oleadas post-roadmap (diseño, no implementadas): [`SIMPLERESTO_WAVES.md`](./SIMPLERESTO_WAVES.md).
 
 ---
 
@@ -793,5 +793,7 @@ Implementación vigente: **T0–T12** (+ pickup público). Post-roadmap por olea
 |-----|-----|
 | `SIMPLERESTO_PRINCIPLES.md` | Constitución estable — cambiar solo con razón fuerte |
 | `SIMPLERESTO_ARCHITECTURE.md` (este) | Decisiones de arquitectura |
-| `SIMPLERESTO_PLAN.md` (futuro) | Plan de producto/fases tipo Tickets |
+| `SIMPLERESTO_PLAN.md` | Plan de construcción por fases |
+| `SIMPLERESTO_IMPLEMENTATION_STATUS.md` | Estado real verificado |
+| `SIMPLERESTO_DOMAIN.md` | Contratos de API, catálogo de eventos y esquema |
 | `SIMPLE_PLATFORM_LANGUAGE.md` | Idioma Core |

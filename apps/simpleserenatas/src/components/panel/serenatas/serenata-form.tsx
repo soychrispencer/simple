@@ -269,7 +269,7 @@ export function SerenataForm({
             setStep(2);
             setStatus({
                 loading: false,
-                error: 'Selecciona un servicio de tu catálogo en Mi negocio.',
+                error: 'Selecciona un servicio de tu catálogo en Servicios.',
                 ok: null,
             });
             return;
@@ -327,7 +327,7 @@ export function SerenataForm({
                 <PanelNotice tone="warning">
                     Configura tu mariachi en{' '}
                     <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-(--accent-ink) underline">
-                        Mi negocio → Datos
+                        Mi negocio → Datos del negocio
                     </Link>{' '}
                     antes de registrar serenatas.
                 </PanelNotice>
@@ -336,7 +336,7 @@ export function SerenataForm({
                 <PanelNotice tone="warning">
                     Crea al menos un servicio con precio en{' '}
                     <Link href={panelSectionHref('servicios')} prefetch={false} className="font-medium text-(--accent-ink) underline">
-                        Mi negocio → Servicios
+                        Servicios
                     </Link>
                     .
                 </PanelNotice>

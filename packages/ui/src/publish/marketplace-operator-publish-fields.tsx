@@ -79,7 +79,7 @@ export function MarketplaceAutosFleetRentFields({
             </div>
             <Field label="Requisitos del arrendatario" hint="Licencia, edad mínima, tarjeta de crédito, etc.">
                 <textarea
-                    className="form-input w-full min-h-[88px]"
+                    className="form-input w-full min-h-[5.5rem]"
                     placeholder="Ej: Licencia clase B vigente, mayor de 25 años, tarjeta de crédito."
                     value={rentRequirements}
                     onChange={(event) => onChange({ rentRequirements: event.target.value })}
@@ -132,7 +132,7 @@ export function MarketplaceAutosConsignmentFields({
             </div>
             <Field label="Condiciones y plazos" hint="Retiro del vehículo, exclusividad, gastos, etc.">
                 <textarea
-                    className="form-input w-full min-h-[88px]"
+                    className="form-input w-full min-h-[5.5rem]"
                     placeholder="Ej: Comisión al vender, 60 días de exclusividad, retiro sin costo si no se vende."
                     value={consignmentTerms}
                     onChange={(event) => onChange({ consignmentTerms: event.target.value })}

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { IconChevronDown, IconLoader2, IconTemplate, IconTrash } from '@tabler/icons-react';
+import { IconChevronDown, IconLoader2, IconTemplate } from '@tabler/icons-react';
 import { fetchAgendaProfile, saveAgendaProfile, type AgendaNoteTemplate } from '@/lib/agenda-api';
 import {
     NOTE_TEMPLATE_GROUP_LABELS,
@@ -47,7 +47,7 @@ export function NoteTemplatePicker({
     useEffect(() => {
         if (!open || custom !== null) return;
         let active = true;
-        void fetchAgendaProfile().then((profile) => {
+        void fetchAgendaProfile().catch(() => null).then((profile) => {
             if (active) setCustom(profile?.noteTemplates ?? []);
         }).catch(() => {
             if (active) setCustom([]);
@@ -186,9 +186,9 @@ export function NoteTemplatePicker({
                                                 onClick={() => void remove(item.id)}
                                                 disabled={busy}
                                                 aria-label={`Borrar plantilla ${item.name}`}
-                                                className="mr-1 rounded-md p-1 opacity-60 transition hover:opacity-100 disabled:opacity-30 text-(--fg-muted)"
+                                                className="mr-1 rounded-md px-2 py-1 text-xs hover:underline disabled:opacity-30 text-(--fg-muted)"
                                             >
-                                                <IconTrash size={13} />
+                                                Borrar
                                             </button>
                                         </div>
                                     ))}

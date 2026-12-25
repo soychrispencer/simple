@@ -16,7 +16,6 @@ import {
     IconPlus,
     IconSchool,
     IconShieldCheck,
-    IconTrash,
 } from '@tabler/icons-react';
 import { PanelBlockHeader, PanelCard, PanelField } from '@simple/ui/panel';
 import {
@@ -171,10 +170,10 @@ export function AgendaCredentialsCard({ value, onChange, disabled, bare }: Edito
                                     type="button"
                                     disabled={disabled}
                                     onClick={() => update({ education: education.filter((_, i) => i !== index) })}
-                                    className="inline-flex size-10 items-center justify-center justify-self-end rounded-button text-fg-muted hover:bg-(--bg-subtle) hover:text-fg"
+                                    className="inline-flex h-10 items-center justify-center justify-self-end rounded-button px-2 text-sm text-fg-muted hover:bg-(--bg-subtle) hover:text-fg"
                                     aria-label={`Quitar ${item.title || 'estudio'}`}
                                 >
-                                    <IconTrash size={16} />
+                                    Quitar
                                 </button>
                             </li>
                         ))}
@@ -289,8 +288,8 @@ export function AgendaGalleryCard({ value, onChange, disabled, bare }: EditorPro
                                         <button type="button" disabled={disabled || index === gallery.length - 1} onClick={() => move(index, 1)} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white disabled:opacity-40" aria-label="Mover después">
                                             <IconArrowDown size={15} />
                                         </button>
-                                        <button type="button" disabled={disabled} onClick={() => setGallery(gallery.filter((_, i) => i !== index))} className="inline-flex size-8 items-center justify-center rounded-button bg-black/55 text-white" aria-label="Quitar foto">
-                                            <IconTrash size={15} />
+                                        <button type="button" disabled={disabled} onClick={() => setGallery(gallery.filter((_, i) => i !== index))} className="inline-flex h-8 px-2.5 text-xs font-medium items-center justify-center rounded-button bg-black/55 text-white" aria-label="Quitar foto">
+                                            Quitar
                                         </button>
                                     </div>
                                     {index === 0 ? (

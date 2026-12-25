@@ -1,19 +1,27 @@
-export { PanelSectionTabs } from '@simple/ui/panel';
-import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } from '@simple/ui/panel';
+import { buildAccountTabs, buildBusinessTabs, type PanelSectionTabItem } from '@simple/ui/panel';
 
-/** Configuración de tu tienda (unificada dentro de Configuración). */
-export const tiendasSettingsStoreTabs: PanelSectionTabItem[] = [
-    { key: 'tienda', label: 'Tienda y cobros', href: '/panel/mi-tienda' },
-    { key: 'planes', label: 'Plan 0% comisión', href: '/panel/planes' },
+export const catalogTabs: PanelSectionTabItem[] = [
+    { key: 'productos', label: 'Productos', href: '/panel/productos' },
+    { key: 'colecciones', label: 'Colecciones', href: '/panel/colecciones' },
 ];
 
-/** Tu cuenta personal compartida en el ecosistema Simple. */
-export const tiendasAccountSectionTabs: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
-    { key: 'ubicacion', label: 'Direcciones', href: '/panel/mi-cuenta/ubicacion' },
-    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
-    { key: 'preferencias', label: 'Apariencia', href: '/panel/mi-cuenta/preferencias' },
-    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
+/** Promoción: cómo traes compradores. */
+export const promotionTabs: PanelSectionTabItem[] = [
+    { key: 'cupones', label: 'Cupones', href: '/panel/cupones' },
+    { key: 'compartir', label: 'Compartir', href: '/panel/difusion' },
 ];
+
+/** Mi negocio: tu tienda. */
+export const businessTabs = buildBusinessTabs({
+    datos: '/panel/mi-tienda',
+    entregas: '/panel/mi-tienda?s=entregas',
+    configuraciones: '/panel/mi-tienda?s=pagos',
+});
+
+/** Configuración: tu cuenta, también lo que tú compras en otras tiendas. */
+export const accountTabs = buildAccountTabs({
+    ubicacion: '/panel/mi-cuenta/ubicacion',
+    compras: '/panel/compras',
+    guardados: '/panel/guardados',
+    plan: '/panel/planes',
+});

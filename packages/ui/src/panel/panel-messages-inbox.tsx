@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { IconArchive, IconArrowLeft, IconBan, IconExternalLink } from '@tabler/icons-react';
 import {
     fetchMessageThreadDetail,
     fetchMessageThreads,
@@ -18,59 +18,46 @@ import {
 } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
-import { PanelEmptyState, PanelList, PanelListHeader, PanelPageHeader } from './panel-display.js';
-import { PanelStatusBadge } from './panel-primitives.js';
-import { PanelPillNav, PanelSearchField } from './panel-navigation.js';
+import { PanelEmptyState, PanelPageHeader } from './panel-display.js';
+import { SimpleMenu } from '../layout/simple-menu.js';
+import { SimpleTabs } from '../layout/simple-tabs.js';
+import { PanelSearchField } from './panel-navigation.js';
+import { personInitials } from './panel-people.js';
 
 export type PanelMessagesCopy = {
-    title: string;
-    description: string;
     emptyInbox: string;
     emptyArchived: string;
     emptySpam: string;
-    footerHint: string;
     contextLabel: string;
     viewContextLink: string;
 };
 
 const DEFAULT_COPY: Record<MessageVertical, PanelMessagesCopy> = {
     autos: {
-        title: 'Mensajes',
-        description: 'Conversaciones reales entre compradores y vendedores',
         emptyInbox: 'Cuando un comprador te escriba desde una publicación aparecerá aquí.',
         emptyArchived: 'Todavía no has archivado conversaciones.',
         emptySpam: 'No hay conversaciones marcadas como spam.',
-        footerHint: 'Cada conversación queda vinculada a la publicación correspondiente.',
         contextLabel: 'Publicación',
         viewContextLink: 'Ver publicación',
     },
     propiedades: {
-        title: 'Mensajes',
-        description: 'Conversaciones reales entre interesados y anunciantes',
         emptyInbox: 'Cuando un interesado te escriba desde una propiedad aparecerá aquí.',
         emptyArchived: 'Todavía no has archivado conversaciones.',
         emptySpam: 'No hay conversaciones marcadas como spam.',
-        footerHint: 'Cada conversación queda vinculada a la propiedad correspondiente.',
         contextLabel: 'Publicación',
         viewContextLink: 'Ver publicación',
     },
     agenda: {
-        title: 'Mensajes',
-        description: 'Conversaciones con clientes y consultas de tu agenda',
         emptyInbox: 'Cuando un cliente te escriba desde tu perfil o una reserva aparecerá aquí.',
         emptyArchived: 'Todavía no has archivado conversaciones.',
         emptySpam: 'No hay conversaciones marcadas como spam.',
-        footerHint: 'Cada mensaje queda vinculado al contacto de la consulta.',
         contextLabel: 'Consulta',
         viewContextLink: 'Ver cita',
     },
     serenatas: {
-        title: 'Mensajes',
-        description: 'Conversaciones con clientes sobre serenatas y solicitudes',
         emptyInbox: 'Cuando un cliente te escriba desde una solicitud aparecerá aquí.',
         emptyArchived: 'Todavía no has archivado conversaciones.',
         emptySpam: 'No hay conversaciones marcadas como spam.',
-        footerHint: 'Cada mensaje queda vinculado a la solicitud o evento.',
         contextLabel: 'Solicitud',
         viewContextLink: 'Ver solicitud',
     },
@@ -97,21 +84,13 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     const [detailLoading, setDetailLoading] = useState(false);
     const [entries, setEntries] = useState<MessageEntry[]>([]);
     const [selectedThread, setSelectedThread] = useState<MessageThread | null>(null);
+    // La persona abrió una conversación (o llegó a una desde un aviso).
+    const [opened, setOpened] = useState(Boolean(initialThreadId));
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [contextDraft, setContextDraft] = useState('');
     const [contextSending, setContextSending] = useState(false);
-
-    const searchField = (
-        <PanelSearchField
-            className="w-full sm:w-64"
-            inputClassName="text-xs"
-            placeholder="Buscar conversación"
-            value={query}
-            onChange={setQuery}
-        />
-    );
 
     useEffect(() => {
         let active = true;
@@ -134,6 +113,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
         void fetchMessageThreadByContext(vertical, contextType, contextId).then((thread) => {
             if (!active || !thread) return;
             setSelectedId(thread.id);
+            setOpened(true);
         });
         return () => {
             active = false;
@@ -184,7 +164,8 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
             return;
         }
         if (!selectedId || !filtered.some((item) => item.id === selectedId)) {
-            setSelectedId(filtered[0]?.id ?? null);
+            // En el celular no se abre ninguna sola: quedaría leída sin haberla visto.
+            setSelectedId(window.matchMedia('(min-width: 1280px)').matches ? filtered[0]?.id ?? null : null);
         }
     }, [filtered, initialThreadId, selectedId]);
 
@@ -245,6 +226,7 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
         }
         setContextDraft('');
         setSelectedId(result.thread.id);
+        setOpened(true);
         setSelectedThread(result.thread);
         setThreads((current) => [result.thread!, ...current.filter((item) => item.id !== result.thread!.id)]);
         notifyPanelMessagesChanged();
@@ -275,195 +257,123 @@ export function PanelMessagesInbox({ vertical, copy, className, headerActions }:
     const emptyFolderDescription =
         folder === 'inbox' ? text.emptyInbox : folder === 'archived' ? text.emptyArchived : text.emptySpam;
 
+    const startsNew = !selectedId && Boolean(contextType && contextId);
+    const hasList = loading || filtered.length > 0;
+    const unread = folder === 'inbox' ? threads.reduce((sum, thread) => sum + thread.unreadCount, 0) : 0;
+    // En el celular se ve la lista o la conversación, no las dos.
+    const reading = startsNew || opened;
+
+    const openThread = (id: string) => {
+        setSelectedId(id);
+        setOpened(true);
+    };
+
     return (
-        <div className={className ?? 'container-app panel-page py-4 lg:py-8'}>
-            <PanelPageHeader
-                title={text.title}
-                description={text.description}
-                actions={headerActions ?? searchField}
-            />
-
-            <div className="mt-5">
-                <PanelPillNav
-                    items={[
-                        { key: 'inbox', label: 'Recibidos' },
-                        { key: 'archived', label: 'Archivados' },
-                        { key: 'spam', label: 'Spam' },
-                    ]}
-                    activeKey={folder}
-                    onChange={(key) => setFolder(key as MessageThread['folder'])}
-                    showMobileDropdown={false}
-                    breakpoint="sm"
-                    size="sm"
-                    ariaLabel="Carpetas de mensajes"
+        <div className={className ?? 'container-app panel-page py-4 lg:pt-0 lg:pb-8'}>
+            <div className={reading ? 'max-xl:hidden' : undefined}>
+                <PanelPageHeader
+                    title={unread > 0 ? `${unread} ${unread === 1 ? 'mensaje' : 'mensajes'} sin leer` : 'Mensajes'}
+                    actions={headerActions}
                 />
+                <div className="flex flex-wrap items-center gap-3">
+                    <PanelSearchField className="w-full sm:w-80" placeholder="Buscar conversación" value={query} onChange={setQuery} />
+                    <SimpleTabs
+                        filter
+                        bleed={false}
+                        label="Carpetas de mensajes"
+                        value={folder}
+                        onChange={(next) => { setFolder(next); setOpened(false); }}
+                        items={[{ id: 'inbox', label: 'Recibidos' }, { id: 'archived', label: 'Archivados' }, { id: 'spam', label: 'No deseados' }]}
+                    />
+                </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.1fr)]">
-                <PanelCard size="sm" className="overflow-hidden self-start">
-                    {loading ? (
-                        <div className="px-4 py-6 text-sm text-(--fg-muted)">
-                            Cargando conversaciones...
-                        </div>
-                    ) : filtered.length === 0 ? (
-                        <PanelEmptyState title="Sin conversaciones" description={emptyFolderDescription} />
-                    ) : (
-                        <PanelList className="rounded-card border-0">
-                            <PanelListHeader className="grid-cols-[1fr_70px] gap-4">
-                                <span>Conversación</span>
-                                <span>Tiempo</span>
-                            </PanelListHeader>
-                            {filtered.map((thread, index) => {
-                                const selected = thread.id === selectedId;
-                                return (
-                                    <button
-                                        key={thread.id}
-                                        type="button"
-                                        onClick={() => setSelectedId(thread.id)}
-                                        className={`grid w-full grid-cols-1 gap-2 px-4 py-3 text-left md:grid-cols-[1fr_70px] md:gap-4 ${index ? 'border-t border-t-(--border)' : 'border-t-0'} ${selected ? 'bg-(--bg-subtle)' : 'bg-transparent'}`}
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <p className="min-w-0 truncate text-sm font-medium text-(--fg)">
-                                                    {thread.listing?.title ?? text.contextLabel}
-                                                </p>
-                                                {thread.unreadCount > 0 ? (
-                                                    <span
-                                                        className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-medium bg-(--button-primary-bg) text-(--button-primary-color)"
-                                                    >
-                                                        {thread.unreadCount}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            <p className="mt-0.5 text-xs text-(--fg-muted)">
-                                                {thread.counterpart?.name ?? 'Contacto'}
-                                            </p>
-                                            <p className="mt-1 truncate text-xs text-(--fg-secondary)">
-                                                {thread.lastMessagePreview || 'Conversación iniciada'}
-                                            </p>
-                                        </div>
-                                        <p className="text-xs md:text-right text-(--fg-muted)">
-                                            {thread.lastMessageAgo}
-                                        </p>
-                                    </button>
-                                );
-                            })}
-                        </PanelList>
-                    )}
-                </PanelCard>
+            {!hasList && !startsNew && !selectedId ? (
+                <PanelCard className="mt-5"><PanelEmptyState title={query ? 'Sin resultados' : 'Sin conversaciones'} description={query ? `Nada coincide con «${query}».` : emptyFolderDescription} /></PanelCard>
+            ) : (
+                <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(320px,0.9fr)_minmax(0,1.4fr)] xl:items-start">
+                    <section className={`simple-card px-5 py-2 ${reading ? 'max-xl:hidden' : ''}`} aria-label="Conversaciones">
+                        {loading ? <p className="py-6 text-(--fg-muted)">Cargando conversaciones…</p> : filtered.length === 0 ? (
+                            <p className="py-6 text-(--fg-muted)">{emptyFolderDescription}</p>
+                        ) : (
+                            <ul>
+                                {filtered.map((thread) => (
+                                    <li key={thread.id} className="simple-row">
+                                        <button type="button" onClick={() => openThread(thread.id)} aria-current={thread.id === selectedId || undefined} className="simple-row__main">
+                                            <span aria-hidden className={`simple-row__icon ${thread.id === selectedId ? 'xl:bg-(--accent) xl:text-(--accent-contrast)' : ''}`}>{personInitials(thread.counterpart?.name ?? '?')}</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="simple-row__title">{thread.counterpart?.name ?? 'Contacto'}</span>
+                                                <span className="simple-row__detail">{thread.lastMessagePreview || 'Conversación iniciada'}</span>
+                                                <span className="simple-row__detail">{thread.listing?.title ?? text.contextLabel}</span>
+                                            </span>
+                                            <span className="flex shrink-0 flex-col items-end gap-1.5 self-start pt-0.5 text-sm text-(--fg-muted)">
+                                                {thread.lastMessageAgo}
+                                                {thread.unreadCount > 0 ? <span className="simple-tag simple-tag--signal" aria-label={`${thread.unreadCount} sin leer`}>{thread.unreadCount}</span> : null}
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
 
-                <PanelCard size="sm" className={!selectedId && !(contextType && contextId) ? 'hidden self-start xl:block' : undefined}>
-                    {!selectedId && contextType && contextId ? (
-                        <div className="space-y-4">
-                            <PanelEmptyState
-                                title="Inicia la conversación"
-                                description="Escribe el primer mensaje para este contacto."
-                            />
-                            <form className="space-y-3" onSubmit={(event) => void handleContextStart(event)}>
-                                <textarea
-                                    className="form-textarea min-h-28 text-sm"
-                                    value={contextDraft}
-                                    onChange={(event) => setContextDraft(event.target.value)}
-                                    placeholder="Escribe tu mensaje…"
-                                />
-                                <div className="flex items-center justify-between gap-3">
-                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
-                                        {error || text.footerHint}
-                                    </div>
-                                    <PanelButton type="submit" disabled={contextSending || !contextDraft.trim()}>
-                                        {contextSending ? 'Enviando…' : 'Enviar mensaje'}
-                                    </PanelButton>
-                                </div>
+                    <section className={`simple-card p-5 ${reading ? '' : 'max-xl:hidden'}`} aria-label="Conversación">
+                        {startsNew ? (
+                            <form className="grid gap-4" onSubmit={(event) => void handleContextStart(event)}>
+                                <h2 className="text-xl font-semibold tracking-tight">Escribe el primer mensaje</h2>
+                                <MessageBox value={contextDraft} onChange={setContextDraft} sending={contextSending} error={error} />
                             </form>
-                        </div>
-                    ) : !selectedId ? (
-                        <PanelEmptyState title="Selecciona una conversación" description="El detalle del hilo aparecerá aquí." />
-                    ) : detailLoading || !selectedThread ? (
-                        <div className="px-1 py-6 text-sm text-(--fg-muted)">
-                            Cargando mensajes...
-                        </div>
-                    ) : (
-                        <div className="space-y-4">
-                            <div className="flex flex-col gap-2 border-b pb-4 border-(--border)">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="text-lg font-semibold text-(--fg)">
-                                            {selectedThread.listing?.title ?? text.contextLabel}
-                                        </p>
-                                        <p className="text-sm text-(--fg-muted)">
-                                            {selectedThread.counterpart?.name ?? 'Contacto'}
-                                            {selectedThread.listing?.location
-                                                ? ` · ${selectedThread.listing.location}`
-                                                : ''}
-                                        </p>
+                        ) : !selectedId ? (
+                            <p className="py-10 text-center text-(--fg-muted)">Elige una conversación.</p>
+                        ) : detailLoading || !selectedThread ? (
+                            <p className="py-10 text-center text-(--fg-muted)">Cargando mensajes…</p>
+                        ) : (
+                            <div className="grid gap-4">
+                                <header className="flex items-start justify-between gap-3">
+                                    <button type="button" className="simple-round simple-round--muted xl:hidden" aria-label="Volver a las conversaciones" onClick={() => setOpened(false)}><IconArrowLeft size={20} aria-hidden /></button>
+                                    <div className="min-w-0 flex-1">
+                                        <h2 className="truncate text-xl font-semibold tracking-tight">{selectedThread.counterpart?.name ?? 'Contacto'}</h2>
+                                        <p className="truncate text-sm text-(--fg-muted)">{[selectedThread.listing?.title ?? text.contextLabel, selectedThread.listing?.location].filter(Boolean).join(', ')}</p>
                                     </div>
-                                    <div className="flex flex-wrap justify-end gap-2">
-                                        {vertical !== 'agenda' ? (
-                                            <PanelStatusBadge
-                                                label={selectedThread.viewerRole === 'seller' ? 'Inbox vendedor' : 'Inbox comprador'}
-                                                tone="neutral"
-                                            />
-                                        ) : null}
-                                        <PanelButton
-                                            type="button"
-                                            variant="secondary"
-                                            onClick={() => void handleThreadAction(selectedThread.spam ? 'unspam' : 'spam')}
-                                        >
-                                            {selectedThread.spam ? 'Quitar spam' : 'Marcar spam'}
-                                        </PanelButton>
-                                        <PanelButton
-                                            type="button"
-                                            variant="secondary"
-                                            onClick={() => void handleThreadAction(selectedThread.archived ? 'unarchive' : 'archive')}
-                                        >
-                                            {selectedThread.archived ? 'Mover a inbox' : 'Archivar'}
-                                        </PanelButton>
-                                    </div>
-                                </div>
-                                {selectedThread.listing?.href ? (
-                                    <Link href={selectedThread.listing.href} className="text-sm font-medium text-(--fg-secondary)">
-                                        {text.viewContextLink}
-                                    </Link>
-                                ) : null}
-                            </div>
+                                    <SimpleMenu
+                                        label="Opciones de la conversación"
+                                        items={[
+                                            selectedThread.listing?.href ? { label: text.viewContextLink, icon: <IconExternalLink size={20} />, href: selectedThread.listing.href } : null,
+                                            { label: selectedThread.archived ? 'Volver a recibidos' : 'Archivar', icon: <IconArchive size={20} />, onSelect: () => void handleThreadAction(selectedThread.archived ? 'unarchive' : 'archive') },
+                                            { label: selectedThread.spam ? 'Sí es deseado' : 'Marcar como no deseado', icon: <IconBan size={20} />, onSelect: () => void handleThreadAction(selectedThread.spam ? 'unspam' : 'spam') },
+                                        ]}
+                                    />
+                                </header>
 
-                            <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
-                                {entries.length === 0 ? (
-                                    <PanelEmptyState title="Sin mensajes todavía" description="El historial del hilo aparecerá aquí." />
-                                ) : (
-                                    entries.map((entry) => (
-                                        <div key={entry.id} className={`flex ${entry.isMine ? 'justify-end' : 'justify-start'}`}>
-                                            <div
-                                                className={`max-w-[85%] rounded-card border px-3.5 py-3 ${entry.isMine ? 'border-(--button-primary-border) bg-(--button-primary-bg) text-(--button-primary-color)' : 'border-(--border) bg-(--bg-subtle) text-(--fg)'}`}
-                                            >
-                                                <p className="whitespace-pre-wrap text-sm">{entry.body}</p>
-                                                <p className="mt-1 text-2xs opacity-70">{entry.createdAgo}</p>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
+                                <ol className="grid max-h-[46vh] gap-2 overflow-y-auto" aria-label="Mensajes">
+                                    {entries.map((entry) => (
+                                        <li key={entry.id} className={`max-w-[85%] rounded-(--radius-small) px-4 py-3 ${entry.isMine ? 'justify-self-end bg-(--accent) text-(--accent-contrast)' : 'justify-self-start bg-(--bg-subtle)'}`}>
+                                            <p className="break-words whitespace-pre-wrap">{entry.body}</p>
+                                            <p className="mt-1 text-xs opacity-70">{entry.createdAgo}</p>
+                                        </li>
+                                    ))}
+                                </ol>
 
-                            <form className="space-y-3 border-t pt-4 border-(--border)" onSubmit={(event) => void handleSend(event)}>
-                                <textarea
-                                    className="form-textarea min-h-28 text-sm"
-                                    value={draft}
-                                    onChange={(event) => setDraft(event.target.value)}
-                                    placeholder="Escribe tu respuesta…"
-                                />
-                                <div className="flex items-center justify-between gap-3">
-                                    <div className={`text-xs ${error ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
-                                        {error || text.footerHint}
-                                    </div>
-                                    <PanelButton type="submit" disabled={sending || !draft.trim()}>
-                                        {sending ? 'Enviando…' : 'Enviar mensaje'}
-                                    </PanelButton>
-                                </div>
-                            </form>
-                        </div>
-                    )}
-                </PanelCard>
-            </div>
+                                <form onSubmit={(event) => void handleSend(event)}>
+                                    <MessageBox value={draft} onChange={setDraft} sending={sending} error={error} />
+                                </form>
+                            </div>
+                        )}
+                    </section>
+                </div>
+            )}
         </div>
+    );
+}
+
+function MessageBox({ value, onChange, sending, error }: { value: string; onChange: (value: string) => void; sending: boolean; error: string | null }) {
+    return (
+        <>
+            <div className="flex items-end gap-2">
+                <textarea rows={2} className="form-textarea min-w-0 flex-1" aria-label="Tu mensaje" placeholder="Escribe tu mensaje" value={value} onChange={(event) => onChange(event.target.value)} />
+                <PanelButton type="submit" variant="primary" loading={sending} disabled={!value.trim()}>Enviar</PanelButton>
+            </div>
+            {error ? <p role="alert" className="mt-2 text-sm text-(--color-error)">{error}</p> : null}
+        </>
     );
 }

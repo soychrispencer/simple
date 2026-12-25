@@ -68,13 +68,13 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
             type="button"
             aria-pressed={active}
             onClick={onClick}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-button border px-4 text-sm font-medium transition-colors ${
                 active
                     ? 'border-accent-border bg-accent-soft text-accent-ink'
                     : 'border-(--border) bg-(--surface) text-fg-secondary hover:border-(--border-strong) hover:text-fg'
             }`}
         >
-            {active ? <IconCheck size={15} stroke={2.6} className="text-(--signal,var(--accent))" /> : null}
+            {active ? <IconCheck size={15} stroke={2.6} className="text-(--accent)" /> : null}
             {children}
         </button>
     );
@@ -240,7 +240,7 @@ export function BookingRulesEditor({
                     <IconAlertTriangle size={18} className="mt-0.5 shrink-0" />
                     <span>
                         Tu agenda está cerrada: por ahora nadie puede reservar.{' '}
-                        <Link href="/panel/disponibilidad" className="font-semibold underline">Abrirla en Disponibilidad</Link>
+                        <Link href="/panel/disponibilidad" className="font-semibold underline">Abrirla en Horario</Link>
                     </span>
                 </p>
             ) : nothingBookable ? (

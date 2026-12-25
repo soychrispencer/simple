@@ -76,8 +76,8 @@ export function MarketplaceReelShareMenu({
     return createPortal(
         <div
             ref={menuRef}
-            className="marketplace-reel-menu fixed z-[200] w-50 overflow-hidden rounded-xl shadow-2xl"
-            style={{ top: position.top, left: position.left, transform: 'translateY(-100%)' }}
+            className="marketplace-reel-menu fixed -translate-y-full z-[200] w-50 overflow-hidden rounded-xl shadow-2xl"
+            style={{ top: position.top, left: position.left }}
             onClick={(event) => event.stopPropagation()}
             role="menu"
             aria-label={title}

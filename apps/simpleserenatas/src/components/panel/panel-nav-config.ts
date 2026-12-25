@@ -1,23 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import {
-    IconLayoutDashboard,
-    IconUsersGroup,
-    IconMusic,
-    IconBell,
-    IconCalendar,
-    IconMap,
-    IconAddressBook,
-    IconChartBar,
-    IconCash,
-    IconUser,
-    IconBriefcase,
-    IconBookmark,
-    IconMessageCircle,
-    IconRocket,
-    IconListDetails,
-} from '@tabler/icons-react';
+import { buildPanelNav, panelSectionIcon, type PanelSectionId, type PanelTreeItem } from '@simple/ui/panel';
 import { serenatasApi, type Profiles } from '@/lib/serenatas-api';
 import { CLIENT_MARKETPLACE_HREF, isClientMarketplaceHref } from '@/lib/client-marketplace';
 import {
@@ -29,20 +13,43 @@ import {
 import { type Section } from '@/context/serenata-context';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { type MarketplacePanelNavItem, type PanelNotification } from '@simple/marketplace-header';
+import { fetchPanelNotifications as fetchMessagePanelNotifications } from '@/lib/panel-notifications';
 import { toPanelNotification } from '@/lib/serenata-notifications';
 import { OWNER_ROLE_LABEL } from '@/lib/serenatas-terminology';
 
-export type PanelNavItem = {
-    id: Section;
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; stroke?: number }>;
-    badge?: string;
-    /** Grupo del menú lateral (solo en el modo dueño, que tiene más secciones). */
-    section?: string;
+export type PanelNavItem = Omit<PanelTreeItem, 'id'> & { id: Section };
+
+/** Cada sección de Serenatas y su lugar en el árbol común de Simple. */
+const TREE: Partial<Record<Section, PanelSectionId>> = {
+    home: 'inicio',
+    mariachis: 'explorar',
+    solicitudes: 'solicitudes',
+    invitations: 'invitaciones',
+    agenda: 'agenda',
+    serenatas: 'serenatas',
+    servicios: 'servicios',
+    contactos: 'clientes',
+    mensajes: 'mensajes',
+    opiniones: 'opiniones',
+    finanzas: 'finanzas',
+    publicidad: 'promocion',
+    estadisticas: 'estadisticas',
+    guardados: 'guardados',
+    'mi-negocio': 'mi-negocio',
+    profile: 'configuracion',
 };
 
-const BUSINESS = 'Negocio';
+const CLIENT_SECTIONS: Section[] = ['home', 'mariachis', 'serenatas', 'mensajes', 'guardados', 'profile'];
+const OWNER_SECTIONS: Section[] = ['home', 'solicitudes', 'agenda', 'servicios', 'contactos', 'mensajes', 'opiniones', 'finanzas', 'publicidad', 'estadisticas', 'mi-negocio', 'profile'];
+const MUSICIAN_SECTIONS: Section[] = ['home', 'invitations', 'agenda', 'serenatas', 'mensajes', 'profile'];
+
+function navFor(sections: Section[]): PanelNavItem[] {
+    const ids = new Map(sections.flatMap((section) => (TREE[section] ? [[TREE[section], section] as const] : [])));
+    return buildPanelNav([...ids].map(([id, section]) => ({
+        id,
+        href: section === 'mariachis' ? CLIENT_MARKETPLACE_HREF : panelSectionHref(section),
+    }))).map((item) => ({ ...item, id: ids.get(item.id)! }));
+}
 
 export type PrimaryActionConfig = {
     label: string;
@@ -61,22 +68,22 @@ export function getPrimaryActionConfig(
         return {
             label: 'Agenda',
             href: panelSectionHref('agenda'),
-            icon: IconCalendar,
+            icon: panelSectionIcon('agenda'),
             show: true,
         };
     }
     if (mode === 'client') {
         if (pathname && isClientMarketplaceHref(pathname)) {
             return {
-                label: 'Mis serenatas',
+                label: 'Serenatas',
                 href: panelSectionHref('serenatas'),
-                icon: IconMusic,
+                icon: panelSectionIcon('serenatas'),
                 show: true,
             };
         }
-        return { label: 'Explorar mariachis', href: CLIENT_MARKETPLACE_HREF, icon: IconUsersGroup, show: true };
+        return { label: 'Explorar mariachis', href: CLIENT_MARKETPLACE_HREF, icon: panelSectionIcon('explorar'), show: true };
     }
-    return { label: 'Ver invitaciones', href: panelSectionHref('invitations'), icon: IconUsersGroup, show: true };
+    return { label: 'Ver invitaciones', href: panelSectionHref('invitations'), icon: panelSectionIcon('invitaciones'), show: true };
 }
 
 export function getPanelNavItems(
@@ -85,52 +92,14 @@ export function getPanelNavItems(
     activeRole?: SerenataRole,
 ): PanelNavItem[] {
     const role = activeRole ?? resolveActiveSerenataRole(profiles);
-    const items: PanelNavItem[] = [
-        {
-            id: 'home',
-            href: panelSectionHref('home'),
-            label: mode === 'client' ? 'Mi portal' : 'Inicio',
-            icon: IconLayoutDashboard,
-        },
-    ];
-
-    if (mode === 'client' || role === 'client') {
-        items.push({ id: 'mariachis', href: CLIENT_MARKETPLACE_HREF, label: 'Explorar', icon: IconUsersGroup });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
-        items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
-        items.push({ id: 'guardados', href: panelSectionHref('guardados'), label: 'Guardados', icon: IconBookmark });
-        items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
-        return items;
-    }
-
-    const isOwner = role === 'owner' && ownerFeaturesEnabled(profiles);
-
-    if (isOwner) {
-        items.push({ id: 'solicitudes', href: panelSectionHref('solicitudes'), label: 'Solicitudes', icon: IconBell });
-        items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
-        items.push({ id: 'map', href: panelSectionHref('map'), label: 'Mapa', icon: IconMap });
-        items.push({ id: 'contactos', href: panelSectionHref('contactos'), label: 'Contactos', icon: IconAddressBook });
-        items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
-        items.push({ id: 'finanzas', href: panelSectionHref('finanzas'), label: 'Finanzas', icon: IconCash });
-        items.push({ id: 'mi-negocio', href: panelSectionHref('mi-negocio'), label: 'Mi negocio', icon: IconBriefcase, section: BUSINESS });
-        items.push({ id: 'servicios', href: panelSectionHref('servicios'), label: 'Mis servicios', icon: IconListDetails, section: BUSINESS });
-        items.push({ id: 'publicidad', href: panelSectionHref('publicidad'), label: 'Publicidad', icon: IconRocket, section: BUSINESS });
-        items.push({ id: 'estadisticas', href: panelSectionHref('estadisticas'), label: 'Estadísticas', icon: IconChartBar, section: BUSINESS });
-    } else if (profiles.musician) {
-        items.push({ id: 'invitations', href: panelSectionHref('invitations'), label: 'Invitaciones', icon: IconUsersGroup });
-        items.push({ id: 'agenda', href: panelSectionHref('agenda'), label: 'Agenda', icon: IconCalendar });
-        items.push({ id: 'serenatas', href: panelSectionHref('serenatas'), label: 'Mis serenatas', icon: IconMusic });
-        items.push({ id: 'mensajes', href: panelSectionHref('mensajes'), label: 'Mensajes', icon: IconMessageCircle });
-    }
-
-    items.push({ id: 'profile', href: panelSectionHref('profile'), label: 'Mi cuenta', icon: IconUser });
-
-    return items;
+    if (mode === 'client' || role === 'client') return navFor(CLIENT_SECTIONS);
+    if (role === 'owner' && ownerFeaturesEnabled(profiles)) return navFor(OWNER_SECTIONS);
+    return navFor(profiles.musician ? MUSICIAN_SECTIONS : ['home', 'profile']);
 }
 
 /**
  * Tabs visibles en la barra inferior del celular (4 ítems + «Más», que abre el menú completo
- * con Mi cuenta en la foto). Mismo esqueleto que el resto de Simple.
+ * con Configuración al final). Mismo esqueleto que el resto de Simple.
  */
 export function getMobileBottomNavItems(
     mode: AppMode,
@@ -163,6 +132,8 @@ export function getMarketplaceNavItems(
         label: item.label,
         icon: item.icon,
         badge: item.badge,
+        section: item.section,
+        sectionHidden: item.sectionHidden,
     }));
 }
 
@@ -174,7 +145,7 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
             if (hrefSection === 'servicios' && currentSection === 'servicios') {
                 return true;
             }
-            if (hrefSection === 'mi-negocio' && (currentSection === 'mi-negocio' || currentSection === 'groups')) {
+            if (hrefSection === 'mi-negocio' && currentSection === 'groups') {
                 return true;
             }
             if (
@@ -183,6 +154,8 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
             ) {
                 return true;
             }
+            // El mapa es una vista de la agenda.
+            if (hrefSection === 'agenda' && currentSection === 'map') return true;
             return hrefSection === currentSection;
         }
         if (pathname === url.pathname) return true;
@@ -192,7 +165,7 @@ export function isPanelNavActive(pathname: string, href: string, currentSection?
     return false;
 }
 
-export async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
+async function fetchNotifications(inAppEnabled = true): Promise<PanelNotification[]> {
     if (!inAppEnabled) return [];
     try {
         const response = await serenatasApi.notifications();
@@ -201,6 +174,12 @@ export async function fetchNotifications(inAppEnabled = true): Promise<PanelNoti
     } catch {
         return [];
     }
+}
+
+/** Avisos de la campana: mensajes y serenatas juntos, los más nuevos primero. */
+export async function fetchAllPanelNotifications(): Promise<PanelNotification[]> {
+    const lists = await Promise.all([fetchMessagePanelNotifications(), fetchNotifications()]);
+    return lists.flat().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
 }
 
 export function notifyPanelNotificationsChanged(): void {

@@ -26,7 +26,7 @@ export function SerenataPastDateNotice({ item, timezone }: { item: Serenata; tim
     if (!shouldShowSerenataPastDateNotice(item, timezone)) return null;
     return (
         <p className="text-xs text-fg-muted">
-            La fecha ya pasó: completa la serenata o contacta soporte.
+            Ya pasó la fecha. Márcala como realizada para que cuente en tus ganancias.
         </p>
     );
 }
@@ -37,6 +37,7 @@ export function SerenataClosureActions({
     size = 'sm',
     inline = false,
     timezone,
+    canComplete = true,
 }: {
     item: Serenata;
     refresh: () => Promise<void>;
@@ -44,6 +45,8 @@ export function SerenataClosureActions({
     /** Botones en la misma fila que otras acciones; aviso de fecha pasada va fuera (p. ej. footer de la card). */
     inline?: boolean;
     timezone?: string;
+    /** Antes del día no hay nada que dar por hecho. */
+    canComplete?: boolean;
 }) {
     const [loadingAction, setLoadingAction] = useState<'complete' | 'cancel' | null>(null);
     const [cancelOpen, setCancelOpen] = useState(false);
@@ -91,10 +94,10 @@ export function SerenataClosureActions({
 
     const buttons = (
         <>
-            {canOwnerCompleteSerenata(item) ? (
+            {canComplete && canOwnerCompleteSerenata(item) ? (
                 <PanelButton size={btnSize} variant="secondary" disabled={loadingAction != null} onClick={() => void complete()}>
                     {loadingAction === 'complete' ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
-                    Completar
+                    Marcar realizada
                 </PanelButton>
             ) : null}
             {canOwnerCancelSerenata(item) ? (
@@ -119,7 +122,7 @@ export function SerenataClosureActions({
             {inline ? buttons : (
                 <>
                     {cancelBlocked ? (
-                        <p className="w-full text-xs text-fg-muted">La fecha ya pasó: completa la serenata o contacta soporte.</p>
+                        <p className="w-full text-xs text-fg-muted">Ya pasó la fecha. Márcala como realizada para que cuente en tus ganancias.</p>
                     ) : null}
                     <ButtonsRow>{buttons}</ButtonsRow>
                 </>

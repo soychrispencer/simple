@@ -62,14 +62,14 @@ export function RepertoireSongPicker({
     return (
         <div className="grid gap-3">
             <p className="text-sm text-fg-muted">
-                Elige hasta {maxSelections} canción{maxSelections === 1 ? '' : 'es'} del repertorio (opcional).
+                Elige hasta {maxSelections} {maxSelections === 1 ? 'canción' : 'canciones'} del repertorio (opcional).
                 {' '}
                 <span className="font-medium text-fg">{selectedIds.length}/{maxSelections}</span>
             </p>
             <div className="flex flex-wrap gap-1.5">
                 <button
                     type="button"
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === '' ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
+                    className={`rounded-button border px-2.5 py-0.5 text-xs font-medium ${tag === '' ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
                     onClick={() => setTag('')}
                 >
                     Todas
@@ -78,7 +78,7 @@ export function RepertoireSongPicker({
                     <button
                         key={item}
                         type="button"
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${tag === item ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
+                        className={`rounded-button border px-2.5 py-0.5 text-xs font-medium ${tag === item ? 'border-accent-border bg-accent-soft text-(--accent-ink)' : 'border-border text-fg-muted'}`}
                         onClick={() => setTag(item)}
                     >
                         {item}

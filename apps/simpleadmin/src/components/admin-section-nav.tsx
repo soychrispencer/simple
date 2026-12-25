@@ -1,6 +1,7 @@
 'use client';
 
-import { PanelSectionTabs, type PanelSectionTabItem } from '@simple/ui/panel';
+import type { ReactNode } from 'react';
+import { PanelHeaderTabs, PanelSectionTabs, type PanelSectionTabItem } from '@simple/ui/panel';
 import type { AdminSessionUser } from '@/lib/api';
 
 export type AdminSectionKey = 'inicio' | 'cuentas' | 'operacion' | 'crecimiento' | 'configuracion';
@@ -17,8 +18,8 @@ export function getAdminSectionTabs(
                 { key: 'resumen', label: 'Resumen', href: '/' },
                 ...(isSuperadmin
                     ? [
-                        { key: 'uso', label: 'Uso del panel', href: '/uso' },
-                        { key: 'sistema', label: 'Sistema y auditoría', href: '/sistema' },
+                        { key: 'uso', label: 'Uso', href: '/uso' },
+                        { key: 'sistema', label: 'Sistema', href: '/sistema' },
                     ]
                     : []),
             ];
@@ -26,14 +27,16 @@ export function getAdminSectionTabs(
             return [
                 { key: 'usuarios', label: 'Usuarios', href: '/cuentas' },
                 ...(isSuperadmin
-                    ? [{ key: 'agenda', label: 'Perfiles SimpleAgenda', href: '/cuentas/agenda' }]
+                    ? [{ key: 'agenda', label: 'Agenda', href: '/cuentas/agenda' }]
                     : []),
             ];
         case 'operacion':
             return [
-                { key: 'conversaciones', label: 'Conversaciones', href: '/operacion' },
+                { key: 'conversaciones', label: 'Mensajes', href: '/operacion' },
                 { key: 'publicaciones', label: 'Publicaciones', href: '/operacion/publicaciones' },
-                { key: 'fans', label: 'SimpleFans', href: '/operacion/fans' },
+                { key: 'fans', label: 'Fans', href: '/operacion/fans' },
+                { key: 'tickets', label: 'Tickets', href: '/tickets' },
+                { key: 'tiendas', label: 'Tiendas', href: '/tiendas' },
             ];
         case 'crecimiento':
             return [
@@ -48,21 +51,22 @@ export function getAdminSectionTabs(
     }
 }
 
-export function AdminSectionBar({
+/** Muestra la página con las pestañas de su sección debajo del título. */
+export function AdminSection({
     section,
     activeKey,
     role,
+    children,
 }: {
+    children: ReactNode;
     section: AdminSectionKey;
     activeKey: string;
     role: AdminSessionUser['role'];
 }) {
     const items = getAdminSectionTabs(section, role);
-    if (items.length <= 1) return null;
+    if (items.length <= 1) return children;
 
     return (
-        <div className="container-app pt-5 pb-1">
-            <PanelSectionTabs items={items} activeKey={activeKey} ariaLabel={`Subsecciones de ${section}`} />
-        </div>
+        <PanelHeaderTabs tabs={<PanelSectionTabs items={items} activeKey={activeKey} ariaLabel={`Subsecciones de ${section}`} />}>{children}</PanelHeaderTabs>
     );
 }

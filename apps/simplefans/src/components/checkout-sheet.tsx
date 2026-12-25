@@ -2,19 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-    IconAlertTriangle,
-    IconArrowRight,
     IconCheck,
-    IconCircleCheck,
     IconClockHour4,
     IconCopy,
-    IconExternalLink,
     IconPhotoUp,
-    IconShieldCheck,
-    IconSparkles,
-    IconTag,
     IconWallet,
-    IconX,
 } from '@tabler/icons-react';
 import {
     FANS_PREPAID_OPTIONS,
@@ -35,9 +27,8 @@ import {
     quoteFansPrepaid,
     resolveLocalCurrencyForCountry,
 } from '@/lib/fans-api';
-import { PAYMENT_METHOD_FEES_FOR_FAN, isPaymentMethodFeeId } from '@/lib/payment-method-fees';
-import { PanelScrollModal } from '@simple/ui/panel';
-import { PaymentFeeBadge } from '@/components/payment-fee-badge';
+import { SimpleAction } from '@simple/ui/layout';
+import { PanelField, PanelScrollModal } from '@simple/ui/panel';
 
 export type CheckoutTarget =
     | {
@@ -191,8 +182,8 @@ function deriveFallbackCreatorOptions(creator: FansCreatorSummary): FansPaymentO
         },
         {
             id: 'usdc_direct',
-            label: 'Dólar Digital (USDC)',
-            description: 'Transferencia directa sin fronteras.',
+            label: 'Dólares digitales (USDC)',
+            description: 'Desde cualquier país.',
             available: Boolean(creator.usdcConnected && creator.usdcWalletAddress),
             network: creator.usdcNetwork ?? 'base',
             walletAddress: creator.usdcWalletAddress ?? undefined,
@@ -310,43 +301,43 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
 
     if (target.kind === 'subscription') {
         baseAmount = quoteFansPrepaid(target.amount, effectiveMonths);
-        heading = `Suscripción · ${target.tierName}`;
+        heading = target.tierName;
         subheading = effectiveMonths > 1
-            ? `${effectiveMonths} meses · Pago directo a @${target.creator.handle}`
-            : `Pago directo a @${target.creator.handle}`;
+            ? `${effectiveMonths} meses con @${target.creator.handle}`
+            : `Un mes con @${target.creator.handle}`;
     } else if (target.kind === 'ppv_post') {
         baseAmount = target.amount;
-        heading = target.title || 'Desbloquear publicación';
-        subheading = `Pago directo a @${target.creator.handle}`;
+        heading = target.title || 'Ver publicación';
+        subheading = `De @${target.creator.handle}`;
     } else if (target.kind === 'collection') {
         baseAmount = target.amount;
-        heading = `Pack · ${target.title}`;
-        subheading = `${target.itemsCount} archivos para Mi actividad · Pago directo a @${target.creator.handle}`;
+        heading = target.title;
+        subheading = `${target.itemsCount} archivos de @${target.creator.handle}, tuyos para siempre`;
     } else if (target.kind === 'tip') {
         const chosenItem = target.tipMenu?.find((i) => i.id === selectedMenuId);
         baseAmount = chosenItem ? chosenItem.priceAmount : (target.tipMenuItemId && target.amount ? target.amount : tipAmount);
-        heading = target.title || `Aporte para @${target.creator.handle}`;
-        subheading = chosenItem ? chosenItem.title : 'Transferencia directa al creador';
+        heading = target.title || `Propina para @${target.creator.handle}`;
+        subheading = chosenItem ? chosenItem.title : 'Le llega directo';
     } else if (target.kind === 'ppv_dm') {
         baseAmount = target.amount;
-        heading = 'Desbloquear contenido privado';
-        subheading = `Mensaje directo de @${target.creator.handle}`;
+        heading = 'Ver archivo';
+        subheading = `Te lo envió @${target.creator.handle}`;
     } else if (target.kind === 'custom_request') {
         baseAmount = target.offeredAmount;
-        heading = `Pedido personalizado · @${target.creator.handle}`;
+        heading = `Pedido para @${target.creator.handle}`;
         subheading = target.prompt.slice(0, 72) + (target.prompt.length > 72 ? '...' : '');
     } else if (target.kind === 'saas_plan') {
         baseAmount = target.amountUsd;
-        heading = `Plan SimpleFans · ${target.planName}`;
-        subheading = 'Suscripción mensual de software · 0% comisión en tus ventas';
+        heading = `Plan ${target.planName}`;
+        subheading = 'Se paga una vez al mes';
     } else if (target.kind === 'capacity_pack') {
         baseAmount = target.amountUsd;
         heading = target.packName;
-        subheading = 'Ampliación única de capacidad SimpleFans';
+        subheading = 'Más capacidad para tu cuenta';
     } else if (target.kind === 'featured_boost') {
         baseAmount = target.amountUsd;
         heading = target.boostName;
-        subheading = 'Promoción en Creadores destacados de Explorar';
+        subheading = 'Tu página aparece primero en Explorar';
     }
 
     // Igual que el servidor: en suscripciones el código aplica al precio mensual y luego el descuento de prepago.
@@ -380,9 +371,9 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         if (res.ok && res.valid && res.promoCode && typeof res.discountPct === 'number') {
             setAppliedPromo({ code: res.promoCode, discountPct: res.discountPct });
             const quotaLabel = res.remainingUses !== null && res.remainingUses !== undefined
-                ? ` · quedan ${res.remainingUses} cupos`
+                ? `, quedan ${res.remainingUses} cupos`
                 : '';
-            setPromoMsg(`Código ${res.promoCode} aplicado (-${res.discountPct}%${quotaLabel})`);
+            setPromoMsg(`Listo, ${res.discountPct}% menos${quotaLabel}`);
         } else {
             setAppliedPromo(null);
             setPromoMsg(res.expiredOrExhausted ? 'Este código ya venció o agotó sus cupos.' : (res.error ?? 'Código no encontrado.'));
@@ -403,7 +394,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         if (!target) return;
         setError(null);
         if (creator?.isAiProfile && !aiAck) {
-            setError('Confirma que entiendes que se trata de un perfil IA antes de continuar.');
+            setError('Marca que entiendes que es un personaje hecho con inteligencia artificial.');
             return;
         }
         if (!chosenOption?.available) {
@@ -532,7 +523,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                     tone: 'done',
                     title: '¡Listo!',
                     body: 'Tu acceso ya está activo.',
-                    message: 'Actualización aplicada.',
+                    message: 'Listo, ya tienes acceso.',
                 });
                 return;
             }
@@ -623,7 +614,7 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         if (!usdcOrder) return;
         const cleanTx = txHash.trim();
         if (!cleanTx) {
-            setError('Pega el código o enlace de transacción para verificar en la blockchain.');
+            setError('Pega el código de la transferencia.');
             return;
         }
         setError(null);
@@ -638,14 +629,14 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
                 body: JSON.stringify({ txHash: cleanTx }),
             });
             if (!res.ok) {
-                setError(res.error || 'No pudimos verificar esa transacción en la blockchain.');
+                setError(res.error || 'No encontramos esa transferencia. Revisa el código.');
                 return;
             }
             setSuccess({
                 tone: 'done',
                 title: '¡Pago confirmado!',
-                body: `Recibimos tu transferencia USDC en ${usdcOrder.networkLabel}. Tu acceso ya está activo.`,
-                message: `Transferencia USDC confirmada en ${usdcOrder.networkLabel}.`,
+                body: `Ya tienes acceso.`,
+                message: `Pago confirmado.`,
                 upsell: res.upsellTier ?? null,
             });
         } finally {
@@ -653,574 +644,178 @@ export function CheckoutBottomSheet({ target, paymentOptions, onClose, onSuccess
         }
     }
 
+    const errorNote = error ? <p className="simple-notice simple-notice--error" role="alert">{error}</p> : null;
+    const copyButton = (label: string, value: string) => (
+        <button type="button" onClick={() => void handleCopy(label, value)} aria-label={copiedField === label ? 'Copiado' : `Copiar ${label}`} className="simple-round bg-(--surface)!">
+            {copiedField === label ? <IconCheck size={18} /> : <IconCopy size={18} />}
+        </button>
+    );
+    const copyRow = (label: string, value: string, shown = value) => (
+        <div key={label} className="simple-row">
+            <dt className="sr-only">{label}</dt>
+            <dd className="min-w-0 flex-1"><span className="block text-sm text-(--fg-muted)">{label}</span><span className="font-semibold break-all">{shown}</span></dd>
+            {copyButton(label, value)}
+        </div>
+    );
+    const changeMethod = (reset: () => void) => (
+        <button type="button" onClick={() => { reset(); setError(null); }} className="simple-chip simple-chip--soft w-full">Pagar de otra forma</button>
+    );
+    const mpCurrency = isPlatformTarget ? 'CLP' : (creator?.mpSiteCurrency ?? resolveLocalCurrencyForCountry(creator?.countryCode));
+    const hasDiscount = effectiveMonths > 1 || (appliedPromo && promoDiscounted < baseAmount);
+
     return (
-        <PanelScrollModal
-            titleId="fans-checkout-title"
-            headerContent={(
+        <PanelScrollModal title={heading} description={success ? undefined : subheading} onClose={success ? finishSuccess : onClose} height="tall">
+            {success ? (
+                <div className="simple-enter grid justify-items-center gap-4 py-8 text-center">
+                    <div className="grid size-20 place-items-center rounded-full bg-(--app-color) text-black">
+                        {success.tone === 'done' ? <IconCheck size={36} aria-hidden /> : <IconClockHour4 size={36} aria-hidden />}
+                    </div>
+                    <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">{success.title}</p>
+                    <p className="max-w-sm text-(--fg-muted)">{success.body}</p>
+                    <SimpleAction onClick={finishSuccess}>{isPlatformTarget ? 'Volver al estudio' : success.tone === 'done' ? 'Continuar' : 'Entendido'}</SimpleAction>
+                </div>
+            ) : redirectUrl ? (
+                <div className="grid gap-4 py-4">
+                    <p>Te estamos llevando a Mercado Pago. Si no se abre, toca el botón.</p>
+                    <a href={redirectUrl} className="simple-chip simple-chip--ink">Ir a Mercado Pago</a>
+                </div>
+            ) : usdcOrder ? (
+                <div className="grid gap-5">
+                    <p>Envía el monto exacto desde tu billetera, usando la red {usdcOrder.networkLabel}.</p>
+                    <dl className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-2">
+                        {copyRow('Monto exacto', String(usdcOrder.amountUsd), `${usdcOrder.amountUsd} USDC`)}
+                        {copyRow('Billetera de destino', usdcOrder.walletAddress)}
+                    </dl>
+                    {walletDeepLink ? <a href={walletDeepLink} className="simple-chip simple-chip--soft"><IconWallet size={18} aria-hidden /> Abrir mi billetera</a> : null}
+                    <PanelField label="Código de la transferencia" hint="Tu billetera te lo muestra al enviar. Con él confirmamos el pago al instante.">
+                        <input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder={usdcOrder.network === 'solana' ? 'Firma de la transferencia' : '0x…'} className="form-input" />
+                    </PanelField>
+                    {errorNote}
+                    <SimpleAction disabled={submitting} onClick={() => void handleVerifyUsdc()}>{submitting ? 'Confirmando…' : 'Ya transferí'}</SimpleAction>
+                    {changeMethod(() => setUsdcOrder(null))}
+                </div>
+            ) : manualOrder ? (
+                <div className="grid gap-5">
                     <div>
-                        <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)"
-                        >
-                            <IconShieldCheck className="h-3.5 w-3.5" />
-                            {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
-                                ? 'SimpleFans · Cobro directo'
-                                : 'Pago directo protegido'}
-                        </span>
-                        <h3 id="fans-checkout-title" className="mt-2 text-lg font-semibold text-(--fg)">{heading}</h3>
-                        <p className="text-xs text-(--fg-muted)">{subheading}</p>
+                        <p className="text-[1.75rem] leading-tight font-semibold tracking-tight">{manualOrder.local ? formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency) : formatFansMoney(manualOrder.amount, manualOrder.currency)}</p>
+                        {manualOrder.local ? <p className="text-(--fg-muted)">Son {formatFansMoney(manualOrder.amount, manualOrder.currency)} al cambio de hoy.</p> : null}
                     </div>
-            )}
-            onClose={success ? finishSuccess : onClose}
-            height="tall"
-        >
-                {success ? (
-                    <div className="text-center space-y-3 py-4 fans-pop-in">
-                        <div
-                            className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center shadow-lg ${success.tone === 'done' ? 'fans-celebrate' : ''} ${success.tone === 'done' ? 'bg-(--accent) text-(--accent-contrast)' : 'bg-[rgba(245,158,11,0.15)] text-[#F59E0B]'}`}
-                        >
-                            {success.tone === 'done' ? <IconCheck className="h-8 w-8" strokeWidth={3} /> : <IconClockHour4 className="h-8 w-8" />}
-                        </div>
-                        <h4 className="text-xl font-bold tracking-tight">{success.title}</h4>
-                        <p className="text-sm max-w-sm mx-auto text-(--fg-muted)">{success.body}</p>
-                        <button
-                            type="button"
-                            onClick={finishSuccess}
-                            className="mt-2 inline-flex h-11 items-center gap-2 rounded-button px-6 text-sm font-bold shadow-lg transition hover:opacity-90 active:scale-95 bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
-                                ? 'Volver al Estudio'
-                                : success.tone === 'done'
-                                    ? 'Ver el contenido ahora'
-                                    : 'Entendido'}
-                            <IconArrowRight className="h-4 w-4" />
-                        </button>
-                    </div>
-                ) : redirectUrl ? (
-                    <div className="mt-5 rounded-2xl border p-5 text-center bg-(--bg) border-(--border)">
-                        <IconCircleCheck className="mx-auto h-9 w-9 text-(--accent-ink)" />
-                        <p className="mt-2 text-sm font-semibold">Redirigiendo a Mercado Pago…</p>
-                        <p className="mt-1 text-xs text-(--fg-muted)">
-                            Si no te redirige automáticamente en un segundo, haz clic abajo para completar tu pago.
-                        </p>
-                        <a
-                            href={redirectUrl}
-                            className="mt-4 inline-flex items-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Ir a Mercado Pago
-                            <IconExternalLink className="h-4 w-4" />
-                        </a>
-                    </div>
-                ) : usdcOrder ? (
-                    <div className="mt-4 space-y-4">
-                        <div className="rounded-2xl border p-4 bg-(--bg) border-(--border)">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-(--fg-muted)">Red de envío</span>
-                                <span className="rounded-full bg-success-subtle px-2.5 py-0.5 text-2xs font-semibold text-success">
-                                    {usdcOrder.networkLabel}
-                                </span>
-                            </div>
-
-                            <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3 border-(--border)">
-                                <div>
-                                    <div className="text-2xs text-(--fg-muted)">Monto exacto a transferir</div>
-                                    <div className="text-lg font-bold">
-                                        {usdcOrder.amountUsd} USDC
-                                        <span className="ml-1.5 text-xs font-normal text-(--fg-muted)">
-                                            ({formatFansMoney(usdcOrder.amount, usdcOrder.currency)})
-                                        </span>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopy('amount', String(usdcOrder.amountUsd))}
-                                    className="inline-flex items-center gap-1 rounded-button border px-2.5 py-1.5 text-xs font-medium bg-(--surface) border-(--border)"
-                                >
-                                    {copiedField === 'amount' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
-                                    {copiedField === 'amount' ? 'Copiado' : 'Copiar'}
-                                </button>
-                            </div>
-
-                            <div className="mt-3 border-t pt-3 border-(--border)">
-                                <div className="text-2xs text-(--fg-muted)">Billetera de destino (directa)</div>
-                                <div className="mt-1 flex items-center gap-2">
-                                    <code
-                                        className="flex-1 break-all rounded-lg border px-2.5 py-2 text-xs bg-(--surface) border-(--border)"
-                                    >
-                                        {usdcOrder.walletAddress}
-                                    </code>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopy('wallet', usdcOrder.walletAddress)}
-                                        className="inline-flex shrink-0 items-center gap-1 rounded-button border px-2.5 py-2 text-xs font-medium bg-(--surface) border-(--border)"
-                                    >
-                                        {copiedField === 'wallet' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
-                                        {copiedField === 'wallet' ? 'Copiado' : 'Copiar'}
+                    <dl className="rounded-[1.25rem] bg-(--bg-subtle) px-5 py-2">
+                        {manualOrder.bankTransferData ? ([
+                            ['Banco', manualOrder.bankTransferData.bank],
+                            ['Tipo de cuenta', manualOrder.bankTransferData.accountType],
+                            ['Número de cuenta', manualOrder.bankTransferData.accountNumber],
+                            ['Titular', manualOrder.bankTransferData.holderName],
+                            ['RUT', manualOrder.bankTransferData.holderRut],
+                            ['Correo', manualOrder.bankTransferData.holderEmail],
+                        ] as const).filter(([, value]) => Boolean(value)).map(([label, value]) => copyRow(label, value)) : null}
+                        {copyRow('Escribe esto en el mensaje del pago', manualOrder.reference)}
+                    </dl>
+                    {manualOrder.paymentLinkUrl ? <a href={manualOrder.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="simple-chip simple-chip--ink">Abrir la página de pago</a> : null}
+                    <label className="simple-option cursor-pointer items-center! bg-(--bg-subtle)!">
+                        <IconPhotoUp size={24} className="shrink-0" aria-hidden />
+                        <span className="min-w-0"><span className="block truncate font-semibold">{proofFile ? proofFile.name : 'Sube el comprobante'}</span><span className="block text-sm text-(--fg-muted)">{proofFile ? 'Toca para cambiarlo' : 'Una captura o foto de hasta 8 MB'}</span></span>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
+                    </label>
+                    {errorNote}
+                    <SimpleAction disabled={submitting || !proofFile} onClick={() => void handleSubmitProof()}>{submitting ? 'Enviando…' : 'Enviar comprobante'}</SimpleAction>
+                    {changeMethod(() => { setManualOrder(null); setProofFile(null); })}
+                </div>
+            ) : (
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+                    {prepaidAvailable ? (
+                        <div className="grid gap-3">
+                            <h3 className="font-semibold">Por cuánto tiempo</h3>
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                {FANS_PREPAID_OPTIONS.map((option) => (
+                                    <button key={option.months} type="button" aria-pressed={prepaidMonths === option.months} onClick={() => setPrepaidMonths(option.months)} className="simple-option block! bg-(--bg-subtle)! p-4!">
+                                        <span className="block font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</span>
+                                        <span className="block text-sm text-(--fg-muted)">{option.discountPct > 0 ? `${option.discountPct}% menos` : 'Precio normal'}</span>
                                     </button>
-                                </div>
+                                ))}
                             </div>
-
-                            {walletDeepLink && (
-                                <a
-                                    href={walletDeepLink}
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition hover:opacity-90 bg-(--surface) border-(--border)"
-                                >
-                                    <IconWallet className="h-3.5 w-3.5" />
-                                    Abrir en mi billetera
-                                </a>
-                            )}
                         </div>
+                    ) : null}
 
-                        <div>
-                            <label htmlFor="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi" className="text-xs font-medium text-(--fg-muted)">
-                                Código de transacción enviado (TX Hash / Firma)
-                            </label>
-                            <input id="fans-checkout-sheet-codigo-de-transaccion-enviado-tx-hash-fi"
-                                value={txHash}
-                                onChange={(e) => setTxHash(e.target.value)}
-                                placeholder={usdcOrder.network === 'solana' ? 'Firma de transacción Solana…' : '0x... (66 caracteres)'}
-                                className="form-input mt-1.5 font-mono"
-                            />
-                            <p className="mt-1 text-2xs text-(--fg-muted)">
-                                Verificamos la transferencia en tiempo real en la red {usdcOrder.networkLabel} antes de activar el acceso.
-                            </p>
-                        </div>
-
-                        {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
-                                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>{error}</span>
-                            </div>
-                        )}
-
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setUsdcOrder(null);
-                                    setError(null);
-                                }}
-                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                            >
-                                Cambiar método
-                            </button>
-                            <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={handleVerifyUsdc}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                {submitting ? 'Verificando en blockchain…' : 'Verificar transferencia'}
-                                <IconArrowRight className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                ) : manualOrder ? (
-                    <div className="mt-4 space-y-4">
-                        <div className="rounded-2xl border p-4 space-y-3 bg-(--bg) border-(--border)">
-                            <div className="flex items-center justify-between gap-2">
-                                <div>
-                                    {manualOrder.local ? (
-                                        <>
-                                            <div className="text-2xs text-(--fg-muted)">Transfiere aprox.</div>
-                                            <div className="text-lg font-bold">
-                                                {formatFansMoney(manualOrder.local.localAmount, manualOrder.local.localCurrency)} {manualOrder.local.localCurrency}
-                                            </div>
-                                            <div className="text-2xs text-(--fg-muted)">
-                                                Equivale a {formatFansMoney(manualOrder.amount, manualOrder.currency)} · tipo de cambio del día
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="text-2xs text-(--fg-muted)">Monto a pagar</div>
-                                            <div className="text-lg font-bold">{formatFansMoney(manualOrder.amount, manualOrder.currency)}</div>
-                                        </>
-                                    )}
-                                </div>
-                                <span className="rounded-full px-2.5 py-0.5 text-2xs font-semibold bg-(--accent-soft) text-(--accent-ink)">
-                                    {manualOrder.providerLabel}
-                                </span>
-                            </div>
-
-                            {manualOrder.bankTransferData ? (
-                                <dl className="space-y-1.5 border-t pt-3 text-xs border-(--border)">
-                                    {([
-                                        ['Banco', manualOrder.bankTransferData.bank],
-                                        ['Tipo de cuenta', manualOrder.bankTransferData.accountType],
-                                        ['N° de cuenta', manualOrder.bankTransferData.accountNumber],
-                                        ['Titular', manualOrder.bankTransferData.holderName],
-                                        ['RUT', manualOrder.bankTransferData.holderRut],
-                                        ['Correo', manualOrder.bankTransferData.holderEmail],
-                                    ] as const).filter(([, value]) => Boolean(value)).map(([label, value]) => (
-                                        <div key={label} className="flex items-center justify-between gap-2">
-                                            <dt className="text-(--fg-muted)">{label}</dt>
-                                            <dd className="flex items-center gap-1.5 font-medium text-right">
-                                                <span className="break-all">{value}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleCopy(label, value)}
-                                                    aria-label={`Copiar ${label}`}
-                                                    className="shrink-0 rounded-md p-1 transition hover:opacity-70"
-                                                >
-                                                    {copiedField === label ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
-                                                </button>
-                                            </dd>
-                                        </div>
+                    {target.kind === 'tip' ? (
+                        <div className="grid gap-4">
+                            {target.tipMenu && target.tipMenu.length > 0 ? (
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {target.tipMenu.map((item) => (
+                                        <button key={item.id} type="button" aria-pressed={selectedMenuId === item.id} onClick={() => setSelectedMenuId(selectedMenuId === item.id ? null : item.id)} className="simple-option justify-between bg-(--bg-subtle)! p-4!">
+                                            <span className="min-w-0">{item.title}</span>
+                                            <span className="shrink-0 font-semibold">{formatFansMoney(item.priceAmount, item.currency)}</span>
+                                        </button>
                                     ))}
-                                </dl>
-                            ) : null}
-
-                            {manualOrder.paymentLinkUrl ? (
-                                <a
-                                    href={manualOrder.paymentLinkUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex w-full items-center justify-center gap-1.5 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                >
-                                    Ir al link de pago
-                                    <IconExternalLink className="h-4 w-4" />
-                                </a>
-                            ) : null}
-
-                            <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs border-(--border)">
-                                <div>
-                                    <div className="text-(--fg-muted)">Escribe esta referencia en el mensaje del pago</div>
-                                    <div className="font-mono font-bold">{manualOrder.reference}</div>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopy('reference', manualOrder.reference)}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded-button border px-2.5 py-1.5 text-xs font-medium bg-(--surface) border-(--border)"
-                                >
-                                    {copiedField === 'reference' ? <IconCheck className="h-3.5 w-3.5 text-success" /> : <IconCopy className="h-3.5 w-3.5" />}
-                                    {copiedField === 'reference' ? 'Copiado' : 'Copiar'}
-                                </button>
-                            </div>
-                        </div>
-
-                        <label
-                            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-4 text-center text-xs transition hover:opacity-90 ${proofFile ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
-                        >
-                            <IconPhotoUp className="h-6 w-6 text-(--accent-ink)" />
-                            <span className="font-semibold">{proofFile ? proofFile.name : 'Sube la captura del comprobante'}</span>
-                            <span className="text-(--fg-muted)">JPG, PNG o WEBP · máx. 8 MB</span>
-                            <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                className="sr-only"
-                                onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
-                            />
-                        </label>
-
-                        <p className="text-2xs text-(--fg-muted)">
-                            @{creator?.handle ?? 'el creador'} revisa el pago y confirma tu acceso. Te avisamos apenas lo haga.
-                        </p>
-
-                        {error && (
-                            <div className="flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
-                                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>{error}</span>
-                            </div>
-                        )}
-
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setManualOrder(null);
-                                    setProofFile(null);
-                                    setError(null);
-                                }}
-                                className="rounded-full border px-4 py-2.5 text-xs font-semibold transition hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                            >
-                                Cambiar método
-                            </button>
-                            <button
-                                type="button"
-                                disabled={submitting || !proofFile}
-                                onClick={handleSubmitProof}
-                                className="flex flex-1 items-center justify-center gap-2 rounded-button px-4 py-2.5 text-sm font-semibold transition hover:opacity-95 disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                {submitting ? 'Enviando…' : 'Enviar comprobante'}
-                                <IconArrowRight className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {prepaidAvailable && (
-                            <div className="mt-4">
-                                <div className="text-xs font-medium text-(--fg-muted)">¿Por cuánto tiempo?</div>
-                                <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-                                    {FANS_PREPAID_OPTIONS.map((option) => {
-                                        const selected = prepaidMonths === option.months;
-                                        return (
-                                            <button
-                                                key={option.months}
-                                                type="button"
-                                                onClick={() => setPrepaidMonths(option.months)}
-                                                className={`rounded-button border px-1 py-2 text-center text-xs transition ${selected ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg)'}`}
-                                            >
-                                                <div className="font-semibold">{option.months === 1 ? '1 mes' : `${option.months} meses`}</div>
-                                                <div className={`text-2xs ${selected ? 'text-(--accent-ink)' : 'text-(--fg-muted)'}`}>
-                                                    {option.discountPct > 0 ? `−${option.discountPct}%` : 'Mensual'}
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
+                            ) : null}
+                            {!selectedMenuId && !target.tipMenuItemId ? (
+                                <div className="grid gap-3">
+                                    <div className="flex flex-wrap gap-2">
+                                        {(currency === 'USD' ? [5, 10, 25, 50] : [2000, 5000, 10000, 25000]).map((preset) => (
+                                            <button key={preset} type="button" aria-pressed={tipAmount === preset} onClick={() => setTipAmount(preset)} className="simple-chip simple-chip--soft">{formatFansMoney(preset, currency)}</button>
+                                        ))}
+                                    </div>
+                                    <PanelField label={`Otro monto, en ${currency}`}><input type="number" min={1} inputMode="numeric" value={tipAmount} onChange={(e) => setTipAmount(Math.max(1, Number(e.target.value)))} className="form-input" /></PanelField>
                                 </div>
-                            </div>
-                        )}
+                            ) : null}
+                            <input type="text" value={tipNote} onChange={(e) => setTipNote(e.target.value)} aria-label="Mensaje para el creador" placeholder="Agrega un mensaje si quieres" className="form-input" />
+                        </div>
+                    ) : null}
 
-                        {target.kind === 'tip' && (
-                            <div className="mt-4 space-y-3">
-                                {target.tipMenu && target.tipMenu.length > 0 && (
-                                    <div className="space-y-1.5">
-                                        <label className="text-xs font-medium text-(--fg-muted)">Opciones sugeridas</label>
-                                        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                            {target.tipMenu.map((item) => (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    onClick={() => setSelectedMenuId(selectedMenuId === item.id ? null : item.id)}
-                                                    className={`rounded-xl border p-2.5 text-left text-xs transition ${selectedMenuId === item.id ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'}`}
-                                                >
-                                                    <div className="font-semibold">{item.title}</div>
-                                                    <div className="mt-0.5 font-medium text-(--accent-ink)">
-                                                        {formatFansMoney(item.priceAmount, item.currency)}
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {!selectedMenuId && !target.tipMenuItemId && (
-                                    <div>
-                                        <label className="text-xs font-medium text-(--fg-muted)">Monto libre ({currency})</label>
-                                        <div className="mt-1.5 flex gap-2">
-                                            {(currency === 'USD' ? [5, 10, 25, 50] : [2000, 5000, 10000, 25000]).map((preset) => (
-                                                <button
-                                                    key={preset}
-                                                    type="button"
-                                                    onClick={() => setTipAmount(preset)}
-                                                    className={`flex-1 rounded-lg border py-1.5 text-xs font-medium ${tipAmount === preset ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) text-(--fg-muted)'}`}
-                                                >
-                                                    {formatFansMoney(preset, currency)}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <input aria-label="Monto de la propina"
-                                            type="number"
-                                            min={1}
-                                            value={tipAmount}
-                                            onChange={(e) => setTipAmount(Math.max(1, Number(e.target.value)))}
-                                            className="form-input mt-2"
-                                        />
-                                    </div>
-                                )}
-
-                                <input
-                                    type="text"
-                                    value={tipNote}
-                                    onChange={(e) => setTipNote(e.target.value)}
-                                    placeholder="Agrega un mensaje para el creador (opcional)"
-                                    className="form-input"
-                                />
-                            </div>
-                        )}
-
-                        {(target.kind === 'subscription' || target.kind === 'ppv_post' || target.kind === 'collection') && creator && (
-                            <div className="mt-4">
-                                <label htmlFor="fans-checkout-sheet-tienes-un-codigo-de-descuento" className="text-xs font-medium text-(--fg-muted)">¿Tienes un código de descuento?</label>
-                                <div className="mt-1.5 flex gap-2">
-                                    <div className="relative flex-1">
-                                        <IconTag className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-(--fg-muted)" />
-                                        <input id="fans-checkout-sheet-tienes-un-codigo-de-descuento"
-                                            value={promoInput}
-                                            onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                                            placeholder="Ej. VIP15"
-                                            className="form-input uppercase pl-9"
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => validatePromoCode(promoInput, creator.id)}
-                                        className="rounded-full border px-3.5 py-2 text-xs font-semibold transition hover:bg-(--bg-subtle) border-(--border) bg-(--bg)"
-                                    >
-                                        Aplicar
+                    <div className="grid gap-3">
+                        <h3 className="font-semibold">Cómo quieres pagar</h3>
+                        {noMethodAvailable ? (
+                            <p className="rounded-[1.25rem] bg-(--bg-subtle) p-5">{isPlatformTarget ? 'Por ahora no podemos cobrar este plan. Prueba más tarde.' : `@${creator?.handle ?? 'Este creador'} todavía no configura cómo recibir pagos.`}</p>
+                        ) : (
+                            <div role="radiogroup" aria-label="Cómo quieres pagar" className="grid gap-2">
+                                {resolvedOptions.filter((option) => option.available).map((option) => (
+                                    <button key={option.id} type="button" role="radio" aria-checked={selectedMethod === option.id} onClick={() => setSelectedMethod(option.id)} className="simple-option bg-(--bg-subtle)!">
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block font-semibold">{option.label}</span>
+                                            <span className="block text-sm text-(--fg-muted)">{option.confirmation === 'automatic' ? 'Acceso al instante' : option.confirmation ? 'El creador confirma tu pago' : option.description}</span>
+                                        </span>
+                                        {selectedMethod === option.id ? <IconCheck size={20} className="shrink-0" aria-hidden /> : null}
                                     </button>
-                                </div>
-                                {promoMsg && (
-                                    <p className={`mt-1 text-2xs font-medium ${appliedPromo ? 'text-success' : 'text-warning'}`}>
-                                        {promoMsg}
-                                    </p>
-                                )}
+                                ))}
                             </div>
                         )}
+                    </div>
 
-                        {creator?.isAiProfile && (
-                            <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs">
-                                <input
-                                    type="checkbox"
-                                    checked={aiAck}
-                                    onChange={(e) => setAiAck(e.target.checked)}
-                                    className="mt-0.5 h-4 w-4 rounded accent-violet-600"
-                                />
-                                <div>
-                                    <div className="flex items-center gap-1 font-semibold">
-                                        <IconSparkles className="h-3.5 w-3.5 text-violet-500" />
-                                        Perfil IA transparente
-                                    </div>
-                                    <p className="mt-0.5 text-2xs text-(--fg-muted)">
-                                        {creator.aiDisclosureText || 'Confirmo que entiendo que este es un perfil gestionado con inteligencia artificial.'}
-                                    </p>
-                                </div>
-                            </label>
-                        )}
-
-                        <div className="mt-4">
-                            <div className="text-xs font-medium text-(--fg-muted)">Elige cómo pagar</div>
-                            {noMethodAvailable ? (
-                                <div className="mt-2 rounded-2xl border border-warning-border bg-warning-subtle p-4 text-xs text-warning">
-                                    <div className="font-semibold">Cobro directo aún no disponible</div>
-                                    <p className="mt-1">
-                                        {target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
-                                            ? 'Aún no hay un método de cobro real habilitado en este entorno para planes SimpleFans.'
-                                            : `@${creator?.handle ?? 'Este creador'} aún no configuró cómo recibir pagos.`}
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="mt-2 grid grid-cols-1 gap-2">
-                                    {resolvedOptions.map((opt) => {
-                                        const isSelected = selectedMethod === opt.id && opt.available;
-                                        return (
-                                            <button
-                                                key={opt.id}
-                                                type="button"
-                                                disabled={!opt.available}
-                                                onClick={() => opt.available && setSelectedMethod(opt.id)}
-                                                className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
-                                                    isSelected ? 'border-(--accent) bg-(--accent-soft)' : 'border-(--border) bg-(--bg)'
-                                                } ${!opt.available ? 'cursor-not-allowed opacity-55' : ''}`}
-                                            >
-                                                <div className="flex items-start gap-2.5">
-                                                    <span
-                                                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${isSelected ? 'border-(--accent) bg-(--accent) text-(--accent-contrast)' : 'border-(--border)'}`}
-                                                    >
-                                                        {isSelected && <IconCheck className="h-2.5 w-2.5" />}
-                                                    </span>
-                                                    <div>
-                                                        <div className="text-xs font-semibold">{opt.label}</div>
-                                                        <div className="mt-0.5 text-2xs text-(--fg-muted)">
-                                                            {opt.available ? opt.description : opt.unavailableReason || opt.description}
-                                                        </div>
-                                                        {opt.available && !isPlatformTarget && isPaymentMethodFeeId(opt.id) ? (
-                                                            <div className="mt-1.5">
-                                                                <PaymentFeeBadge fee={PAYMENT_METHOD_FEES_FOR_FAN[opt.id]} />
-                                                            </div>
-                                                        ) : null}
-                                                    </div>
-                                                </div>
-                                                {opt.available && opt.confirmation ? (
-                                                    <span
-                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold ${
-                                                            opt.confirmation === 'automatic'
-                                                                ? 'bg-success-subtle text-success'
-                                                                : 'bg-warning-subtle text-warning'
-                                                        }`}
-                                                    >
-                                                        {opt.confirmation === 'automatic' ? 'Acceso inmediato' : 'Confirma el creador'}
-                                                    </span>
-                                                ) : null}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="mt-4 rounded-2xl bg-(--bg-subtle) p-3.5 text-xs">
-                            <div className="flex items-center justify-between text-(--fg-muted)">
-                                <span>Subtotal</span>
-                                <span>
-                                    {formatFansMoney(
-                                        target.kind === 'subscription' ? target.amount * effectiveMonths : baseAmount,
-                                        currency,
-                                    )}
-                                </span>
+                    {(target.kind === 'subscription' || target.kind === 'ppv_post' || target.kind === 'collection') && creator ? (
+                        <details open={Boolean(promoInput) || undefined}>
+                            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Tengo un código de descuento</summary>
+                            <div className="mt-2 flex gap-2">
+                                <input value={promoInput} onChange={(e) => setPromoInput(e.target.value.toUpperCase())} aria-label="Código de descuento" className="form-input min-w-0 flex-1" />
+                                <button type="button" onClick={() => void validatePromoCode(promoInput, creator.id)} className="simple-chip simple-chip--soft">Aplicar</button>
                             </div>
-                            {target.kind === 'subscription' && effectiveMonths > 1 && (
-                                <div className="mt-1 flex items-center justify-between text-success">
-                                    <span>Ahorro por prepagar {effectiveMonths} meses</span>
-                                    <span>-{formatFansMoney(target.amount * effectiveMonths - baseAmount, currency)}</span>
-                                </div>
-                            )}
-                            {appliedPromo && promoDiscounted < baseAmount && (
-                                <div className="mt-1 flex items-center justify-between text-success">
-                                    <span>Descuento ({appliedPromo.code})</span>
-                                    <span>-{formatFansMoney(baseAmount - promoDiscounted, currency)}</span>
-                                </div>
-                            )}
-                            {!isPlatformTarget && (
-                                <div className="mt-1 flex items-center justify-between text-(--fg-muted)">
-                                    <span>Comisión SimpleFans</span>
-                                    <span className="font-semibold text-success">
-                                        0% ($0)
-                                    </span>
-                                </div>
-                            )}
-                            <div className="mt-2 flex items-center justify-between border-t pt-2 text-sm font-bold border-(--border)">
-                                <span>Total</span>
-                                <span>{formatFansMoney(promoDiscounted, currency)}</span>
-                            </div>
-                            {selectedMethod === 'mercadopago' && currency === 'USD' ? (() => {
-                                const mpTargetCurrency = (
-                                    target.kind === 'saas_plan' || target.kind === 'capacity_pack' || target.kind === 'featured_boost'
-                                        ? 'CLP'
-                                        : (creator?.mpSiteCurrency ?? resolveLocalCurrencyForCountry(creator?.countryCode))
-                                );
-                                if (mpTargetCurrency === 'USD') return null;
-                                const convertedLocal = convertFansAmount(promoDiscounted, 'USD', mpTargetCurrency);
-                                return (
-                                    <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
-                                        <span>Cobro en Mercado Pago ({mpTargetCurrency})</span>
-                                        <span className="font-semibold">≈ {formatFansMoney(convertedLocal, mpTargetCurrency)}</span>
-                                    </div>
-                                );
-                            })() : selectedMethod === 'usdc_direct' ? (
-                                <div className="mt-1.5 flex items-center justify-between text-2xs text-(--fg-muted)">
-                                    <span>Transferencia exacta</span>
-                                    <span className="font-semibold">{promoDiscounted} USDC (1:1 USD)</span>
-                                </div>
-                            ) : null}
-                        </div>
+                            {promoMsg ? <p className="mt-2 text-sm" role="status">{promoMsg}</p> : null}
+                        </details>
+                    ) : null}
 
-                        {error && (
-                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-error-border bg-error-subtle p-3 text-xs text-error">
-                                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>{error}</span>
-                            </div>
-                        )}
+                    {creator?.isAiProfile ? (
+                        <label className="flex cursor-pointer items-start gap-3">
+                            <input type="checkbox" checked={aiAck} onChange={(e) => setAiAck(e.target.checked)} className="mt-1 size-5 shrink-0 accent-(--fg)" />
+                            <span>{creator.aiDisclosureText || 'Entiendo que este perfil es un personaje hecho con inteligencia artificial.'}</span>
+                        </label>
+                    ) : null}
 
-                        <button
-                            type="button"
-                            disabled={submitting || noMethodAvailable || !chosenOption?.available}
-                            onClick={handleInitiate}
-                            className="mt-4 flex w-full items-center justify-center gap-2 rounded-button px-4 py-3 text-sm font-semibold transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            {submitting
-                                ? 'Iniciando cobro…'
-                                : selectedMethod === 'usdc_direct'
-                                    ? 'Ver datos de transferencia USDC'
-                                    : selectedMethod === 'bank_transfer'
-                                        ? 'Ver datos de transferencia'
-                                        : selectedMethod === 'payment_link'
-                                            ? 'Continuar al link de pago'
-                                            : 'Continuar con Mercado Pago'}
-                            <IconArrowRight className="h-4 w-4" />
-                        </button>
-                    </>
-                )}
+                    <div className="grid gap-1">
+                        {hasDiscount ? (
+                            <>
+                                <p className="flex justify-between gap-4 text-(--fg-muted)"><span>Precio normal</span><span>{formatFansMoney(target.kind === 'subscription' ? target.amount * effectiveMonths : baseAmount, currency)}</span></p>
+                                {target.kind === 'subscription' && effectiveMonths > 1 ? <p className="flex justify-between gap-4 text-(--fg-muted)"><span>Por pagar {effectiveMonths} meses</span><span>-{formatFansMoney(target.amount * effectiveMonths - baseAmount, currency)}</span></p> : null}
+                                {appliedPromo && promoDiscounted < baseAmount ? <p className="flex justify-between gap-4 text-(--fg-muted)"><span>Código {appliedPromo.code}</span><span>-{formatFansMoney(baseAmount - promoDiscounted, currency)}</span></p> : null}
+                            </>
+                        ) : null}
+                        <p className="flex items-baseline justify-between gap-4"><span className="font-semibold">Total</span><span className="text-[1.75rem] leading-tight font-semibold tracking-tight">{formatFansMoney(promoDiscounted, currency)}</span></p>
+                        {selectedMethod === 'mercadopago' && currency === 'USD' && mpCurrency !== 'USD' ? <p className="text-right text-sm text-(--fg-muted)">Mercado Pago te cobrará cerca de {formatFansMoney(convertFansAmount(promoDiscounted, 'USD', mpCurrency), mpCurrency)}</p> : null}
+                    </div>
+
+                    {errorNote}
+                    <SimpleAction disabled={submitting || noMethodAvailable || !chosenOption?.available} onClick={() => void handleInitiate()}>{submitting ? 'Un momento…' : selectedMethod === 'usdc_direct' || selectedMethod === 'bank_transfer' ? 'Ver datos para transferir' : 'Ir a pagar'}</SimpleAction>
+                </div>
+            )}
         </PanelScrollModal>
     );
 }

@@ -1,83 +1,45 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconStarFilled } from '@tabler/icons-react';
 import type { TiendaReviewView } from '@simple/types';
-import { PanelButton, PanelPageHeader, PanelEmptyState } from '@simple/ui/panel';
+import { PanelNotice, PanelPageHeader, PanelReviews } from '@simple/ui/panel';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerReviewsPage() {
-    const [reviews, setReviews] = useState<TiendaReviewView[]>([]);
-    const [drafts, setDrafts] = useState<Record<string, string>>({});
-    const [loading, setLoading] = useState(true);
+    const [reviews, setReviews] = useState<TiendaReviewView[] | null>(null);
+    const [error, setError] = useState('');
 
     const load = useCallback(async () => {
         const res = await tiendasFetch<{ reviews: TiendaReviewView[] }>('/api/tiendas/panel/reviews');
-        if (res.ok && res.data?.reviews) setReviews(res.data.reviews);
-        setLoading(false);
+        setReviews(res.ok && res.data?.reviews ? res.data.reviews : []);
     }, []);
 
     useEffect(() => {
         void load();
     }, [load]);
 
-    const handleReply = async (reviewId: string) => {
-        const reply = (drafts[reviewId] ?? '').trim();
-        if (!reply) return;
+    const handleReply = async (reviewId: string, reply: string) => {
+        setError('');
         const res = await tiendasFetch(`/api/tiendas/panel/reviews/${encodeURIComponent(reviewId)}/reply`, {
             method: 'POST',
             body: JSON.stringify({ reply }),
         });
-        if (res.ok) void load();
+        if (res.ok) await load();
+        else {
+            setError(res.error || 'No pudimos publicar tu respuesta.');
+            throw new Error('reply');
+        }
     };
 
     return (
-        <div className="space-y-4">
-            <PanelPageHeader
-                title="Reseñas verificadas de tu vitrina"
-                description="Solo compradores con pedido entregado pueden evaluar. Tus respuestas son públicas en tu vitrina y fichas de producto."
+        <div>
+            <PanelPageHeader title="Opiniones" />
+            {error ? <PanelNotice tone="error" className="mb-4">{error}</PanelNotice> : null}
+            <PanelReviews
+                reviews={reviews?.map((item) => ({ id: item.id, rating: item.rating, name: item.buyerName, about: item.orderNumber ? `Pedido ${item.orderNumber}` : undefined, comment: item.comment, reply: item.sellerReply })) ?? null}
+                empty={{ title: 'Aún no hay opiniones', description: 'Aparecen cuando tus compradores califican un pedido entregado.' }}
+                onReply={handleReply}
             />
-
-            {loading ? (
-                <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>
-            ) : reviews.length === 0 ? (
-                <PanelEmptyState title="Sin reseñas" description="Aún no tienes reseñas de pedidos entregados." />
-            ) : (
-                <div className="space-y-3">
-                    {reviews.map((rev) => (
-                        <div key={rev.id} className="rounded-2xl border border-(--border) bg-(--surface) p-5 text-xs">
-                            <div className="mb-1.5 flex items-center justify-between">
-                                <span className="font-bold text-(--fg)">
-                                    {rev.buyerName} {rev.orderNumber ? `· Pedido ${rev.orderNumber}` : ''}
-                                </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-warning">
-                                    <IconStarFilled size={13} /> {rev.rating} de 5
-                                </span>
-                            </div>
-                            <p className="text-sm text-(--fg)">{rev.comment || 'Compra verificada sin comentario adicional.'}</p>
-
-                            {rev.sellerReply ? (
-                                <p className="mt-2.5 border-l-2 border-(--accent) pl-3 text-(--fg-muted)">
-                                    <strong>Tu respuesta pública:</strong> {rev.sellerReply}
-                                </p>
-                            ) : (
-                                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                                    <input
-                                        type="text"
-                                        value={drafts[rev.id] ?? ''}
-                                        onChange={(e) => setDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))}
-                                        placeholder="Agradece o responde públicamente a esta reseña…"
-                                        className="form-input form-input--sm sm:flex-1"
-                                    />
-                                    <PanelButton type="button" variant="primary" onClick={() => void handleReply(rev.id)} size="sm" className="shrink-0">
-                                        Publicar respuesta
-                                    </PanelButton>
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }

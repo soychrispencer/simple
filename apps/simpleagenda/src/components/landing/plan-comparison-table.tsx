@@ -296,8 +296,8 @@ export function PlanComparisonTable() {
     return (
         <>
             <p className="mb-3 text-xs text-(--fg-muted) sm:hidden">Desliza horizontalmente para comparar los tres planes.</p>
-            <div className="agenda-comparison-table min-w-0 overflow-x-auto overscroll-x-contain rounded-(--agenda-radius-control) border border-(--border)">
-                <table className="w-full min-w-[740px] table-fixed text-left" aria-label="Comparación de funciones de los planes">
+            <div className="agenda-comparison-table min-w-0 overflow-x-auto overscroll-x-contain rounded-(--agenda-radius-panel) border border-(--border)">
+                <table className="w-full min-w-[46.25rem] table-fixed text-left" aria-label="Comparación de funciones de los planes">
                     <thead>
                         <tr className="bg-(--bg-subtle) text-sm">
                             <th scope="col" className="w-[29%] px-4 py-3">Función</th>

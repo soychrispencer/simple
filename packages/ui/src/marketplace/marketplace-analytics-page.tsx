@@ -8,7 +8,7 @@ import {
     type MarketplaceOperatorAnalytics,
     type SubscriptionCatalogResponse,
 } from '@simple/utils';
-import { MarketplaceOperatorAnalyticsView, PanelButton, PanelCard, PanelPageHeader, PanelPillNav } from '../panel/index.js';
+import { MarketplaceOperatorAnalyticsView, PanelButton, PanelButtonLink, PanelCard, PanelEmptyState, PanelPageHeader } from '../panel/index.js';
 
 /** Estadísticas del panel: explica qué falta cuando el plan o el rol no las incluyen. */
 export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
@@ -60,21 +60,9 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
     const isIndividual = catalog?.accountContext?.accountKind === 'individual';
 
     return (
-        <div className="container-app panel-page py-4 lg:py-8">
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
                 title="Estadísticas"
-                description="Métricas de tu operación y publicaciones"
-                actions={
-                    <PanelPillNav
-                        items={['Actual'].map((period) => ({ key: period, label: period }))}
-                        activeKey="Actual"
-                        onChange={() => undefined}
-                        showMobileDropdown={false}
-                        breakpoint="sm"
-                        size="sm"
-                        ariaLabel="Rango de estadísticas"
-                    />
-                }
             />
 
             {!loading && catalogUnavailable ? (
@@ -115,11 +103,18 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                         </PanelButton>
                     </Link>
                 </PanelCard>
+            ) : analytics && analytics.summary.totalListings === 0 && analytics.summary.views === 0 ? (
+                <PanelCard>
+                    <PanelEmptyState
+                        title="Aún no hay nada que medir"
+                        description="Publica tu primer aviso y aquí verás cuántos lo visitan y te escriben."
+                        action={<PanelButtonLink variant="primary" href="/panel/publicar">Publicar</PanelButtonLink>}
+                    />
+                </PanelCard>
             ) : (
                 <MarketplaceOperatorAnalyticsView
                     analytics={analytics}
                     loading={loading}
-                    miNegocioHref="/panel/mi-negocio"
                 />
             )}
         </div>

@@ -15,7 +15,7 @@ function MiNegocioHeaderActions({ headerActions, publishToggle }: Pick<PanelMiNe
     if (!headerActions && !publishToggle) return null;
 
     return (
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div className="flex min-h-11 flex-wrap items-center justify-end gap-2 sm:gap-3">
             {headerActions}
             {publishToggle}
         </div>

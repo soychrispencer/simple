@@ -53,8 +53,8 @@ export function PanelBlockHeader(props: PanelBlockHeaderProps) {
     return (
         <div className={joinClasses(/(^|\s)mb-/.test(className ?? '') ? '' : 'mb-4', 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3', spacing)}>
             <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
-                {description ? <p className="text-xs mt-1 text-(--fg-muted)">{description}</p> : null}
+                <h2 className="text-lg font-semibold tracking-tight text-(--fg)">{title}</h2>
+                {description ? <p className="text-sm mt-1 text-(--fg-muted)">{description}</p> : null}
             </div>
             {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
@@ -122,8 +122,8 @@ export function PanelChoiceCard(props: PanelChoiceCardProps) {
 export function PanelSwitch(props: PanelSwitchProps) {
     const { checked, onChange, disabled = false, className, ariaLabel, size = 'md' } = props;
     const dimensions = size === 'sm'
-        ? { track: 'w-9 h-5', thumb: 'w-4 h-4', left: 2, right: 18 }
-        : { track: 'w-10 h-6', thumb: 'w-5 h-5', left: 2, right: 18 };
+        ? { track: 'w-9 h-5', thumb: 'w-4 h-4' }
+        : { track: 'w-10 h-6', thumb: 'w-5 h-5' };
     return (
         <button
             type="button"
@@ -133,13 +133,12 @@ export function PanelSwitch(props: PanelSwitchProps) {
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={joinClasses(
-                'tap-target relative inline-flex items-center rounded-full transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
+                'tap-target relative inline-flex shrink-0 items-center rounded-button transition-[background,opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-50',
                 dimensions.track,
                 className, checked ? 'bg-[color:var(--signal,var(--accent))]' : 'bg-(--bg-muted)')}
         >
             <span
-                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb, checked ? 'bg-[color:var(--signal-contrast,var(--accent-contrast,#fff))]' : 'bg-(--fg-muted)')}
-                style={{ left: checked ? dimensions.right : dimensions.left }}
+                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb, checked ? 'left-[1.125rem]' : 'left-0.5', checked ? 'bg-[color:var(--signal-contrast,var(--accent-contrast,#fff))]' : 'bg-(--fg-muted)')}
             />
         </button>
     );

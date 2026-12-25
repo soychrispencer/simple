@@ -105,7 +105,7 @@ export function AgendaServiceKindSelector({
                                 option.disabled ? 'cursor-not-allowed opacity-65' : '',
                             ].join(' ')}
                         >
-                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'bg-(--bg-muted) text-fg-muted'}`}>
+                            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-(--signal,var(--accent)) text-[color:var(--signal-contrast,var(--accent-contrast))]' : 'bg-(--bg-muted) text-fg-muted'}`}>
                                 <Icon size={16} />
                             </span>
                             <span className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function AgendaServiceKindSelector({
                                 </span>
                                 <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{option.subtitle}</span>
                             </span>
-                            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-(--signal,var(--accent)) text-[#101113]' : 'border border-border'}`} aria-hidden>
+                            <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-(--signal,var(--accent)) text-[color:var(--signal-contrast,var(--accent-contrast))]' : 'border border-border'}`} aria-hidden>
                                 {active ? <IconCheck size={13} stroke={3} /> : null}
                             </span>
                         </button>
@@ -210,7 +210,7 @@ export function BusinessCatalogAgendaServiceFields({
                                     {sessionDates.length > 1 ? (
                                         <button
                                             type="button"
-                                            className="flex size-10 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-(--bg-muted) hover:text-fg"
+                                            className="flex size-10 shrink-0 items-center justify-center rounded-button text-fg-muted hover:bg-(--bg-muted) hover:text-fg"
                                             aria-label={`Quitar la fecha ${index + 1}`}
                                             onClick={() => onChange('sessionDates', sessionDates.filter((_, i) => i !== index))}
                                         >
@@ -247,7 +247,7 @@ export function BusinessCatalogAgendaServiceFields({
             ) : null}
 
             <PanelField label="Modalidad" className="md:col-span-2">
-                <div role="radiogroup" aria-label="Modalidad" className="grid grid-cols-3 gap-1 rounded-full border border-border p-1">
+                <div role="radiogroup" aria-label="Modalidad" className="grid grid-cols-3 gap-1 rounded-button border border-border p-1">
                     {([['online', 'Online'], ['presential', 'Presencial'], ['both', 'Ambas']] as const).map(([value, label]) => (
                         <button
                             key={value}
@@ -258,8 +258,8 @@ export function BusinessCatalogAgendaServiceFields({
                                 onChange('isOnline', value !== 'presential');
                                 onChange('isPresential', value !== 'online');
                             }}
-                            className={`h-9 rounded-full text-sm transition-colors ${modality === value
-                                ? 'bg-(--signal,var(--accent)) font-semibold text-[#101113]'
+                            className={`h-9 rounded-(--radius-inner) text-sm transition-colors ${modality === value
+                                ? 'simple-picked'
                                 : 'text-fg-muted hover:text-fg'}`}
                         >
                             {label}

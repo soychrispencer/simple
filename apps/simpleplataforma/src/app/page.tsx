@@ -1,311 +1,113 @@
-'use client';
+import Image from 'next/image';
+import { IconArrowRight } from '@tabler/icons-react';
+import { getSimpleAppBrand, type SimpleAppId } from '@simple/config';
+import { BrandIcon } from '@simple/ui/brand';
+import { SiteFrame } from '@/components/site-frame';
 
-import Link from 'next/link';
-import { useState } from 'react';
-import type { SimpleAppId } from '@simple/config';
-import { AppGlyph, HomeLogo } from '@/components/home-logo';
-import { ThemeToggleButton } from '@simple/ui/theme';
-import { IconArrowRight, IconMoon, IconSun } from '@tabler/icons-react';
-
-type AppInfo = {
+type AppTile = {
     id: SimpleAppId;
-    key: 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'fans' | 'tiendas';
-    name: string;
-    /** Completa la frase «Quiero …». */
-    wish: string;
-    chip: string;
-    headline: string;
-    description: string;
-    action: string;
-    summary: string;
-    url: string;
-    /** Ejemplo ilustrativo de lo que se ve en la app. */
-    preview: Array<{ title: string; detail: string; tag: string }>;
+    detail: string;
+    photo?: string;
+    /** Todavía no está publicada: se muestra sin enlace y con un papel dibujado en vez de foto. */
+    soon?: { title: string; left: string; right: string };
 };
 
-const APPS: AppInfo[] = [
-    {
-        id: 'simpleagenda',
-        key: 'agenda',
-        name: 'SimpleAgenda',
-        wish: 'agendar una hora',
-        chip: 'Agendar',
-        headline: 'Tus clientes reservan. Tú sigues atendiendo.',
-        description: 'Comparte tu enlace, muestra tus horarios y recibe citas con confirmación automática.',
-        action: 'Crear mi agenda gratis',
-        summary: 'Reservas online para profesionales y negocios.',
-        url: 'https://simpleagenda.app',
-        preview: [
-            { title: 'Limpieza facial', detail: 'Mañana, 11:00 · Camila R.', tag: 'Confirmada' },
-            { title: 'Corte y barba', detail: 'Mañana, 12:30 · Matías P.', tag: 'Nueva' },
-            { title: 'Recordatorio de cita', detail: 'WhatsApp · 24 horas antes', tag: 'Enviado' },
-        ],
-    },
-    {
-        id: 'simpleautos',
-        key: 'autos',
-        name: 'SimpleAutos',
-        wish: 'vender mi auto',
-        chip: 'Autos',
-        headline: 'Compra, vende o arrienda tu auto.',
-        description: 'Publicaciones en venta, arriendo y subasta, además de servicios para tu vehículo.',
-        action: 'Ver autos',
-        summary: 'Venta, arriendo y subastas de vehículos.',
-        url: 'https://simpleautos.app',
-        preview: [
-            { title: 'SUV 2022 · 34.000 km', detail: 'Santiago · Automático', tag: 'Venta' },
-            { title: 'City car 2020', detail: 'Valparaíso · Mecánico', tag: 'Arriendo' },
-            { title: 'Camioneta 4x4 2019', detail: 'Termina en 2 días', tag: 'Subasta' },
-        ],
-    },
-    {
-        id: 'simplepropiedades',
-        key: 'propiedades',
-        name: 'SimplePropiedades',
-        wish: 'encontrar casa',
-        chip: 'Propiedades',
-        headline: 'Tu próximo hogar, sin dar mil vueltas.',
-        description: 'Casas, departamentos y proyectos nuevos para comprar o arrendar.',
-        action: 'Ver propiedades',
-        summary: 'Compra, arriendo y proyectos nuevos.',
-        url: 'https://simplepropiedades.app',
-        preview: [
-            { title: 'Depto 2D 2B · 62 m²', detail: 'Ñuñoa · cerca del metro', tag: 'Arriendo' },
-            { title: 'Casa 4D 3B · 140 m²', detail: 'La Reina · con patio', tag: 'Venta' },
-            { title: 'Edificio en verde', detail: 'Entrega el próximo año', tag: 'Proyecto' },
-        ],
-    },
-    {
-        id: 'simpleserenatas',
-        key: 'serenatas',
-        name: 'SimpleSerenatas',
-        wish: 'regalar una serenata',
-        chip: 'Serenatas',
-        headline: 'Música en vivo para sorprender.',
-        description: 'Pide una serenata de mariachis. Si tienes un grupo, ordena tus eventos y tus rutas.',
-        action: 'Pedir una serenata',
-        summary: 'Mariachis para tus momentos, y gestión para grupos.',
-        url: 'https://simpleserenatas.app',
-        preview: [
-            { title: 'Cumpleaños de mamá', detail: 'Sábado, 20:00 · Maipú', tag: 'Reservada' },
-            { title: 'Aniversario', detail: 'Domingo, 13:00 · Providencia', tag: 'Por confirmar' },
-            { title: 'Ruta del sábado', detail: '3 presentaciones', tag: 'Ordenada' },
-        ],
-    },
-    {
-        id: 'simplefans',
-        key: 'fans',
-        name: 'SimpleFans',
-        wish: 'seguir a un creador',
-        chip: 'Fans',
-        headline: 'Más cerca de quienes sigues.',
-        description: 'Comunidades con creadores verificados, contenido privado y sesiones en vivo.',
-        action: 'Explorar creadores',
-        summary: 'Contenido privado y en vivo de creadores verificados.',
-        url: 'https://simplefans.app',
-        preview: [
-            { title: 'Clase en vivo', detail: 'Hoy, 21:00', tag: 'En vivo' },
-            { title: 'Publicación exclusiva', detail: 'Solo para suscriptores', tag: 'Nueva' },
-            { title: 'Tu suscripción', detail: 'Se renueva el día 5', tag: 'Activa' },
-        ],
-    },
-    {
-        id: 'simpletiendas',
-        key: 'tiendas',
-        name: 'SimpleTiendas',
-        wish: 'vender sin comisiones',
-        chip: 'Tiendas',
-        headline: 'Compra y vende directo, 0% comisión.',
-        description: 'Vitrinas verificadas con pago directo a tu cuenta y suscripción fija mensual.',
-        action: 'Explorar tiendas',
-        summary: 'Marketplace con cobro directo y 0% comisión por venta.',
-        url: 'https://simpletiendas.app',
-        preview: [
-            { title: 'Andes Café & Hogar', detail: 'Tienda verificada · Providencia', tag: '0% com.' },
-            { title: 'Pedido ST-2026-1042', detail: 'Despacho confirmado', tag: 'En camino' },
-            { title: 'Transferencia directa', detail: '100% para el vendedor', tag: 'Aprobada' },
-        ],
-    },
+const SERENATAS_PHOTO = 'https://images.unsplash.com/photo-1769230367366-13ed92feb145?auto=format&fit=crop&w=1800&q=82';
+
+const APPS: AppTile[] = [
+    { id: 'simpleagenda', detail: 'Tus clientes reservan solos', photo: '/apps/agenda.webp' },
+    { id: 'simpleautos', detail: 'Compra, vende y arrienda', photo: '/apps/autos.webp' },
+    { id: 'simplepropiedades', detail: 'Encuentra tu lugar', photo: '/apps/propiedades.webp' },
+    { id: 'simpletiendas', detail: 'Compra directo a la tienda', photo: '/apps/tiendas.webp' },
+    { id: 'simpleserenatas', detail: 'Mariachis para tu fecha', photo: SERENATAS_PHOTO },
+    { id: 'simplefans', detail: 'Vive de lo que creas', photo: '/apps/fans.webp' },
+    { id: 'simpletickets', detail: 'Vende entradas sin comisión', soon: { title: 'Noche de bandas', left: '8 ene, 21:00', right: 'General' } },
+    { id: 'simpleresto', detail: 'Pedidos, caja y cocina', soon: { title: 'Mesa 4', left: '3 platos', right: '$28.900' } },
+    { id: 'simplecontable', detail: 'Boletas y cuentas al día', soon: { title: 'Boleta lista', left: 'IVA incluido', right: '$35.000' } },
 ];
 
 const STEPS = [
     { title: 'Elige una app', detail: 'La que te sirva hoy.' },
     { title: 'Crea tu cuenta ahí', detail: 'Gratis, con tu correo o con Google.' },
-    { title: 'Úsala en las demás', detail: 'Entras a cualquier app de Simple con el mismo correo.' },
+    { title: 'Úsala en las demás', detail: 'Entras a todas con el mismo correo.' },
 ];
 
 const WHATSAPP_URL = 'https://wa.me/56978623828';
 const EMAIL = 'hola@simpleplataforma.app';
 
-const ADMIN_URL = 'https://admin.simpleplataforma.app';
+function Tile({ app, priority }: { app: AppTile; priority: boolean }) {
+    const brand = getSimpleAppBrand(app.id);
+    const content = (
+        <>
+            {app.photo ? (
+                <Image src={app.photo} alt="" fill sizes="(min-width: 900px) 58vw, 100vw" priority={priority} className="app-tile__photo" />
+            ) : app.soon ? (
+                <span aria-hidden="true" className="app-tile__paper">
+                    <span className="app-tile__paper-title">{app.soon.title}</span>
+                    <span className="app-tile__paper-foot"><span>{app.soon.left}</span><span>{app.soon.right}</span></span>
+                </span>
+            ) : null}
+            <BrandIcon appId={app.id} size="xl" className="app-tile__icon" />
+            <span className="app-tile__foot">
+                <span>
+                    <span className="app-tile__name">{brand.name.replace(/^Simple/, '')}</span>
+                    <span className="app-tile__detail">{app.detail}</span>
+                </span>
+                {app.soon ? (
+                    <span className="app-tile__soon">Muy pronto</span>
+                ) : (
+                    <span className="app-tile__go"><IconArrowRight size={22} aria-hidden /></span>
+                )}
+            </span>
+        </>
+    );
+
+    return app.soon
+        ? <div className="app-tile" data-brand={app.id}>{content}</div>
+        : <a className="app-tile" data-brand={app.id} href={brand.siteUrl}>{content}</a>;
+}
 
 export default function LandingPage() {
-    const [activeKey, setActiveKey] = useState<AppInfo['key']>('agenda');
-    const active = APPS.find((app) => app.key === activeKey) ?? APPS[0];
-
     return (
-        <div className="flex min-h-dvh flex-col bg-(--bg) text-fg">
-            <header className="sticky top-0 z-40 border-b border-border bg-(--bg)">
-                <div className="home-wrap flex h-16 items-center justify-between gap-4">
-                    <HomeLogo />
-                    <nav className="hidden items-center gap-7 text-sm text-fg-muted md:flex">
-                        <a href="#apps" className="transition-colors hover:text-fg">Apps</a>
-                        <a href="#cuenta" className="transition-colors hover:text-fg">Cómo funciona</a>
-                        <a href="#ayuda" className="transition-colors hover:text-fg">Ayuda</a>
-                    </nav>
-                    <div className="flex items-center gap-2">
-                        <ThemeToggleButton variant="header-chip" SunIcon={IconSun} MoonIcon={IconMoon} />
-                        <a href="#apps" className="home-mark inline-flex h-9 items-center rounded-button px-4 text-sm font-semibold transition-opacity hover:opacity-90">
-                            Ver las apps
-                        </a>
-                    </div>
-                </div>
-            </header>
-
-            <main className="flex-1">
-                <section className={`home-wrap app-${active.key} pt-12 md:pt-20`}>
-                    <h1 className="home-hero-title text-fg">
-                        Quiero
-                        <br />
-                        <span key={active.key} className="home-ink home-enter inline-block">{active.wish}.</span>
+        <SiteFrame action={<a href="#apps" className="simple-chip simple-chip--ink">Ver las apps</a>}>
+            <main className="home">
+                <section className="home-hero">
+                    <h1 className="home-hero__title">
+                        Hazlo<br />Simple<span aria-hidden="true" className="home-dot" />
                     </h1>
-                    <p className="mt-6 max-w-xl text-lg text-fg-muted md:text-xl">
-                        Apps hechas en Chile para resolver cosas de todos los días, sin vueltas y con una sola cuenta.
-                    </p>
+                    <p className="home-hero__lead">Apps hechas en Chile para reservar, vender, comprar y arrendar.</p>
+                </section>
 
-                    <div role="group" aria-label="¿Qué quieres hacer?" className="mt-8 flex flex-wrap gap-2.5">
-                        {APPS.map((app) => (
-                            <button
-                                key={app.key}
-                                type="button"
-                                aria-pressed={app.key === active.key}
-                                onClick={() => setActiveKey(app.key)}
-                                className={`home-chip app-${app.key} flex items-center gap-2.5 rounded-full py-2 pl-2 pr-4 text-sm font-semibold text-fg`}
-                            >
-                                <span className="home-app-icon flex h-7 w-7 items-center justify-center rounded-full">
-                                    <AppGlyph appId={app.id} className="h-5 w-5" />
+                <section id="apps" aria-label="Las apps de Simple" className="home-apps">
+                    {APPS.map((app, index) => <Tile key={app.id} app={app} priority={index < 2} />)}
+                </section>
+
+                <section className="simple-card simple-card--ink home-account">
+                    <div>
+                        <h2 className="type-page-title">Una cuenta para todo Simple</h2>
+                        <p className="home-account__lead">La cuenta que creas en una app te sirve en todas. Un solo correo que recordar.</p>
+                    </div>
+                    <ol>
+                        {STEPS.map((step, index) => (
+                            <li key={step.title}>
+                                <span className="home-account__number">{index + 1}</span>
+                                <span>
+                                    <strong>{step.title}</strong>
+                                    <span className="home-account__detail">{step.detail}</span>
                                 </span>
-                                {app.chip}
-                            </button>
+                            </li>
                         ))}
-                    </div>
-
-                    <div className="home-stage mt-7 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl p-6 md:p-12 lg:grid-cols-[1fr_1.1fr]">
-                        <div key={active.key} className="home-enter">
-                            <p className="text-sm font-bold opacity-80">{active.name}</p>
-                            <h2 className="home-title mt-3">{active.headline}</h2>
-                            <p className="mt-4 max-w-md opacity-85">{active.description}</p>
-                            <a
-                                href={active.url}
-                                className="home-stage-cta mt-7 inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90"
-                            >
-                                {active.action}
-                                <IconArrowRight size={16} />
-                            </a>
-                        </div>
-                        <ul key={`${active.key}-preview`} aria-label={`Ejemplo de ${active.name}`} className="home-preview home-enter grid gap-3 rounded-2xl p-4 md:p-5">
-                            {active.preview.map((row) => (
-                                <li key={row.title} className="flex items-center gap-3.5 rounded-xl border border-border p-3">
-                                    <span className="home-preview-icon hidden h-12 w-12 shrink-0 items-center justify-center rounded-button sm:flex">
-                                        <AppGlyph appId={active.id} className="h-8 w-8" />
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold">{row.title}</span>
-                                        <span className="block text-[13px] text-fg-muted">{row.detail}</span>
-                                    </span>
-                                    <span className="home-preview-tag shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold">{row.tag}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    </ol>
                 </section>
 
-                <section id="apps" className="home-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <h2 className="home-title max-w-xl text-fg">Cada app hace una cosa, y la hace bien.</h2>
-                    <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-6">
-                        {APPS.map((app) => (
-                            <a
-                                key={app.key}
-                                href={app.url}
-                                className={`home-card app-${app.key} flex flex-col rounded-[22px] p-7 md:col-span-2`}
-                            >
-                                <span className="home-app-icon flex h-12 w-12 items-center justify-center rounded-[13px]">
-                                    <AppGlyph appId={app.id} className="h-8 w-8" />
-                                </span>
-                                <span className="mt-12 block text-[22px] font-bold tracking-tight text-fg">{app.name}</span>
-                                <span className="mt-1.5 block flex-1 text-[15px] text-fg-muted">{app.summary}</span>
-                                <span className="home-ink mt-5 inline-flex items-center gap-1.5 text-sm font-bold">
-                                    {app.action}
-                                    <IconArrowRight size={15} />
-                                </span>
-                            </a>
-                        ))}
-                    </div>
-                </section>
-
-                <section id="cuenta" className="home-wrap scroll-mt-20 pt-20 md:pt-28">
-                    <div className="home-account grid grid-cols-1 items-center gap-10 rounded-3xl p-7 md:p-14 lg:grid-cols-[1.1fr_1fr]">
-                        <div>
-                            <h2 className="home-title">Una cuenta para todo Simple.</h2>
-                            <p className="mt-4 max-w-md opacity-75">
-                                La cuenta que creas en una app te sirve en todas. Un solo correo y una sola contraseña que recordar.
-                            </p>
-                            <a
-                                href="#apps"
-                                className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-(--bg) px-5 text-sm font-semibold text-fg transition-opacity hover:opacity-90"
-                            >
-                                Elegir una app
-                                <IconArrowRight size={16} />
-                            </a>
-                        </div>
-                        <ol>
-                            {STEPS.map((step, index) => (
-                                <li key={step.title} className="home-account-step flex gap-5 py-5">
-                                    <span className="w-4 text-sm font-bold opacity-55">{index + 1}</span>
-                                    <span>
-                                        <span className="block font-semibold">{step.title}</span>
-                                        <span className="block text-sm opacity-70">{step.detail}</span>
-                                    </span>
-                                </li>
-                            ))}
-                        </ol>
-                    </div>
-                </section>
-
-                <section id="ayuda" className="home-wrap scroll-mt-20 py-20 text-center md:py-28">
-                    <h2 className="home-title mx-auto max-w-2xl text-fg">¿Dudas? Escríbenos, respondemos personas.</h2>
-                    <div className="mt-8 flex flex-wrap justify-center gap-3">
-                        <a
-                            href={WHATSAPP_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="home-mark inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90"
-                        >
-                            WhatsApp
-                        </a>
-                        <a href={`mailto:${EMAIL}`} className="home-chip inline-flex h-11 items-center rounded-full px-6 text-sm font-semibold text-fg">
-                            {EMAIL}
-                        </a>
+                <section className="home-help">
+                    <h2 className="type-page-title">¿Dudas? Te responde una persona</h2>
+                    <div>
+                        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="simple-chip simple-chip--ink">Escribir por WhatsApp</a>
+                        <a href={`mailto:${EMAIL}`} className="simple-chip">{EMAIL}</a>
                     </div>
                 </section>
             </main>
-
-            <footer className="border-t border-border">
-                <div className="home-wrap flex flex-col gap-4 py-8 text-sm text-fg-muted md:flex-row md:items-center md:justify-between">
-                    <span>
-                        © {new Date().getFullYear()} Simple ·{' '}
-                        <a href="https://www.artestudio.cl" target="_blank" rel="noopener noreferrer" className="py-1.5 hover:text-fg">
-                            Desarrollado por Artestudio
-                        </a>
-                    </span>
-                    <nav className="flex flex-wrap gap-x-5 gap-y-2">
-                        <Link href="/terminos" className="py-1.5 hover:text-fg">Términos</Link>
-                        <Link href="/privacidad" className="py-1.5 hover:text-fg">Privacidad</Link>
-                        <Link href="/eliminacion-de-datos" className="py-1.5 hover:text-fg">Eliminación de datos</Link>
-                        <a href={ADMIN_URL} rel="nofollow" className="py-1.5 hover:text-fg">Administración</a>
-                    </nav>
-                </div>
-            </footer>
-        </div>
+        </SiteFrame>
     );
 }

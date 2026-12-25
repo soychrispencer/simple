@@ -11,8 +11,6 @@ export default function ProyectosPage() {
         <PublicPropertyListingPage
             section="project"
             title="Proyectos inmobiliarios"
-            breadcrumbLabel="Proyectos"
-            description="Proyectos inmobiliarios en verde, en blanco y con entrega inmediata."
         />
     );
 }

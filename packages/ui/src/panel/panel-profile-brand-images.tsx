@@ -112,7 +112,7 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => coverUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-60"
+            className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-button border border-white/20 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-black/60 disabled:opacity-60"
             aria-label={coverActionLabel}
         >
             {coverUploading ? (
@@ -129,7 +129,7 @@ export function PanelProfileBrandImages({
             type="button"
             onClick={() => logoUploadRef.current?.openPicker()}
             disabled={imageUploading}
-            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
+            className="absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-button border-2 border-white/90 shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60 sm:size-7 bg-(--accent) text-[color:var(--accent-contrast,#fff)]"
             aria-label={logoActionLabel}
         >
             {logoUploading ? (
@@ -146,7 +146,7 @@ export function PanelProfileBrandImages({
                 className={
                     isProfilePage
                         ? `flex size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--bg) text-xl font-bold shadow-lg sm:size-24 sm:text-2xl ${hasLogo ? 'text-transparent' : 'bg-(--accent-soft) text-(--accent-ink)'}`
-                        : 'flex size-14 items-center justify-center overflow-hidden rounded-[14px] border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
+                        : 'flex size-14 items-center justify-center overflow-hidden rounded-lg border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
                 }
             >
                 {hasLogo ? (
@@ -165,7 +165,7 @@ export function PanelProfileBrandImages({
     );
 
     const marketplaceHero = (
-        <div className="relative aspect-video max-h-[220px] w-full overflow-hidden bg-(--bg-subtle) sm:max-h-[240px]">
+        <div className="relative aspect-video max-h-[13.75rem] w-full overflow-hidden bg-(--bg-subtle) sm:max-h-[15rem]">
             {resolvedCoverUrl ? (
                 <img
                     src={resolvedCoverUrl}

@@ -101,7 +101,7 @@ export function YouTubeIntegrationCard({
                 <PanelNotice tone="warning">{notConfiguredMessage}</PanelNotice>
             ) : !status.eligible ? (
                 <IntegrationConnectRow
-                    icon={<IconBrandYoutube size={18} className="text-[#FF0000]" />}
+                    icon={<IconBrandYoutube size={18} className="text-(--brand-youtube)" />}
                     title="YouTube Shorts"
                     connected={false}
                     locked
@@ -118,7 +118,7 @@ export function YouTubeIntegrationCard({
                 />
             ) : (
                 <IntegrationConnectRow
-                    icon={<IconBrandYoutube size={18} className="text-[#FF0000]" />}
+                    icon={<IconBrandYoutube size={18} className="text-(--brand-youtube)" />}
                     title="YouTube Shorts"
                     connected={connected}
                     connectedAccountLabel={connected && account

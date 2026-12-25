@@ -1,186 +1,150 @@
 import { localDateKey } from '@simple/utils';
-import { IconBan, IconCheck, IconMapPin, IconUsersGroup, IconVideo } from '@tabler/icons-react';
+import { IconBan, IconBrandWhatsapp, IconCheck, IconUsersGroup, IconVideo } from '@tabler/icons-react';
+import { SimpleLoading } from '@simple/ui/layout';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { statusBlockClass } from '@/lib/appointment-status';
-import {
-    appointmentPaymentLabel, appointmentServiceName, blockRangeLabel, DAY_VIEW_HOUR_END, DAY_VIEW_HOUR_HEIGHT, DAY_VIEW_HOUR_START, overlapColumns,
-} from './agenda-helpers';
+import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
+import { appointmentDetail, dayTimeline, getWeekStart, minutesLabel, overlapColumns } from './agenda-helpers';
+import { PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaViewProps } from './use-agenda-calendar';
+
+/** Alto de una hora en rem, igual al de .agenda-timeline__hour. */
+const HOUR_HEIGHT = 5;
+/** Un bloqueo más largo que esto va de fondo; uno corto se pone al lado de las citas que topa. */
+const LONG_BLOCK_MINUTES = 6 * 60;
+
+type AgendaDayViewProps = AgendaViewProps & {
+    date: Date;
+    waitlistCount: number;
+    onOfferFreeTime: (date: Date, startMinutes: number) => void;
+};
 
 /** Línea de tiempo de un día. */
 export function AgendaDayView({
-    date, calendar, services, loading, onOpenSlot, onSelectAppointment, onSelectBlock, onOpenGroup,
-}: AgendaViewProps & { date: Date }) {
+    date, calendar, services, loading, waitlistCount, onOpenDay, onOpenSlot, onSelectAppointment, onSelectBlock, onOpenGroup, onAttended, onOfferFreeTime,
+}: AgendaDayViewProps) {
     const vocab = useAgendaVocab();
     const dayKey = localDateKey(date);
-    const appointments = calendar.appointmentsOn(dayKey);
-    const groups = calendar.groupsOn(dayKey);
-    const blocks = calendar.blocksOn(dayKey);
-    const dayHours = Array.from({ length: DAY_VIEW_HOUR_END - DAY_VIEW_HOUR_START + 1 }, (_, i) => DAY_VIEW_HOUR_START + i);
+    const isPast = dayKey < calendar.todayKey;
     const nowMinutes = dayKey === calendar.todayKey ? calendar.tzMinutes(new Date()) : null;
 
-    // Citas y sesiones que se topan van lado a lado.
-    const toRange = (id: string, startsAt: string, minutes: number) => {
-        const start = calendar.tzMinutes(startsAt);
-        return { id, start, end: start + Math.max(minutes, 25) };
+    const items = loading ? [] : [
+        ...calendar.appointmentsOn(dayKey).map((appt) => {
+            const start = calendar.tzMinutes(appt.startsAt);
+            return { kind: 'appointment' as const, id: appt.id, start, end: start + Math.max(appt.durationMinutes, 25), busy: appt.status !== 'cancelled', appt };
+        }),
+        ...calendar.groupsOn(dayKey).map((session) => {
+            const start = calendar.tzMinutes(session.startsAt);
+            return { kind: 'group' as const, id: `${session.service.id}-${session.startsAt}`, start, end: start + Math.max(session.service.durationMinutes, 25), busy: true, session };
+        }),
+        ...calendar.blocksOn(dayKey).map(({ slot, startMin, endMin }) => ({ kind: 'block' as const, id: slot.id, start: startMin, end: endMin, busy: true, slot })),
+    ];
+    const isLongBlock = (item: (typeof items)[number]) => item.kind === 'block' && item.end - item.start > LONG_BLOCK_MINUTES;
+    // Lo que se topa va lado a lado.
+    const columns = overlapColumns(items.filter((item) => !isLongBlock(item)));
+    // Solo se ofrece la primera hora libre: más de una repetiría el mismo aviso.
+    const freeTime = waitlistCount > 0 && !isPast ? dayTimeline(items, nowMinutes ?? 0).find((item) => !item.busy && 'kind' in item && item.kind === 'free') : undefined;
+
+    // De 8 a 20, y más si hay citas antes o después.
+    const timed = items.filter((item) => !isLongBlock(item));
+    const firstHour = Math.floor(Math.min(8 * 60, ...timed.map((item) => item.start), nowMinutes ?? 8 * 60) / 60);
+    const lastHour = Math.min(24, Math.ceil(Math.max(20 * 60, ...timed.map((item) => item.end), nowMinutes ?? 0) / 60));
+    const hours = Array.from({ length: lastHour - firstHour }, (_, index) => firstHour + index);
+
+    const position = (item: { id: string; start: number; end: number }) => {
+        const start = Math.max(item.start, firstHour * 60);
+        const { column, columns: total } = columns.get(item.id) ?? { column: 0, columns: 1 };
+        return {
+            top: `calc(${((start - firstHour * 60) / 60) * HOUR_HEIGHT}rem + 2px)`,
+            height: `calc(${((Math.min(item.end, lastHour * 60) - start) / 60) * HOUR_HEIGHT}rem - 4px)`,
+            left: `${(column / total) * 100}%`,
+            width: `calc(${100 / total}% - ${column < total - 1 ? 6 : 0}px)`,
+        };
     };
-    const columns = overlapColumns([
-        ...groups.map(({ service, startsAt }) => toRange(`${service.id}-${startsAt}`, startsAt, service.durationMinutes)),
-        ...appointments.map((appt) => toRange(appt.id, appt.startsAt, appt.durationMinutes)),
-    ]);
-    const columnStyle = (id: string) => {
-        const { column, columns: total } = columns.get(id) ?? { column: 0, columns: 1 };
-        return { left: `${(column / total) * 100}%`, width: `calc(${100 / total}% - ${column < total - 1 ? 4 : 0}px)` };
-    };
+    const isShort = (item: { start: number; end: number }) => item.end - item.start < 45 || undefined;
 
     return (
-        <div
-            className="rounded-2xl border overflow-hidden agenda-panel-surface"
-        >
-            <div className="relative" style={{ height: dayHours.length * DAY_VIEW_HOUR_HEIGHT }}>
-                {/* Hour grid */}
-                {dayHours.map((h, i) => (
-                    <div
-                        key={h}
-                        className={`absolute left-0 right-0 flex items-start ${i === 0 ? '' : 'border-t border-(--border)'}`}
-                        style={{ top: i * DAY_VIEW_HOUR_HEIGHT, height: DAY_VIEW_HOUR_HEIGHT }}
-                    >
-                        <span
-                            className="w-14 sm:w-16 shrink-0 text-2xs font-medium pt-1 pl-3 tabular-nums"
-                        >
-                            {String(h).padStart(2, '0')}:00
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => onOpenSlot(date, h)}
-                            className="flex-1 h-full transition-colors hover:bg-(--accent-soft) focus-visible:bg-(--accent-soft)"
-                            aria-label={`Agendar o bloquear a las ${h}:00`}
-                        />
-                    </div>
-                ))}
+        <section className="simple-card p-5" aria-label="Horario del día">
+            <PanelWeekStrip weekStart={getWeekStart(date)} selectedKey={dayKey} todayKey={calendar.todayKey} countOn={calendar.countOn} unit={['cita', 'citas']} onPick={onOpenDay} className="mb-6" />
 
-                {/* Horarios bloqueados */}
-                {!loading && blocks.map(({ slot, startMin, endMin }) => {
-                    const visibleStart = Math.max(startMin, DAY_VIEW_HOUR_START * 60);
-                    const visibleEnd = Math.min(endMin, (DAY_VIEW_HOUR_END + 1) * 60);
-                    if (visibleEnd <= visibleStart) return null;
-                    const top = ((visibleStart - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
-                    const height = Math.max(((visibleEnd - visibleStart) / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 22);
-                    return (
-                        <button
-                            key={`block-${slot.id}`}
-                            type="button"
-                            onClick={() => onSelectBlock(slot)}
-                            className="agenda-calendar-block absolute left-14 sm:left-16 right-2 z-10 overflow-hidden rounded-lg px-2.5 py-1.5 text-left"
-                            style={{ top, height }}
-                        >
-                            <p className="flex items-center gap-1 truncate text-xs font-semibold">
-                                <IconBan size={11} aria-hidden /> Bloqueado · {blockRangeLabel(startMin, endMin)}
-                            </p>
-                            {slot.reason && height > 36 ? <p className="truncate text-2xs opacity-80">{slot.reason}</p> : null}
-                        </button>
-                    );
-                })}
-
-                {/* Now line */}
-                {nowMinutes !== null && nowMinutes >= DAY_VIEW_HOUR_START * 60 && nowMinutes <= DAY_VIEW_HOUR_END * 60 && (
-                    <div
-                        className="absolute left-14 sm:left-16 right-0 pointer-events-none z-10"
-                        style={{ top: ((nowMinutes - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT }}
-                        role="img"
-                        aria-label="Hora actual"
-                    >
-                        <div className="flex items-center">
-                            <div className="agenda-panel-now-dot -ml-1 h-2 w-2 shrink-0 rounded-full" />
-                            <div className="agenda-panel-now-line h-px flex-1" />
+            {loading ? <div className="flex justify-center py-24"><SimpleLoading label="Cargando el día" /></div> : (
+                <div className="agenda-timeline">
+                    {hours.map((hour) => (
+                        <div key={hour} className="agenda-timeline__hour">
+                            <span>{String(hour).padStart(2, '0')}:00</span>
+                            <button type="button" onClick={() => onOpenSlot(date, hour)} aria-label={`Agendar o bloquear a las ${hour}:00`} />
                         </div>
-                    </div>
-                )}
+                    ))}
 
-                <div className="pointer-events-none absolute inset-y-0 left-14 right-2 z-20 sm:left-16">
-                    {/* Group sessions */}
-                    {!loading && groups.map(({ service: gs, startsAt }) => {
-                        const startMin = calendar.tzMinutes(startsAt);
-                        const top = ((startMin - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
-                        const height = Math.max((gs.durationMinutes / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 24);
-                        if (top < -DAY_VIEW_HOUR_HEIGHT || top > dayHours.length * DAY_VIEW_HOUR_HEIGHT) return null;
-                        return (
-                            <button
-                                key={`${gs.id}-${startsAt}`}
-                                onClick={() => onOpenGroup({ service: gs, startsAt })}
-                                className="pointer-events-auto absolute rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 overflow-hidden shadow-xs text-white bg-(--agenda-status-group)"
-                                style={{ top, height, ...columnStyle(`${gs.id}-${startsAt}`) }}
-                            >
-                                <p className="text-xs font-semibold truncate flex items-center gap-1">
-                                    <IconUsersGroup size={11} /> {calendar.timeLabel(startsAt)} · {gs.name}
-                                </p>
-                                {height > 36 && (
-                                    <p className="text-2xs opacity-90 truncate">
-                                        {calendar.groupBookings(gs.id, startsAt)} en línea · cupo {gs.capacity}
-                                    </p>
-                                )}
+                    <div className="agenda-timeline__items">
+                        {nowMinutes !== null ? (
+                            <div className="agenda-timeline__now" style={{ top: `${((nowMinutes - firstHour * 60) / 60) * HOUR_HEIGHT}rem` }} role="img" aria-label="Hora actual" />
+                        ) : null}
+
+                        {freeTime ? (
+                            <button type="button" className="agenda-slot agenda-slot--free" style={position(freeTime)} onClick={() => onOfferFreeTime(date, freeTime.start)}>
+                                Hora libre, ofrécela a tu lista de espera
                             </button>
-                        );
-                    })}
+                        ) : null}
 
-                    {/* Appointments */}
-                    {!loading && appointments.map((appt) => {
-                        const startMin = calendar.tzMinutes(appt.startsAt);
-                        const top = ((startMin - DAY_VIEW_HOUR_START * 60) / 60) * DAY_VIEW_HOUR_HEIGHT;
-                        const height = Math.max((appt.durationMinutes / 60) * DAY_VIEW_HOUR_HEIGHT - 2, 24);
-                        if (top < -DAY_VIEW_HOUR_HEIGHT || top > dayHours.length * DAY_VIEW_HOUR_HEIGHT) return null;
-                        const svcName = appointmentServiceName(appt, services);
-                        const payLabel = appointmentPaymentLabel(appt);
-                        return (
-                            <button
-                                key={appt.id}
-                                onClick={() => onSelectAppointment(appt)}
-                                className={`pointer-events-auto absolute rounded-lg px-2.5 py-1.5 text-left transition-opacity hover:opacity-90 overflow-hidden flex flex-col justify-center shadow-xs ${statusBlockClass(appt.status)}`}
-                                style={{ top, height, ...columnStyle(appt.id) }}
-                            >
-                                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                                        {appt.clientConfirmedAt && <IconCheck size={11} className="shrink-0" title="Confirmó asistencia" aria-label="Confirmó asistencia" />}
-                                        <span className="shrink-0">{calendar.timeLabel(appt.startsAt)}</span>
-                                        <span className="truncate">{' · '}{appt.clientName ?? `${vocab.client} sin nombre`}</span>
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5 shrink-0">
-                                        {appt.modality === 'online' ? (
-                                            <IconVideo size={12} title="Online" aria-label="Online" className="opacity-90" />
-                                        ) : appt.modality === 'presential' ? (
-                                            <IconMapPin size={12} title="Presencial" aria-label="Presencial" className="opacity-90" />
+                        {items.map((item) => {
+                            if (item.kind === 'block') {
+                                return (
+                                    <button key={item.id} type="button" className="agenda-slot agenda-slot--block" data-short={isShort(item)} data-long={isLongBlock(item) || undefined} style={position(item)} onClick={() => onSelectBlock(item.slot)}>
+                                        <span className="agenda-slot__main">
+                                            <span className="agenda-slot__title"><IconBan size={16} aria-hidden /> {item.slot.reason || 'Bloqueado'}</span>
+                                            <span className="agenda-slot__detail">{minutesLabel(item.start)} a {minutesLabel(Math.min(item.end, 24 * 60 - 1))}</span>
+                                        </span>
+                                    </button>
+                                );
+                            }
+                            if (item.kind === 'group') {
+                                const { service, startsAt } = item.session;
+                                return (
+                                    <button key={item.id} type="button" className="agenda-slot agenda-slot--group" data-short={isShort(item)} style={position(item)} onClick={() => onOpenGroup(item.session)}>
+                                        <span className="agenda-slot__main">
+                                            <span className="agenda-slot__title"><IconUsersGroup size={16} aria-hidden /> {service.name}</span>
+                                            <span className="agenda-slot__detail">{minutesLabel(item.start)} a {minutesLabel(item.end)}, {calendar.groupBookings(service.id, startsAt)} de {service.capacity} cupos</span>
+                                        </span>
+                                    </button>
+                                );
+                            }
+                            const { appt } = item;
+                            const open = appt.status === 'pending' || appt.status === 'confirmed';
+                            const current = open && nowMinutes !== null && item.start <= nowMinutes && item.end > nowMinutes;
+                            const name = appt.clientName ?? `${vocab.client} sin nombre`;
+                            const phone = open ? resolveClientWhatsAppPhone(appt.clientPhone, null) : null;
+                            return (
+                                <div key={item.id} className="agenda-slot" data-status={appt.status} data-current={current || undefined} data-short={isShort(item)} style={position(item)}>
+                                    <button type="button" className="agenda-slot__main" onClick={() => onSelectAppointment(appt)}>
+                                        <span className="agenda-slot__title">
+                                            <span className="truncate">{name}</span>
+                                            {appt.status === 'completed' || appt.clientConfirmedAt ? <IconCheck size={16} className="shrink-0" aria-label={appt.status === 'completed' ? 'Asistió' : 'Confirmó asistencia'} /> : null}
+                                            {appt.modality === 'online' ? <IconVideo size={16} className="shrink-0" aria-label="Online" /> : null}
+                                        </span>
+                                        <span className="agenda-slot__detail">{minutesLabel(item.start)} a {minutesLabel(item.start + appt.durationMinutes)}, {appointmentDetail(appt, services)}</span>
+                                    </button>
+                                    <span className="agenda-slot__actions">
+                                        {phone ? (
+                                            <a href={buildWhatsAppClickUrl(phone, `Hola ${name.split(' ')[0]}, te escribo por tu cita de las ${minutesLabel(item.start)}.`)} target="_blank" rel="noopener noreferrer" className="simple-chip" aria-label={`Escribir a ${name} por WhatsApp`} title="Escribir por WhatsApp">
+                                                <IconBrandWhatsapp size={18} aria-hidden /> Escribir
+                                            </a>
                                         ) : null}
-                                        {payLabel && (
-                                            <span
-                                                className={`rounded px-1.5 py-0.5 text-2xs font-semibold leading-none ${appt.paymentStatus === 'paid' ? 'bg-white/20' : 'bg-black/30'}`}
-                                            >
-                                                {payLabel}
-                                            </span>
-                                        )}
+                                        {current ? <button type="button" className="agenda-slot__done" onClick={() => onAttended(appt)}>Asistió</button> : null}
                                     </span>
                                 </div>
-                                {height > 36 && (svcName || appt.durationMinutes) && (
-                                    <p className="text-2xs opacity-90 truncate leading-tight mt-0.5">
-                                        {[svcName, appt.durationMinutes ? `${appt.durationMinutes} min` : null].filter(Boolean).join(' · ')}
-                                    </p>
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
-
-            </div>
-
-            {/* Empty state for day */}
-            {!loading && appointments.length === 0 && (
-                <div
-                    className="text-center py-6 text-xs border-t agenda-panel-btn-muted"
-                >
-                    {services.every((s) => s.isActive === false) || services.length === 0
-                        ? 'Todavía no pueden reservarte online. Crea un servicio y publica tu link.'
-                        : 'Sin citas este día. Toca un horario para agendar o bloquearlo.'}
+                            );
+                        })}
+                    </div>
                 </div>
             )}
-        </div>
+
+            {!loading && items.length === 0 ? (
+                <p className="mt-4 text-center text-(--fg-muted)">
+                    {services.every((service) => service.isActive === false)
+                        ? 'Todavía no pueden reservarte online. Crea un servicio y publica tu enlace.'
+                        : isPast ? 'Este día quedó sin citas.' : 'Sin citas este día. Toca una hora para agendar o bloquearla.'}
+                </p>
+            ) : null}
+        </section>
     );
 }

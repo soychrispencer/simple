@@ -79,13 +79,13 @@ export const ACCOUNT_RESIDENCE_SECTION_TITLE = ACCOUNT_RESIDENCE_BLOCK.title;
 export function accountResidenceDescription(appLabel: string): string {
     const label = appLabel.toLowerCase();
     if (label.includes('agenda')) {
-        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las citas usan la ubicación de Mi negocio.';
+        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las citas usan la dirección de tu negocio.';
     }
     if (label.includes('serenata')) {
-        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las serenatas usan la ubicación de Mi negocio.';
+        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las serenatas usan la dirección de tu negocio.';
     }
     if (label.includes('autos') || label.includes('propiedades')) {
-        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las visitas y agendamientos usan la ubicación de Mi negocio.';
+        return 'País, región y comuna para la zona horaria del panel y preferencias de tu cuenta. Las visitas y agendamientos usan la dirección de tu negocio.';
     }
     return 'País, región y comuna para la zona horaria del panel y tus preferencias de cuenta.';
 }
@@ -103,7 +103,7 @@ export function accountSubscriptionDescription(appLabel: string): string {
         return `Tu plan mensual para ${appLabel}.`;
     }
     if (label.includes('autos') || label.includes('propiedad')) {
-        return 'Tu plan define cuántos avisos activos puedes mantener y si puedes publicar tu perfil público. Particular, profesional o empresa se configura en Mi negocio, sin depender del plan.';
+        return 'Tu plan define cuántos avisos activos puedes mantener y si puedes publicar tu perfil público. Particular, profesional o empresa se cambia en Mi negocio, sin depender del plan.';
     }
     return 'Planes mensuales para impulsar tu cuenta.';
 }

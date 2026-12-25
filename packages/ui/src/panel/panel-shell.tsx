@@ -1,17 +1,20 @@
 'use client';
 
-import type { ReactNode, ComponentType } from 'react';
-import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { IconSearch, IconSettings, IconX } from '@tabler/icons-react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { IconSearch, IconUser, IconX } from '@tabler/icons-react';
+import type { SimpleAppId } from '@simple/config';
 import { resolveAccountAvatarUrl } from '@simple/utils';
-import { Sidebar, type NavItem, type UserInfo } from '../sidebar/app-sidebar';
 import { resolveActiveNavHref } from './resolve-active-nav';
-import { PanelGroupedNavList } from './panel-grouped-nav-list';
+import { PanelFrameSidebar } from './panel-frame-sidebar';
+import { PanelFrameTools } from './panel-frame-tools';
+import { PanelAccountActions } from './panel-account-actions';
+import { PanelNavItems, type NavItem, type UserInfo } from './panel-nav-items';
 import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
 
-type TablerIcon = ComponentType<{ size?: number; stroke?: number }>;
+/** Aviso de quien envuelve al panel: se muestra al final del contenido, dentro del marco. */
+export const PanelShellNotice = createContext<ReactNode>(null);
 
 export const PANEL_MOBILE_MENU_EVENT = 'simple:panel-mobile-open';
 
@@ -28,7 +31,6 @@ export type PanelShellProps = {
     collapsedStorageKey: string;
     footerHref?: string | null;
     footerLabel?: string;
-    footerIcon?: TablerIcon;
     bottomNav?: ReactNode;
     chromeEnabled?: boolean;
     showVerificationBanner?: boolean;
@@ -39,38 +41,20 @@ export type PanelShellProps = {
     activePathname?: string;
     /** Override del ítem activo en sidebar y drawer (p. ej. desde `panelSectionHref`). */
     activeHref?: string | null;
-    /** Si se entrega, la tarjeta con la foto y el nombre abre «Mi cuenta» (escritorio y celular). */
+    /** Dirección de «Tu cuenta», dentro del menú que se abre al tocar tu foto. */
     accountHref?: string | null;
-    /** Texto de la tarjeta de la foto (por defecto «Mi cuenta»). */
+    /** Texto de esa opción (por defecto «Tu cuenta»). */
     accountLabel?: string;
-    /** Buscador rápido (Ctrl+K): secciones, ajustes y búsqueda remota opcional. */
+    /** Buscador rápido (Ctrl+K). Si no se entrega, busca entre las secciones del menú; con `null` no se muestra. */
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
-    /** Estilo del menú lateral de escritorio: `card` (por defecto) o `plain` (solo la lista). */
-    sidebarVariant?: 'card' | 'plain';
+    /** Marco de computador: el menú a la izquierda; avisos, claro u oscuro y cuenta arriba a la derecha del contenido. */
+    frame: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
 };
 
-function PanelNavList({
-    items,
-    activeHref,
-    onNavigate,
-}: {
-    items: NavItem[];
-    activeHref: string | null;
-    onNavigate?: () => void;
-}) {
-    return (
-        <div className="pr-1">
-            <PanelGroupedNavList items={items} activeHref={activeHref} onNavigate={onNavigate} />
-        </div>
-    );
-}
-
-function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-button' }: { user: UserInfo; sizeClass?: string }) {
-    const userName = user?.name?.trim() || 'Usuario';
-    const userInitial = userName.charAt(0).toUpperCase();
-    const className = `flex ${sizeClass} items-center justify-center overflow-hidden text-sm font-semibold`;
+/** La foto, o el mismo ícono que en el encabezado del sitio. */
+function PanelUserAvatar({ user }: { user: UserInfo }) {
     const avatarSrc = resolveAccountAvatarUrl(user.avatar);
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -79,22 +63,9 @@ function PanelUserAvatar({ user, sizeClass = 'h-8 w-8 rounded-button' }: { user:
     }, [avatarSrc]);
 
     if (avatarSrc && !imageFailed) {
-        return (
-            <span className={`${className ?? ''} bg-(--bg-muted)`}>
-                <img
-                    src={avatarSrc}
-                    alt=""
-                    className="h-full w-full object-cover"
-                    onError={() => setImageFailed(true)}
-                />
-            </span>
-        );
+        return <img src={avatarSrc} alt="" className="size-full object-cover" onError={() => setImageFailed(true)} />;
     }
-    return (
-        <span className={`${className ?? ''} bg-(--bg-muted) text-(--fg)`}>
-            {userInitial}
-        </span>
-    );
+    return <IconUser size={20} stroke={1.8} aria-hidden />;
 }
 
 export function PanelShell({
@@ -105,7 +76,6 @@ export function PanelShell({
     collapsedStorageKey,
     footerHref = null,
     footerLabel = 'Mi cuenta',
-    footerIcon,
     bottomNav,
     chromeEnabled = true,
     showVerificationBanner = true,
@@ -115,15 +85,18 @@ export function PanelShell({
     activePathname,
     activeHref: activeHrefOverride,
     accountHref = null,
-    accountLabel = 'Mi cuenta',
-    commandPalette = null,
+    accountLabel = 'Tu cuenta',
+    commandPalette: commandPaletteProp,
     accountSlot,
-    sidebarVariant = 'card',
+    frame,
 }: PanelShellProps) {
-    const [collapsed, setCollapsed] = useState(false);
+        const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const routerPathname = usePathname() ?? '';
     const pathname = activePathname ?? routerPathname;
+    // La invitación a completar la cuenta espera en Inicio; en el resto se trabaja sin interrupciones.
+    const pendingNotice = useContext(PanelShellNotice);
+    const notice = pathname === '/panel' ? pendingNotice : null;
     const activeHref = useMemo(
         () => activeHrefOverride ?? resolveActiveNavHref(pathname, navItems),
         [activeHrefOverride, pathname, navItems],
@@ -131,19 +104,37 @@ export function PanelShell({
     const showChrome = chromeEnabled;
     const hasBottomNav = showChrome && bottomNav != null;
     const userName = user?.name?.trim() || 'Usuario';
+    const commandPalette = useMemo<PanelCommandPaletteProps | null>(() => {
+        if (commandPaletteProp !== undefined) return commandPaletteProp;
+        if (navItems.length === 0) return null;
+        return {
+            items: navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
+            placeholder: 'Buscar una sección',
+        };
+    }, [commandPaletteProp, navItems]);
 
     useEffect(() => {
         const storedCollapsed = window.localStorage.getItem(collapsedStorageKey);
         if (storedCollapsed === '1') setCollapsed(true);
     }, [collapsedStorageKey]);
 
-    useEffect(() => {
-        window.localStorage.setItem(collapsedStorageKey, collapsed ? '1' : '0');
-    }, [collapsed, collapsedStorageKey]);
+    const toggleCollapsed = () => {
+        window.localStorage.setItem(collapsedStorageKey, collapsed ? '0' : '1');
+        setCollapsed(!collapsed);
+    };
 
     useEffect(() => {
         setMobileOpen(false);
     }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setMobileOpen(false);
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [mobileOpen]);
 
     useEffect(() => {
         if (!showChrome) return;
@@ -153,33 +144,19 @@ export function PanelShell({
         return () => window.removeEventListener(mobileMenuEventName, onOpenPanelMenu);
     }, [mobileMenuEventName, showChrome]);
 
-    const footer = useMemo(() => {
-        if (!footerHref) return null;
-        return {
-            href: footerHref,
-            label: footerLabel,
-            icon: footerIcon,
-        };
-    }, [footerHref, footerIcon, footerLabel]);
-    const FooterIcon = footer?.icon;
+    const avatar = <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />;
 
     return (
-        <div className="flex min-h-[calc(100vh-64px)] w-full">
+        <div className={`flex min-h-[calc(100vh-64px)] w-full ${showChrome ? 'simple-frame' : ''}`} data-collapsed={collapsed || undefined} data-bell={frame.notificationSlot ? '' : undefined}>
             {showChrome ? (
-                <Sidebar
+                <PanelFrameSidebar
+                    appId={frame.appId}
                     navItems={navItems}
-                    user={{ ...user, name: userName, role: roleLabel }}
-                    collapsed={collapsed}
-                    onToggle={() => setCollapsed((prev) => !prev)}
                     activeHref={activeHref}
-                    footerHref={footer?.href}
-                    footerLabel={footer?.label}
-                    footerIcon={footer?.icon}
-                    accountHref={accountHref}
-                    accountLabel={accountLabel}
-                    onSearchClick={commandPalette ? openPanelCommandPalette : undefined}
-                    accountSlot={accountSlot}
-                    variant={sidebarVariant}
+                    collapsed={collapsed}
+                    onToggleCollapsed={toggleCollapsed}
+                    onSearch={commandPalette ? openPanelCommandPalette : undefined}
+                    guestSlot={accountSlot}
                 />
             ) : null}
 
@@ -191,98 +168,59 @@ export function PanelShell({
                         aria-label="Cerrar menú del panel"
                         onClick={() => setMobileOpen(false)}
                     />
-                    <aside className="absolute left-0 top-0 h-full w-[min(340px,88vw)] p-3">
-                        <div
-                            className="flex h-full flex-col rounded-card border p-3 bg-(--surface) shadow-md border-(--border)"
-                        >
-                            <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                                <span className="text-sm text-(--fg-muted)">
-                                    {mobileDrawerTitle} · {roleLabel}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setMobileOpen(false)}
-                                    className="flex h-8 w-8 items-center justify-center rounded-button border transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-muted)"
-                                    aria-label="Cerrar menú"
-                                >
-                                    <IconX size={15} />
-                                </button>
-                            </div>
-
-                            {accountSlot ? (
-                                <div className="mb-3">{accountSlot}</div>
-                            ) : accountHref ? (
-                                <Link
-                                    href={accountHref}
-                                    onClick={() => setMobileOpen(false)}
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:bg-(--bg-subtle) border-(--border)"
-                                >
-                                    <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm text-(--fg)">
-                                            {userName}
-                                        </span>
-                                        <span className="block truncate text-xs text-(--fg-muted)">
-                                            {accountLabel} · {roleLabel}
-                                        </span>
-                                    </span>
-                                    <IconSettings size={16} stroke={1.8} className="shrink-0 text-(--fg-muted)" aria-hidden />
-                                </Link>
-                            ) : (
-                                <div
-                                    className="mb-3 flex items-center gap-2.5 rounded-xl border p-2.5 border-(--border)"
-                                >
-                                    <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm text-(--fg)">
-                                            {userName}
-                                        </span>
-                                        <span
-                                            className="mt-1 inline-flex rounded-md border px-1.5 py-[0.2rem] text-2xs font-medium uppercase tracking-[0.04em] text-(--fg-muted) border-(--border)"
-                                        >
-                                            {roleLabel}
-                                        </span>
-                                    </span>
-                                </div>
-                            )}
-
+                    <aside className="panel-mobile-menu" role="dialog" aria-modal="true" aria-label={mobileDrawerTitle}>
+                        <div className="mb-4 flex items-center gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--bg-muted)">{avatar}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-semibold">{userName}</span>
+                                <span className="block truncate text-sm text-(--fg-muted)">{roleLabel}</span>
+                            </span>
+                            <button type="button" onClick={() => setMobileOpen(false)} className="simple-round simple-round--muted" aria-label="Cerrar menú">
+                                <IconX size={20} aria-hidden />
+                            </button>
+                        </div>
+                        {accountSlot ? <div className="mb-4">{accountSlot}</div> : null}
+                        {frame.context ? <div className="mb-4">{frame.context}</div> : null}
+                        <nav aria-label="Secciones">
                             {commandPalette ? (
-                                <button
-                                    type="button"
-                                    onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }}
-                                    className="mb-3 flex h-10 w-full items-center gap-2 rounded-button border px-2.5 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) border-(--border)"
-                                >
-                                    <IconSearch size={15} stroke={1.9} aria-hidden />
+                                <button type="button" onClick={() => { setMobileOpen(false); openPanelCommandPalette(); }} className="simple-side__item">
+                                    <IconSearch size={20} stroke={1.8} aria-hidden />
                                     Buscar
                                 </button>
                             ) : null}
-
-                            <PanelNavList
-                                items={navItems}
-                                activeHref={activeHref}
+                            <PanelNavItems items={navItems} activeHref={activeHref} onNavigate={() => setMobileOpen(false)} />
+                        </nav>
+                        <div className="mt-3 border-t border-(--border) pt-3">
+                            <PanelAccountActions
+                                accountHref={accountSlot ? null : accountHref}
+                                accountLabel={accountLabel}
+                                siteHref={footerHref}
+                                siteLabel={footerLabel}
+                                onLogout={accountSlot ? undefined : frame.onLogout}
                                 onNavigate={() => setMobileOpen(false)}
                             />
-
-                            {footer ? (
-                                <div className="mt-3 border-t pt-3 border-(--border)">
-                                    <Link
-                                        href={footer.href}
-                                        onClick={() => setMobileOpen(false)}
-                                        className="group flex h-10 items-center gap-2 rounded-button border px-2.5 transition-colors hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg) border-(--border) text-(--fg-secondary)"
-                                    >
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-(--bg-muted)">
-                                            {FooterIcon ? <FooterIcon size={13} stroke={1.9} /> : null}
-                                        </span>
-                                        <span className="text-sm">{footer.label}</span>
-                                    </Link>
-                                </div>
-                            ) : null}
                         </div>
                     </aside>
                 </div>
             ) : null}
 
-            <section className="min-w-0 flex-1 overflow-x-clip">
+            <section className="relative min-w-0 flex-1 overflow-x-clip">
+                {showChrome ? (
+                    <PanelFrameTools
+                        notificationSlot={frame.notificationSlot}
+                        avatar={avatar}
+                        userName={userName}
+                        roleLabel={roleLabel}
+                        accountHref={accountHref}
+                        accountLabel={accountLabel}
+                        siteHref={footerHref}
+                        siteLabel={footerLabel}
+                        onLogout={frame.onLogout}
+                        context={frame.context}
+                        tools={frame.tools}
+                        guestSlot={accountSlot}
+                    />
+                ) : null}
                 {showVerificationBanner && !isVerified ? (
                     <div
                         className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle) border-[rgba(217,119,6,0.3)]"
@@ -301,7 +239,10 @@ export function PanelShell({
                     </div>
                 ) : null}
 
-                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'pb-24 lg:pb-0' : ''}`}>{children}</div>
+                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'panel-content-frame--bar pb-24 lg:pb-0' : ''}`}>
+                    {children}
+                    {notice ? <div className="container-app pb-8">{notice}</div> : null}
+                </div>
             </section>
 
             {hasBottomNav ? bottomNav : null}

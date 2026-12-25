@@ -66,7 +66,6 @@ export type PanelAccountPersonalDataSaveResult = {
 export type PanelAccountPersonalDataSectionProps = {
     activeSection?: 'personal' | 'security';
     user?: PanelAccountPersonalDataUser | null;
-    roleLabel?: string;
     appLabel?: string;
     onSave: (input: PanelAccountPersonalDataSaveInput) => Promise<PanelAccountPersonalDataSaveResult>;
     onUploadAvatar?: (file: File) => Promise<PanelAccountPersonalDataSaveResult>;
@@ -157,7 +156,6 @@ function AccountModal({
 export function PanelAccountPersonalDataSection({
     activeSection = 'personal',
     user,
-    roleLabel,
     appLabel = 'Simple',
     onSave,
     onUploadAvatar,
@@ -172,7 +170,7 @@ export function PanelAccountPersonalDataSection({
     onUnauthorized,
     emailSecurityHref = '/panel/mi-cuenta/seguridad',
     onEditEmail,
-    personalDescription = 'Nombre, contacto y foto de tu Cuenta Simple. Tu residencia y direcciones están en la pestaña Ubicación.',
+    personalDescription,
     phoneMode = 'cl',
     showEcosystemPlatforms = true,
 }: PanelAccountPersonalDataSectionProps) {
@@ -201,7 +199,6 @@ export function PanelAccountPersonalDataSection({
     const hasPassword = user?.hasPassword !== false;
     const googleConnected = user?.provider === 'google';
     const pendingEmail = user?.pendingEmail?.trim() || '';
-    const accountRole = roleLabel ?? 'Cuenta Simple';
     const platformAccesses = user?.platformAccesses ?? [];
     const currentApp = user?.currentApp ?? null;
     const currentPlatform = platformAccesses.find((platform) => platform.app === currentApp);
@@ -426,21 +423,10 @@ export function PanelAccountPersonalDataSection({
         <div className="flex flex-col gap-6">
             {showPersonalSection ? (
             <PanelCard>
-                <PanelBlockHeader
-                    title="Datos personales"
-                    description={personalDescription}
-                    actions={
-                        <PanelStatusBadge
-                            label={isVerified ? 'Correo verificado' : 'Correo pendiente'}
-                            tone={isVerified ? 'success' : 'warning'}
-                            size="sm"
-                        />
-                    }
-                />
-
+                {personalDescription ? <p className="mb-4 text-(--fg-muted)">{personalDescription}</p> : null}
                 <div className="flex flex-col gap-5">
                     <div
-                        className="flex w-full items-start gap-3 rounded-xl border p-2.5 border-(--border)"
+                        className="flex w-full items-center gap-4"
                     >
                         <AvatarUpload
                             currentUrl={displayAvatarUrl}
@@ -471,12 +457,9 @@ export function PanelAccountPersonalDataSection({
                             }}
                             onError={(error) => setNotice({ tone: 'error', text: error })}
                         />
-                        <div className="min-w-0 flex-1 pt-0.5">
-                            <p className="truncate text-sm font-medium text-(--fg)">{user?.name || 'Usuario Simple'}</p>
-                            <p className="truncate text-xs text-(--fg-muted)">{accountRole || 'Usuario'}</p>
-                            <p className="mt-1.5 text-xs leading-relaxed text-(--fg-muted)">
-                                JPG, PNG o WebP · máx. 5&nbsp;MB · cuadrada hasta 512×512&nbsp;px.
-                            </p>
+                        <div className="min-w-0 flex-1 self-center">
+                            <p className="truncate font-semibold">{user?.name || 'Tu foto'}</p>
+                            <p className="text-sm text-(--fg-muted)">{isVerified ? 'Correo verificado' : 'Falta verificar tu correo'}</p>
                         </div>
                     </div>
 
@@ -542,7 +525,7 @@ export function PanelAccountPersonalDataSection({
                                 </p>
                             ) : canEditEmail ? (
                                 <p className="mt-1 text-xs text-(--fg-muted)">
-                                    El correo se cambia con confirmación por enlace en Seguridad.
+                                    Se cambia en Seguridad.
                                 </p>
                             ) : null}
                         </PanelField>
@@ -551,13 +534,8 @@ export function PanelAccountPersonalDataSection({
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <PanelButton variant="accent" onClick={() => void saveProfile()} disabled={saving || !canSavePersonal}>
-                        {saving ? 'Guardando…' : canSavePersonal ? 'Guardar datos personales' : 'Datos guardados'}
+                        {saving ? 'Guardando…' : 'Guardar'}
                     </PanelButton>
-                    {!canSavePersonal && !notice ? (
-                        <p className="text-sm text-(--fg-muted)" role="status">
-                            Tus datos están guardados. Edita un campo para actualizarlos.
-                        </p>
-                    ) : null}
                     {notice ? (
                         <PanelNotice tone={notice.tone} className="sm:max-w-md">
                             {notice.text}

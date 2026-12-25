@@ -1,7 +1,6 @@
 'use client';
 
-import { orderPropertyCardTags } from '@simple/ui/listings';
-import { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection, type SliderCardData } from '@simple/ui/marketplace';
+import { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection, type MarketplaceCardData } from '@simple/ui/marketplace';
 import PropertyListingCard from '@/components/listings/property-listing-card';
 import { fetchPublicListings, type PublicListingSection } from '@/lib/public-listings';
 
@@ -11,18 +10,17 @@ const SECTIONS: ListingSliderSection<PublicListingSection>[] = [
     { key: 'project', label: 'Proyectos', badge: 'Proyecto', href: '/proyectos' },
 ];
 
-const renderCard = (data: SliderCardData<PublicListingSection>) => (
-    <PropertyListingCard data={{ ...data, meta: orderPropertyCardTags(data.meta) }} mode="grid" />
+const renderCard = (data: MarketplaceCardData<PublicListingSection>) => (
+    <PropertyListingCard data={data} mode="grid" />
 );
 
-export function HomeListingSliders() {
+export function HomeListingSliders({ section }: { section: PublicListingSection }) {
     return (
         <>
-            <BoostedListingsSlider vertical="propiedades" sections={SECTIONS} renderCard={renderCard} />
+            <BoostedListingsSlider vertical="propiedades" sections={SECTIONS} section={section} renderCard={renderCard} />
             <RecentListingsSlider
-                appName="SimplePropiedades"
-                subtitle="Las últimas publicaciones de propiedades."
                 sections={SECTIONS}
+                section={section}
                 fetchListings={fetchPublicListings}
                 renderCard={renderCard}
             />

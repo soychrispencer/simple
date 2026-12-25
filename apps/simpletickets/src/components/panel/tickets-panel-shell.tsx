@@ -2,14 +2,12 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconTicket } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { PanelPageFrame, PanelShell as SharedPanelShell } from '@simple/ui/panel';
+import { PanelPageFrame, PanelShell as SharedPanelShell, withPanelAttention } from '@simple/ui/panel';
 import { fetchCurrentAccountContext } from '@simple/utils';
 import {
     getTicketsPanelNavItems,
     isTicketsPanelNavActive,
-    withTicketsSetupAttention,
 } from '@/components/panel/panel-nav-config';
 import { TicketsPanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import {
@@ -21,7 +19,7 @@ import { useTicketsSetup } from '@/hooks/use-tickets-setup';
 const STORAGE_COLLAPSED = 'simpletickets:panel:collapsed';
 
 export function TicketsPanelShell({ children }: { children: ReactNode }) {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
     const [accountRole, setAccountRole] = useState<string | null>(null);
     const [accountName, setAccountName] = useState<string | null>(null);
@@ -44,9 +42,10 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
     const navItems = useMemo(() => {
         const base = getTicketsPanelNavItems();
         if (setup.loading) return base;
-        return withTicketsSetupAttention(
+        return withPanelAttention(
             base,
             setup.steps.filter((step) => !step.complete).map((step) => step.href),
+            isTicketsPanelNavActive,
         );
     }, [setup.loading, setup.steps]);
 
@@ -64,12 +63,12 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
     );
 
     const roleLabel = isPersonal
-        ? 'Organizador personal'
+        ? 'Organizador'
         : accountRole === 'owner'
-            ? `${accountName || 'Productora'} · Dueño`
+            ? accountName || 'Productora'
             : accountRole === 'admin'
-                ? `${accountName || 'Productora'} · Admin`
-                : `${accountName || 'Productora'} · Equipo`;
+                ? `${accountName || 'Productora'}, administra`
+                : `${accountName || 'Productora'}, integrante`;
 
     return (
         <SharedPanelShell
@@ -83,13 +82,12 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
             collapsedStorageKey={STORAGE_COLLAPSED}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
-            accountLabel="Tu cuenta"
             footerHref="/"
-            footerLabel="Ver cartelera pública"
-            footerIcon={IconTicket}
+            footerLabel="Ver eventos"
             bottomNav={<TicketsPanelBottomNav />}
+            frame={{ appId: 'simpletickets', onLogout: () => void logout() }}
             commandPalette={commandPalette}
-            isVerified={user?.status === 'verified'}
+            isVerified={!user || user.status === 'verified'}
         >
             <PanelPageFrame>{children}</PanelPageFrame>
         </SharedPanelShell>

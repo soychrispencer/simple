@@ -391,7 +391,7 @@ export function AgendaPageContentTab(props: AgendaPageContentTabProps) {
                 };
             case 'location':
                 return {
-                    description: 'Se muestran tal como los tienes en Disponibilidad.',
+                    description: 'Se muestran tal como los tienes en Horario.',
                     body: (
                         <>
                             <ul className="space-y-1 text-sm text-fg-secondary">

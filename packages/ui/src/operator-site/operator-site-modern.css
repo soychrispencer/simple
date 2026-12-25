@@ -6,7 +6,7 @@
 .os-page {
     --os-display-tracking: -0.045em;
     --os-section-space: clamp(4.5rem, 9vw, 7rem);
-    --os-radius-modern: 1.25rem;
+    --os-radius-modern: var(--radius-small);
     --os-radius-pill: 9999px;
 }
 
@@ -39,7 +39,7 @@
 }
 
 .os-nav__cta {
-    border-radius: var(--os-radius-pill);
+    border-radius: var(--radius-button);
     padding-inline: 1.125rem;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -71,11 +71,6 @@
 }
 
 /* ── Marquee (portafolio) ─────────────────────────────────────────────────── */
-
-@keyframes os-marquee-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-}
 
 /* ── RESERVA — conversión con look agency ─────────────────────────────────── */
 
@@ -135,16 +130,6 @@
 }
 
 /* ── PORTAFOLIO — parallax editorial + works ──────────────────────────────── */
-
-@keyframes os-hero-parallax-zoom {
-    from { transform: scale(1.1); }
-    to { transform: scale(1.18); }
-}
-
-@keyframes os-scroll-line {
-    0%, 100% { transform: scaleY(0.6); opacity: 0.5; }
-    50% { transform: scaleY(1); opacity: 1; }
-}
 
 .os-page[data-os-layout="portfolio"] .os-section__label {
     color: var(--fg-muted);
@@ -230,7 +215,7 @@
 }
 
 .os-page[data-os-layout="studio"] .os-service-card__cta {
-    border-radius: var(--os-radius-pill);
+    border-radius: var(--radius-button);
     font-weight: 600;
 }
 

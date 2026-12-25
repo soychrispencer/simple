@@ -1,16 +1,18 @@
 'use client';
 
-import { MediaImage } from '@simple/ui/content';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { IconChevronDown, IconPhotoPlus, IconPlus, IconSparkles, IconTrash } from '@tabler/icons-react';
+import { IconChevronDown, IconPhotoPlus, IconPlus, IconSparkles, IconTrash, IconX } from '@tabler/icons-react';
 import type {
     TiendaCategoryView,
     TiendaCollectionView,
     TiendaProductCondition,
     TiendaProductStatus,
 } from '@simple/types';
-import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { MediaImage } from '@simple/ui/content';
+import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
+import { PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { conditionLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, uploadTiendaImage } from '@/lib/tiendas-api';
 
 type VariantDraft = {
@@ -28,6 +30,8 @@ type AttributeDraft = {
     value: string;
 };
 
+const CONDITIONS: TiendaProductCondition[] = ['new', 'used', 'refurbished'];
+
 function PublicarProductoForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -37,7 +41,6 @@ function PublicarProductoForm() {
     const [collections, setCollections] = useState<TiendaCollectionView[]>([]);
     const [loadingEdit, setLoadingEdit] = useState(Boolean(editProductId));
 
-    // Campos esenciales
     const [title, setTitle] = useState('');
     const [categoryId, setCategoryId] = useState('');
     const [collectionId, setCollectionId] = useState('');
@@ -49,7 +52,6 @@ function PublicarProductoForm() {
     const [imageUrlInput, setImageUrlInput] = useState('');
     const [uploading, setUploading] = useState(false);
 
-    // Opcionales expandibles
     const [showAdvanced, setShowAdvanced] = useState(Boolean(editProductId));
     const [compareAtPriceClp, setCompareAtPriceClp] = useState('');
     const [sku, setSku] = useState('');
@@ -163,7 +165,7 @@ function PublicarProductoForm() {
 
     const handleAiAssist = async () => {
         if (title.trim().length < 3) {
-            setError('Escribe primero al menos el nombre o idea del producto para que la IA complete tu ficha.');
+            setError('Escribe primero el nombre del producto.');
             return;
         }
         setAiLoading(true);
@@ -186,7 +188,7 @@ function PublicarProductoForm() {
         });
         setAiLoading(false);
         if (!res.ok || !res.data?.draft) {
-            setError(res.error || 'No pudimos autocompletar la ficha en este momento.');
+            setError(res.error || 'No pudimos completar la ficha ahora.');
             return;
         }
         const d = res.data.draft;
@@ -196,8 +198,11 @@ function PublicarProductoForm() {
         const attrRows = Object.entries(d.suggestedAttributes ?? {}).map(([key, value]) => ({ key, value }));
         if (attrRows.length > 0) setAttributes(attrRows);
         setShowAdvanced(true);
-        setAiNotice('Ficha sugerida lista: revisa rubro, descripción y especificaciones antes de guardar.');
+        setAiNotice('Completamos la ficha. Revisa que todo esté bien antes de publicar.');
     };
+
+    const patchVariant = (index: number, patch: Partial<VariantDraft>) => setVariants((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+    const patchAttribute = (index: number, patch: Partial<AttributeDraft>) => setAttributes((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -205,7 +210,7 @@ function PublicarProductoForm() {
         const numericPrice = Number(priceClp.replace(/[^\d]/g, ''));
         const numericStock = Number(stock.replace(/[^\d]/g, ''));
         if (!title.trim() || !Number.isFinite(numericPrice) || numericPrice <= 0) {
-            setError('Ingresa un título claro y un precio válido en CLP.');
+            setError('Falta el nombre o el precio.');
             return;
         }
 
@@ -216,7 +221,7 @@ function PublicarProductoForm() {
                 if (v.color.trim()) options.Color = v.color.trim();
                 if (v.size.trim()) options.Talla = v.size.trim();
                 const computedTitle =
-                    v.title.trim() || [v.color.trim(), v.size.trim()].filter(Boolean).join(' · ');
+                    v.title.trim() || [v.color.trim(), v.size.trim()].filter(Boolean).join(', ');
                 return {
                     id: v.id,
                     title: computedTitle,
@@ -267,406 +272,149 @@ function PublicarProductoForm() {
         router.push('/panel/productos');
     };
 
-    if (loadingEdit) {
-        return (
-            <div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">
-                Cargando ficha del producto…
-            </div>
-        );
-    }
+    if (loadingEdit) return <SimpleLoading />;
+
+    const price = Number(priceClp.replace(/[^\d]/g, ''));
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-(--border) bg-(--surface) p-6">
-            <div>
-                <h1 className="type-page-title">
-                    {editProductId ? 'Editar ficha de producto' : 'Publicar producto en 60 segundos'}
-                </h1>
-                <p className="mt-1 text-xs text-(--fg-muted)">
-                    {editProductId
-                        ? 'Actualiza fotos, precio directo, stock, especificaciones o variantes en línea.'
-                        : 'Solo pedimos lo esencial. Las variantes, especificaciones y precios oferta son opcionales.'}
-                </p>
-            </div>
+        <form onSubmit={handleSubmit} className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
+            <PanelPageHeader title={editProductId ? 'Editar producto' : 'Publicar un producto'} description={editProductId ? undefined : 'Con una foto, el nombre y el precio basta.'} />
 
-            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
-            {aiNotice ? <PanelNotice tone="success">{aiNotice}</PanelNotice> : null}
-
-            {/* Fotos */}
-            <div>
-                <label className="mb-2 block text-xs font-semibold">Fotos del producto</label>
-                <div className="flex flex-wrap gap-3">
-                    {images.map((url, idx) => (
-                        <div key={url + idx} className="relative h-22 w-22 overflow-hidden rounded-xl border border-(--border)">
-                            <MediaImage src={url} alt="" className="h-full w-full object-cover" />
-                            <button aria-label="Quitar foto"
-                                type="button"
-                                onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                                className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white"
-                            >
-                                <IconTrash size={12} />
+            <section className="simple-card grid gap-3 p-5" aria-label="Fotos">
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                    {images.map((url, index) => (
+                        <div key={url + index} className="relative aspect-square overflow-hidden rounded-[1.25rem] bg-(--bg-muted)">
+                            <MediaImage src={url} alt={`Foto ${index + 1}`} className="size-full object-cover" />
+                            <button type="button" aria-label={`Quitar la foto ${index + 1}`} onClick={() => setImages((prev) => prev.filter((_, i) => i !== index))} className="absolute top-0 right-0 flex size-11 items-center justify-center">
+                                <span className="flex size-8 items-center justify-center rounded-full bg-white text-black"><IconX size={16} /></span>
                             </button>
+                            {index === 0 && images.length > 1 ? <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">Portada</span> : null}
                         </div>
                     ))}
-                    <label className="flex h-22 w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-(--accent-border) bg-(--accent-soft) text-xs font-semibold text-(--accent-ink)">
-                        <IconPhotoPlus size={22} />
-                        <span>{uploading ? 'Subiendo…' : 'Subir fotos'}</span>
-                        <input type="file" accept="image/*" multiple onChange={handleFileSelect} className="hidden" />
+                    <label className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[1.25rem] bg-(--bg-subtle) text-center font-semibold focus-within:outline-2 ${images.length === 0 ? 'col-span-full h-44' : 'aspect-square'}`}>
+                        <IconPhotoPlus size={26} aria-hidden />
+                        <span className="text-sm">{uploading ? 'Subiendo…' : images.length === 0 ? 'Agregar fotos' : 'Más'}</span>
+                        <input type="file" accept="image/*" multiple onChange={handleFileSelect} className="sr-only" />
                     </label>
                 </div>
-                <div className="mt-2.5 flex gap-2">
-                    <input
-                        type="url"
-                        value={imageUrlInput}
-                        onChange={(e) => setImageUrlInput(e.target.value)}
-                        placeholder="O pega una URL de imagen (https://...)"
-                        className="form-input form-input--sm flex-1"
-                    />
-                    <button
-                        type="button"
-                        onClick={handleAddImageUrl}
-                        className="h-9 rounded-button border border-(--border) px-3 text-xs font-semibold hover:border-(--accent)"
-                    >
-                        Agregar URL
-                    </button>
-                </div>
-            </div>
+            </section>
 
-            {/* Datos básicos */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <label className="block text-xs font-semibold">Título claro del producto *</label>
-                        <button
-                            type="button"
-                            onClick={() => void handleAiAssist()}
-                            disabled={aiLoading}
-                            className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--accent-subtle) px-3 py-1 text-2xs font-bold text-(--accent-ink) transition-colors hover:bg-(--accent) hover:text-white disabled:opacity-50"
-                        >
-                            <IconSparkles size={13} />
-                            {aiLoading ? 'Generando ficha…' : 'Autocompletar ficha con IA'}
-                        </button>
-                    </div>
-                    <input
-                        type="text"
-                        required
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Ej: Cafetera Italiana Acero Inoxidable 6 Tazas"
-                        className="form-input"
-                    />
+            <section className="simple-card grid gap-5 p-5" aria-label="Lo esencial">
+                <PanelField label="Nombre"><input type="text" required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Cafetera italiana de 6 tazas" className="form-input" /></PanelField>
+                <div className="grid gap-5 sm:grid-cols-2">
+                    <PanelField label="Precio en pesos" hint={price > 0 ? `Recibes ${formatClp(price)}, sin comisión de Simple.` : undefined}><input type="number" min={100} required inputMode="numeric" value={priceClp} onChange={(event) => setPriceClp(event.target.value)} placeholder="24990" className="form-input" /></PanelField>
+                    <PanelField label="Cuántos tienes"><input type="number" min={0} required inputMode="numeric" value={stock} onChange={(event) => setStock(event.target.value)} className="form-input" /></PanelField>
+                    <PanelField label="Categoría">
+                        <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} className="form-select">
+                            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                        </select>
+                    </PanelField>
                 </div>
-
-                <div>
-                    <label htmlFor="tiendas-publicar-rubro-categoria" className="mb-1.5 block text-xs font-semibold">Rubro / Categoría</label>
-                    <select id="tiendas-publicar-rubro-categoria"
-                        value={categoryId}
-                        onChange={(e) => setCategoryId(e.target.value)}
-                        className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                    >
-                        {categories.map((cat) => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                        ))}
-                    </select>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Estado del producto">
+                    {CONDITIONS.map((value) => <button key={value} type="button" className="simple-chip simple-chip--soft" aria-pressed={condition === value} onClick={() => setCondition(value)}>{conditionLabel(value)}</button>)}
                 </div>
+                <button type="button" onClick={() => void handleAiAssist()} disabled={aiLoading || title.trim().length < 3} className="simple-chip simple-chip--soft justify-self-start">
+                    <IconSparkles size={18} aria-hidden /> {aiLoading ? 'Escribiendo…' : 'Completar descripción y detalles'}
+                </button>
+                {aiNotice ? <PanelNotice tone="success">{aiNotice}</PanelNotice> : null}
+            </section>
 
-                <div>
-                    <label htmlFor="tiendas-publicar-condicion" className="mb-1.5 block text-xs font-semibold">Condición</label>
-                    <select id="tiendas-publicar-condicion"
-                        value={condition}
-                        onChange={(e) => setCondition(e.target.value as TiendaProductCondition)}
-                        className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-sm"
-                    >
-                        <option value="new">Nuevo</option>
-                        <option value="used">Usado</option>
-                        <option value="refurbished">Reacondicionado</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label htmlFor="tiendas-publicar-precio-directo-de-venta-clp" className="mb-1.5 block text-xs font-semibold">Precio directo de venta (CLP) *</label>
-                    <input id="tiendas-publicar-precio-directo-de-venta-clp"
-                        type="number"
-                        min={100}
-                        required
-                        value={priceClp}
-                        onChange={(e) => setPriceClp(e.target.value)}
-                        placeholder="24990"
-                        className="form-input"
-                    />
-                    <p className="mt-1 text-2xs text-(--accent-ink)">Recibes el 100% (0% comisión Simple).</p>
-                </div>
-
-                <div>
-                    <label htmlFor="tiendas-publicar-stock-disponible" className="mb-1.5 block text-xs font-semibold">Stock disponible *</label>
-                    <input id="tiendas-publicar-stock-disponible"
-                        type="number"
-                        min={0}
-                        required
-                        value={stock}
-                        onChange={(e) => setStock(e.target.value)}
-                        className="form-input"
-                    />
-                </div>
-            </div>
-
-            {/* Opciones avanzadas */}
-            <div className="rounded-xl border border-(--border) bg-(--bg-subtle)/50 p-4">
-                <button
-                    type="button"
-                    onClick={() => setShowAdvanced((v) => !v)}
-                    className="flex w-full items-center justify-between text-xs font-semibold"
-                >
-                    <span>Más opciones (descripción, precio referencia, especificaciones técnicas, variantes)</span>
-                    <IconChevronDown size={16} className={`transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+            <section className="simple-card p-5">
+                <button type="button" onClick={() => setShowAdvanced((open) => !open)} aria-expanded={showAdvanced} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+                    <span>
+                        <span className="block text-xl font-semibold tracking-tight">Más detalles</span>
+                        <span className="block text-(--fg-muted)">Descripción, rebaja, colores y tallas</span>
+                    </span>
+                    <IconChevronDown size={22} className={`shrink-0 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
 
                 {showAdvanced ? (
-                    <div className="mt-4 space-y-4">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div>
-                                <label htmlFor="tiendas-publicar-precio-referencia-tachado-opcional" className="mb-1 block text-xs font-medium">Precio referencia tachado (opcional)</label>
-                                <input id="tiendas-publicar-precio-referencia-tachado-opcional"
-                                    type="number"
-                                    min={0}
-                                    value={compareAtPriceClp}
-                                    onChange={(e) => setCompareAtPriceClp(e.target.value)}
-                                    placeholder="Ej: 32990"
-                                    className="form-input"
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="tiendas-publicar-codigo-interno-sku" className="mb-1 block text-xs font-medium">Código interno / SKU</label>
-                                <input id="tiendas-publicar-codigo-interno-sku"
-                                    type="text"
-                                    value={sku}
-                                    onChange={(e) => setSku(e.target.value)}
-                                    placeholder="CAF-006"
-                                    className="form-input"
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="tiendas-publicar-visibilidad" className="mb-1 block text-xs font-medium">Visibilidad</label>
-                                <select id="tiendas-publicar-visibilidad"
-                                    value={status}
-                                    onChange={(e) => setStatus(e.target.value as TiendaProductStatus)}
-                                    className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3 text-sm"
-                                >
+                    <div className="animate-scale-in mt-5 grid grid-cols-[minmax(0,1fr)] gap-5">
+                        <PanelField label="Descripción"><textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Materiales, medidas, qué incluye, garantía" className="form-textarea" /></PanelField>
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <PanelField label="Precio anterior, si está rebajado"><input type="number" min={0} inputMode="numeric" value={compareAtPriceClp} onChange={(event) => setCompareAtPriceClp(event.target.value)} className="form-input" /></PanelField>
+                            <PanelField label="Tu código interno"><input type="text" value={sku} onChange={(event) => setSku(event.target.value)} className="form-input" /></PanelField>
+                            <PanelField label="Quién lo ve">
+                                <select value={status} onChange={(event) => setStatus(event.target.value as TiendaProductStatus)} className="form-select">
                                     <option value="active">Publicado</option>
                                     <option value="paused">Pausado</option>
                                     <option value="draft">Borrador</option>
                                 </select>
-                            </div>
+                            </PanelField>
                             {collections.length > 0 ? (
-                                <div className="sm:col-span-3">
-                                    <label htmlFor="tiendas-publicar-coleccion-de-tu-vitrina-opcional" className="mb-1 block text-xs font-medium">Colección de tu vitrina (opcional)</label>
-                                    <select id="tiendas-publicar-coleccion-de-tu-vitrina-opcional"
-                                        value={collectionId}
-                                        onChange={(e) => setCollectionId(e.target.value)}
-                                        className="form-select h-10 w-full rounded-xl border border-(--border) bg-(--surface) px-3 text-sm"
-                                    >
-                                        <option value="">Sin colección específica</option>
-                                        {collections.map((col) => (
-                                            <option key={col.id} value={col.id}>
-                                                {col.name}
-                                            </option>
-                                        ))}
+                                <PanelField label="Colección">
+                                    <select value={collectionId} onChange={(event) => setCollectionId(event.target.value)} className="form-select">
+                                        <option value="">Ninguna</option>
+                                        {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
                                     </select>
-                                </div>
+                                </PanelField>
                             ) : null}
                         </div>
 
-                        <div>
-                            <label htmlFor="tiendas-publicar-descripcion-del-producto" className="mb-1 block text-xs font-medium">Descripción del producto</label>
-                            <textarea id="tiendas-publicar-descripcion-del-producto"
-                                rows={4}
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Materiales, medidas, qué incluye la caja, garantía…"
-                                className="form-textarea min-h-0"
-                            />
-                        </div>
-
-                        {/* Ficha técnica (atributos) */}
-                        <div>
-                            <div className="mb-2 flex items-center justify-between">
-                                <span className="text-xs font-semibold">Especificaciones técnicas (ej. Marca, Material, Garantía)</span>
-                                <button
-                                    type="button"
-                                    onClick={() => setAttributes((prev) => [...prev, { key: '', value: '' }])}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--surface) px-2.5 py-1 text-xs font-semibold hover:border-(--accent)"
-                                >
-                                    <IconPlus size={13} /> Agregar dato
-                                </button>
-                            </div>
-                            {attributes.map((attr, idx) => (
-                                <div key={idx} className="mb-2 grid grid-cols-12 gap-2">
-                                    <input
-                                        type="text"
-                                        value={attr.key}
-                                        onChange={(e) =>
-                                            setAttributes((prev) => prev.map((it, i) => (i === idx ? { ...it, key: e.target.value } : it)))
-                                        }
-                                        placeholder="Atributo (ej: Garantía)"
-                                        className="form-input form-input--sm col-span-5"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={attr.value}
-                                        onChange={(e) =>
-                                            setAttributes((prev) => prev.map((it, i) => (i === idx ? { ...it, value: e.target.value } : it)))
-                                        }
-                                        placeholder="Valor (ej: 12 meses oficial)"
-                                        className="form-input form-input--sm col-span-6"
-                                    />
-                                    <button aria-label="Quitar característica"
-                                        type="button"
-                                        onClick={() => setAttributes((prev) => prev.filter((_, i) => i !== idx))}
-                                        className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-error"
-                                    >
-                                        <IconTrash size={15} />
-                                    </button>
+                        <Group title="Características" action="Agregar" onAdd={() => setAttributes((prev) => [...prev, { key: '', value: '' }])}>
+                            {attributes.map((attribute, index) => (
+                                <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                                    <input type="text" value={attribute.key} onChange={(event) => patchAttribute(index, { key: event.target.value })} placeholder="Garantía" aria-label="Característica" className="form-input h-11 min-w-0" />
+                                    <input type="text" value={attribute.value} onChange={(event) => patchAttribute(index, { value: event.target.value })} placeholder="12 meses" aria-label="Valor" className="form-input h-11 min-w-0" />
+                                    <button type="button" aria-label="Quitar característica" onClick={() => setAttributes((prev) => prev.filter((_, i) => i !== index))} className="simple-round simple-round--muted"><IconTrash size={18} /></button>
                                 </div>
                             ))}
-                        </div>
+                        </Group>
 
-                        {/* Variantes visuales Color x Talla + Foto */}
-                        <div>
-                            <div className="mb-2 flex items-center justify-between">
-                                <span className="text-xs font-semibold">
-                                    Variantes visuales Color × Talla + Foto (Plan Pro / Negocios)
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setVariants((prev) => [
-                                            ...prev,
-                                            { title: '', color: '', size: '', imageUrl: '', stock: 3, priceClp: '' },
-                                        ])
-                                    }
-                                    className="inline-flex items-center gap-1 rounded-lg border border-(--border) bg-(--surface) px-2.5 py-1 text-xs font-semibold hover:border-(--accent)"
-                                >
-                                    <IconPlus size={13} /> Agregar variante
-                                </button>
-                            </div>
-                            {variants.map((v, idx) => (
-                                <div key={idx} className="mb-2.5 space-y-2 rounded-xl border border-(--border) bg-(--surface) p-2.5">
-                                    <div className="grid grid-cols-12 gap-2">
-                                        <input
-                                            type="text"
-                                            value={v.color}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, color: e.target.value } : it)),
-                                                )
-                                            }
-                                            placeholder="Color (ej: Negro)"
-                                            className="form-input form-input--sm col-span-3"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={v.size}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, size: e.target.value } : it)),
-                                                )
-                                            }
-                                            placeholder="Talla / Formato (ej: M)"
-                                            className="form-input form-input--sm col-span-3"
-                                        />
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            value={v.stock}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, stock: Number(e.target.value) } : it)),
-                                                )
-                                            }
-                                            placeholder="Stock"
-                                            className="form-input form-input--sm col-span-2"
-                                        />
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            value={v.priceClp}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, priceClp: e.target.value } : it)),
-                                                )
-                                            }
-                                            placeholder="Precio opc."
-                                            className="form-input form-input--sm col-span-3"
-                                        />
-                                        <button aria-label="Quitar variante"
-                                            type="button"
-                                            onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                                            className="col-span-1 flex items-center justify-center text-(--fg-muted) hover:text-error"
-                                        >
-                                            <IconTrash size={15} />
-                                        </button>
-                                    </div>
-                                    <div className="grid grid-cols-12 gap-2">
-                                        <input
-                                            type="text"
-                                            value={v.title}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, title: e.target.value } : it)),
-                                                )
-                                            }
-                                            placeholder="Etiqueta opcional (se autogenera si usas Color/Talla)"
-                                            className="form-input form-input--sm col-span-6"
-                                        />
-                                        <select aria-label="Foto de la variante"
-                                            value={v.imageUrl}
-                                            onChange={(e) =>
-                                                setVariants((prev) =>
-                                                    prev.map((it, i) => (i === idx ? { ...it, imageUrl: e.target.value } : it)),
-                                                )
-                                            }
-                                            className="form-select col-span-6 h-8 rounded-lg border border-(--border) bg-(--bg) px-2 text-2xs"
-                                        >
-                                            <option value="">Sin foto específica (usa galería principal)</option>
-                                            {images.map((img, imgIdx) => (
-                                                <option key={img + imgIdx} value={img}>
-                                                    Asociar Foto #{imgIdx + 1} al elegir esta variante
-                                                </option>
-                                            ))}
-                                        </select>
+                        <Group title="Colores y tallas" detail="Desde el plan Pro." action="Agregar" onAdd={() => setVariants((prev) => [...prev, { title: '', color: '', size: '', imageUrl: '', stock: 3, priceClp: '' }])}>
+                            {variants.map((variant, index) => (
+                                <div key={variant.id ?? index} className="grid grid-cols-2 gap-3 rounded-[1.25rem] bg-(--bg-subtle) p-4 sm:grid-cols-4">
+                                    <PanelField label="Color"><input type="text" value={variant.color} onChange={(event) => patchVariant(index, { color: event.target.value })} className="form-input min-w-0 bg-(--surface)!" /></PanelField>
+                                    <PanelField label="Talla o formato"><input type="text" value={variant.size} onChange={(event) => patchVariant(index, { size: event.target.value })} className="form-input min-w-0 bg-(--surface)!" /></PanelField>
+                                    <PanelField label="Stock"><input type="number" min={0} inputMode="numeric" value={variant.stock} onChange={(event) => patchVariant(index, { stock: Number(event.target.value) })} className="form-input min-w-0 bg-(--surface)!" /></PanelField>
+                                    <PanelField label="Otro precio"><input type="number" min={0} inputMode="numeric" value={variant.priceClp} onChange={(event) => patchVariant(index, { priceClp: event.target.value })} placeholder="El mismo" className="form-input min-w-0 bg-(--surface)!" /></PanelField>
+                                    <PanelField label="Nombre propio" className="col-span-2"><input type="text" value={variant.title} onChange={(event) => patchVariant(index, { title: event.target.value })} placeholder={[variant.color, variant.size].filter(Boolean).join(', ') || 'Opcional'} className="form-input min-w-0 bg-(--surface)!" /></PanelField>
+                                    <div className="col-span-2 flex items-end gap-2">
+                                        <PanelField label="Foto" className="min-w-0 flex-1">
+                                            <select value={variant.imageUrl} onChange={(event) => patchVariant(index, { imageUrl: event.target.value })} className="form-select min-w-0 bg-(--surface)!">
+                                                <option value="">La portada</option>
+                                                {images.map((url, imageIndex) => <option key={url + imageIndex} value={url}>Foto {imageIndex + 1}</option>)}
+                                            </select>
+                                        </PanelField>
+                                        <button type="button" aria-label="Quitar opción" onClick={() => setVariants((prev) => prev.filter((_, i) => i !== index))} className="simple-round"><IconTrash size={18} /></button>
                                     </div>
                                 </div>
                             ))}
+                        </Group>
+
+                        <div className="flex items-end gap-2">
+                            <PanelField label="Agregar una foto desde un enlace" className="min-w-0 flex-1"><input type="url" value={imageUrlInput} onChange={(event) => setImageUrlInput(event.target.value)} placeholder="https://" className="form-input" /></PanelField>
+                            <button type="button" onClick={handleAddImageUrl} className="simple-chip simple-chip--soft" disabled={!imageUrlInput.trim()}>Agregar</button>
                         </div>
                     </div>
                 ) : null}
-            </div>
+            </section>
 
-            <div className="flex justify-end gap-3 pt-2">
-                {editProductId ? (
-                    <PanelButton
-                        type="button"
-                        variant="secondary"
-                        onClick={() => router.push('/panel/productos')}
-                        className="h-11 px-5 text-sm"
-                    >
-                        Cancelar
-                    </PanelButton>
-                ) : null}
-                <PanelButton type="submit" variant="primary" disabled={submitting} className="h-11 px-6 text-sm">
-                    {submitting
-                        ? 'Guardando…'
-                        : editProductId
-                            ? 'Guardar cambios'
-                            : 'Publicar ahora'}
-                </PanelButton>
-            </div>
+            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            <SimpleAction type="submit" disabled={submitting || uploading}>{submitting ? 'Guardando…' : editProductId ? 'Guardar cambios' : status === 'active' ? 'Publicar' : 'Guardar'}</SimpleAction>
+            {editProductId ? <button type="button" className="simple-link justify-self-center" onClick={() => router.push('/panel/productos')}>Cancelar</button> : null}
         </form>
     );
 }
 
-export default function PublicarProductoPage() {
+function Group({ title, detail, action, onAdd, children }: { title: string; detail?: string; action: string; onAdd: () => void; children: React.ReactNode }) {
     return (
-        <Suspense fallback={<div className="rounded-2xl border border-(--border) bg-(--surface) p-8 text-sm text-(--fg-muted)">Cargando…</div>}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-(--border) pt-5">
+            <div className="flex items-center justify-between gap-3">
+                <div>
+                    <h3 className="font-semibold">{title}</h3>
+                    {detail ? <p className="text-sm text-(--fg-muted)">{detail}</p> : null}
+                </div>
+                <button type="button" onClick={onAdd} className="simple-chip simple-chip--soft"><IconPlus size={16} aria-hidden /> {action}</button>
+            </div>
+            {children}
+        </div>
+    );
+}
+
+export default function PublishProductPage() {
+    return (
+        <Suspense fallback={<SimpleLoading />}>
             <PublicarProductoForm />
         </Suspense>
     );

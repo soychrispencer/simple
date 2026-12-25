@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconMusic, IconSearch, IconX, IconMusicOff } from '@tabler/icons-react';
-import { PanelCard } from '@simple/ui/panel';
+import { IconSearch } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { serenatasApi, type RepertoireSong } from '@/lib/serenatas-api';
+
+const PREVIEW_COUNT = 8;
 
 export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) {
     const [songs, setSongs] = useState<RepertoireSong[]>([]);
     const [loading, setLoading] = useState(true);
     
-    // Estados para la interactividad
     const [searchQuery, setSearchQuery] = useState('');
+    const [expanded, setExpanded] = useState(false);
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
     useEffect(() => {
@@ -59,96 +61,35 @@ export function MariachiRepertoireSection({ groupSlug }: { groupSlug: string }) 
 
     if (songs.length === 0) return null;
 
+    const visibleSongs = expanded || searchQuery || selectedTag ? filteredSongs : filteredSongs.slice(0, PREVIEW_COUNT);
+
     return (
-        <PanelCard className="p-4 sm:p-5">
-            <div className="grid gap-4">
-                <div className="relative">
-                    <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-                    <input
-                        type="text"
-                        placeholder="Buscar canción o artista…"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="form-input pl-10 pr-10"
-                    />
-                    {searchQuery ? (
-                        <button
-                            type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-bg-subtle hover:text-fg"
-                            aria-label="Limpiar búsqueda"
-                        >
-                            <IconX size={14} />
-                        </button>
-                    ) : null}
-                </div>
-
-                <div>
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h2 className="text-lg font-bold text-fg">Repertorio</h2>
-                            <p className="text-sm text-fg-muted">
-                                {songs.length} canción{songs.length === 1 ? '' : 'es'} disponible{songs.length === 1 ? '' : 's'}.
-                            </p>
-                        </div>
-                        <p className="text-sm text-fg-muted sm:text-right">
-                            Puedes revisar canciones antes de contratar.
-                        </p>
-                    </div>
-                </div>
-
-                {tagCounts.length > 0 ? (
-                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTag(null)}
-                                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                    selectedTag === null
-                                        ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
-                                        : 'border-border bg-surface text-fg-muted hover:text-fg'
-                                }`}
-                            >
-                                Todas
-                            </button>
-                            {tagCounts.map(([tag]) => (
-                                <button
-                                    key={tag}
-                                    type="button"
-                                    onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                                    className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                        selectedTag === tag
-                                            ? 'border-accent-border bg-accent-soft text-(--accent-ink)'
-                                            : 'border-border bg-surface text-fg-muted hover:text-fg'
-                                    }`}
-                                >
-                                    {tag}
-                                </button>
-                            ))}
-                    </div>
-                ) : null}
-
-                {filteredSongs.length === 0 ? (
-                    <div className="rounded-xl border border-border px-4 py-8 text-center">
-                        <IconMusicOff className="mx-auto h-7 w-7 text-fg-muted" />
-                        <p className="mt-3 text-sm font-semibold text-fg">No hay resultados</p>
-                        <p className="mt-1 text-sm text-fg-muted">Puedes consultar por otra canción al enviar la solicitud.</p>
-                    </div>
-                ) : (
-                    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {filteredSongs.map((song) => (
-                            <li key={song.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bg-subtle text-fg-muted">
-                                    <IconMusic size={16} />
-                                </span>
-                                <span className="min-w-0">
-                                    <span className="block truncate text-sm font-medium text-fg">{song.title}</span>
-                                    {song.artist ? <span className="block truncate text-xs text-fg-muted">{song.artist}</span> : null}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
-        </PanelCard>
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <h2 className="type-section-title">Repertorio</h2>
+            {songs.length > PREVIEW_COUNT ? (
+                <label className="simple-search">
+                    <IconSearch size={20} className="shrink-0" aria-hidden />
+                    <input type="text" placeholder="Busca tu canción" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} aria-label="Busca tu canción" />
+                </label>
+            ) : null}
+            {tagCounts.length > 1 ? (
+                <SimpleTabs filter label="Tipo de canción" className="lg:mx-0 lg:px-0" items={[{ id: '', label: 'Todas' }, ...tagCounts.map(([tag]) => ({ id: tag, label: tag }))]} value={selectedTag ?? ''} onChange={(tag) => setSelectedTag(tag || null)} />
+            ) : null}
+            {filteredSongs.length === 0 ? (
+                <p className="simple-notice">No está en su lista, pero puedes pedirla al enviar tu solicitud.</p>
+            ) : (
+                <ul className="simple-card px-5 py-2 sm:columns-2 sm:gap-8">
+                    {visibleSongs.map((song) => (
+                        <li key={song.id} className="min-w-0 break-inside-avoid py-3">
+                            <span className="simple-row__title">{song.title}</span>
+                            {song.artist ? <span className="simple-row__detail">{song.artist}</span> : null}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {visibleSongs.length < filteredSongs.length ? (
+                <button type="button" className="simple-chip justify-self-start" onClick={() => setExpanded(true)}>Ver las {filteredSongs.length} canciones</button>
+            ) : null}
+        </section>
     );
 }

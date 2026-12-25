@@ -1,73 +1,28 @@
 'use client';
 
-import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-    IconAdjustmentsHorizontal,
-    IconBolt,
-    IconChevronLeft,
-    IconChevronRight,
-    IconMapPin,
-    IconShieldCheck,
-    IconShoppingBag,
-    IconTruck,
-    IconX,
-} from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconArrowsSort, IconX } from '@tabler/icons-react';
 import type { TiendaCategoryView, TiendaProductCardView } from '@simple/types';
 import { LOCATION_REGIONS } from '@simple/utils';
-import { Header } from '@/components/layout/header';
-import { Footer } from '@/components/layout/footer';
-import { ProductCard } from '@/components/public/product-card';
-import { useCart } from '@/context/cart-context';
-import { formatClp } from '@/lib/format';
+import { StoreFrame } from '@/components/layout/store-frame';
+import { DeliveryPicker } from '@/components/public/delivery-picker';
+import { ProductGrid } from '@/components/public/product-card';
+import { ProductSearch } from '@/components/public/product-search';
+import { conditionLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, type TiendasProductsSearchResponse } from '@/lib/tiendas-api';
 
-function ToggleSwitch({
-    checked,
-    onChange,
-    label,
-    sublabel,
-    icon,
-}: {
-    checked: boolean;
-    onChange: () => void;
-    label: string;
-    sublabel?: string;
-    icon?: React.ReactNode;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onChange}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-(--border) bg-(--bg-subtle)/50 px-3 py-2.5 text-left transition-colors hover:border-(--accent-border)"
-        >
-            <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-(--fg)">
-                    {icon}
-                    <span>{label}</span>
-                </div>
-                {sublabel ? <p className="mt-0.5 text-2xs text-(--fg-muted)">{sublabel}</p> : null}
-            </div>
-            <span
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    checked ? 'bg-(--accent)' : 'bg-(--border)'
-                }`}
-            >
-                <span
-                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${
-                        checked ? 'translate-x-4.5' : 'translate-x-1'
-                    }`}
-                />
-            </span>
-        </button>
-    );
-}
+const SORT_OPTIONS = [
+    { value: 'popular', label: 'Más vendidos' },
+    { value: 'newest', label: 'Recientes' },
+    { value: 'discount', label: 'Mayor rebaja' },
+    { value: 'price_asc', label: 'Menor precio' },
+    { value: 'price_desc', label: 'Mayor precio' },
+];
 
 function ExplorarContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { deliveryLocation } = useCart();
 
     const [q, setQ] = useState(searchParams.get('q') ?? '');
     const [category, setCategory] = useState(searchParams.get('category') ?? '');
@@ -81,7 +36,8 @@ function ExplorarContent() {
     const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') ?? '');
     const [sort, setSort] = useState(searchParams.get('sort') ?? 'popular');
     const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get('page') || '1') || 1));
-    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const [failed, setFailed] = useState(false);
     const lastSyncedQueryRef = useRef(searchParams.toString());
 
     // Sync state when URL searchParams change from header navigation
@@ -161,6 +117,7 @@ function ExplorarContent() {
             setTotal(res.data.total);
             setTotalPages(Math.max(1, res.data.totalPages || 1));
         }
+        setFailed(!res.data);
         setLoading(false);
     }, [category, condition, dealsOnly, freeShippingOnly, maxPrice, minPrice, page, pickupOnly, q, regionFilter, sort, verifiedOnly]);
 
@@ -184,466 +141,141 @@ function ExplorarContent() {
         router.replace('/explorar');
     };
 
-    const activeCategoryObj = categories.find((c) => c.slug === category);
-    const activeRegionObj = LOCATION_REGIONS.find((r) => r.id === regionFilter);
-    const hasAnyFilter = Boolean(
-        q.trim()
-        || category
-        || condition
-        || regionFilter
-        || verifiedOnly
-        || freeShippingOnly
-        || pickupOnly
-        || dealsOnly
-        || minPrice
-        || maxPrice,
-    );
+    /** Cambiar un filtro vuelve a la primera página. */
+    const change = <Value,>(set: (value: Value) => void) => (value: Value) => { set(value); setPage(1); };
+    const goToPage = (next: number) => {
+        setPage(next);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
-    const sidebarContent = (
-        <div className="space-y-5">
-            <div className="space-y-2">
-                <ToggleSwitch
-                    checked={freeShippingOnly}
-                    onChange={() => {
-                        setFreeShippingOnly((v) => !v);
-                        setPage(1);
-                    }}
-                    label="Despacho gratis"
-                    sublabel="Envío sin recargo"
-                    icon={<IconTruck size={14} className="text-success" />}
-                />
-                <ToggleSwitch
-                    checked={dealsOnly}
-                    onChange={() => {
-                        setDealsOnly((v) => !v);
-                        setPage(1);
-                    }}
-                    label="Oportunidades directas"
-                    sublabel="Con rebaja publicada"
-                    icon={<IconBolt size={14} className="text-(--accent-ink)" />}
-                />
-                <ToggleSwitch
-                    checked={verifiedOnly}
-                    onChange={() => {
-                        setVerifiedOnly((v) => !v);
-                        setPage(1);
-                    }}
-                    label="Vitrinas Verificadas"
-                    sublabel="RUT auditado en Chile"
-                    icon={<IconShieldCheck size={14} className="text-(--accent-ink)" />}
-                />
-                <ToggleSwitch
-                    checked={pickupOnly}
-                    onChange={() => {
-                        setPickupOnly((v) => !v);
-                        setPage(1);
-                    }}
-                    label="Retiro presencial"
-                    sublabel="Sin costo en tienda"
-                    icon={<IconMapPin size={14} className="text-(--accent-ink)" />}
-                />
-            </div>
+    const activeCategory = categories.find((item) => item.slug === category);
+    const activeRegion = LOCATION_REGIONS.find((item) => item.id === regionFilter);
+    const priceLabel = minPrice && maxPrice
+        ? `${formatClp(Number(minPrice))} a ${formatClp(Number(maxPrice))}`
+        : minPrice ? `Desde ${formatClp(Number(minPrice))}` : maxPrice ? `Hasta ${formatClp(Number(maxPrice))}` : '';
+    const active = [
+        q.trim() ? { label: `«${q.trim()}»`, clear: () => change(setQ)('') } : null,
+        activeCategory ? { label: activeCategory.name, clear: () => change(setCategory)('') } : null,
+        dealsOnly ? { label: 'En oferta', clear: () => change(setDealsOnly)(false) } : null,
+        freeShippingOnly ? { label: 'Envío gratis', clear: () => change(setFreeShippingOnly)(false) } : null,
+        pickupOnly ? { label: 'Con retiro', clear: () => change(setPickupOnly)(false) } : null,
+        verifiedOnly ? { label: 'Tienda verificada', clear: () => change(setVerifiedOnly)(false) } : null,
+        condition ? { label: conditionLabel(condition), clear: () => change(setCondition)('') } : null,
+        priceLabel ? { label: priceLabel, clear: () => { setMinPrice(''); setMaxPrice(''); setPage(1); } } : null,
+        activeRegion ? { label: activeRegion.name, clear: () => change(setRegionFilter)('') } : null,
+    ].filter((item): item is { label: string; clear: () => void } => item !== null);
 
-            {/* Filtro real por Región de la vitrina */}
-            <div className="border-t border-(--border) pt-4">
-                <p className="mb-2 text-xs font-bold tracking-wide text-(--fg) uppercase">Región de la vitrina</p>
-                <select aria-label="Región de la vitrina"
-                    value={regionFilter}
-                    onChange={(e) => {
-                        setRegionFilter(e.target.value);
-                        setPage(1);
-                    }}
-                    className="form-select h-9 w-full rounded-xl border border-(--border) bg-(--bg) px-3 text-xs font-medium text-(--fg)"
-                >
-                    <option value="">Todo Chile</option>
-                    {LOCATION_REGIONS.map((reg) => (
-                        <option key={reg.id} value={reg.id}>
-                            {reg.name}
-                        </option>
-                    ))}
-                </select>
-                {deliveryLocation.regionId && regionFilter !== deliveryLocation.regionId ? (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setRegionFilter(deliveryLocation.regionId);
-                            setPage(1);
-                        }}
-                        className="mt-1.5 text-2xs font-bold text-(--accent-ink) hover:underline"
-                    >
-                        Filtrar en mi región ({deliveryLocation.communeName})
-                    </button>
-                ) : null}
-            </div>
-
-            {/* Categorías */}
-            <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Categorías</p>
-                <ul className="space-y-1 text-xs">
-                    <li>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setCategory('');
-                                setPage(1);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors ${
-                                !category ? 'bg-(--accent-subtle) font-bold text-(--accent-ink)' : 'text-(--fg-muted) hover:text-(--fg)'
-                            }`}
-                        >
-                            <span>Todas las categorías</span>
-                        </button>
-                    </li>
-                    {categories.map((cat) => {
-                        const active = category === cat.slug;
-                        return (
-                            <li key={cat.id}>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setCategory(cat.slug);
-                                        setPage(1);
-                                    }}
-                                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors ${
-                                        active
-                                            ? 'bg-(--accent-subtle) font-bold text-(--accent-ink)'
-                                            : 'text-(--fg-muted) hover:bg-(--bg-subtle) hover:text-(--fg)'
-                                    }`}
-                                >
-                                    <span className="truncate">{cat.name}</span>
-                                    {typeof cat.productCount === 'number' ? (
-                                        <span className="text-2xs opacity-75">({cat.productCount})</span>
-                                    ) : null}
-                                </button>
-                            </li>
-                        );
-                    })}
-                </ul>
-            </div>
-
-            {/* Precio */}
-            <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Precio</p>
-                <div className="mb-3 space-y-1 text-xs text-(--fg-muted)">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setMinPrice('');
-                            setMaxPrice('25000');
-                        }}
-                        className="block hover:text-(--accent-ink)"
-                    >
-                        Hasta $25.000
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setMinPrice('25000');
-                            setMaxPrice('55000');
-                        }}
-                        className="block hover:text-(--accent-ink)"
-                    >
-                        $25.000 a $55.000
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setMinPrice('55000');
-                            setMaxPrice('');
-                        }}
-                        className="block hover:text-(--accent-ink)"
-                    >
-                        Más de $55.000
-                    </button>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <input
-                        type="number"
-                        min={0}
-                        placeholder="Mínimo"
-                        value={minPrice}
-                        onChange={(e) => setMinPrice(e.target.value)}
-                        className="form-input form-input--sm"
-                    />
-                    <span className="text-xs text-(--fg-muted)">–</span>
-                    <input
-                        type="number"
-                        min={0}
-                        placeholder="Máximo"
-                        value={maxPrice}
-                        onChange={(e) => setMaxPrice(e.target.value)}
-                        className="form-input form-input--sm"
-                    />
-                </div>
-            </div>
-
-            {/* Condición */}
-            <div className="border-t border-(--border) pt-4">
-                <p className="mb-2.5 text-xs font-bold tracking-wide text-(--fg) uppercase">Condición</p>
-                <div className="space-y-1 text-xs">
-                    {[
-                        { value: '', label: 'Todas' },
-                        { value: 'new', label: 'Nuevo' },
-                        { value: 'refurbished', label: 'Reacondicionado' },
-                        { value: 'used', label: 'Usado' },
-                    ].map((opt) => (
-                        <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setCondition(opt.value)}
-                            className={`block w-full rounded-lg px-2 py-1.5 text-left ${
-                                condition === opt.value
-                                    ? 'bg-(--accent-subtle) font-bold text-(--accent-ink)'
-                                    : 'text-(--fg-muted) hover:text-(--fg)'
-                            }`}
-                        >
-                            {opt.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </div>
-    );
+    const switches = [
+        { label: 'En oferta', on: dealsOnly, set: setDealsOnly },
+        { label: 'Envío gratis', on: freeShippingOnly, set: setFreeShippingOnly },
+        { label: 'Retiro en tienda', on: pickupOnly, set: setPickupOnly },
+        { label: 'Tienda verificada', on: verifiedOnly, set: setVerifiedOnly },
+    ];
+    const title = activeCategory?.name ?? (dealsOnly ? 'Ofertas' : 'Productos');
+    const status = failed ? 'No disponible por ahora' : loading ? 'Buscando…' : `${total.toLocaleString('es-CL')} ${total === 1 ? 'producto' : 'productos'}`;
 
     return (
-        <main className="flex-1 bg-(--bg-canvas) py-6">
-            <div className="container-app">
-                {/* Breadcrumb y barra superior */}
-                <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div>
-                        <div className="flex items-center gap-1.5 text-xs text-(--fg-muted)">
-                            <Link href="/" className="hover:text-(--accent-ink)">Inicio</Link>
-                            <span>/</span>
-                            <span className="font-medium text-(--fg)">
-                                {activeCategoryObj ? activeCategoryObj.name : 'Catálogo'}
-                            </span>
-                        </div>
-                        <h1 className="type-public-title mt-1 text-(--fg)">
-                            {q.trim()
-                                ? `Resultados para "${q.trim()}"`
-                                : dealsOnly
-                                    ? 'Ofertas del día'
-                                    : activeCategoryObj
-                                        ? activeCategoryObj.name
-                                        : 'Explorar productos'}
-                        </h1>
-                        <p className="text-xs text-(--fg-muted)">
-                            {loading ? 'Cargando resultados…' : `${total} resultados a precio directo (0% comisión)`}
-                        </p>
-                    </div>
+        <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-12 lg:gap-6 lg:pt-8">
+            <header>
+                <h1 className="type-page-title">{title}</h1>
+                <p className="mt-2 text-(--fg-muted)" role="status">{status}</p>
+            </header>
 
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => setMobileFiltersOpen((v) => !v)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-3 text-xs font-bold text-(--fg) lg:hidden"
-                        >
-                            <IconAdjustmentsHorizontal size={15} /> Filtros
-                        </button>
+            <ProductSearch initialQuery={q} onSearch={change(setQ)} />
 
-                        <div className="flex items-center gap-2">
-                            <span className="hidden whitespace-nowrap text-xs text-(--fg-muted) sm:inline">Ordenar por:</span>
-                            <select aria-label="Ordenar por"
-                                value={sort}
-                                onChange={(e) => setSort(e.target.value)}
-                                className="form-select h-9 rounded-xl border border-(--border) bg-(--surface) px-3 text-xs font-semibold text-(--fg) outline-none focus:border-(--accent)"
-                            >
-                                <option value="popular">Más vendidos</option>
-                                <option value="discount">Mayor descuento</option>
-                                <option value="price_asc">Menor precio</option>
-                                <option value="price_desc">Mayor precio</option>
-                                <option value="newest">Más recientes</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Chips de filtros activos */}
-                {hasAnyFilter ? (
-                    <div className="mb-4 flex flex-wrap items-center gap-1.5">
-                        {q.trim() ? (
-                            <button
-                                type="button"
-                                onClick={() => setQ('')}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                &ldquo;{q.trim()}&rdquo; <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {activeCategoryObj ? (
-                            <button
-                                type="button"
-                                onClick={() => setCategory('')}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                {activeCategoryObj.name} <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {dealsOnly ? (
-                            <button
-                                type="button"
-                                onClick={() => setDealsOnly(false)}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                En oferta <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {freeShippingOnly ? (
-                            <button
-                                type="button"
-                                onClick={() => setFreeShippingOnly(false)}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                Envío gratis <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {verifiedOnly ? (
-                            <button
-                                type="button"
-                                onClick={() => setVerifiedOnly(false)}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                Tiendas Oficiales <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {maxPrice ? (
-                            <button
-                                type="button"
-                                onClick={() => setMaxPrice('')}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                Hasta {formatClp(Number(maxPrice))} <IconX size={12} />
-                            </button>
-                        ) : null}
-                        {activeRegionObj ? (
-                            <button
-                                type="button"
-                                onClick={() => setRegionFilter('')}
-                                className="inline-flex items-center gap-1 rounded-full border border-(--accent-border) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--fg)"
-                            >
-                                {activeRegionObj.name} <IconX size={12} />
-                            </button>
-                        ) : null}
-                        <button
-                            type="button"
-                            onClick={clearAllFilters}
-                            className="ml-1 text-xs font-bold text-(--accent-ink) hover:underline"
-                        >
-                            Limpiar filtros
-                        </button>
-                    </div>
-                ) : null}
-
-                {/* Filtros móviles desplegables */}
-                {mobileFiltersOpen ? (
-                    <div className="mb-4 rounded-2xl border border-(--border) bg-(--surface) p-4 lg:hidden">
-                        {sidebarContent}
-                    </div>
-                ) : null}
-
-                {/* Layout Retail: Sidebar Izquierda (3 cols) + Grilla 4 Columnas (9 cols) */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <aside className="hidden lg:col-span-3 lg:block">
-                        <div className="sticky top-24 rounded-2xl border border-(--border) bg-(--surface) p-4">
-                            {sidebarContent}
-                        </div>
-                    </aside>
-
-                    <section className="lg:col-span-9">
-                        {loading ? (
-                            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
-                                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                                    <div key={n} className="aspect-[3/4] animate-pulse rounded-2xl bg-(--surface)" />
-                                ))}
-                            </div>
-                        ) : products.length ? (
-                            <div className="space-y-6">
-                                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
-                                    {products.map((product) => (
-                                        <ProductCard key={product.id} product={product} variant={dealsOnly ? 'deal' : 'default'} />
-                                    ))}
-                                </div>
-
-                                {totalPages > 1 ? (
-                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--border) bg-(--surface) px-4 py-3">
-                                        <p className="text-xs text-(--fg-muted)">
-                                            Página <strong className="text-(--fg)">{page}</strong> de <strong className="text-(--fg)">{totalPages}</strong> ({total} productos)
-                                        </p>
-                                        <div className="flex items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                disabled={page <= 1}
-                                                onClick={() => {
-                                                    setPage((p) => Math.max(1, p - 1));
-                                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
-                                            >
-                                                <IconChevronLeft size={14} /> Anterior
-                                            </button>
-                                            {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1).map((pageNum) => (
-                                                <button
-                                                    key={pageNum}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setPage(pageNum);
-                                                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                    }}
-                                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-                                                        page === pageNum
-                                                            ? 'bg-(--button-primary-bg) text-(--accent-contrast)'
-                                                            : 'border border-(--border) bg-(--bg) text-(--fg) hover:border-(--accent)'
-                                                    }`}
-                                                >
-                                                    {pageNum}
-                                                </button>
-                                            ))}
-                                            <button
-                                                type="button"
-                                                disabled={page >= totalPages}
-                                                onClick={() => {
-                                                    setPage((p) => Math.min(totalPages, p + 1));
-                                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                }}
-                                                className="inline-flex h-8 items-center gap-1 rounded-button border border-(--border) bg-(--bg) px-2.5 text-xs font-semibold text-(--fg) disabled:opacity-40"
-                                            >
-                                                Siguiente <IconChevronRight size={14} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : null}
-                            </div>
-                        ) : (
-                            <div className="rounded-2xl border border-(--border) bg-(--surface) p-12 text-center">
-                                <IconShoppingBag size={40} className="mx-auto mb-3 text-(--fg-muted)" />
-                                <h2 className="text-base font-bold text-(--fg)">No encontramos publicaciones con esos filtros</h2>
-                                <p className="mt-1 text-xs text-(--fg-muted)">
-                                    Prueba quitando algún filtro o explorando todas las categorías disponibles.
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={clearAllFilters}
-                                    className="mt-4 inline-flex h-10 items-center rounded-button bg-(--button-primary-bg) px-5 text-xs font-bold text-(--accent-contrast)"
-                                >
-                                    Ver todo el catálogo
-                                </button>
-                            </div>
-                        )}
-                    </section>
-                </div>
+            <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)">
+                <button type="button" className="simple-chip lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+                    <IconAdjustmentsHorizontal size={18} aria-hidden /> Filtros
+                    {active.length > 0 ? <span className="simple-chip__count">{active.length}</span> : null}
+                </button>
+                <label className="simple-chip relative">
+                    <IconArrowsSort size={18} className="shrink-0" aria-hidden />
+                    <select value={sort} onChange={(event) => change(setSort)(event.target.value)} className="cursor-pointer appearance-none bg-transparent outline-none" aria-label="Ordenar">
+                        {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                </label>
+                {active.map(({ label, clear }) => (
+                    <button key={label} type="button" className="simple-chip simple-chip--ink" onClick={clear} aria-label={`Quitar ${label}`}>
+                        {label} <IconX size={16} aria-hidden />
+                    </button>
+                ))}
+                {active.length > 1 ? <button type="button" className="simple-link px-3" onClick={clearAllFilters}>Quitar todo</button> : null}
             </div>
-        </main>
+
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6">
+                <aside className={`simple-card gap-6 p-5 lg:sticky lg:top-24 lg:grid lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto ${filtersOpen ? 'grid' : 'hidden'}`} aria-label="Filtros">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Mostrar solo">
+                        {switches.map(({ label, on, set }) => (
+                            <button key={label} type="button" className="simple-chip simple-chip--soft" aria-pressed={on} onClick={() => change(set)(!on)}>{label}</button>
+                        ))}
+                    </div>
+                    <label className="grid gap-1.5 text-sm text-(--fg-muted)">
+                        Categoría
+                        <select className="form-select w-full" value={category} onChange={(event) => change(setCategory)(event.target.value)}>
+                            <option value="">Todas</option>
+                            {categories.map((item) => <option key={item.id} value={item.slug}>{item.name}{item.productCount ? ` (${item.productCount})` : ''}</option>)}
+                        </select>
+                    </label>
+                    <label className="grid gap-1.5 text-sm text-(--fg-muted)">
+                        Estado
+                        <select className="form-select w-full" value={condition} onChange={(event) => change(setCondition)(event.target.value)}>
+                            <option value="">Todos</option>
+                            <option value="new">Nuevo</option>
+                            <option value="refurbished">Reacondicionado</option>
+                            <option value="used">Usado</option>
+                        </select>
+                    </label>
+                    <fieldset className="grid grid-cols-2 gap-2">
+                        <legend className="mb-1.5 text-sm text-(--fg-muted)">Precio</legend>
+                        <input type="number" min={0} inputMode="numeric" placeholder="Desde" aria-label="Precio desde" className="form-input w-full min-w-0" value={minPrice} onChange={(event) => change(setMinPrice)(event.target.value)} />
+                        <input type="number" min={0} inputMode="numeric" placeholder="Hasta" aria-label="Precio hasta" className="form-input w-full min-w-0" value={maxPrice} onChange={(event) => change(setMaxPrice)(event.target.value)} />
+                    </fieldset>
+                    <label className="grid gap-1.5 text-sm text-(--fg-muted)">
+                        Tiendas de
+                        <select className="form-select w-full" value={regionFilter} onChange={(event) => change(setRegionFilter)(event.target.value)}>
+                            <option value="">Todo Chile</option>
+                            {LOCATION_REGIONS.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+                        </select>
+                    </label>
+                    <button type="button" className="simple-chip simple-chip--ink lg:hidden" onClick={() => setFiltersOpen(false)}>Ver productos</button>
+                </aside>
+
+                <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+                    <DeliveryPicker />
+                    {failed ? (
+                        <div className="simple-card grid justify-items-start gap-2 p-6">
+                            <p className="text-xl font-semibold tracking-tight">No pudimos cargar los productos</p>
+                            <p className="text-(--fg-muted)">Revisa tu conexión e inténtalo de nuevo.</p>
+                            <button type="button" className="simple-chip simple-chip--ink mt-2" onClick={() => void loadProducts()}>Reintentar</button>
+                        </div>
+                    ) : !loading && products.length === 0 ? (
+                        <div className="simple-card grid justify-items-start gap-2 p-6">
+                            <p className="text-xl font-semibold tracking-tight">Nada con esos filtros</p>
+                            <p className="text-(--fg-muted)">Prueba con otra palabra o quita algún filtro.</p>
+                            {active.length > 0 ? <button type="button" className="simple-chip simple-chip--ink mt-2" onClick={clearAllFilters}>Ver todos</button> : null}
+                        </div>
+                    ) : (
+                        <ProductGrid products={products} loading={loading} />
+                    )}
+                    {totalPages > 1 ? (
+                        <nav className="flex items-center justify-between gap-3 pt-2" aria-label="Páginas">
+                            <button type="button" className="simple-chip" disabled={page <= 1} onClick={() => goToPage(page - 1)}>Anterior</button>
+                            <span className="text-(--fg-muted)">{page} de {totalPages}</span>
+                            <button type="button" className="simple-chip" disabled={page >= totalPages} onClick={() => goToPage(page + 1)}>Siguiente</button>
+                        </nav>
+                    ) : null}
+                </section>
+            </div>
+        </div>
     );
 }
 
 export default function ExplorarPage() {
     return (
-        <>
-            <Header />
-            <Suspense fallback={<div className="container-app flex-1 py-12 text-sm text-(--fg-muted)">Cargando catálogo…</div>}>
+        <StoreFrame>
+            <Suspense fallback={<p className="container-app py-12 text-(--fg-muted)">Buscando…</p>}>
                 <ExplorarContent />
             </Suspense>
-            <Footer />
-        </>
+        </StoreFrame>
     );
 }

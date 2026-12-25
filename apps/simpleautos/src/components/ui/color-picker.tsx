@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { IconChevronDown, IconCheck, IconPencil } from '@tabler/icons-react';
 
 export const VEHICLE_COLORS = [
@@ -77,7 +77,7 @@ export function ColorPicker({
             >
                 {matched ? (
                     <>
-                        <span className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/18" style={{ background: matched.hex }} />
+                        <span className="h-3.5 w-3.5 rounded-full shrink-0 border border-black/18 bg-(--swatch)" style={{ '--swatch': matched.hex } as CSSProperties} />
                         <span className="flex-1 text-sm text-(--fg)">{matched.label}</span>
                     </>
                 ) : value ? (
@@ -88,7 +88,7 @@ export function ColorPicker({
                 ) : (
                     <span className="flex-1 text-sm text-(--fg-muted)">Seleccionar</span>
                 )}
-                <IconChevronDown size={13} className={`text-(--fg-muted) shrink-0 ${open ? 'rotate-180' : ''}`} style={{ transition: 'transform 150ms' }} />
+                <IconChevronDown size={13} className={`text-(--fg-muted) shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Dropdown */}
@@ -104,7 +104,7 @@ export function ColorPicker({
                                     value === label ? 'bg-(--bg-subtle)' : 'hover:bg-(--bg-subtle)'
                                 }`}
                             >
-                                <span className="h-4 w-4 rounded-full shrink-0 border border-black/18" style={{ background: hex }} />
+                                <span className="h-4 w-4 rounded-full shrink-0 border border-black/18 bg-(--swatch)" style={{ '--swatch': hex } as CSSProperties} />
                                 <span className="flex-1 text-(--fg)">{label}</span>
                                 {value === label && <IconCheck size={13} className="text-(--fg-muted) shrink-0" />}
                             </button>

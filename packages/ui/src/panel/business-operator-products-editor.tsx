@@ -15,9 +15,10 @@ import {
     type PublicProfileVertical,
 } from '@simple/utils';
 import { BusinessCatalogImageField } from './business-catalog-image-field.js';
-import { BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION } from './business-copy.js';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
 import { PanelButton } from './panel-button.js';
+import { PanelButtonLink } from './panel-button-link.js';
+import { PanelTitleAction } from './panel-title-action.js';
 import { PanelCard } from './panel-card.js';
 import { PanelConfirmProvider, usePanelConfirm } from './panel-confirm-provider.js';
 import { PanelEmptyState, PanelField, PanelList, PanelListRow } from './panel-display.js';
@@ -178,9 +179,8 @@ function BusinessOperatorProductsEditorContent({
 
     const activeCount = items.filter((item) => item.isActive).length;
     const isEmpty = !loading && items.length === 0 && !formOpen;
-    // Mis publicaciones: crear solo con el + Publicar del header de la app.
-    const manageOnly = Boolean(createHref);
-    const createButton = manageOnly ? null : (
+    // Dentro de Publicaciones se crea desde Publicar, como un aviso.
+    const createButton = createHref ? null : (
         <PanelButton type="button" onClick={openCreate}>
             <IconPlus size={16} />
             Agregar producto
@@ -189,13 +189,7 @@ function BusinessOperatorProductsEditorContent({
 
     return (
         <div className="space-y-6">
-            <PanelBlockHeader
-                title={BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION.title}
-                description={manageOnly
-                    ? 'Edita stock, precios y visibilidad. Para crear uno nuevo usa Publicar.'
-                    : BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION.description}
-                actions={createButton ?? undefined}
-            />
+            {isEmpty ? null : <PanelTitleAction>{createButton}</PanelTitleAction>}
 
             {error ? <PanelNotice tone="warning">{error}</PanelNotice> : null}
 
@@ -204,10 +198,8 @@ function BusinessOperatorProductsEditorContent({
             ) : isEmpty ? (
                 <PanelEmptyState
                     title="Sin productos todavía"
-                    description={manageOnly
-                        ? 'Usa Publicar arriba para crear el primero. Después lo administras aquí.'
-                        : 'Agrega accesorios, repuestos o artículos que vendas junto a tu negocio.'}
-                    action={createButton ?? undefined}
+                    description="Agrega accesorios, repuestos o artículos que vendas junto a tu negocio."
+                    action={createButton ?? <PanelButtonLink variant="primary" href={createHref!}><IconPlus size={18} aria-hidden /> Publicar</PanelButtonLink>}
                 />
             ) : (
                 <PanelList>

@@ -100,7 +100,7 @@ export async function sendAgendaProfessionalNewBookingEmail(
         body: input.message,
         buttonLabel: 'Ver en el panel',
         actionUrl: panelUrl(input.panelPath ?? '/panel/agenda'),
-        footnote: 'También verás este aviso en la campana del panel. Puedes desactivarlo en Mi negocio → Configuraciones.',
+        footnote: 'También verás este aviso en la campana del panel. Puedes desactivarlo en Mi negocio → Avisos a clientes.',
     });
     await touchUserLastNotificationAt(prefs.userId, 'email');
     await logUserNotificationDelivery(prefs.userId, 'email', 'professional_new_booking', input.title);
@@ -128,7 +128,7 @@ export async function sendAgendaWaitlistEmailForUser(userId: string, input: { cl
         body: message,
         buttonLabel: 'Ver la lista de espera',
         actionUrl: panelUrl('/panel/agenda'),
-        footnote: 'Puedes desactivar estos avisos en Mi negocio → Configuraciones.',
+        footnote: 'Puedes desactivar estos avisos en Mi negocio → Avisos a clientes.',
     });
     await touchUserLastNotificationAt(prefs.userId, 'email');
     await logUserNotificationDelivery(prefs.userId, 'email', 'agenda_waitlist', title);
@@ -152,7 +152,7 @@ export async function sendAgendaProfessionalCancellationEmail(
         body: message,
         buttonLabel: 'Ver agenda',
         actionUrl: panelUrl('/panel/agenda'),
-        footnote: 'Puedes desactivar estos avisos en Mi negocio → Configuraciones.',
+        footnote: 'Puedes desactivar estos avisos en Mi negocio → Avisos a clientes.',
     });
     await touchUserLastNotificationAt(prefs.userId, 'email');
     await logUserNotificationDelivery(prefs.userId, 'email', 'professional_cancellation', title);

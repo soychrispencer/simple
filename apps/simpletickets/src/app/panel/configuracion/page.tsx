@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { IconCheck, IconLink, IconPlus, IconUnlink } from '@tabler/icons-react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { IconCheck, IconPlus } from '@tabler/icons-react';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelAccountSwitcher, PanelAreaField, PanelMiNegocioShell, PanelQrShareCard, PanelSwitchRow, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { useAuth } from '@simple/auth';
 import type { TicketOrganizerView } from '@simple/types';
-import { PanelAccountSwitcher, PanelButton, PanelCard, PanelQrShareCard, SkeletonCard, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { Field } from '@/components/panel/fields';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { businessTabs } from '@/components/panel/panel-section-tabs';
 import {
     createOrganizerBrand,
     disconnectTicketsMercadoPago,
@@ -15,7 +16,20 @@ import {
     updateOrganizerBrand,
 } from '@/lib/tickets-api';
 
+const SECTION_COPY = {
+    datos: 'Tu marca organizadora y tus datos legales.',
+    apariencia: 'Lo que ven quienes compran tus entradas.',
+    configuraciones: 'Dónde recibes el dinero de tus entradas.',
+} as const;
+type Section = keyof typeof SECTION_COPY;
+const SECTION_BY_PARAM: Record<string, Section> = { pagina: 'apariencia', pagos: 'configuraciones' };
+
 export default function OrganizerSettingsPage() {
+    return <Suspense><OrganizerSettings /></Suspense>;
+}
+
+function OrganizerSettings() {
+    const section = SECTION_BY_PARAM[useSearchParams().get('s') ?? ''] ?? 'datos';
     const { user } = useAuth();
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
@@ -136,7 +150,7 @@ export default function OrganizerSettingsPage() {
     }
 
     function handleConnectMp() {
-        const returnTo = `${window.location.origin}/panel/configuracion`;
+        const returnTo = `${window.location.origin}/panel/configuracion?s=pagos`;
         window.location.href = `/api/integrations/mercadopago/connect?vertical=tickets&returnTo=${encodeURIComponent(returnTo)}`;
     }
 
@@ -159,229 +173,104 @@ export default function OrganizerSettingsPage() {
         }
     }
 
+    const saveButton = <div><button type="submit" className="simple-chip simple-chip--ink" disabled={saving}>{saving ? 'Guardando' : 'Guardar'}</button></div>;
+
     return (
-        <TicketsSettingsShell
-            activeKey="organizador"
-            description="Configura tu identidad pública, datos legales y la cuenta Mercado Pago donde recibes tu recaudación."
-        >
-            {loading ? (
-                <div className="space-y-4">
-                    <SkeletonCard />
-                    <SkeletonCard />
-                </div>
-            ) : (
-            <div className="space-y-6">
-
-            <PanelCard className="p-5 space-y-3">
-                <h2 className="text-sm font-semibold text-(--fg)">Espacio de trabajo Simple</h2>
-                <p className="text-xs text-(--fg-muted)">
-                    Puedes operar con tu cuenta personal o cambiar a una organización / productora compartida.
-                </p>
-                <PanelAccountSwitcher userId={user?.id} />
-            </PanelCard>
-
-            <div id="pagos">
-                <PanelCard className="p-5 space-y-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h2 className="text-base font-semibold text-(--fg)">Pasarela de pagos — Mercado Pago</h2>
-                        <p className="mt-1 text-xs text-(--fg-muted)">
-                            SimpleTickets cobra $0 de comisión por entrada. El comprador paga directo a tu cuenta Mercado Pago (sujeto a las tarifas de procesamiento de Mercado Pago).
-                        </p>
-                    </div>
-                    {mpConnected ? (
-                        <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-(--color-success-bg) px-3 py-1 text-xs font-semibold text-(--color-success-text)">
-                                <IconCheck size={14} />
-                                Conectada {mpUserId ? `(#${mpUserId})` : ''}
-                            </span>
-                            <PanelButton variant="secondary" size="sm" onClick={() => void handleDisconnectMp()}>
-                                <IconUnlink size={14} />
-                                Desconectar
-                            </PanelButton>
+        <PanelMiNegocioShell tabs={businessTabs} activeKey={section} description={SECTION_COPY[section]}>
+            {loading ? <SimpleLoading label="Cargando tu negocio" /> : (
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                    {brands.length > 1 ? (
+                        <div className="flex flex-wrap gap-2" role="group" aria-label="Marca que editas">
+                            {brands.map((b) => <button key={b.id} type="button" className="simple-chip simple-chip--soft" aria-pressed={b.id === selectedBrandId} onClick={() => hydrateBrandForm(b)}>{b.displayName}</button>)}
                         </div>
+                    ) : null}
+
+                    {section === 'datos' ? (
+                        <>
+                            <form onSubmit={handleSaveProfile} className="simple-card grid gap-5 p-6">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <PanelTextField label="Nombre" required value={displayName} onChange={setDisplayName} />
+                                    <PanelTextField label="Correo de contacto" type="email" value={supportEmail} onChange={setSupportEmail} />
+                                    <PanelTextField label="Razón social" value={legalName} onChange={setLegalName} />
+                                    <PanelTextField label="RUT" value={taxId} onChange={setTaxId} placeholder="76.123.456-7" />
+                                </div>
+                                {saveButton}
+                            </form>
+                            <section className="simple-card grid gap-4 p-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <h2 className="text-xl font-semibold tracking-tight">Otra marca</h2>
+                                        <p className="mt-1 text-(--fg-muted)">Varias marcas vienen en el plan Productora.</p>
+                                    </div>
+                                    {!showNewBrand ? <button type="button" className="simple-chip simple-chip--soft" onClick={() => setShowNewBrand(true)}><IconPlus size={18} aria-hidden />Agregar marca</button> : null}
+                                </div>
+                                {showNewBrand ? (
+                                    <form onSubmit={handleCreateBrand} className="grid gap-4">
+                                        <PanelTextField label="Nombre de la nueva marca" required value={newBrandName} onChange={setNewBrandName} />
+                                        <div className="flex flex-wrap gap-2">
+                                            <button type="submit" className="simple-chip simple-chip--ink" disabled={creatingBrand}>{creatingBrand ? 'Creando' : 'Crear marca'}</button>
+                                            <button type="button" className="simple-chip" onClick={() => setShowNewBrand(false)}>Cancelar</button>
+                                        </div>
+                                    </form>
+                                ) : null}
+                            </section>
+                            <section className="simple-card grid gap-4 p-6">
+                                <div>
+                                    <h2 className="text-xl font-semibold tracking-tight">Con qué cuenta trabajas</h2>
+                                    <p className="mt-1 text-(--fg-muted)">La tuya o la de una productora que te invitó.</p>
+                                </div>
+                                <PanelAccountSwitcher userId={user?.id} />
+                            </section>
+                        </>
+                    ) : section === 'apariencia' ? (
+                        <>
+                            <form onSubmit={handleSaveProfile} className="simple-card grid gap-5 p-6">
+                                <PanelTextField label="Dirección de tu página" required hint={`simpletickets.app/organizador/${slug}`} value={slug} onChange={setSlug} />
+                                <PanelAreaField label="Sobre ustedes" value={bio} onChange={setBio} />
+                                <fieldset className="grid gap-4 sm:grid-cols-2">
+                                    <legend className="mb-3 font-semibold">Mide tus visitas</legend>
+                                    <PanelTextField label="Pixel de Meta" inputMode="numeric" value={metaPixelId} onChange={setMetaPixelId} placeholder="1234567890" />
+                                    <PanelTextField label="Google Analytics" value={gaMeasurementId} onChange={setGaMeasurementId} placeholder="G-XXXXXXX" />
+                                    <p className="text-sm text-(--fg-muted) sm:col-span-2">Solo miden si la persona acepta.</p>
+                                </fieldset>
+                                {saveButton}
+                            </form>
+                            {slug ? (
+                                <PanelQrShareCard
+                                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/organizador/${slug}`}
+                                    displayName={displayName || 'Tu productora'}
+                                    subtitle="Comparte tu página o imprime el cartel."
+                                    printPillLabel="SimpleTickets"
+                                    printSubtitle="Escanea para ver nuestros próximos eventos y comprar tus entradas sin cargo por servicio."
+                                    qrHexColor="0B0B0C"
+                                    accentHex="#0B0B0C"
+                                />
+                            ) : null}
+                        </>
                     ) : (
-                        <PanelButton variant="accent" size="sm" className="shrink-0 whitespace-nowrap" onClick={handleConnectMp}>
-                            <IconLink size={15} />
-                            Conectar Mercado Pago
-                        </PanelButton>
+                        <>
+                            <section className="simple-card grid gap-4 p-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <h2 className="text-xl font-semibold tracking-tight">Mercado Pago</h2>
+                                    {mpConnected ? <span className="simple-tag simple-tag--ink"><IconCheck size={16} aria-hidden />Conectado</span> : null}
+                                </div>
+                                <p className="text-(--fg-muted)">Quien compra te paga directo. No cobramos comisión por entrada; Mercado Pago aplica su propia tarifa.{mpConnected && mpUserId ? ` Cuenta ${mpUserId}.` : ''}</p>
+                                <div>
+                                    {mpConnected
+                                        ? <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleDisconnectMp()}>Desconectar</button>
+                                        : <button type="button" className="simple-chip simple-chip--ink" onClick={handleConnectMp}>Conectar Mercado Pago</button>}
+                                </div>
+                            </section>
+                            <form onSubmit={handleSaveProfile} className="simple-card grid gap-5 p-6">
+                                <PanelSwitchRow title="Recibir transferencias" detail="Guardamos el cupo 24 horas. Las entradas salen cuando confirmas el pago en Finanzas." checked={acceptsBankTransfer} onChange={setAcceptsBankTransfer}>
+                                    <PanelAreaField className="sm:col-span-2" label="Datos para transferir" rows={4} value={bankTransferInstructions} onChange={setBankTransferInstructions} placeholder={'Banco Estado, Cuenta Vista\nN° 123456789, RUT 76.123.456-7\nProductora SpA, pagos@productora.cl'} />
+                                </PanelSwitchRow>
+                                {saveButton}
+                            </form>
+                        </>
                     )}
                 </div>
-                </PanelCard>
-            </div>
-
-            <PanelCard className="p-5 sm:p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-base font-semibold text-(--fg)">Marcas organizadoras</h2>
-                        <p className="text-xs text-(--fg-muted)">
-                            Edita tu marca principal o gestiona múltiples productoras bajo tu espacio (Plan Productora).
-                        </p>
-                    </div>
-                    <PanelButton variant="secondary" size="sm" onClick={() => setShowNewBrand((v) => !v)}>
-                        <IconPlus size={14} />
-                        Nueva marca
-                    </PanelButton>
-                </div>
-
-                {brands.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                        {brands.map((b) => (
-                            <button
-                                key={b.id}
-                                type="button"
-                                onClick={() => hydrateBrandForm(b)}
-                                className={`rounded-button border px-3 py-1.5 text-xs font-semibold transition ${
-                                    b.id === selectedBrandId
-                                        ? 'border-(--accent) bg-(--accent-soft) text-(--accent)'
-                                        : 'border-(--border) bg-(--bg-subtle) text-(--fg-secondary)'
-                                }`}
-                            >
-                                {b.displayName} {b.isDefault ? '(Principal)' : ''}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
-
-                {showNewBrand ? (
-                    <form onSubmit={handleCreateBrand} className="flex flex-wrap gap-2 rounded-xl border border-(--border) bg-(--bg-subtle) p-3">
-                        <input
-                            type="text"
-                            required
-                            value={newBrandName}
-                            onChange={(e) => setNewBrandName(e.target.value)}
-                            placeholder="Nombre de la nueva marca / productora"
-                            className="form-input h-9 flex-1 rounded-button border border-(--border) bg-(--surface) px-3 text-sm"
-                        />
-                        <PanelButton type="submit" size="sm" disabled={creatingBrand}>
-                            {creatingBrand ? 'Creando…' : 'Crear marca'}
-                        </PanelButton>
-                    </form>
-                ) : null}
-
-                <form onSubmit={handleSaveProfile} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label htmlFor="tickets-configuracion-nombre-publico" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Nombre público *</label>
-                            <input id="tickets-configuracion-nombre-publico"
-                                type="text"
-                                required
-                                value={displayName}
-                                onChange={(e) => setDisplayName(e.target.value)}
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="tickets-configuracion-url-publica-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">URL pública (/organizador/...)</label>
-                            <input id="tickets-configuracion-url-publica-organizador"
-                                type="text"
-                                required
-                                value={slug}
-                                onChange={(e) => setSlug(e.target.value)}
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label htmlFor="tickets-configuracion-descripcion-breve" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Descripción breve</label>
-                        <textarea id="tickets-configuracion-descripcion-breve"
-                            rows={3}
-                            value={bio}
-                            onChange={(e) => setBio(e.target.value)}
-                            className="form-input w-full rounded-button border border-(--border) bg-(--bg-subtle) p-3 text-sm"
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div>
-                            <label htmlFor="tickets-configuracion-email-de-soporte" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Email de soporte</label>
-                            <input id="tickets-configuracion-email-de-soporte"
-                                type="email"
-                                value={supportEmail}
-                                onChange={(e) => setSupportEmail(e.target.value)}
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="tickets-configuracion-razon-social-sernac" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">Razón social (SERNAC)</label>
-                            <input id="tickets-configuracion-razon-social-sernac"
-                                type="text"
-                                value={legalName}
-                                onChange={(e) => setLegalName(e.target.value)}
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="tickets-configuracion-rut-organizador" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">RUT organizador</label>
-                            <input id="tickets-configuracion-rut-organizador"
-                                type="text"
-                                value={taxId}
-                                onChange={(e) => setTaxId(e.target.value)}
-                                placeholder="76.123.456-7"
-                                className="form-input h-10 w-full rounded-button border border-(--border) bg-(--bg-subtle) px-3 text-sm"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="rounded-xl border border-(--border) bg-(--bg-subtle) p-4 space-y-3">
-                        <label className="flex items-start gap-2.5 text-sm font-medium text-(--fg) cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={acceptsBankTransfer}
-                                onChange={(e) => setAcceptsBankTransfer(e.target.checked)}
-                                className="mt-1"
-                            />
-                            <span>
-                                Aceptar pago por transferencia bancaria manual
-                                <span className="mt-0.5 block text-xs font-normal text-(--fg-muted)">
-                                    Reserva el cupo por 24 horas y emite los QRs automáticamente cuando confirmes la recepción en Ventas.
-                                </span>
-                            </span>
-                        </label>
-                        {acceptsBankTransfer ? (
-                            <div>
-                                <label htmlFor="tickets-configuracion-datos-bancarios-e-instrucciones-para-el" className="mb-1 block text-xs font-semibold text-(--fg-secondary)">
-                                    Datos bancarios e instrucciones para el comprador
-                                </label>
-                                <textarea id="tickets-configuracion-datos-bancarios-e-instrucciones-para-el"
-                                    rows={4}
-                                    value={bankTransferInstructions}
-                                    onChange={(e) => setBankTransferInstructions(e.target.value)}
-                                    placeholder={'Banco Estado · Cuenta Vista\nN° 123456789 · RUT 76.123.456-7\nTitular: Productora SpA · pagos@productora.cl\nIndica el código de orden (ORD-...) en el comentario.'}
-                                    className="form-input w-full rounded-button border border-(--border) bg-(--surface) p-3 text-sm"
-                                />
-                            </div>
-                        ) : null}
-                    </div>
-
-                    <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <legend className="mb-2 text-sm font-semibold text-(--fg)">Mide tu publicidad</legend>
-                        <Field label="Pixel de Meta" inputMode="numeric" value={metaPixelId} onChange={setMetaPixelId} placeholder="1234567890" />
-                        <Field label="Google Analytics" value={gaMeasurementId} onChange={setGaMeasurementId} placeholder="G-XXXXXXX" />
-                        <p className="tk-hint sm:col-span-2">Se activan en tus eventos solo si la persona acepta la medición.</p>
-                    </fieldset>
-                    <div className="flex justify-end">
-                        <PanelButton type="submit" variant="primary" size="sm" disabled={saving}>
-                            {saving ? 'Guardando…' : 'Guardar cambios'}
-                        </PanelButton>
-                    </div>
-                </form>
-            </PanelCard>
-
-            {slug ? (
-                <PanelQrShareCard
-                    publicUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/organizador/${slug}`}
-                    displayName={displayName || 'Tu productora'}
-                    subtitle="Comparte tu cartelera pública o imprime el cartel QR para boletería, afiches o redes sociales."
-                    printPillLabel="SIMPLETICKETS · CARTELERA OFICIAL"
-                    printSubtitle="Escanea para ver nuestros próximos eventos y comprar entradas directas con 0% comisión."
-                    qrHexColor="0E7490"
-                    accentHex="#0E7490"
-                />
-            ) : null}
-            </div>
             )}
-        </TicketsSettingsShell>
+        </PanelMiNegocioShell>
     );
 }

@@ -30,7 +30,6 @@ import {
 } from '@simple/utils';
 import { formatClp } from '@/lib/format';
 import { AgendaMisServiciosShell } from '@/components/panel/agenda-mis-servicios-shell';
-import { AgendaSetupTip } from '@/components/panel/agenda-setup-tip';
 import { ServiceConsentFields } from '@/components/panel/services/service-consent-fields';
 import { ServicePreconsultRow } from '@/components/panel/services/service-preconsult-row';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -311,7 +310,6 @@ function ServiciosConfigPageContent() {
         >
             <div className="space-y-6">
                 <BusinessCatalogTabs active="services" variant="links" hrefs={AGENDA_BUSINESS_CATALOG_HREFS} />
-                <AgendaSetupTip focusStepId="servicios" />
 
                 {atFreeServiceLimit ? (
                     <PanelNotice tone="info">
@@ -407,7 +405,7 @@ function ServiciosConfigPageContent() {
                         copy={{
                             modalDescription: 'Define lo esencial para que puedan reservarte. El resto es opcional.',
                             emptyTitle: 'Todavía no pueden reservarte',
-                            emptyDescription: 'Crea tu primer servicio con nombre y duración. Luego defines horario y publicas tu link.',
+                            emptyDescription: 'Crea tu primer servicio: basta el nombre y cuánto dura.',
                             archiveMessage: (name) => `"${name}" dejará de estar disponible. Podrás reactivarlo con el interruptor.`,
                         }}
                     />

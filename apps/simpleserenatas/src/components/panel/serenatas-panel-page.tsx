@@ -93,6 +93,7 @@ export function SerenatasPanelSectionPage({ section }: { section: Section }) {
         changeSection,
         serenatas,
         ownerSerenatas,
+        ownerWorkSerenatas,
         ownerClosureSerenatas,
         groups,
         packages,
@@ -149,6 +150,7 @@ export function SerenatasPanelSectionPage({ section }: { section: Section }) {
                 accountUser={accountUser}
                 serenatas={serenatas}
                 ownerSerenatas={ownerSerenatas}
+                ownerWorkSerenatas={ownerWorkSerenatas}
                 ownerClosureSerenatas={ownerClosureSerenatas}
                 groups={groups}
                 packages={packages}

@@ -206,7 +206,7 @@ export function WorkZonesPicker({ value, onChange, disabled = false }: WorkZones
                                 type="button"
                                 onClick={openModal}
                                 disabled={disabled}
-                                className="inline-flex items-center rounded-full border border-border bg-bg-subtle px-2.5 py-1 text-xs font-medium text-fg-muted hover:text-fg disabled:opacity-50"
+                                className="inline-flex items-center rounded-button border border-border bg-bg-subtle px-2.5 py-1 text-xs font-medium text-fg-muted hover:text-fg disabled:opacity-50"
                             >
                                 +{hiddenChipCount} más
                             </button>

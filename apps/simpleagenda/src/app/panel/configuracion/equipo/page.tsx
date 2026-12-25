@@ -6,7 +6,7 @@ import { IconLoader2 } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
 import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
 import { usePanelFormatters } from '@simple/auth';
-import { AgendaSettingsShell } from '@/components/panel/agenda-settings-shell';
+import { AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
 import { useAgendaTeamAccess } from '@/components/panel/use-agenda-team-access';
 import { AGENDA_PLAN_CATALOG, getOperatorSubtypes, saveAccountWorkspace } from '@simple/utils';
 
@@ -402,7 +402,7 @@ export default function EquipoAgendaPage() {
     }
 
     return (
-        <AgendaSettingsShell activeKey="equipo" description="Profesionales del centro, recepción y quién gestiona cada agenda.">
+        <AgendaMiNegocioShell activeKey="equipo" description="Profesionales del centro, recepción y quién gestiona cada agenda.">
             {error && <PanelNotice tone="error">{error}</PanelNotice>}
             {confirmation && <PanelNotice tone="success">{confirmation}</PanelNotice>}
             {!team && !error && (
@@ -525,7 +525,7 @@ export default function EquipoAgendaPage() {
                                 </div>
                             ) : null}
                             <form onSubmit={(e) => void sendTeamInvite(e)} className="border-t border-(--border) pt-3 flex flex-wrap items-end gap-2">
-                                <label className="flex-1 min-w-[200px] text-xs font-medium text-fg-secondary">
+                                <label className="flex-1 min-w-[12.5rem] text-xs font-medium text-fg-secondary">
                                     Invitar por correo
                                     <input
                                         type="email"
@@ -682,6 +682,6 @@ export default function EquipoAgendaPage() {
                     </PanelCard>
                 </div>
             )}
-        </AgendaSettingsShell>
+        </AgendaMiNegocioShell>
     );
 }

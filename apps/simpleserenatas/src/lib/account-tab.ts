@@ -1,3 +1,4 @@
+import { ACCOUNT_SECTION_DESCRIPTIONS, pickAccountTabs, type PanelAccountKey } from '@simple/ui/panel';
 import type { AppMode, SerenataRole } from '@/lib/app-mode';
 import type { Profiles } from '@/lib/serenatas-api';
 
@@ -15,9 +16,32 @@ export const ACCOUNT_TAB_VALUES = [
     'appearance',
     'integrations',
     'subscription',
+    'platforms',
+    'help',
 ] as const;
 
 export type AccountTab = (typeof ACCOUNT_TAB_VALUES)[number];
+
+/** Nombre y orden salen del árbol común; aquí solo se anota la clave que usa la dirección. */
+const TREE_KEYS: Partial<Record<PanelAccountKey, AccountTab>> = {
+    datos: 'data',
+    'perfil-musico': 'musician',
+    seguridad: 'security',
+    notificaciones: 'notifications',
+    ubicacion: 'ubicacion',
+    apariencia: 'appearance',
+    integraciones: 'integrations',
+    plan: 'subscription',
+    plataformas: 'platforms',
+    ayuda: 'help',
+};
+const ACCOUNT_TABS = pickAccountTabs(TREE_KEYS).map((tab) => ({ key: TREE_KEYS[tab.key] as AccountTab, label: tab.label }));
+
+/** El mismo texto que lleva esa sección en las demás apps. */
+export function accountTabDescription(tab: AccountTab): string | undefined {
+    const key = (Object.keys(TREE_KEYS) as PanelAccountKey[]).find((item) => TREE_KEYS[item] === tab);
+    return key ? ACCOUNT_SECTION_DESCRIPTIONS[key] : undefined;
+}
 
 const ACCOUNT_TAB_STORAGE_KEY = 'simple-serenatas:account-tab';
 
@@ -38,6 +62,8 @@ const LEGACY_ACCOUNT_TAB_ALIASES: Record<string, AccountTab> = {
     apariencia: 'appearance',
     appearance: 'appearance',
     integraciones: 'integrations',
+    plataformas: 'platforms',
+    ayuda: 'help',
 };
 
 export function normalizeAccountTab(value: string | null | undefined): AccountTab | null {
@@ -96,24 +122,15 @@ export function getAccountPillItems(
     activeRole?: SerenataRole,
 ): { key: AccountTab; label: string }[] {
     const role = activeRole ?? (profiles.owner ? 'owner' : profiles.musician ? 'musician' : 'client');
-    const items: { key: AccountTab; label: string }[] = [
-        { key: 'data', label: 'Datos personales' },
-        ...(mode === 'work' && role === 'musician' && Boolean(profiles.musician)
-            ? [{ key: 'musician' as const, label: 'Perfil público' }]
-            : []),
-        { key: 'ubicacion', label: 'Ubicación' },
-        { key: 'notifications', label: 'Notificaciones' },
-        { key: 'appearance', label: 'Apariencia' },
-        { key: 'integrations', label: 'Integraciones' },
-    ];
-    if (mode === 'work' && (
+    const canPay = mode === 'work' && (
         (role === 'owner' && ownerFeaturesEnabled(profiles))
         || (role === 'musician' && Boolean(profiles.musician))
-    )) {
-        items.push({ key: 'subscription', label: 'Suscripción' });
-    }
-    items.push({ key: 'security', label: 'Seguridad' });
-    return items;
+    );
+    const hidden = new Set<AccountTab>([
+        ...(mode === 'work' && role === 'musician' && profiles.musician ? [] : ['musician' as const]),
+        ...(canPay ? [] : ['subscription' as const]),
+    ]);
+    return ACCOUNT_TABS.filter((tab) => !hidden.has(tab.key));
 }
 
 export function isAccountTabVisible(

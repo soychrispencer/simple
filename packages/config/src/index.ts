@@ -10,6 +10,7 @@ export type SimpleAppId =
     | 'simpleserenatas'
     | 'simpletickets'
     | 'simpleresto'
+    | 'simplecontable'
     | 'simplefans'
     | 'simpletiendas';
 
@@ -136,8 +137,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'automotive',
         siteUrl: 'https://simpleautos.app',
         keywords: ['SimpleAutos', 'autos', 'vehículos', 'Chile', 'compra', 'venta', 'arriendo', 'subastas'],
-        accentLight: '#E84A1F',
-        accentDark: '#E84A1F',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simplepropiedades: {
         id: 'simplepropiedades',
@@ -148,8 +149,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'real_estate',
         siteUrl: 'https://simplepropiedades.app',
         keywords: ['SimplePropiedades', 'propiedades', 'inmobiliaria', 'Chile', 'compra', 'venta', 'arriendo', 'proyectos'],
-        accentLight: '#4F46E5',
-        accentDark: '#4F46E5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleadmin: {
         id: 'simpleadmin',
@@ -160,20 +161,20 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'business',
         siteUrl: 'https://simpleadmin.app',
         keywords: ['SimpleAdmin', 'admin', 'panel', 'moderación', 'ecosistema', 'Simple'],
-        accentLight: '#111111',
-        accentDark: '#F4F4F5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleplataforma: {
         id: 'simpleplataforma',
         name: 'SimplePlataforma',
         shortName: 'SimplePlataforma',
-        title: 'Simple | Apps para lo de todos los días',
-        description: 'Apps hechas en Chile para agendar horas, comprar o arrendar autos y propiedades, regalar serenatas y seguir creadores. Con una sola cuenta.',
+        title: 'Simple | Hazlo simple',
+        description: 'Apps hechas en Chile para reservar, vender, comprar y arrendar: agenda, autos, propiedades, tiendas y serenatas. Con una sola cuenta.',
         category: 'business',
         siteUrl: 'https://simpleplataforma.app',
         keywords: ['Simple', 'SimplePlataforma', 'Chile', 'agenda online', 'autos', 'propiedades', 'serenatas'],
-        accentLight: '#111111',
-        accentDark: '#F4F4F5',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleagenda: {
         id: 'simpleagenda',
@@ -196,8 +197,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
             'gestión de clientes',
             'Chile',
         ],
-        accentLight: '#002E32',
-        accentDark: '#002E32',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleserenatas: {
         id: 'simpleserenatas',
@@ -208,8 +209,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'business',
         siteUrl: 'https://simpleserenatas.app',
         keywords: ['SimpleSerenatas', 'mariachis', 'serenatas', 'músicos', 'agenda', 'rutas', 'Chile'],
-        accentLight: '#E11D48',
-        accentDark: '#E11D48',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletickets: {
         id: 'simpletickets',
@@ -220,20 +221,33 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'events',
         siteUrl: 'http://localhost:3006',
         keywords: ['SimpleTickets', 'entradas', 'eventos', 'ticketera', 'QR', 'Chile', 'Mercado Pago'],
-        accentLight: '#0E7490',
-        accentDark: '#22D3EE',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpleresto: {
         id: 'simpleresto',
         name: 'SimpleResto',
         shortName: 'Resto',
-        title: 'SimpleResto | POS y carta digital para restaurantes',
-        description: 'SimpleResto simplifica la operación de restaurantes: carta, pedidos, caja y mesas en una sola app.',
+        title: 'SimpleResto | El sistema operativo de tu negocio gastronómico',
+        description: 'SimpleResto conecta la venta, la caja, la cocina y los resultados de restaurantes, cafeterías y food trucks en una sola app.',
         category: 'food_service',
         siteUrl: 'http://localhost:3007',
         keywords: ['SimpleResto', 'restaurante', 'POS', 'carta digital', 'pedidos', 'Chile'],
-        accentLight: '#F4B400',
-        accentDark: '#F4B400',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
+    },
+    simplecontable: {
+        id: 'simplecontable',
+        name: 'SimpleContable',
+        shortName: 'Contable',
+        title: 'SimpleContable | Las cuentas de tu negocio, al día',
+        description: 'SimpleContable emite tus boletas y facturas y mantiene al día las cuentas de tu negocio.',
+        category: 'finance',
+        // Todavía sin sitio propio: se anuncia en la portada de Simple.
+        siteUrl: 'https://simpleplataforma.app',
+        keywords: ['SimpleContable', 'boletas', 'facturas', 'contabilidad', 'Chile'],
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simplefans: {
         id: 'simplefans',
@@ -244,8 +258,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'social',
         siteUrl: 'https://simplefans.app',
         keywords: ['SimpleFans', 'creadores', 'suscripciones', 'colaboraciones', 'LATAM', 'perfiles IA'],
-        accentLight: '#0284C7',
-        accentDark: '#38BDF8',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
     simpletiendas: {
         id: 'simpletiendas',
@@ -256,8 +270,8 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'shopping',
         siteUrl: 'https://simpletiendas.app',
         keywords: ['SimpleTiendas', 'marketplace', 'tiendas online', 'comprar', 'vender sin comisión', 'Chile', 'Mercado Pago'],
-        accentLight: '#7859FF',
-        accentDark: '#7859FF',
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
     },
 };
 
@@ -512,6 +526,37 @@ export const simpleAppViewport = {
     ],
 };
 
+/** Ficha del sitio para los buscadores. `searchPath` es donde se muestran los resultados, con el texto al final. */
+export function buildSimpleSiteSchema(appId: SimpleAppId, searchPath: string) {
+    const { name, siteUrl } = getSimpleAppBrand(appId);
+    const url = process.env.NEXT_PUBLIC_APP_URL ?? siteUrl;
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'Organization',
+                '@id': `${url}/#organization`,
+                name,
+                url,
+                logo: { '@type': 'ImageObject', url: `${url}/icon` },
+            },
+            {
+                '@type': 'WebSite',
+                '@id': `${url}/#website`,
+                url,
+                name,
+                publisher: { '@id': `${url}/#organization` },
+                potentialAction: {
+                    '@type': 'SearchAction',
+                    target: { '@type': 'EntryPoint', urlTemplate: `${url}${searchPath}{search_term_string}` },
+                    'query-input': 'required name=search_term_string',
+                },
+                inLanguage: 'es-CL',
+            },
+        ],
+    };
+}
+
 export function buildSimpleAppMetadata(appId: SimpleAppId) {
     const brand = getSimpleAppBrand(appId);
 
@@ -617,14 +662,12 @@ export function buildSimpleAppManifest(appId: SimpleAppId) {
 }
 
 export function getSimpleBrandIconTokens(appId: SimpleAppId) {
-    const brand = getSimpleAppBrand(appId);
-
     return {
         canvas: SHARED_THEME.backgroundColorLight,
         tile: SHARED_THEME.foregroundLight,
-        // SimpleAgenda: cuadro teal profundo con el ícono en lima (la firma de la marca).
-        glyph: appId === 'simpleagenda' ? '#B8DB3A' : SIMPLE_BRAND_ARTWORK[appId].glyph,
-        accent: appId === 'simpleagenda' ? '#002E32' : brand.accentLight,
+        // Dibujo negro sobre el color de la app; la marca Simple va en blanco y negro.
+        glyph: SIMPLE_BRAND_ARTWORK[appId].glyph,
+        accent: SIMPLE_BRAND_ARTWORK[appId].color,
         ring: '#e7e5e4',
     };
 }

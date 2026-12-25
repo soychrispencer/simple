@@ -169,7 +169,7 @@ export default function FeaturedCardSwiper({
                         ref={prevRef}
                         type="button"
                         aria-label="Anterior"
-                        className="absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg) border-(--border)"
+                        className="absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-button border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg) border-(--border)"
                     >
                         <IconChevronLeft size={18} />
                     </button>
@@ -177,7 +177,7 @@ export default function FeaturedCardSwiper({
                         ref={nextRef}
                         type="button"
                         aria-label="Siguiente"
-                        className="absolute right-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg) border-(--border)"
+                        className="absolute right-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-button border shadow-md transition hover:scale-105 hover:shadow-lg md:flex bg-(--surface) text-(--fg) border-(--border)"
                     >
                         <IconChevronRight size={18} />
                     </button>

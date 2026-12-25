@@ -115,7 +115,7 @@ export function FacebookMarketplaceAssistCard({
     return (
         <div className="flex items-center gap-3 rounded-xl border border-(--border) bg-(--surface) px-3 py-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--bg-subtle)">
-                <IconBrandFacebook size={20} className="text-[#1877F2]" />
+                <IconBrandFacebook size={20} className="text-(--brand-facebook)" />
             </div>
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-(--fg)">Facebook Marketplace</p>

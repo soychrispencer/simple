@@ -243,7 +243,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         const priceDigits = parseDigits(form.price);
         const price = form.listingType === 'service' && form.servicePricingMode === 'quote'
             ? 'A cotizar'
-            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar');
+            : (priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar');
         return {
             title: form.title.trim() || (form.listingType === 'service' ? 'Nuevo servicio' : 'Nuevo producto'),
             location: form.listingType === 'service' ? 'Servicio' : 'Producto',
@@ -251,7 +251,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
             price,
             coverUrl: form.photos.find((p) => p.isCover)?.preview || form.photos[0]?.preview,
             specs: [],
-            ctaLabel: 'Ver detalle',
         };
     }
     const brandName = form.brandId === '__custom__' ? form.customBrand : catalog?.brands.find((b) => b.id === form.brandId)?.name || '';
@@ -270,10 +269,7 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         offerPriceMode: form.offerPriceMode,
     }));
     const priceDigits = offerPriceDigits || mainPriceDigits;
-    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : '$Consultar';
-    const priceOriginal = offerPriceDigits && mainPriceDigits && offerPriceDigits !== mainPriceDigits
-        ? `$${formatClPriceInput(mainPriceDigits)}`
-        : undefined;
+    const price = priceDigits ? `$${formatClPriceInput(priceDigits)}` : 'Consultar';
     const discountPercent = offerPriceDigits && mainPriceDigits && Number(offerPriceDigits) < Number(mainPriceDigits)
         ? Math.round((1 - Number(offerPriceDigits) / Number(mainPriceDigits)) * 100)
         : undefined;
@@ -301,7 +297,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
     return {
         badge,
         price,
-        priceOriginal,
         discountPercent: discountPercent && discountPercent > 0 && discountPercent < 100 ? discountPercent : undefined,
         title,
         location,
@@ -310,8 +305,6 @@ function buildAutosPreviewCardProps(form: FormData, catalog: PublishWizardCatalo
         videoUrl: form.reelVideo?.preview ?? null,
         specs,
         extraChips,
-        ctaLabel: form.listingType === 'rent' ? 'Ver disponibilidad' : form.listingType === 'auction' ? 'Ver subasta' : 'Ver detalle',
-        sellerName: 'Tu negocio',
     };
 }
 
@@ -385,7 +378,7 @@ function VehicleTypePicker({
                 }
             }}
             selected={value === item.value}
-            className={options?.className ?? 'min-h-[52px] px-3'}
+            className={options?.className ?? 'min-h-[3.25rem] px-3'}
         >
             <div className="flex items-center gap-2.5">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -404,7 +397,7 @@ function VehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersMobile((current) => !current)}
                     selected={isOtherMobile}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -427,7 +420,7 @@ function VehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersDesktop((current) => !current)}
                     selected={isOtherDesktop}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -1993,7 +1986,7 @@ function Step1PhotosAndIdentity({
                                 value={form.description}
                                 onChange={(e) => updateForm('description', e.target.value.slice(0, 1000))}
                                 placeholder="Opcional"
-                                className="form-input resize-y min-h-[88px]"
+                                className="form-input resize-y min-h-[5.5rem]"
                             />
                         </div>
                     </div>
@@ -2311,7 +2304,7 @@ function StepAutosDetails({
                                 key={count}
                                 onClick={() => updateForm('ownerCount', count)}
                                 selected={form.ownerCount === count}
-                                className="min-h-[44px] px-2 text-center"
+                                className="min-h-[2.75rem] px-2 text-center"
                             >
                                 <span className="text-sm font-medium">
                                     {count === '1' ? '1° dueño' : count === '2' ? '2° dueño' : '3° o más'}

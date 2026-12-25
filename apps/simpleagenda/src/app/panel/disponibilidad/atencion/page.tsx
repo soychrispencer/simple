@@ -6,9 +6,7 @@ import { AgendaAttendanceContent } from '@/components/panel/agenda-attendance-co
 export default function DisponibilidadAtencionPage() {
     return (
         <AgendaMiNegocioShell
-            group="disponibilidad"
-            activeKey="atencion"
-            title="Disponibilidad"
+            activeKey="direcciones"
             description="Si atiendes online, presencial o ambas, y en qué direcciones."
         >
             <AgendaAttendanceContent />

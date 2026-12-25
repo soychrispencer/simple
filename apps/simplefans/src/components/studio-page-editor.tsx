@@ -11,27 +11,13 @@ import {
     type BusinessSocialPlatform,
 } from '@simple/utils';
 import { AvatarUpload, type AvatarUploadHandle } from '@simple/ui';
-import {
-    IconArrowRight,
-    IconCamera,
-    IconCheck,
-    IconChevronDown,
-    IconCopy,
-    IconEdit,
-    IconDeviceMobile,
-    IconExternalLink,
-    IconLoader2,
-    IconPalette,
-    IconPhoto,
-    IconPlus,
-    IconRefresh,
-    IconSparkles,
-    IconTrash,
-    IconWorld,
-    IconX,
-} from '@tabler/icons-react';
-import { useEscapeClose } from '@simple/ui/panel';
+import { IconWorld, IconX } from '@tabler/icons-react';
+import { BrandIcon } from '@simple/ui/brand';
+import { SimpleMenu } from '@simple/ui/layout';
+import { PanelField, PanelSwitch, useEscapeClose } from '@simple/ui/panel';
+import { CATEGORIES } from '@/lib/categories';
 import { fansFetch } from '@/lib/fans-api';
+import { CreatorAvatar } from '@/components/fans-ui';
 import { SocialPlatformIcon } from '@/components/social-platform-icon';
 
 const MULTI_PART_TLDS = new Set([
@@ -100,6 +86,22 @@ function splitExternalLinks(links: Array<{ label: string; url: string }>): {
     return { socials, otherLinks };
 }
 
+function readProfileForm(profile: any) {
+    const theme = profile.linkInBioTheme;
+    return {
+        displayName: (profile.displayName ?? '') as string,
+        headline: (profile.headline ?? '') as string,
+        bio: (profile.bio ?? '') as string,
+        category: profile.category ?? 'lifestyle',
+        aiAssistant: Boolean(profile.aiAssistantEnabled),
+        accent: (theme?.accentColor || '#111111') as string,
+        layout: theme?.layoutStyle ?? 'editorial',
+        ctaLabel: (theme?.ctaLabel || '') as string,
+        domain: (profile.customDomain || '') as string,
+        ...splitExternalLinks(theme?.externalLinks ?? []),
+    };
+}
+
 export function StudioPageEditor({
     activeProfile,
     canUseCustomDomain,
@@ -113,7 +115,6 @@ export function StudioPageEditor({
 }) {
     const avatarUploadRef = useRef<AvatarUploadHandle>(null);
     const coverUploadRef = useRef<AvatarUploadHandle>(null);
-    const pickerRef = useRef<HTMLDivElement | null>(null);
 
     // Profile identity
     const [editDisplayName, setEditDisplayName] = useState(activeProfile.displayName ?? '');
@@ -121,7 +122,6 @@ export function StudioPageEditor({
     const [editBio, setEditBio] = useState(activeProfile.bio ?? '');
     const [editCategory, setEditCategory] = useState(activeProfile.category ?? 'lifestyle');
     const [editAiAssistant, setEditAiAssistant] = useState(Boolean(activeProfile.aiAssistantEnabled));
-    const [savingProfile, setSavingProfile] = useState(false);
     // Vista "como te ven tus fans": la página pública en un marco de celular, sin salir del editor.
     const [fanPreviewOpen, setFanPreviewOpen] = useState(false);
     useEscapeClose(fanPreviewOpen, () => setFanPreviewOpen(false));
@@ -134,7 +134,6 @@ export function StudioPageEditor({
     const [themeAccentDraft, setThemeAccentDraft] = useState(activeProfile.linkInBioTheme?.accentColor || '#111111');
     const [themeLayoutDraft, setThemeLayoutDraft] = useState<'editorial' | 'cards' | 'minimal'>(activeProfile.linkInBioTheme?.layoutStyle ?? 'editorial');
     const [themeCtaLabelDraft, setThemeCtaLabelDraft] = useState(activeProfile.linkInBioTheme?.ctaLabel || '');
-    const [savingStyle, setSavingStyle] = useState(false);
 
     // Socials & External Links
     const [socialLinks, setSocialLinks] = useState<BusinessSocialLink[]>(() =>
@@ -143,12 +142,9 @@ export function StudioPageEditor({
     const [otherLinks, setOtherLinks] = useState<Array<{ label: string; url: string }>>(() =>
         splitExternalLinks(activeProfile.linkInBioTheme?.externalLinks ?? []).otherLinks,
     );
-    const [showPlatformPicker, setShowPlatformPicker] = useState(false);
     const [showOtherLinkForm, setShowOtherLinkForm] = useState(false);
     const [otherLabelDraft, setOtherLabelDraft] = useState('');
     const [otherUrlDraft, setOtherUrlDraft] = useState('');
-    const [savingLinks, setSavingLinks] = useState(false);
-    const [copiedProfileLink, setCopiedProfileLink] = useState(false);
 
     // Custom domain (AgendaCustomDomainCard style)
     const [domainInput, setDomainInput] = useState(activeProfile.customDomain || '');
@@ -159,32 +155,26 @@ export function StudioPageEditor({
     const [copiedDnsTarget, setCopiedDnsTarget] = useState(false);
     const [domainFeedback, setDomainFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
+    // Al recargar los datos, lo que se está escribiendo no se pierde: solo se actualiza lo que no se tocó.
+    const loadedProfileRef = useRef<any>(null);
     useEffect(() => {
-        setEditDisplayName(activeProfile.displayName ?? '');
-        setEditHeadline(activeProfile.headline ?? '');
-        setEditBio(activeProfile.bio ?? '');
-        setEditCategory(activeProfile.category ?? 'lifestyle');
-        setEditAiAssistant(Boolean(activeProfile.aiAssistantEnabled));
-        setThemeAccentDraft(activeProfile.linkInBioTheme?.accentColor || '#111111');
-        setThemeLayoutDraft(activeProfile.linkInBioTheme?.layoutStyle ?? 'editorial');
-        setThemeCtaLabelDraft(activeProfile.linkInBioTheme?.ctaLabel || '');
-        const split = splitExternalLinks(activeProfile.linkInBioTheme?.externalLinks ?? []);
-        setSocialLinks(split.socials);
-        setOtherLinks(split.otherLinks);
-        setDomainInput(activeProfile.customDomain || '');
+        const previous = loadedProfileRef.current?.id === activeProfile.id ? readProfileForm(loadedProfileRef.current) : null;
+        const next = readProfileForm(activeProfile);
+        loadedProfileRef.current = activeProfile;
+        const sync = <T,>(before: T | undefined, after: T) => (current: T) => (previous && JSON.stringify(current) !== JSON.stringify(before) ? current : after);
+        setEditDisplayName(sync(previous?.displayName, next.displayName));
+        setEditHeadline(sync(previous?.headline, next.headline));
+        setEditBio(sync(previous?.bio, next.bio));
+        setEditCategory(sync(previous?.category, next.category));
+        setEditAiAssistant(sync(previous?.aiAssistant, next.aiAssistant));
+        setThemeAccentDraft(sync(previous?.accent, next.accent));
+        setThemeLayoutDraft(sync(previous?.layout, next.layout));
+        setThemeCtaLabelDraft(sync(previous?.ctaLabel, next.ctaLabel));
+        setSocialLinks(sync(previous?.socials, next.socials));
+        setOtherLinks(sync(previous?.otherLinks, next.otherLinks));
+        setDomainInput(sync(previous?.domain, next.domain));
         setEditingDomain(!activeProfile.customDomainVerified);
     }, [activeProfile]);
-
-    useEffect(() => {
-        if (!showPlatformPicker) return;
-        const onDown = (ev: MouseEvent) => {
-            if (pickerRef.current && !pickerRef.current.contains(ev.target as Node)) {
-                setShowPlatformPicker(false);
-            }
-        };
-        document.addEventListener('mousedown', onDown);
-        return () => document.removeEventListener('mousedown', onDown);
-    }, [showPlatformPicker]);
 
     async function uploadCroppedProfileMedia(kind: 'avatar' | 'cover', file: File, croppedBlob: Blob): Promise<{ url: string }> {
         setUploadingMediaKind(kind);
@@ -199,7 +189,7 @@ export function StudioPageEditor({
         const data = await res.json().catch(() => null);
         setUploadingMediaKind(null);
         if (!res.ok || !data?.ok) {
-            const msg = data?.error || 'Error subiendo imagen.';
+            const msg = data?.error || 'No pudimos subir la imagen.';
             onNotice(msg);
             throw new Error(msg);
         }
@@ -211,7 +201,7 @@ export function StudioPageEditor({
 
     async function handleDropProfileMedia(kind: 'avatar' | 'cover', file: File) {
         if (!file.type.startsWith('image/')) {
-            onNotice('Solo se permiten archivos de imagen.');
+            onNotice('Elige una imagen.');
             return;
         }
         try {
@@ -231,42 +221,6 @@ export function StudioPageEditor({
         if (res.ok) onRefresh();
     }
 
-    async function handleSaveProfileDetails(e: React.FormEvent) {
-        e.preventDefault();
-        setSavingProfile(true);
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                displayName: editDisplayName.trim(),
-                headline: editHeadline.trim() || null,
-                bio: editBio.trim() || null,
-                category: editCategory,
-                aiAssistantEnabled: editAiAssistant,
-            }),
-        });
-        setSavingProfile(false);
-        onNotice(res.ok ? 'Perfil actualizado.' : (res.error || 'No se pudo actualizar el perfil.'));
-        if (res.ok) onRefresh();
-    }
-
-    async function handleSaveVisual() {
-        setSavingStyle(true);
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                linkInBioTheme: {
-                    ...(activeProfile.linkInBioTheme ?? {}),
-                    accentColor: themeAccentDraft,
-                    layoutStyle: themeLayoutDraft,
-                    ctaLabel: themeCtaLabelDraft.trim() || undefined,
-                },
-            }),
-        });
-        setSavingStyle(false);
-        onNotice(res.ok ? 'Estilo visual guardado.' : (res.error || 'No pudimos guardar el estilo de tu página.'));
-        if (res.ok) onRefresh();
-    }
-
     function compileExternalLinks(nextSocials: BusinessSocialLink[], nextOthers: Array<{ label: string; url: string }>) {
         const mappedSocials = nextSocials
             .filter((s) => s.username.trim().length > 0)
@@ -281,28 +235,11 @@ export function StudioPageEditor({
         return [...mappedSocials, ...nextOthers].slice(0, 8);
     }
 
-    async function handleSaveSocials(overrideSocials?: BusinessSocialLink[], overrideOthers?: Array<{ label: string; url: string }>) {
-        setSavingLinks(true);
-        const compiled = compileExternalLinks(overrideSocials ?? socialLinks, overrideOthers ?? otherLinks);
-        const res = await fansFetch(`/api/fans/studio/profiles/${activeProfile.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                linkInBioTheme: {
-                    ...(activeProfile.linkInBioTheme ?? {}),
-                    externalLinks: compiled,
-                },
-            }),
-        });
-        setSavingLinks(false);
-        onNotice(res.ok ? 'Redes y enlaces guardados.' : (res.error || 'No se pudieron guardar las redes.'));
-        if (res.ok) onRefresh();
-    }
-
     async function handleSaveDomain(e: React.FormEvent) {
         e.preventDefault();
         const cleaned = domainInput.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         if (!cleaned || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(cleaned)) {
-            setDomainFeedback({ tone: 'error', text: 'Ingresa un dominio válido (ej: vip.tudominio.cl).' });
+            setDomainFeedback({ tone: 'error', text: 'Escribe un dominio completo, como fans.tunombre.com.' });
             return;
         }
         setSavingDomain(true);
@@ -321,7 +258,7 @@ export function StudioPageEditor({
         }
         setDomainInput(cleaned);
         setEditingDomain(true);
-        setDomainFeedback({ tone: 'success', text: 'Dominio guardado. Agrega el registro CNAME y pulsa Verificar DNS.' });
+        setDomainFeedback({ tone: 'success', text: 'Guardado. Falta agregar el registro donde compraste el dominio.' });
         onRefresh();
     }
 
@@ -333,11 +270,11 @@ export function StudioPageEditor({
         });
         setVerifyingDomain(false);
         if (!res.ok) {
-            setDomainFeedback({ tone: 'error', text: res.error || 'Aún no detectamos el registro DNS.' });
+            setDomainFeedback({ tone: 'error', text: res.error || 'Todavía no lo vemos. Prueba de nuevo en unos minutos.' });
             return;
         }
         setEditingDomain(false);
-        setDomainFeedback({ tone: 'success', text: 'Dominio verificado y activo.' });
+        setDomainFeedback({ tone: 'success', text: 'Listo, tu dominio ya funciona.' });
         onRefresh();
     }
 
@@ -358,7 +295,7 @@ export function StudioPageEditor({
         }
         setDomainInput('');
         setEditingDomain(true);
-        setDomainFeedback({ tone: 'success', text: 'Dominio desconectado.' });
+        setDomainFeedback({ tone: 'success', text: 'Quitamos el dominio.' });
         onRefresh();
     }
 
@@ -424,805 +361,211 @@ export function StudioPageEditor({
             body: JSON.stringify(payload),
         });
         setSavingAll(false);
-        onNotice(res.ok ? 'Todos los cambios de tu página fueron guardados.' : (res.error || 'No pudimos guardar los cambios.'));
-        if (res.ok) onRefresh();
+        onNotice(res.ok ? 'Guardado. Tu página ya está al día.' : (res.error || 'No pudimos guardar los cambios.'));
+        if (res.ok) {
+            // Lo guardado manda: se toma tal como quedó en el servidor.
+            loadedProfileRef.current = null;
+            onRefresh();
+        }
     }
 
+    const dropProps = (kind: 'avatar' | 'cover') => ({
+        onDragOver: (e: React.DragEvent) => {
+            e.preventDefault();
+            setDragOverKind(kind);
+        },
+        onDragLeave: () => setDragOverKind(null),
+        onDrop: (e: React.DragEvent) => {
+            e.preventDefault();
+            setDragOverKind(null);
+            const file = e.dataTransfer.files?.[0];
+            if (file) void handleDropProfileMedia(kind, file);
+        },
+    });
+
     return (
-        <div className="space-y-4">
-            {/* Interactive cropper modals from @simple/ui (1:1 avatar + 16:9 cover) */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
             <AvatarUpload
                 ref={avatarUploadRef}
                 hideTrigger
                 currentUrl={activeProfile.avatarUrl ?? null}
-                config={{
-                    maxSize: RAW_IMAGE_MAX_SIZE_KB,
-                    maxWidth: 512,
-                    maxHeight: 512,
-                    aspectRatio: 1,
-                    circular: true,
-                    shape: 'circle',
-                    onUpload: (file, cropped) => uploadCroppedProfileMedia('avatar', file, cropped),
-                }}
+                config={{ maxSize: RAW_IMAGE_MAX_SIZE_KB, maxWidth: 512, maxHeight: 512, aspectRatio: 1, circular: true, shape: 'circle', onUpload: (file, cropped) => uploadCroppedProfileMedia('avatar', file, cropped) }}
                 onError={onNotice}
             />
             <AvatarUpload
                 ref={coverUploadRef}
                 hideTrigger
                 currentUrl={activeProfile.coverUrl ?? null}
-                config={{
-                    maxSize: RAW_IMAGE_MAX_SIZE_KB,
-                    maxWidth: 1600,
-                    maxHeight: 900,
-                    aspectRatio: 16 / 9,
-                    circular: false,
-                    shape: 'card',
-                    onUpload: (file, cropped) => uploadCroppedProfileMedia('cover', file, cropped),
-                }}
+                config={{ maxSize: RAW_IMAGE_MAX_SIZE_KB, maxWidth: 1600, maxHeight: 900, aspectRatio: 16 / 9, circular: false, shape: 'card', onUpload: (file, cropped) => uploadCroppedProfileMedia('cover', file, cropped) }}
                 onError={onNotice}
             />
 
-            {/* Card 1: Portada, Avatar & Identidad (SimpleAgenda Visual Composition) */}
-            <form onSubmit={handleSaveProfileDetails} className="rounded-card border p-4 sm:p-5 space-y-4 bg-(--surface) border-(--border)">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-sm font-bold">Portada, foto e identidad</h3>
-                                {profileDirty ? (
-                                    <span className="rounded-full bg-warning-subtle text-warning px-2 py-0.5 text-2xs font-bold">
-                                        Sin guardar
-                                    </span>
-                                ) : null}
-                            </div>
-                            <p className="text-2xs text-(--fg-muted)">
-                                Arrastra o ajusta el encuadre de tu portada y foto de perfil.
-                            </p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setFanPreviewKey((k) => k + 1);
-                            setFanPreviewOpen(true);
-                        }}
-                        className="text-2xs font-bold inline-flex items-center gap-1 text-(--accent-ink)"
-                    >
-                        <IconDeviceMobile size={12} /> Ver como fan
-                    </button>
-                </div>
-
-                {/* Realistic Cover + Overlapping Circular Avatar (SimpleAgenda Pattern + Cropper + Drag & Drop) */}
-                <div className="overflow-hidden rounded-2xl border bg-(--bg) border-(--border)">
-                    <div
-                        className={`relative h-32 sm:h-40 w-full bg-media transition ${dragOverKind === 'cover' ? 'ring-2 ring-inset ring-(--accent)' : ''}`}
-                        onDragOver={(e) => {
-                            e.preventDefault();
-                            setDragOverKind('cover');
-                        }}
-                        onDragLeave={() => setDragOverKind(null)}
-                        onDrop={(e) => {
-                            e.preventDefault();
-                            setDragOverKind(null);
-                            const f = e.dataTransfer.files?.[0];
-                            if (f) void handleDropProfileMedia('cover', f);
-                        }}
-                    >
-                        <button
-                            type="button"
-                            disabled={Boolean(uploadingMediaKind)}
-                            onClick={() => coverUploadRef.current?.openPicker()}
-                            aria-label={activeProfile.coverUrl ? 'Cambiar portada' : 'Subir portada'}
-                            className="group relative flex h-full w-full items-center justify-center overflow-hidden transition disabled:opacity-60"
-                        >
-                            {activeProfile.coverUrl ? (
-                                <img src={activeProfile.coverUrl} alt="Portada" className="h-full w-full object-cover" />
-                            ) : (
-                                <div className="flex items-center gap-2 rounded-xl border border-dashed border-white/30 bg-black/30 px-3.5 py-2 text-xs font-semibold text-white/90 transition group-hover:border-white/60">
-                                    <IconPhoto size={16} stroke={1.7} />
-                                    <span>{uploadingMediaKind === 'cover' ? 'Subiendo portada…' : 'Subir o arrastrar portada (16:9)'}</span>
-                                </div>
-                            )}
+            <section className="simple-card overflow-hidden">
+                <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => coverUploadRef.current?.openPicker()} aria-label={activeProfile.coverUrl ? 'Cambiar la portada' : 'Subir una portada'} {...dropProps('cover')} className={`grid h-40 w-full place-items-center overflow-hidden bg-(--app-color) lg:h-64 ${dragOverKind === 'cover' ? 'opacity-60' : ''}`}>
+                    {activeProfile.coverUrl ? <img src={activeProfile.coverUrl} alt="" className="size-full object-cover" /> : <BrandIcon appId="simplefans" size="xl" variant="ghost" />}
+                </button>
+                <div className="grid gap-5 p-5 lg:p-6">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => avatarUploadRef.current?.openPicker()} aria-label={activeProfile.avatarUrl ? 'Cambiar tu foto' : 'Subir tu foto'} {...dropProps('avatar')} className={`rounded-full ${dragOverKind === 'avatar' ? 'opacity-60' : ''}`}>
+                            <CreatorAvatar src={activeProfile.avatarUrl} name={activeProfile.displayName} size="xl" />
                         </button>
-                        {activeProfile.coverUrl ? (
-                            <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                                <button
-                                    type="button"
+                        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+                            <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => avatarUploadRef.current?.openPicker()} className="simple-chip simple-chip--soft">{uploadingMediaKind === 'avatar' ? 'Subiendo…' : activeProfile.avatarUrl ? 'Cambiar foto' : 'Subir foto'}</button>
+                            <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => coverUploadRef.current?.openPicker()} className="simple-chip simple-chip--soft">{uploadingMediaKind === 'cover' ? 'Subiendo…' : activeProfile.coverUrl ? 'Cambiar portada' : 'Subir portada'}</button>
+                            {activeProfile.avatarUrl || activeProfile.coverUrl ? (
+                                <SimpleMenu
+                                    label="Más opciones de tus fotos"
                                     disabled={Boolean(uploadingMediaKind)}
-                                    onClick={() => coverUploadRef.current?.openPicker()}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-button border px-2.5 text-xs font-semibold shadow-sm backdrop-blur-sm bg-(--surface) text-(--fg) border-(--border)"
-                                >
-                                    <IconPhoto size={13} /> {uploadingMediaKind === 'cover' ? 'Subiendo…' : 'Cambiar'}
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={Boolean(uploadingMediaKind)}
-                                    onClick={() => void handleRemoveProfileMedia('cover')}
-                                    className="inline-flex h-8 items-center rounded-button border px-2.5 text-xs font-medium text-error shadow-sm backdrop-blur-sm bg-(--surface) border-(--border)"
-                                >
-                                    Quitar
-                                </button>
-                            </div>
-                        ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-end justify-between gap-3 px-4 pb-3.5">
-                        <div className="flex items-end gap-3">
-                            <button
-                                type="button"
-                                disabled={Boolean(uploadingMediaKind)}
-                                onClick={() => avatarUploadRef.current?.openPicker()}
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setDragOverKind('avatar');
-                                }}
-                                onDragLeave={() => setDragOverKind(null)}
-                                onDrop={(e) => {
-                                    e.preventDefault();
-                                    setDragOverKind(null);
-                                    const f = e.dataTransfer.files?.[0];
-                                    if (f) void handleDropProfileMedia('avatar', f);
-                                }}
-                                aria-label={activeProfile.avatarUrl ? 'Cambiar foto' : 'Subir foto'}
-                                className={`border-(--surface) group relative -mt-10 flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 shadow-md transition disabled:opacity-60 bg-media text-white ${dragOverKind === 'avatar' ? 'ring-2 ring-(--accent)' : ''}`}
-                            >
-                                {activeProfile.avatarUrl ? (
-                                    <img src={activeProfile.avatarUrl} alt={activeProfile.displayName} className="h-full w-full object-cover" />
-                                ) : (
-                                    <IconCamera size={22} stroke={1.6} />
-                                )}
-                            </button>
-                            <div className="pt-1">
-                                <div className="text-xs font-bold">{editDisplayName || activeProfile.displayName}</div>
-                                <div className="flex items-center gap-2.5 mt-0.5">
-                                    <button
-                                        type="button"
-                                        disabled={Boolean(uploadingMediaKind)}
-                                        onClick={() => avatarUploadRef.current?.openPicker()}
-                                        className="text-xs font-semibold hover:underline text-(--accent-ink)"
-                                    >
-                                        {uploadingMediaKind === 'avatar' ? 'Subiendo…' : activeProfile.avatarUrl ? 'Cambiar foto' : 'Subir foto'}
-                                    </button>
-                                    {activeProfile.avatarUrl ? (
-                                        <button
-                                            type="button"
-                                            disabled={Boolean(uploadingMediaKind)}
-                                            onClick={() => void handleRemoveProfileMedia('avatar')}
-                                            className="text-xs font-medium text-error hover:underline"
-                                        >
-                                            Quitar
-                                        </button>
-                                    ) : null}
-                                </div>
-                            </div>
-                        </div>
-                        <span className="text-2xs font-medium text-(--fg-muted)">
-                            @{activeProfile.handle}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Identity Form */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                        required
-                        value={editDisplayName}
-                        onChange={(e) => setEditDisplayName(e.target.value)}
-                        placeholder="Nombre visible"
-                        className="form-input form-input--sm"
-                    />
-                    <select aria-label="Categoría"
-                        value={editCategory}
-                        onChange={(e) => setEditCategory(e.target.value)}
-                        className="form-select form-input--sm w-auto"
-                    >
-                        <option value="fitness">Fitness & Salud</option>
-                        <option value="ai_virtual">Modelos & Estudio IA</option>
-                        <option value="photography">Fotografía & Cosplay</option>
-                        <option value="glamour">Glamour +18</option>
-                        <option value="beauty">Maquillaje & Belleza</option>
-                        <option value="music">Música</option>
-                        <option value="cooking">Cocina</option>
-                        <option value="education">Educación & Cursos</option>
-                        <option value="lifestyle">Lifestyle</option>
-                    </select>
-                </div>
-                <div className="text-2xs text-(--fg-muted)">
-                    Moneda base: <strong className="text-(--fg)">USD (US$)</strong> · Cobras 1:1 en USDC o convertido automáticamente a moneda local en Mercado Pago.
-                </div>
-                <input
-                    value={editHeadline}
-                    onChange={(e) => setEditHeadline(e.target.value)}
-                    placeholder="Subtítulo breve del perfil"
-                    className="form-input form-input--sm"
-                />
-                <textarea
-                    rows={2}
-                    value={editBio}
-                    onChange={(e) => setEditBio(e.target.value)}
-                    placeholder="Biografía y propuesta para tus fans…"
-                    className="form-textarea min-h-0"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-(--border)">
-                    <label className="flex items-center gap-2 text-xs font-medium cursor-pointer" title="Responde automáticamente en tus mensajes directos con transparencia IA">
-                        <input
-                            type="checkbox"
-                            checked={editAiAssistant}
-                            onChange={(e) => setEditAiAssistant(e.target.checked)}
-                        />
-                        <IconSparkles size={14} className="text-(--accent-ink)" />
-                        <span>Auto-respuesta IA en DMs</span>
-                    </label>
-                    <button
-                        type="submit"
-                        disabled={!profileDirty || savingProfile}
-                        className="h-9 rounded-button px-4 text-xs font-semibold disabled:opacity-45 transition bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        {savingProfile ? 'Guardando…' : profileDirty ? 'Guardar perfil' : 'Perfil al día'}
-                    </button>
-                </div>
-            </form>
-
-            {/* Card 2: Estilo visual + Live Mini Preview */}
-            <div className="rounded-card border p-4 sm:p-5 space-y-3.5 overflow-hidden bg-(--surface) border-(--border)">
-                <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                        <IconPalette size={16} className="text-(--accent-ink)" /> Estilo visual de tu perfil
-                    </h3>
-                    {themeDirty ? (
-                        <span className="rounded-full bg-warning-subtle text-warning px-2 py-0.5 text-2xs font-bold">
-                            Sin guardar
-                        </span>
-                    ) : null}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="space-y-1.5">
-                        <div className="font-semibold">Color de marca</div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {['#111111', '#E11D48', '#7C3AED', '#059669', '#EA580C', '#0284C7'].map((c) => (
-                                <button
-                                    key={c}
-                                    type="button"
-                                    onClick={() => setThemeAccentDraft(c)}
-                                    className={`h-7 w-7 rounded-full border-2 transition ${themeAccentDraft === c ? 'scale-110 border-white ring-2 ring-(--fg)' : 'border-transparent'}`}
-                                    style={{ background: c }}
-                                    aria-label={`Color ${c}`}
+                                    items={[
+                                        Boolean(activeProfile.avatarUrl) && { label: 'Quitar foto', onSelect: () => void handleRemoveProfileMedia('avatar') },
+                                        Boolean(activeProfile.coverUrl) && { label: 'Quitar portada', onSelect: () => void handleRemoveProfileMedia('cover') },
+                                    ]}
                                 />
-                            ))}
-                            <input aria-label="Color de tu página"
-                                type="color"
-                                value={themeAccentDraft}
-                                onChange={(e) => setThemeAccentDraft(e.target.value)}
-                                className="h-7 w-8 rounded cursor-pointer border-0 bg-transparent p-0"
-                                title="Elegir otro color"
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-1.5">
-                        <div className="font-semibold">Diseño de portada y grilla</div>
-                        <div className="grid grid-cols-3 gap-1">
-                            {([
-                                { id: 'editorial', label: 'Editorial' },
-                                { id: 'cards', label: 'Tarjetas' },
-                                { id: 'minimal', label: 'Compacto' },
-                            ] as const).map((ly) => (
-                                <button
-                                    key={ly.id}
-                                    type="button"
-                                    onClick={() => setThemeLayoutDraft(ly.id)}
-                                    className={`h-8 rounded-xl border text-2xs font-bold ${themeLayoutDraft === ly.id ? 'border-(--accent) bg-(--accent-subtle) text-(--accent-ink)' : 'border-(--border) bg-(--bg) text-(--fg-muted)'}`}
-                                >
-                                    {ly.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-end justify-between gap-2.5 text-xs">
-                    <div className="flex-1 min-w-[200px] space-y-1">
-                        <label htmlFor="fans-studio-page-editor-texto-boton-principal" className="text-2xs font-semibold">Texto botón principal</label>
-                        <input id="fans-studio-page-editor-texto-boton-principal"
-                            value={themeCtaLabelDraft}
-                            onChange={(e) => setThemeCtaLabelDraft(e.target.value)}
-                            placeholder="Suscribirme"
-                            className="form-input form-input--sm"
-                        />
-                    </div>
-                    <button
-                        type="button"
-                        disabled={!themeDirty || savingStyle}
-                        onClick={() => void handleSaveVisual()}
-                        className="h-9 rounded-button px-4 text-xs font-semibold shrink-0 disabled:opacity-45 transition bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        {savingStyle ? 'Guardando…' : themeDirty ? 'Guardar estilo' : 'Estilo al día'}
-                    </button>
-                </div>
-
-                {/* Live Compact Theme Preview */}
-                <div className="rounded-2xl border p-3 space-y-2 bg-(--bg) border-(--border)">
-                    <div className="flex items-center justify-between text-2xs text-(--fg-muted)">
-                        <span className="font-semibold">Vista previa en vivo</span>
-                        <span>{themeLayoutDraft === 'cards' ? 'Tarjetas + Grilla' : themeLayoutDraft === 'minimal' ? 'Link-in-Bio centrado' : 'Editorial clásico'}</span>
-                    </div>
-                    <div
-                        className={`overflow-hidden rounded-xl border transition-all ${themeLayoutDraft === 'cards' ? 'border-2 shadow-sm' : ''} bg-(--surface)`}
-                        style={{ borderColor: themeLayoutDraft === 'cards' ? `${themeAccentDraft}55` : 'var(--border)' }}
-                    >
-                        <div
-                            className={`${themeLayoutDraft === 'minimal' ? 'h-9' : 'h-14'} w-full relative overflow-hidden`}
-                            style={{ background: `linear-gradient(135deg, ${themeAccentDraft}, #0F172A)` }}
-                        >
-                            {activeProfile.coverUrl ? (
-                                <>
-                                    <img src={activeProfile.coverUrl} alt="" className="h-full w-full object-cover opacity-80" />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                                </>
                             ) : null}
                         </div>
-                        <div className={`px-3 pb-2.5 -mt-5 relative flex gap-2.5 ${themeLayoutDraft === 'minimal' ? 'flex-col items-center text-center' : 'items-end justify-between'}`}>
-                            <div className={`flex ${themeLayoutDraft === 'minimal' ? 'flex-col items-center' : 'items-end gap-2'}`}>
-                                <div
-                                    className="h-10 w-10 rounded-full border-2 border-(--surface) overflow-hidden bg-media shrink-0"
-                                    style={themeLayoutDraft === 'cards' ? { boxShadow: `0 0 0 2px ${themeAccentDraft}66` } : undefined}
-                                >
-                                    {activeProfile.avatarUrl ? (
-                                        <img src={activeProfile.avatarUrl} alt="" className="h-full w-full object-cover" />
-                                    ) : null}
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="text-xs font-bold truncate">{editDisplayName || activeProfile.displayName}</div>
-                                    <div className="text-2xs truncate text-(--fg-muted)">@{activeProfile.handle}</div>
-                                </div>
-                            </div>
-                            <span
-                                className="h-7 rounded-full px-3 text-2xs font-bold inline-flex items-center shrink-0 text-white"
-                                style={{ background: themeAccentDraft }}
-                            >
-                                {themeCtaLabelDraft.trim() || 'Suscribirme'}
-                            </span>
+                    </div>
+                    <div className="grid gap-5 lg:grid-cols-2">
+                        <PanelField label="Nombre"><input value={editDisplayName} onChange={(e) => setEditDisplayName(e.target.value)} className="form-input" /></PanelField>
+                        <PanelField label="Tema">
+                            <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="form-select">
+                                {CATEGORIES.filter((item) => item.id !== 'all').map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                                <option value="lifestyle">Día a día</option>
+                            </select>
+                        </PanelField>
+                    </div>
+                    <PanelField label="De qué se trata"><input value={editHeadline} onChange={(e) => setEditHeadline(e.target.value)} placeholder="Una frase corta" className="form-input" /></PanelField>
+                    <PanelField label="Sobre ti"><textarea rows={4} value={editBio} onChange={(e) => setEditBio(e.target.value)} placeholder="Qué van a encontrar tus fans" className="form-textarea" /></PanelField>
+                    <div className="flex items-center justify-between gap-4">
+                        <span><span className="block font-semibold">Responder mensajes con IA</span><span className="block text-sm text-(--fg-muted)">Contesta por ti y avisa que es una IA.</span></span>
+                        <PanelSwitch checked={editAiAssistant} onChange={setEditAiAssistant} ariaLabel="Responder mensajes con IA" />
+                    </div>
+                </div>
+            </section>
+
+            <section className="simple-card grid gap-5 p-5 lg:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="type-section-title">Cómo se ve</h2>
+                    <button type="button" onClick={() => { setFanPreviewKey((key) => key + 1); setFanPreviewOpen(true); }} className="simple-chip simple-chip--soft">Verla como un fan</button>
+                </div>
+                <div className="grid gap-3">
+                    <p className="font-semibold">Tus publicaciones</p>
+                    <div className="flex flex-wrap gap-2">
+                        {([['editorial', 'Una bajo otra'], ['cards', 'En cuadrícula'], ['minimal', 'Con tus enlaces primero']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={themeLayoutDraft === id} onClick={() => setThemeLayoutDraft(id)} className="simple-chip simple-chip--soft">{label}</button>)}
+                    </div>
+                </div>
+                <div className="grid gap-5 lg:grid-cols-2">
+                    <PanelField label="Texto del botón principal"><input value={themeCtaLabelDraft} onChange={(e) => setThemeCtaLabelDraft(e.target.value)} placeholder="Suscribirme" className="form-input" /></PanelField>
+                    <PanelField label="Color de tus destacados"><input type="color" value={themeAccentDraft} onChange={(e) => setThemeAccentDraft(e.target.value)} className="form-input cursor-pointer" /></PanelField>
+                </div>
+            </section>
+
+            <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5 lg:p-6">
+                <h2 className="type-section-title">Tus redes y enlaces</h2>
+                {socialLinks.map((link, idx) => {
+                    const info = BUSINESS_SOCIAL_PLATFORM_META[link.platform];
+                    return (
+                        <div key={link.platform} className="flex items-center gap-3">
+                            <SocialPlatformIcon platform={link.platform} size={24} className="shrink-0" />
+                            <input value={link.username} onChange={(e) => setSocialLinks((prev) => prev.map((it, i) => (i === idx ? { ...it, username: e.target.value } : it)))} aria-label={`Tu usuario de ${info.label}`} placeholder={`Tu usuario de ${info.label}`} className="form-input min-w-0 flex-1" />
+                            <button type="button" onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))} className="simple-round simple-round--muted shrink-0" aria-label={`Quitar ${info.label}`}><IconX size={20} /></button>
                         </div>
+                    );
+                })}
+                {otherLinks.map((link, idx) => (
+                    <div key={`${link.url}-${idx}`} className="flex items-center gap-3">
+                        <IconWorld size={24} className="shrink-0" aria-hidden />
+                        <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{link.label}</span><span className="block truncate text-sm text-(--fg-muted)">{link.url}</span></span>
+                        <button type="button" onClick={() => setOtherLinks((prev) => prev.filter((_, i) => i !== idx))} className="simple-round simple-round--muted shrink-0" aria-label={`Quitar ${link.label}`}><IconX size={20} /></button>
                     </div>
-                </div>
-            </div>
-
-            {/* Card 3: Enlace y Redes Sociales (BusinessPublicContactCard standard) */}
-            <div className="rounded-card border p-4 sm:p-5 space-y-4 bg-(--surface) border-(--border)">
-                <div>
-                    <h3 className="text-sm font-bold flex items-center gap-1.5">
-                        <IconWorld size={16} className="text-(--accent-ink)" /> Tu enlace y redes sociales
-                    </h3>
-                    <p className="text-2xs text-(--fg-muted)">
-                        Comparte tu perfil directo y muestra tus redes oficiales sin tener que pegar URLs largas.
-                    </p>
-                </div>
-
-                {/* Direct Profile Share Link */}
-                <div className="rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-(--bg) border-(--border)">
-                    <div className="min-w-0 truncate">
-                        <span className="text-2xs font-semibold block text-(--fg-muted)">Enlace público de tu perfil</span>
-                        <strong className="truncate">/creador/{activeProfile.handle}</strong>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const url = `${window.location.origin}/creador/${activeProfile.handle}`;
-                                void navigator.clipboard?.writeText(url);
-                                setCopiedProfileLink(true);
-                                setTimeout(() => setCopiedProfileLink(false), 1800);
-                                onNotice('Enlace de perfil copiado.');
-                            }}
-                            className="h-8 rounded-button border px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--surface) border-(--border)"
-                        >
-                            {copiedProfileLink ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                            {copiedProfileLink ? 'Copiado' : 'Copiar link'}
-                        </button>
-                        <Link
-                            href={`/creador/${activeProfile.handle}`}
-                            className="h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--accent-subtle) text-(--accent-ink)"
-                        >
-                            Abrir <IconExternalLink size={12} />
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setFanPreviewKey((k) => k + 1);
-                                setFanPreviewOpen(true);
-                            }}
-                            className="h-8 rounded-button px-2.5 text-2xs font-semibold inline-flex items-center gap-1 bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            <IconDeviceMobile size={12} /> Ver como fan
-                        </button>
-                    </div>
-                </div>
-
-                {fanPreviewOpen ? (
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Vista previa de tu página"
-                        className="modal-overlay modal-overlay--media fixed inset-0 z-[80] flex items-center justify-center p-4"
-                        onClick={() => setFanPreviewOpen(false)}
+                ))}
+                {showOtherLinkForm ? (
+                    <form
+                        className="animate-slide-down grid gap-3 sm:grid-cols-[1fr_2fr_auto]"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const rawUrl = otherUrlDraft.trim();
+                            if (!otherLabelDraft.trim() || !rawUrl) return;
+                            setOtherLinks((prev) => [...prev, { label: otherLabelDraft.trim(), url: /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}` }]);
+                            setOtherLabelDraft('');
+                            setOtherUrlDraft('');
+                            setShowOtherLinkForm(false);
+                        }}
                     >
-                        <div className="flex flex-col items-center gap-3 fans-pop-in" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white w-[min(360px,92vw)]">
-                                <span className="min-w-0">Vista de visitante</span>
-                                <div className="flex items-center gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setFanPreviewKey((k) => k + 1)}
-                                    className="h-7 rounded-full bg-white/15 px-3 hover:bg-white/25"
-                                >
-                                    Recargar
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setFanPreviewOpen(false)}
-                                    className="h-7 rounded-full bg-white px-3 text-black"
-                                >
-                                    Cerrar
-                                </button>
-                                </div>
-                            </div>
-                            <div className="rounded-[2.2rem] border-[6px] border-zinc-800 bg-black shadow-2xl overflow-hidden w-[min(360px,92vw)] h-[min(740px,80vh)]">
-                                <iframe
-                                    key={fanPreviewKey}
-                                    src={`/creador/${activeProfile.handle}?asFan=1`}
-                                    title="Vista previa de tu página como fan"
-                                    className="h-full w-full border-0"
-                                />
-                            </div>
-                            <p className="text-2xs text-white/70">Guarda tus cambios y pulsa Recargar para verlos aquí.</p>
-                        </div>
-                    </div>
+                        <input required value={otherLabelDraft} onChange={(e) => setOtherLabelDraft(e.target.value)} aria-label="Nombre del enlace" placeholder="Mi tienda" className="form-input" />
+                        <input required value={otherUrlDraft} onChange={(e) => setOtherUrlDraft(e.target.value)} aria-label="Dirección del enlace" placeholder="mitienda.com" className="form-input" />
+                        <button type="submit" className="simple-chip simple-chip--ink">Agregar</button>
+                    </form>
                 ) : null}
-
-                {/* Social Platform Rows (SimpleAgenda Pattern with 1-Column Prefixes & Brand Icons) */}
-                <div className="space-y-3 pt-2 border-t border-(--border)">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold">Redes sociales y enlaces</span>
-                            {linksDirty ? (
-                                <span className="rounded-full bg-warning-subtle text-warning px-2 py-0.5 text-2xs font-bold">
-                                    Sin guardar
-                                </span>
-                            ) : null}
-                        </div>
-                        <button
-                            type="button"
-                            disabled={!linksDirty || savingLinks}
-                            onClick={() => void handleSaveSocials()}
-                            className="h-8 rounded-button px-3.5 text-xs font-semibold disabled:opacity-45 transition bg-(--button-primary-bg) text-(--accent-contrast)"
+                <div className="flex flex-wrap gap-2">
+                    {availablePlatforms.length > 0 ? (
+                        <select
+                            aria-label="Agregar una red"
+                            value=""
+                            onChange={(e) => {
+                                const platform = e.target.value as BusinessSocialPlatform;
+                                if (platform) setSocialLinks((prev) => [...prev, { platform, username: '' }]);
+                            }}
+                            className="form-select w-auto!"
                         >
-                            {savingLinks ? 'Guardando…' : linksDirty ? 'Guardar enlaces' : 'Enlaces al día'}
-                        </button>
-                    </div>
-
-                    <div className="space-y-2.5">
-                        {socialLinks.map((link, idx) => {
-                            const info = BUSINESS_SOCIAL_PLATFORM_META[link.platform];
-                            return (
-                                <div key={link.platform} className="flex items-center gap-2 min-w-0">
-                                    <div
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-(--bg) text-(--fg-muted) border-(--border)"
-                                        title={info.label}
-                                    >
-                                        <SocialPlatformIcon platform={link.platform} size={16} />
-                                    </div>
-                                    <div
-                                        className="flex flex-1 min-w-0 items-center overflow-hidden rounded-xl border bg-(--bg) border-(--border)"
-                                    >
-                                        <span
-                                            className="shrink-0 whitespace-nowrap px-2.5 py-2 text-2xs border-r border-(--border) text-(--fg-muted) bg-(--surface)"
-                                        >
-                                            {info.shortBase}
-                                        </span>
-                                        <input
-                                            type="text"
-                                            value={link.username}
-                                            onChange={(e) => setSocialLinks((prev) => prev.map((it, i) => (
-                                                i === idx ? { ...it, username: e.target.value } : it
-                                            )))}
-                                            placeholder={info.placeholder}
-                                            className="flex-1 min-w-0 bg-transparent px-2.5 py-2 text-xs outline-none"
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))}
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl hover:bg-error-subtle text-error"
-                                        aria-label={`Quitar ${info.label}`}
-                                    >
-                                        <IconX size={14} />
-                                    </button>
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        {availablePlatforms.length > 0 ? (
-                            <div className="relative" ref={pickerRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPlatformPicker((v) => !v)}
-                                    className="h-9 rounded-button border px-3 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--bg) border-(--border)"
-                                >
-                                    Agregar red social <IconChevronDown size={14} className="text-(--fg-muted)" />
-                                </button>
-                                {showPlatformPicker ? (
-                                    <div
-                                        className="absolute left-0 mt-1.5 min-w-[190px] rounded-2xl border p-1.5 shadow-xl z-40 bg-(--surface) border-(--border)"
-                                    >
-                                        {availablePlatforms.map((platform) => {
-                                            const info = BUSINESS_SOCIAL_PLATFORM_META[platform];
-                                            return (
-                                                <button
-                                                    key={platform}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setSocialLinks((prev) => [...prev, { platform, username: '' }]);
-                                                        setShowPlatformPicker(false);
-                                                    }}
-                                                    className="flex h-9 w-full items-center gap-2 rounded-button px-2.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
-                                                >
-                                                    <SocialPlatformIcon platform={platform} size={15} className="text-(--fg-muted)" />
-                                                    <span>{info.label}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                ) : null}
-                            </div>
-                        ) : null}
-
-                        <button
-                            type="button"
-                            onClick={() => setShowOtherLinkForm((v) => !v)}
-                            className="h-9 rounded-button border px-3 text-xs font-semibold inline-flex items-center gap-1 bg-(--bg) text-(--fg-muted) border-(--border)"
-                        >
-                            <IconPlus size={13} /> Otro enlace web
-                        </button>
-                    </div>
-
-                    {showOtherLinkForm ? (
-                        <div className="flex flex-wrap gap-2">
-                            <input
-                                value={otherLabelDraft}
-                                onChange={(e) => setOtherLabelDraft(e.target.value)}
-                                placeholder="Nombre (ej: Mi tienda)"
-                                className="form-input form-input--sm w-36"
-                            />
-                            <input
-                                value={otherUrlDraft}
-                                onChange={(e) => setOtherUrlDraft(e.target.value)}
-                                placeholder="https://..."
-                                className="form-input form-input--sm flex-1 min-w-[160px]"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (!otherLabelDraft.trim() || !otherUrlDraft.trim()) return;
-                                    const rawUrl = otherUrlDraft.trim();
-                                    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
-                                    setOtherLinks((prev) => [...prev, { label: otherLabelDraft.trim(), url: normalizedUrl }]);
-                                    setOtherLabelDraft('');
-                                    setOtherUrlDraft('');
-                                    setShowOtherLinkForm(false);
-                                }}
-                                className="h-8 rounded-button px-3 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                            >
-                                Añadir
-                            </button>
-                        </div>
+                            <option value="">Agregar una red</option>
+                            {availablePlatforms.map((platform) => <option key={platform} value={platform}>{BUSINESS_SOCIAL_PLATFORM_META[platform].label}</option>)}
+                        </select>
                     ) : null}
-
-                    {otherLinks.length > 0 ? (
-                        <div className="space-y-1">
-                            {otherLinks.map((lnk, idx) => (
-                                <div key={`${lnk.url}-${idx}`} className="flex items-center justify-between text-xs p-2 rounded-xl bg-(--bg)">
-                                    <span className="truncate"><strong>{lnk.label}</strong> · {lnk.url}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setOtherLinks((prev) => prev.filter((_, i) => i !== idx))}
-                                        className="text-error p-1"
-                                        aria-label="Eliminar enlace"
-                                    >
-                                        <IconTrash size={13} />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    ) : null}
+                    {showOtherLinkForm ? null : <button type="button" onClick={() => setShowOtherLinkForm(true)} className="simple-chip simple-chip--soft">Otro enlace</button>}
                 </div>
-            </div>
+            </section>
 
-            {/* Card 4: Dominio propio (AgendaCustomDomainCard pattern with CNAME check) */}
-            <div className="rounded-card border p-4 sm:p-5 space-y-3 bg-(--surface) border-(--border)">
-                {!canUseCustomDomain ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-sm font-bold">Dominio propio</h3>
-                                <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-soft) text-(--accent-ink)">
-                                    Creador / Estudio
-                                </span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-(--fg-muted)">
-                                Conecta tu propia URL (ej. <strong className="text-(--fg)">exclusivo.tudominio.cl</strong>) con certificado SSL automático.
-                            </p>
-                        </div>
-                        <Link
-                            href="/cuenta?tab=plan"
-                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                        >
-                            Mejorar plan <IconArrowRight size={14} />
-                        </Link>
+            <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-4 p-5 lg:p-6">
+                <div>
+                    <h2 className="type-section-title">Tu propia dirección</h2>
+                    <p className="mt-1 text-(--fg-muted)">{isDomainVerified ? 'Tus fans ya te encuentran aquí.' : 'Usa un dominio tuyo, como fans.tunombre.com.'}</p>
+                </div>
+                {domainFeedback ? <p className={`simple-notice ${domainFeedback.tone === 'error' ? 'simple-notice--error' : 'bg-(--bg-subtle)!'}`} role="status">{domainFeedback.text}</p> : null}
+                {!canUseCustomDomain ? <Link href="/cuenta?tab=plan" className="simple-chip simple-chip--soft justify-self-start">Ver planes que lo incluyen</Link> : isDomainVerified && !editingDomain ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <a href={`https://${savedDomain}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 basis-48 truncate text-lg font-semibold">{savedDomain}</a>
+                        <button type="button" onClick={() => setEditingDomain(true)} className="simple-chip simple-chip--soft">Cambiar</button>
+                        <button type="button" disabled={removingDomain} onClick={() => void handleRemoveDomain()} className="simple-chip simple-chip--soft">Quitar</button>
                     </div>
                 ) : (
-                    <div className="space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-sm font-bold">Dominio propio</h3>
-                                <span className="rounded-full px-2 py-0.5 text-2xs font-bold bg-(--accent-soft) text-(--accent-ink)">
-                                    Creador / Estudio
-                                </span>
-                            </div>
-                            {isDomainVerified ? (
-                                <span className="rounded-full bg-success-subtle text-success px-2.5 py-0.5 text-2xs font-bold">
-                                    Activo
-                                </span>
-                            ) : savedDomain ? (
-                                <span className="rounded-full bg-warning-subtle text-warning px-2.5 py-0.5 text-2xs font-bold">
-                                    Pendiente DNS
-                                </span>
-                            ) : null}
-                        </div>
-
-                        {domainFeedback ? (
-                            <div
-                                className={`rounded-xl border px-3 py-2 text-xs font-medium ${domainFeedback.tone === 'error' ? 'border-[rgba(244,63,94,0.4)] bg-[rgba(244,63,94,0.08)] text-[#e11d48]' : 'border-[rgba(16,185,129,0.4)] bg-[rgba(16,185,129,0.08)] text-[#059669]'}`}
-                            >
-                                {domainFeedback.text}
+                    <>
+                        <form onSubmit={handleSaveDomain} className="flex flex-wrap gap-2">
+                            <input value={domainInput} onChange={(e) => setDomainInput(e.target.value)} aria-label="Tu dominio" placeholder="fans.tunombre.com" className="form-input min-w-0 flex-1 basis-56" />
+                            <button type="submit" disabled={savingDomain || !domainInput.trim()} className="simple-chip simple-chip--ink">{savingDomain ? 'Guardando…' : 'Guardar'}</button>
+                        </form>
+                        {dnsSetup ? (
+                            <div className="grid gap-4 rounded-[1.25rem] bg-(--bg-subtle) p-5">
+                                <p>Donde compraste tu dominio, agrega un registro con estos datos. Puede tardar unos minutos en funcionar.</p>
+                                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2">
+                                    <dt className="text-(--fg-muted)">Tipo</dt><dd className="font-semibold">{dnsSetup.recordType}</dd>
+                                    <dt className="text-(--fg-muted)">Nombre</dt><dd className="truncate font-semibold">{dnsSetup.hostLabel}</dd>
+                                    <dt className="text-(--fg-muted)">Valor</dt><dd className="truncate font-semibold">{dnsSetup.value}</dd>
+                                </dl>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" disabled={verifyingDomain} onClick={() => void handleVerifyDomainDns()} className="simple-chip simple-chip--ink">{verifyingDomain ? 'Revisando…' : 'Ya lo agregué'}</button>
+                                    <button type="button" onClick={() => { void navigator.clipboard?.writeText(dnsSetup.value); setCopiedDnsTarget(true); setTimeout(() => setCopiedDnsTarget(false), 1800); }} className="simple-chip bg-(--surface)!">{copiedDnsTarget ? 'Copiado' : 'Copiar valor'}</button>
+                                    <button type="button" disabled={removingDomain} onClick={() => void handleRemoveDomain()} className="simple-chip bg-(--surface)!">Quitar</button>
+                                </div>
                             </div>
                         ) : null}
-
-                        {isDomainVerified && !editingDomain ? (
-                            <>
-                                <div className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 bg-(--bg) border-(--border)">
-                                    <span className="min-w-0 truncate text-xs sm:text-sm font-semibold">
-                                        https://{savedDomain}
-                                    </span>
-                                    <a
-                                        href={`https://${savedDomain}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-button px-2.5 text-xs font-semibold bg-(--button-primary-bg) text-(--accent-contrast)"
-                                    >
-                                        Abrir <IconExternalLink size={13} />
-                                    </a>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-4 text-xs">
-                                    <button
-                                        type="button"
-                                        onClick={() => setEditingDomain(true)}
-                                        className="inline-flex items-center gap-1 font-semibold hover:underline text-(--fg-muted)"
-                                    >
-                                        <IconEdit size={13} /> Cambiar dominio
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={removingDomain}
-                                        onClick={() => void handleRemoveDomain()}
-                                        className="inline-flex items-center gap-1 font-semibold text-error hover:underline"
-                                    >
-                                        <IconTrash size={13} /> Quitar
-                                    </button>
-                                </div>
-                            </>
-                        ) : (
-                            <>
-                                <div className="space-y-1.5">
-                                    <form onSubmit={handleSaveDomain} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                        <input
-                                            type="text"
-                                            value={domainInput}
-                                            onChange={(e) => setDomainInput(e.target.value)}
-                                            placeholder="exclusivo.tudominio.cl"
-                                            className="form-input min-w-0 flex-1"
-                                        />
-                                        <button
-                                            type="submit"
-                                            disabled={savingDomain || !domainInput.trim()}
-                                            className="h-10 rounded-button px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 bg-(--button-primary-bg) text-(--accent-contrast)"
-                                        >
-                                            {savingDomain ? <IconLoader2 size={14} className="animate-spin" /> : null}
-                                            {savedDomain ? 'Actualizar' : 'Guardar'}
-                                        </button>
-                                    </form>
-                                    {!savedDomain ? (
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Recomendado: usa un subdominio como <strong className="text-(--fg)">exclusivo.tudominio.cl</strong> para no afectar tu correo ni tu web actual.
-                                        </p>
-                                    ) : null}
-                                </div>
-
-                                {dnsSetup ? (
-                                    <div className="space-y-2 rounded-2xl border px-3 py-2.5 text-xs bg-(--bg) border-(--border)">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                                <span className="rounded px-1.5 py-0.5 font-mono font-bold bg-(--surface)">
-                                                    {dnsSetup.recordType}
-                                                </span>
-                                                <span className="font-mono font-bold">{dnsSetup.hostLabel}</span>
-                                                <span aria-hidden="true" className="text-(--fg-muted)">→</span>
-                                                <span className="truncate font-mono font-bold">{dnsSetup.value}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        void navigator.clipboard?.writeText(dnsSetup.value);
-                                                        setCopiedDnsTarget(true);
-                                                        setTimeout(() => setCopiedDnsTarget(false), 1800);
-                                                    }}
-                                                    className="inline-flex h-6 w-6 items-center justify-center rounded border bg-(--surface) border-(--border)"
-                                                    aria-label="Copiar destino DNS"
-                                                >
-                                                    {copiedDnsTarget ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                                                </button>
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    disabled={verifyingDomain}
-                                                    onClick={() => void handleVerifyDomainDns()}
-                                                    className="h-8 rounded-button border px-3 text-2xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 bg-(--surface) border-(--border)"
-                                                >
-                                                    {verifyingDomain ? <IconLoader2 size={13} className="animate-spin" /> : <IconRefresh size={13} />}
-                                                    Verificar DNS
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={removingDomain}
-                                                    onClick={() => void handleRemoveDomain()}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-error hover:bg-error-subtle"
-                                                    aria-label="Quitar dominio"
-                                                    title="Quitar dominio"
-                                                >
-                                                    <IconTrash size={14} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <p className="text-2xs text-(--fg-muted)">
-                                            Copia este registro en tu proveedor de dominio y pulsa Verificar DNS (tarda 5–30 min).
-                                        </p>
-                                    </div>
-                                ) : null}
-                            </>
-                        )}
-                    </div>
+                    </>
                 )}
-            </div>
+            </section>
 
             {hasUnsavedChanges ? (
-                <div
-                    className="sticky bottom-3 z-30 rounded-2xl border px-4 py-2.5 shadow-lg backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs bg-(--surface) border-(--accent)"
-                >
-                    <span className="font-semibold">
-                        Tienes cambios sin guardar en {[
-                            profileDirty ? 'identidad' : null,
-                            themeDirty ? 'estilo visual' : null,
-                            linksDirty ? 'redes/enlaces' : null,
-                        ].filter(Boolean).join(', ')}.
-                    </span>
-                    <button
-                        type="button"
-                        disabled={savingAll}
-                        onClick={() => void handleSaveAll()}
-                        className="h-8 rounded-button px-4 text-xs font-semibold inline-flex items-center gap-1.5 bg-(--button-primary-bg) text-(--accent-contrast)"
-                    >
-                        {savingAll ? <IconLoader2 size={13} className="animate-spin" /> : <IconCheck size={13} />}
-                        {savingAll ? 'Guardando…' : 'Guardar todo'}
-                    </button>
+                <div className="simple-card simple-card--ink animate-slide-down sticky bottom-28 z-30 flex items-center justify-between gap-4 py-2 pr-2 pl-5 lg:bottom-6">
+                    <span>Tienes cambios sin guardar</span>
+                    <button type="button" disabled={savingAll || !editDisplayName.trim()} onClick={() => void handleSaveAll()} className="simple-card__button">{savingAll ? 'Guardando…' : 'Guardar'}</button>
+                </div>
+            ) : null}
+
+            {fanPreviewOpen ? (
+                <div role="dialog" aria-modal="true" aria-label="Tu página como la ve un fan" className="modal-overlay modal-overlay--media fixed inset-0 z-[80] grid place-items-center p-4" onClick={() => setFanPreviewOpen(false)}>
+                    <div className="animate-scale-in grid w-full max-w-90 gap-3" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" onClick={() => setFanPreviewOpen(false)} className="simple-chip simple-chip--ink justify-self-end">Cerrar</button>
+                        <iframe key={fanPreviewKey} src={`/creador/${activeProfile.handle}?asFan=1`} title="Tu página como la ve un fan" className="h-[min(46rem,78dvh)] w-full rounded-[2.25rem] border-0 bg-(--bg)" />
+                        {hasUnsavedChanges ? <p className="text-center text-white">Guarda para ver tus últimos cambios.</p> : null}
+                    </div>
                 </div>
             ) : null}
         </div>

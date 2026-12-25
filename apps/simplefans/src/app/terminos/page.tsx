@@ -95,7 +95,7 @@ export default function TerminosPage() {
 
             <LegalSection title="7. Agencias y equipos">
                 <p>
-                    Una agencia solo puede gestionar el perfil de un creador si este la autoriza desde su Estudio, y el creador puede quitar ese
+                    Una agencia solo puede gestionar el perfil de un creador si este la autoriza desde Mi negocio, y el creador puede quitar ese
                     acceso cuando quiera. La agencia responde por lo que hagan las personas de su equipo. Los acuerdos de comisión entre agencias,
                     creadores y equipos son entre ellos; SimpleFans solo ofrece herramientas para registrarlos.
                 </p>

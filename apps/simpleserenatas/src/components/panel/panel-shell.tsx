@@ -2,12 +2,16 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
 import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { useSerenata } from '@/context/serenata-context';
+import { useLogoutAndGoHome } from '@/hooks/use-logout-and-go-home';
 import {
+    fetchAllPanelNotifications,
     getPanelNavItems,
     isPanelNavActive,
+    markAllPanelNotificationsRead,
+    markNotificationReadAndRefresh,
     panelAccountTypeLabel,
 } from '@/components/panel/panel-nav-config';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
@@ -19,16 +23,17 @@ const STORAGE_COLLAPSED = 'simpleserenatas:panel:collapsed';
 export function PanelShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const { user, accountUser, mode, activeRole, profiles, solicitudesPendingCount } = useSerenata();
+    const logout = useLogoutAndGoHome();
     const section = sectionFromPanelPath(pathname);
 
     const navItems = useMemo(
         () =>
-            // Mi cuenta se abre desde la foto, no desde la lista.
-            getPanelNavItems(mode, profiles, activeRole).filter((item) => item.id !== 'profile').map(({ href, label, icon, badge, id, section: group }) => ({
+            getPanelNavItems(mode, profiles, activeRole).map(({ href, label, icon, badge, id, section: group, sectionHidden }) => ({
                 href,
                 label,
                 icon,
                 section: group,
+                sectionHidden,
                 badge: id === 'solicitudes' && solicitudesPendingCount > 0
                     ? String(solicitudesPendingCount)
                     : badge,
@@ -52,17 +57,27 @@ export function PanelShell({ children }: { children: ReactNode }) {
             collapsedStorageKey={STORAGE_COLLAPSED}
             footerHref="/mariachis"
             footerLabel="Explorar mariachis"
-            footerIcon={IconArrowLeft}
             accountHref={panelSectionHref('profile')}
             bottomNav={<PanelBottomNav />}
+            frame={{
+                appId: 'simpleserenatas',
+                notificationSlot: (
+                    <MarketplaceNotificationBell
+                        fetchPanelNotifications={fetchAllPanelNotifications}
+                        panelLinkPrefetch={false}
+                        onNotificationOpened={(item) => markNotificationReadAndRefresh(item.id)}
+                        onMarkAllNotificationsRead={markAllPanelNotificationsRead}
+                    />
+                ),
+                onLogout: () => void logout(),
+                context: <SerenataRoleSwitcher sidebar />,
+            }}
             chromeEnabled
             isVerified={user?.status === 'verified'}
             activeHref={activeHref}
         >
-            <>
-                <SerenataRoleSwitcher />
-                {children}
-            </>
+            <SerenataRoleSwitcher />
+            {children}
         </SharedPanelShell>
     );
 }

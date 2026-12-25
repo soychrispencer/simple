@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
 import { PanelCard } from './panel-card';
 import { PanelNotice, PanelStatusBadge } from './panel-primitives';
-import type { PanelSectionTabItem } from './panel-section-tabs';
 
 export type SimplePlatformKey = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
@@ -27,13 +26,9 @@ const PLATFORM_INFO: Record<SimplePlatformKey, { name: string; url: string | nul
 export const SIMPLE_SUPPORT_WHATSAPP_URL = 'https://wa.me/56978623828';
 export const SIMPLE_SUPPORT_EMAIL = 'hola@simpleplataforma.app';
 
-/** Pestañas que comparten todas las verticales al final de Mi cuenta. */
-export const ACCOUNT_PLATFORMS_TAB: PanelSectionTabItem = { key: 'plataformas', label: 'Tus plataformas', href: '/panel/mi-cuenta/plataformas' };
-export const ACCOUNT_HELP_TAB: PanelSectionTabItem = { key: 'ayuda', label: 'Ayuda', href: '/panel/mi-cuenta/ayuda' };
-
 export const ACCOUNT_PLATFORMS_PAGE = {
-    title: 'Tus plataformas',
-    description: 'Con la misma cuenta Simple puedes usar todas las plataformas.',
+    title: 'Tus apps',
+    description: 'Con la misma cuenta entras a todas las apps de Simple.',
 } as const;
 
 export const ACCOUNT_HELP_PAGE = {
@@ -41,8 +36,8 @@ export const ACCOUNT_HELP_PAGE = {
     description: 'Escríbenos si algo no funciona o tienes una duda.',
 } as const;
 
-/** Mi cuenta › Tus plataformas: en qué plataformas Simple estás y con qué plan. */
-export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey }) {
+/** Configuración › Tus apps: en qué apps de Simple estás y con qué plan. */
+export function PanelAccountPlatforms({ current }: { current: string }) {
     const [platforms, setPlatforms] = useState<MyPlatform[] | null>(null);
     const [error, setError] = useState(false);
 
@@ -59,7 +54,7 @@ export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey 
         return () => { active = false; };
     }, []);
 
-    if (error) return <PanelNotice tone="error">No pudimos cargar tus plataformas. Recarga la página para intentarlo de nuevo.</PanelNotice>;
+    if (error) return <PanelNotice tone="error">No pudimos cargar tus apps. Recarga la página para intentarlo de nuevo.</PanelNotice>;
     if (!platforms) return <p className="text-sm text-(--fg-muted)">Cargando…</p>;
 
     // La plataforma en la que estás va primero.

@@ -1,64 +1,54 @@
 'use client';
 
-import { MarketplaceHomeClosing, MarketplaceHomeHero, type MarketplaceHomeSlide } from '@simple/ui/marketplace';
-import { HomeListingSliders } from '@/components/home/home-listing-sliders';
+import { useState } from 'react';
+import { MarketplaceHomeClosing, MarketplaceHomeHero, type MarketplaceHomeMode } from '@simple/ui/marketplace';
 import { AutomotiveHubSection } from '@/components/home/automotive-hub-section';
-import HubSearchShell from '@/components/search/hub-search-shell';
-import { getCardAdPlaceholders } from '@/lib/ad-placeholders';
-import { AD_UPDATE_EVENT, fetchPublicAdCampaigns } from '@/lib/advertising';
+import { HomeListingSliders } from '@/components/home/home-listing-sliders';
+import HomeSearchBox, { type AutosTab } from '@/components/search/home-searchbox';
+import type { PublicListingSection } from '@/lib/public-listings';
 
-const SLIDES: MarketplaceHomeSlide[] = [
-    {
-        headline: 'Compra y vende autos en Chile.',
-        sub: 'El marketplace de vehículos verificados: explora, publica o participa en subastas.',
-        cta: 'Ver autos',
-        href: '/ventas?section=sale',
-        imageUrl: '/hero/discover.jpg',
-        heroPosition: 'center right',
-    },
-    {
-        headline: 'Publica tu auto y vende más rápido.',
-        sub: 'Súbelo en minutos o deja que nuestro equipo gestione la venta por ti.',
-        cta: 'Publicar auto',
-        href: '/panel/publicar',
-        imageUrl: '/hero/sell.jpg',
-        heroPosition: 'center center',
-    },
-    {
-        headline: 'Subastas reales de vehículos.',
-        sub: 'Puja en vivo y consigue mejores precios en autos verificados.',
-        cta: 'Ver subastas',
-        href: '/subastas',
-        imageUrl: '/hero/auction.jpg',
-        heroPosition: 'center right',
-    },
+const MODES: MarketplaceHomeMode<AutosTab>[] = [
+    { key: 'comprar', label: 'Comprar', placeholder: 'Marca, modelo o año', href: '/ventas?section=sale' },
+    { key: 'arrendar', label: 'Arrendar', placeholder: 'Marca, modelo o comuna', href: '/arriendos' },
+    { key: 'subastas', label: 'Subastas', placeholder: 'Marca, modelo o año', href: '/subastas' },
 ];
 
-const ADVERTISING = { AD_UPDATE_EVENT, fetchPublicAdCampaigns };
+const SECTION_BY_MODE: Record<AutosTab, PublicListingSection> = { comprar: 'sale', arrendar: 'rent', subastas: 'auction' };
+
+const LINKS = [
+    { href: '/servicios', label: 'Servicios' },
+    { href: '/productos', label: 'Productos' },
+];
 
 export default function HomePage() {
+    const [mode, setMode] = useState<AutosTab>('comprar');
+
     return (
-        <div>
+        <>
             <MarketplaceHomeHero
-                appName="SimpleAutos"
-                slides={SLIDES}
-                advertising={ADVERTISING}
-                adPlaceholders={getCardAdPlaceholders()}
-                search={<HubSearchShell />}
-            />
-            <HomeListingSliders />
+                title="Tu próximo auto está aquí"
+                photo={{ src: '/hero/discover.jpg', alt: 'Auto estacionado al atardecer' }}
+                modes={MODES}
+                mode={mode}
+                onModeChange={setMode}
+                links={LINKS}
+                filters={<HomeSearchBox listingTab={mode} />}
+                vertical="autos"
+            >
+                <HomeListingSliders section={SECTION_BY_MODE[mode]} />
+            </MarketplaceHomeHero>
             <AutomotiveHubSection />
             <MarketplaceHomeClosing
-                reasonsSubtitle="La plataforma que simplifica cada paso."
-                reasons={{
-                    verified: 'Todas las publicaciones pasan por moderación.',
-                    fast: 'Publica en menos de 3 minutos.',
-                    boost: 'Destaca tus publicaciones y multiplica visitas.',
-                    community: 'Miles de compradores y vendedores activos.',
-                }}
-                ctaText="Publica gratis o deja que nos encarguemos con venta asistida."
+                title="Vende el tuyo en minutos"
+                text="Publica gratis por tu cuenta o deja que nos encarguemos de la venta."
+                actionLabel="Publicar gratis"
                 assistedLabel="Venta asistida"
+                reasons={[
+                    { title: 'Revisado', text: 'Todas las publicaciones pasan por moderación.' },
+                    { title: 'Rápido', text: 'Publicas en menos de 3 minutos, desde el celular.' },
+                    { title: 'Visible', text: 'Destaca tu publicación cuando quieras más visitas.' },
+                ]}
             />
-        </div>
+        </>
     );
 }

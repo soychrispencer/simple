@@ -7,6 +7,7 @@ export const DEV_APPS = [
     { name: 'simpleagenda', filter: '@simple/agenda', port: 3004, color: 'blueBright' },
     { name: 'simpleserenatas', filter: '@simple/serenatas', port: 3005, color: 'red' },
     { name: 'simpletickets', filter: '@simple/tickets', port: 3006, color: 'cyanBright' },
+    { name: 'simpleresto', filter: '@simple/resto', port: 3007, color: 'yellowBright' },
     { name: 'simplefans', filter: '@simple/fans', port: 3008, color: 'magentaBright' },
     { name: 'simpletiendas', filter: '@simple/tiendas', port: 3009, color: 'greenBright' },
 ];

@@ -288,10 +288,10 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleCopyTarget()}
-                                                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-(--border) bg-(--bg) text-fg-secondary hover:text-fg"
+                                                    className="inline-flex h-7 items-center justify-center gap-1 rounded border px-2 border-(--border) bg-(--bg) text-fg-secondary hover:text-fg"
                                                     aria-label="Copiar destino DNS"
                                                 >
-                                                    {copiedTarget ? <IconCheck size={12} aria-hidden="true" /> : <IconCopy size={12} aria-hidden="true" />}
+                                                    {copiedTarget ? <><IconCheck size={12} aria-hidden="true" /> Copiado</> : <><IconCopy size={12} aria-hidden="true" /> Copiar</>}
                                                 </button>
                                             </div>
 
@@ -306,11 +306,9 @@ export function AgendaCustomDomainCard({ profile }: { profile: AgendaProfile }) 
                                                     type="button"
                                                     onClick={() => void handleRemove()}
                                                     disabled={removing}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-button text-fg-muted hover:bg-(--bg) hover:text-(--danger)"
-                                                    aria-label="Quitar dominio"
-                                                    title="Quitar dominio"
+                                                    className="inline-flex h-8 items-center justify-center rounded-button px-2 text-fg-muted hover:bg-(--bg) hover:text-(--danger)"
                                                 >
-                                                    <IconTrash size={14} aria-hidden="true" />
+                                                    Quitar dominio
                                                 </button>
                                             </div>
                                         </div>
