@@ -39,7 +39,7 @@ export function AskView({ location }: { location: RestoLocation }) {
     }
     if (usage && !usage.available) return <PanelNotice tone="neutral" className="mt-6">La asistencia con IA está apagada en este local.</PanelNotice>;
     return (
-        <div className="mx-auto mt-8 grid w-full max-w-3xl grid-cols-1 gap-6">
+        <div className="mx-auto mt-4 grid w-full max-w-3xl grid-cols-1 gap-6">
             {turns.length === 0 ? (
                 <div>
                     <h2 className="text-xl font-semibold tracking-tight">Pregúntale a tu negocio</h2>

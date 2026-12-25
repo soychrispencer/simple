@@ -205,7 +205,8 @@ export function AdminUsersDashboard({ currentUser }: { currentUser: AdminSession
     return (
         <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="Usuarios"
+                title="Cuentas"
+                description="Quién usa Simple y con qué plan."
                 onRefresh={() => void loadUsers()}
                 refreshing={loading}
             />

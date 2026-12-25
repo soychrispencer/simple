@@ -52,6 +52,7 @@ export type Section =
     | 'invitations'
     | 'agenda'
     | 'map'
+    | 'opiniones'
     | 'finanzas'
     | 'estadisticas'
     | 'publicidad'

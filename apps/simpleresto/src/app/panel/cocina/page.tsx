@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { IconBell, IconBellOff, IconChefHat, IconListNumbers, IconMaximize, IconMinimize } from '@tabler/icons-react';
+import { IconBell, IconBellOff, IconListNumbers, IconMaximize, IconMinimize } from '@tabler/icons-react';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { KitchenTicket } from '@/components/kitchen/kitchen-ticket';
 import { useKitchenAlert } from '@/components/kitchen/use-kitchen-alert';
@@ -48,10 +48,9 @@ export default function CocinaPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader title="Cocina" />
-            <div className="rp-surface mt-8 overflow-hidden">
-                <div className="rp-empty-hero">
+            <div className="rp-surface mt-4 overflow-hidden">
+                <div>
                     <PanelEmptyState
-                        illustration={<span className="rp-empty-icon"><IconChefHat size={28} stroke={1.6} /></span>}
                         title="Tu cocina, sin papelitos"
                         description="Deja una tablet en la cocina: avisa con sonido cada pedido nuevo y la mesa ve cuándo está listo."
                         action={can('location:manage') ? (
@@ -172,12 +171,12 @@ function KitchenBoard({ location, canOperate }: { location: RestoLocation; canOp
                     <p className="rk-sound-hint mt-4" role="status"><IconBell size={18} stroke={1.8} aria-hidden /> Toca la pantalla una vez para que suenen los pedidos nuevos.</p>
                 ) : null}
                 {live.status === 'error' ? (
-                    <div className="mt-6">
+                    <div className="mt-4">
                         <PanelNotice tone="error">{live.error?.message ?? 'No pudimos cargar los pedidos.'}</PanelNotice>
                         <PanelButton className="mt-4" variant="secondary" onClick={() => void live.refresh()}>Reintentar</PanelButton>
                     </div>
                 ) : live.status === 'loading' ? (
-                    <div className="mt-6" role="status"><span className="sr-only">Cargando pedidos…</span><SkeletonList /></div>
+                    <div className="mt-4" role="status"><span className="sr-only">Cargando pedidos…</span><SkeletonList /></div>
                 ) : (
                     <>
                         {summary ? (

@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { IconPlus, IconSearch, IconUserDollar } from '@tabler/icons-react';
-import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconPlus, IconSearch } from '@tabler/icons-react';
+import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { CustomerFormModal } from '@/components/customers/customer-form-modal';
 import { amountText, MoneyInput, parseAmount } from '@/components/till/money-input';
 import { customersApi, type RestoCustomer } from '@/lib/customers-api';
@@ -23,16 +23,15 @@ export function CreditTab(props: FinanceProps) {
     if (!data) return fallback;
     return (
         <>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-fg-secondary">{data.owedMinor > 0 ? <>Te deben <strong className="text-fg tabular-nums">{money(data.owedMinor)}</strong> en total.</> : 'Nadie te debe.'}</p>
                 <PanelButton variant="primary" className="h-11 px-4" onClick={() => setAdding(true)}><IconPlus size={18} /> Abrir una cuenta</PanelButton>
             </div>
             {data.items.length === 0 ? (
-                <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
-                    <span className="rp-empty-icon"><IconUserDollar size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Vende a cuenta sin cuadernos</h2>
-                    <p className="max-w-md text-base text-fg-secondary">Dale una cuenta con tope a un cliente o empresa de confianza. Al cobrar eliges “A cuenta” y aquí ves cuánto debe.</p>
-                </div>
+                <PanelCard className="mt-4"><PanelEmptyState
+                    title="Vende a cuenta sin cuadernos"
+                    description="Dale una cuenta con tope a un cliente o empresa de confianza. Al cobrar eliges “A cuenta” y aquí ves cuánto debe."
+                /></PanelCard>
             ) : (
                 <ul className="rp-surface rp-list mt-4">
                     {data.items.map((item) => (

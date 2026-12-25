@@ -10,7 +10,6 @@ export function getTiendasPanelNavItems() {
         { id: 'opiniones', href: '/panel/resenas' },
         { id: 'promocion', href: '/panel/cupones' },
         { id: 'estadisticas', href: '/panel/estadisticas' },
-        { id: 'compras', href: '/panel/compras' },
         { id: 'mi-negocio', href: '/panel/mi-tienda' },
         { id: 'configuracion', href: '/panel/mi-cuenta' },
     ]);
@@ -20,6 +19,5 @@ export const isTiendasPanelNavActive = createPanelMatcher({
     ...Object.fromEntries(getTiendasPanelNavItems().map((item) => [item.href, []])),
     '/panel/productos': ['/panel/colecciones', '/panel/publicar'],
     '/panel/cupones': ['/panel/difusion'],
-    '/panel/compras': ['/panel/guardados'],
-    '/panel/mi-cuenta': ['/panel/planes'],
+    '/panel/mi-cuenta': ['/panel/planes', '/panel/compras', '/panel/guardados'],
 });

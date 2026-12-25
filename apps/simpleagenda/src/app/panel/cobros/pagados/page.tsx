@@ -35,8 +35,8 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, FinancePeriodFilter, PanelChoiceCard, PanelEmptyState, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
-import { SimpleMenu } from '@simple/ui/layout';
+import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { financeTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -401,19 +401,16 @@ export default function PagadosPage() {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
-                    <h1 className="type-page-title">{!loading && isPro ? `Has cobrado ${formatClp(totalInPeriod)}` : 'Cobros'}</h1>
-                    <p className="text-sm mt-0.5 agenda-pagos-muted">
-                        {!loading && isPro ? `${PERIOD_LABELS[period]}, ${paidInPeriod.length} ${paidInPeriod.length === 1 ? 'cobro' : 'cobros'}` : 'Lo que te pagaron'}
-                    </p>
+                    <h1 className="type-page-title">Finanzas</h1>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                     {isPro && payments.length > 0 && (
                         <button
                             onClick={handleExportCsv}
-                            aria-label="Descargar histórico en CSV"
+                            aria-label="Exportar cobros a una planilla"
                             className="simple-chip"
                         >
-                            <IconDownload size={18} aria-hidden /> Descargar
+                            <IconDownload size={18} aria-hidden /> Exportar
                         </button>
                     )}
                     <button
@@ -437,13 +434,9 @@ export default function PagadosPage() {
                 </div>
             )}
 
-            {isPro ? (
+            {isPro && settledPayments.length > 0 ? (
                 <div className="mb-4">
-                    <FinancePeriodFilter
-                        options={(Object.keys(PERIOD_LABELS) as Period[]).map((key) => ({ key, label: PERIOD_LABELS[key] }))}
-                        value={period}
-                        onChange={(key) => setPeriod(key as Period)}
-                    />
+                    <SimpleTabs filter label="Período" value={period} onChange={setPeriod} items={(Object.keys(PERIOD_LABELS) as Period[]).map((id) => ({ id, label: PERIOD_LABELS[id] }))} />
                 </div>
             ) : null}
 
@@ -460,120 +453,27 @@ export default function PagadosPage() {
                 </div>
             )}
 
-            {/* Summary cards */}
-            <div className={`grid grid-cols-2 gap-3 mb-6 max-lg:[&>:first-child]:col-span-2 lg:grid-cols-3 ${isPro ? '' : 'hidden'}`}>
-                {loading ? null : (
-                    <>
-                        <PanelStatCard label={`Cobrado, ${PERIOD_LABELS[period].toLowerCase()}`} value={formatClp(totalInPeriod)} />
-                        <PanelStatCard label="Cobros realizados" value={paidInPeriod.length} />
-                        <PanelStatCard label="Promedio por cobro" value={formatClp(avgInPeriod)} />
-                    </>
-                )}
-            </div>
-
-            {!loading && isPro && cashBox ? (
-                <div className="mb-6 simple-card p-5">
-                    <p className="text-lg font-semibold tracking-tight">Caja en efectivo</p>
-                    <dl className="mt-2 grid grid-cols-2 gap-3">
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Hoy</dt>
-                            <dd className="text-xl font-semibold tracking-tight">{formatClp(cashBox.todayTotal)}</dd>
-                            <dd className="text-xs agenda-pagos-muted">{cashBox.todayCount} {cashBox.todayCount === 1 ? 'cobro' : 'cobros'}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">{PERIOD_LABELS[period]}</dt>
-                            <dd className="text-xl font-semibold tracking-tight">{formatClp(cashBox.periodTotal)}</dd>
-                            <dd className="text-xs agenda-pagos-muted">{cashBox.periodCount} {cashBox.periodCount === 1 ? 'cobro' : 'cobros'}</dd>
-                        </div>
-                    </dl>
-                    <p className="mt-2 text-xs agenda-pagos-muted">Suma lo que marcas como pagado en efectivo. Úsalo para cuadrar la caja al final del día.</p>
-                </div>
-            ) : null}
-
-            {!loading && isPro && mercadoPagoInPeriod ? (
-                <div className="mb-6 simple-card p-5">
-                    <p className="text-lg font-semibold tracking-tight">
-                        Mercado Pago, {PERIOD_LABELS[period].toLowerCase()}
-                    </p>
-                    <dl className="mt-2 grid grid-cols-3 gap-3">
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Bruto</dt>
-                            <dd className="text-xl font-semibold tracking-tight">{formatClp(mercadoPagoInPeriod.gross)}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Comisión aprox.</dt>
-                            <dd className="text-xl font-semibold tracking-tight">−{formatClp(mercadoPagoInPeriod.fee)}</dd>
-                        </div>
-                        <div>
-                            <dt className="text-xs agenda-pagos-muted">Neto</dt>
-                            <dd className="text-xl font-semibold tracking-tight">{formatClp(mercadoPagoInPeriod.net)}</dd>
-                        </div>
-                    </dl>
-                    <p className="mt-2 text-xs agenda-pagos-muted">
-                        Estimado con {MERCADO_PAGO_FEE_LABELS.instant}. Si elegiste recibirlo a los 10 días, la comisión es menor (2,89% + IVA). El detalle exacto está en tu cuenta de Mercado Pago.
-                    </p>
-                </div>
-            ) : null}
-
-            {/* Mini chart + method breakdown */}
-            {!loading && isPro && payments.some((p) => p.status === 'paid') && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-8">
-                    {/* 6-month bars */}
-                    <div className="lg:col-span-2 simple-card p-5">
-                        <div className="flex items-center gap-2 mb-3">
-                            <p className="text-lg font-semibold tracking-tight">
-                                Últimos 6 meses
-                            </p>
-                        </div>
-                        <div className="flex h-28 gap-2">
-                            {monthlySeries.buckets.map((b, i) => {
-                                const heightPct = (b.total / monthlySeries.max) * 100;
-                                const isCurrent = i === monthlySeries.buckets.length - 1;
-                                return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" title={formatClp(b.total)}>
-                                        <div className="flex-1 w-full flex items-end">
-                                            <div
-                                                className={`w-full rounded-md transition-all border border-[color:var(--accent-border,var(--border))] ${isCurrent ? 'bg-(--accent)' : 'bg-(--accent-soft)'} ${b.total === 0 ? 'opacity-40' : 'opacity-100'}`}
-                                                style={{ height: `${Math.max(heightPct, b.total > 0 ? 6 : 2)}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-2xs capitalize truncate w-full text-center text-(--fg-muted)">
-                                            {b.label}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Method breakdown */}
-                    <div className="simple-card p-5">
-                        <p className="mb-3 text-lg font-semibold tracking-tight">
-                            Por método
-                        </p>
-                        {methodBreakdown.length === 0 ? (
-                            <p className="text-xs text-(--fg-muted)">Sin cobros en este período.</p>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {methodBreakdown.map((m) => (
-                                    <div key={m.key}>
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="text-xs text-(--fg)">{m.label}</span>
-                                            <span className="text-xs font-semibold text-(--fg-muted)">{m.pct}%</span>
-                                        </div>
-                                        <div className="h-1.5 rounded-full overflow-hidden bg-(--border)">
-                                            <div
-                                                className="h-full rounded-full transition-all bg-(--accent)"
-                                                style={{ width: `${m.pct}%` }}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
+            {!loading && isPro && settledPayments.length > 0 ? (
+                <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-4">
+                    <PanelNumbers
+                        signal={{ title: 'Has cobrado', value: formatClp(totalInPeriod), detail: `En ${paidInPeriod.length} ${paidInPeriod.length === 1 ? 'cobro' : 'cobros'}` }}
+                        rows={[
+                            ...(paidInPeriod.length > 1 ? [{ label: 'Promedio por cobro', value: formatClp(avgInPeriod) }] : []),
+                            ...(cashBox ? [{ label: 'En efectivo hoy, para cuadrar la caja', value: formatClp(cashBox.todayTotal) }, { label: 'En efectivo en este período', value: formatClp(cashBox.periodTotal) }] : []),
+                            ...(mercadoPagoInPeriod ? [{ label: 'Por Mercado Pago', value: formatClp(mercadoPagoInPeriod.gross) }, { label: 'Su comisión, aproximada', value: `−${formatClp(mercadoPagoInPeriod.fee)}` }] : []),
+                        ]}
+                        note={mercadoPagoInPeriod ? `Comisión estimada con ${MERCADO_PAGO_FEE_LABELS.instant}. Si recibes el dinero a los 10 días es menor (2,89% + IVA). El detalle exacto está en tu cuenta de Mercado Pago.` : undefined}
+                    />
+                    {payments.some((p) => p.status === 'paid') ? (
+                        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
+                            <div className="min-w-0 lg:col-span-2">
+                                <PanelMonthsCard title="Últimos 6 meses" empty="Aún no hay cobros." months={monthlySeries.buckets.map((bucket, index) => ({ key: `${index}`, label: bucket.label, amount: bucket.total, text: formatClp(bucket.total) }))} />
                             </div>
-                        )}
-                    </div>
+                            <PanelBarsCard title="Cómo te pagan" empty="Sin cobros en este período." of={100} items={methodBreakdown.map((method) => ({ key: method.key, label: method.label, value: `${method.pct}%`, amount: method.pct }))} />
+                        </div>
+                    ) : null}
                 </div>
-            )}
+            ) : null}
 
             {/* Payments list */}
             {loading ? null : settledPayments.length === 0 ? (

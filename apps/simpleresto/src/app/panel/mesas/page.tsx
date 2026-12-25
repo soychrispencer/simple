@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconCalendarEvent, IconArmchair, IconBellRinging, IconClock, IconEdit, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
+import { IconCalendarEvent, IconBellRinging, IconClock, IconEdit, IconPlus, IconPrinter, IconUsers } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
 import { isOpenOrder, useLiveOrders } from '@/components/live-orders-context';
@@ -114,7 +114,7 @@ export default function MesasPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <div className="mt-8" role="status" aria-live="polite"><span className="sr-only">Cargando mesas…</span><SkeletonList /></div>
+                <div className="mt-4" role="status" aria-live="polite"><span className="sr-only">Cargando mesas…</span><SkeletonList /></div>
             </PanelPageFrame>
         );
     }
@@ -123,7 +123,7 @@ export default function MesasPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <PanelNotice tone="error" className="mt-8">{live.error?.message ?? 'No pudimos cargar las mesas.'}</PanelNotice>
+                <PanelNotice tone="error" className="mt-4">{live.error?.message ?? 'No pudimos cargar las mesas.'}</PanelNotice>
                 <PanelButton className="mt-4" variant="secondary" onClick={() => void live.refresh()}>Reintentar</PanelButton>
             </PanelPageFrame>
         );
@@ -134,7 +134,7 @@ export default function MesasPage() {
             {header}
 
             {!hasTables ? (
-                <div className="rp-surface rp-setup-hero mt-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rp-surface rp-setup-hero mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <p className="font-semibold">La atención en mesa está apagada</p>
                         <p className="text-sm text-fg-secondary">Mientras esté apagada, los QR de las mesas muestran que no están activos.</p>
@@ -148,10 +148,9 @@ export default function MesasPage() {
             ) : null}
 
             {live.tables.length === 0 ? (
-                <div className="rp-surface mt-8 overflow-hidden">
-                    <div className="rp-empty-hero">
+                <div className="rp-surface mt-4 overflow-hidden">
+                    <div>
                         <PanelEmptyState
-                            illustration={<span className="rp-empty-icon"><IconArmchair size={28} stroke={1.6} /></span>}
                             title="Arma tu salón"
                             description="Crea tus mesas en segundos. Cada una recibe un QR para imprimir y pegar en la mesa."
                             action={canManage ? (
@@ -164,14 +163,14 @@ export default function MesasPage() {
                 </div>
             ) : (
                 <>
-                    <p className="rn-summary mt-6">
+                    <p className="rn-summary mt-4">
                         <span><strong>{live.tables.length - counts.free}</strong> de {live.tables.length} ocupadas</span>
                         {counts.new_order > 0 ? <span data-tone="accent"><strong>{counts.new_order}</strong> con pedido nuevo</span> : null}
                         {counts.ready > 0 ? <span data-tone="success"><strong>{counts.ready}</strong> con platos listos</span> : null}
                         <span><strong>{money(openTotal)}</strong> {settles ? 'por cobrar' : 'en pedidos abiertos'}</span>
                     </p>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="ro-segment" role="tablist" aria-label="Cómo ver las mesas">
                             <button type="button" role="tab" aria-selected={!plan} onClick={() => show(false)}>Lista</button>
                             <button type="button" role="tab" aria-selected={plan} onClick={() => show(true)}>Plano</button>
@@ -197,7 +196,7 @@ export default function MesasPage() {
                                 }}
                             />
                         </div>
-                    ) : <div className="mt-6 grid gap-8">
+                    ) : <div className="mt-4 grid gap-8">
                         {zones.map(([zone, tables]) => (
                             <section key={zone || 'sin-zona'} aria-label={zone || 'Mesas'}>
                                 {zones.length > 1 || zone ? (

@@ -12,7 +12,7 @@ export function AuditTab(props: FinanceProps) {
     const [group, setGroup] = useState<AuditGroup>('all');
     return (
         <>
-            <p className="mt-6 text-sm text-fg-secondary">Quién hizo qué y cuándo. Nadie puede editar ni borrar este registro.</p>
+            <p className="mt-4 text-sm text-fg-secondary">Quién hizo qué y cuándo. Nadie puede editar ni borrar este registro.</p>
             <div className="mt-4 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Filtrar la auditoría">{GROUPS.map(([id, label]) => <button key={id} type="button" role="tab" className="whitespace-nowrap" aria-selected={group === id} onClick={() => setGroup(id)}>{label}</button>)}</div></div>
             <AuditList key={group} {...props} group={group} />
         </>
@@ -43,7 +43,7 @@ function AuditList({ location, money, group }: FinanceProps & { group: AuditGrou
         if (result.ok) setMore({ items: [...(more?.items ?? []), ...result.data.items], next: result.data.next });
     }
     return (
-        <div className="mt-6 grid gap-7">
+        <div className="mt-4 grid gap-7">
             {[...days].map(([day, entries]) => (
                 <section key={day}>
                     <h2 className="mb-2 text-sm font-semibold first-letter:uppercase">{day}</h2>

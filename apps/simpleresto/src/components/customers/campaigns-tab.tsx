@@ -51,7 +51,7 @@ export function CampaignsTab({ location, money }: Props) {
     if (data.items.length === 0) return <><Empty icon={IconMail} title="Recuérdales que existes" text="Escribe a quienes aceptaron promociones, con un cupón si quieres, y mira cuántos volvieron." action="Crear campaña" onAction={() => setCreating(true)} /><div className="mt-4 text-center">{missing}</div>{modal}</>;
     const when = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: location.timezone });
     return (
-        <div className="mt-6 grid grid-cols-1 gap-4">
+        <div className="mt-4 grid grid-cols-1 gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <PanelButton variant="primary" className="h-11 px-4" onClick={() => setCreating(true)}><IconPlus size={18} /> Crear campaña</PanelButton>
                 {missing}

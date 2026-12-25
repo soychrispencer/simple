@@ -4,14 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-    IconArrowLeft,
     IconCheck,
-    IconHistory,
     IconLoader2,
-    IconMessageCircle,
-    IconNotebook,
     IconPlus,
-    IconSearch,
 } from '@tabler/icons-react';
 import {
     createMarketplaceContactTask,
@@ -28,7 +23,11 @@ import {
     type MarketplaceContactTask,
     type MessageVertical,
 } from '@simple/utils';
+import { SimpleTabs } from '../layout/simple-tabs.js';
+import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
+import { PanelSearchField } from './panel-navigation.js';
+import { countTitle, PanelPeopleList, PanelPersonHeader, PanelTimeline } from './panel-people.js';
 import { PanelEmptyState } from './panel-display.js';
 import { PanelSectionPage } from './panel-section-page.js';
 import { RelationshipNotesPanel } from './relationship-notes-panel.js';
@@ -57,35 +56,15 @@ const STAGE_LABELS: Record<MarketplaceContactStage, string> = {
 
 type MarketplaceContactsVertical = Extract<MessageVertical, 'autos' | 'propiedades'>;
 
-export type MarketplaceContactsCopy = {
-    title: string;
-    description: string;
-    empty: string;
-    entityLabel: string;
-};
-
-const DEFAULT_COPY: Record<MarketplaceContactsVertical, MarketplaceContactsCopy> = {
-    autos: {
-        title: 'Clientes',
-        description: 'Personas que te escribieron, guardaron avisos o te siguen.',
-        empty: 'Cuando alguien guarde un aviso, te siga o te escriba, aparecerá aquí.',
-        entityLabel: 'publicaciones',
-    },
-    propiedades: {
-        title: 'Clientes',
-        description: 'Personas que te escribieron, guardaron propiedades o te siguen.',
-        empty: 'Cuando alguien guarde un aviso, te siga o te escriba, aparecerá aquí.',
-        entityLabel: 'propiedades',
-    },
-};
+const EMPTY_TEXT = 'Cuando alguien guarde un aviso, te siga o te escriba, aparecerá aquí.';
 
 function sourceLabel(sources: MarketplaceContact['sources'] | undefined) {
     if (!sources?.length) return null;
     const labels: string[] = [];
-    if (sources.includes('message')) labels.push('Mensaje');
-    if (sources.includes('saved')) labels.push('Guardó');
+    if (sources.includes('message')) labels.push('Te escribió');
+    if (sources.includes('saved')) labels.push('Guardó un aviso');
     if (sources.includes('follow')) labels.push('Te sigue');
-    return labels.join(' · ');
+    return labels.join(', ');
 }
 
 function timelineLabel(type: string) {
@@ -169,15 +148,7 @@ function ContactDetail({
     if (!detail) {
         return (
             <div className="space-y-4">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink hover:underline"
-                >
-                    <IconArrowLeft size={16} stroke={1.75} />
-                    Volver a contactos
-                </button>
-                <PanelCard className="p-6 text-sm text-fg-muted">Contacto no encontrado.</PanelCard>
+                <PanelPersonHeader back="Clientes" onBack={onBack} name="No encontramos a esta persona" />
             </div>
         );
     }
@@ -264,33 +235,17 @@ function ContactDetail({
 
     return (
         <div className="space-y-5">
-            <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink hover:underline"
-            >
-                <IconArrowLeft size={16} stroke={1.75} />
-                Volver a contactos
-            </button>
-
-            <div>
-                <h2 className="type-section-title text-(--fg)">{contact.displayName}</h2>
-                {contact.email ? (
-                    <p className="mt-1 text-sm text-fg-muted">{contact.email}</p>
-                ) : null}
-                <p className="mt-2 text-sm text-fg-muted">
-                    {sourceLabel(contact.sources) ? `${sourceLabel(contact.sources)} · ` : ''}
-                    {contact.threadCount}{' '}
-                    {contact.threadCount === 1 ? 'conversación' : 'conversaciones'}
-                    {contact.unreadCount > 0 ? ` · ${contact.unreadCount} sin leer` : ''}
-                </p>
-            </div>
+            <PanelPersonHeader
+                back="Clientes"
+                onBack={onBack}
+                name={contact.displayName}
+                detail={[contact.email, sourceLabel(contact.sources), `${contact.threadCount} ${contact.threadCount === 1 ? 'conversación' : 'conversaciones'}`, contact.unreadCount > 0 ? `${contact.unreadCount} sin leer` : null].filter(Boolean).join(', ')}
+            />
 
             {assignment?.workspaceEnabled ? (
-                <div className="space-y-3 rounded-lg border border-(--border) bg-(--surface) px-4 py-3">
+                <div className="simple-card space-y-4 p-5">
                     <div>
-                        <p className="text-sm font-medium text-(--fg)">{assignment.teamEnabled ? 'Seguimiento del equipo' : 'Seguimiento comercial'}</p>
-                        <p className="mt-0.5 text-xs text-fg-muted">Un estado claro y un próximo paso para que esta oportunidad avance.</p>
+                        <h2 className="text-xl font-semibold tracking-tight">En qué va</h2>
                     </div>
                     <div className={`grid grid-cols-1 gap-3 ${assignment.teamEnabled ? 'sm:grid-cols-2' : ''}`}>
                         {assignment.teamEnabled ? (
@@ -348,58 +303,17 @@ function ContactDetail({
                 </div>
             ) : null}
 
-            <div className="flex gap-1 border-b border-(--border)">
-                <button
-                    type="button"
-                    onClick={() => setTab('leads')}
-                    className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                        tab === 'leads'
-                            ? 'border-accent text-(--fg)'
-                            : 'border-transparent text-fg-muted hover:text-(--fg)'
-                    }`}
-                >
-                    <IconMessageCircle size={15} stroke={1.75} />
-                    Conversaciones ({leads.length})
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setTab('historial')}
-                    className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                        tab === 'historial'
-                            ? 'border-accent text-(--fg)'
-                            : 'border-transparent text-fg-muted hover:text-(--fg)'
-                    }`}
-                >
-                    <IconHistory size={15} stroke={1.75} />
-                    Historial ({events.length})
-                </button>
-                {assignment?.workspaceEnabled ? (
-                    <button
-                        type="button"
-                        onClick={() => setTab('seguimiento')}
-                        className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                            tab === 'seguimiento'
-                                ? 'border-accent text-(--fg)'
-                                : 'border-transparent text-fg-muted hover:text-(--fg)'
-                        }`}
-                    >
-                        <IconCheck size={15} stroke={1.75} />
-                        Seguimiento{pendingTaskCount > 0 ? ` (${pendingTaskCount})` : ''}
-                    </button>
-                ) : null}
-                <button
-                    type="button"
-                    onClick={() => setTab('notas')}
-                    className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-                        tab === 'notas'
-                            ? 'border-accent text-(--fg)'
-                            : 'border-transparent text-fg-muted hover:text-(--fg)'
-                    }`}
-                >
-                    <IconNotebook size={15} stroke={1.75} />
-                    Notas
-                </button>
-            </div>
+            <SimpleTabs
+                label={`Ficha de ${contact.displayName}`}
+                value={tab}
+                onChange={setTab}
+                items={[
+                    { id: 'leads', label: 'Conversaciones', count: leads.length || null },
+                    ...(assignment?.workspaceEnabled ? [{ id: 'seguimiento' as const, label: 'Seguimiento', count: pendingTaskCount || null }] : []),
+                    { id: 'historial', label: 'Historial' },
+                    { id: 'notas', label: 'Notas' },
+                ]}
+            />
 
             {tab === 'notas' ? (
                 <RelationshipNotesPanel vertical={vertical} personId={buyerUserId} />
@@ -407,8 +321,7 @@ function ContactDetail({
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 className="text-sm font-semibold text-(--fg)">Próximos pasos</h3>
-                            <p className="mt-1 text-sm text-fg-muted">Deja claro qué falta hacer y cuándo retomarlo.</p>
+                            <h2 className="text-xl font-semibold tracking-tight">Próximos pasos</h2>
                         </div>
                         <button
                             type="button"
@@ -416,15 +329,15 @@ function ContactDetail({
                                 setTaskError(null);
                                 setTaskFormOpen((open) => !open);
                             }}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-button border border-(--border) bg-(--surface) px-3 text-sm font-medium text-(--fg) hover:bg-bg-subtle"
+                            className="simple-chip"
                         >
-                            <IconPlus size={15} stroke={1.8} />
+                            <IconPlus size={18} aria-hidden />
                             {taskFormOpen ? 'Cerrar' : 'Agregar seguimiento'}
                         </button>
                     </div>
 
                     {taskFormOpen ? (
-                        <form onSubmit={(event) => void createTask(event)} className="space-y-3 rounded-lg border border-(--border) bg-(--surface) p-4">
+                        <form onSubmit={(event) => void createTask(event)} className="simple-card space-y-4 p-5">
                             <label className="block space-y-1.5">
                                 <span className="text-xs font-medium text-fg-muted">¿Qué hay que hacer?</span>
                                 <input
@@ -465,20 +378,8 @@ function ContactDetail({
                             </div>
                             {taskError ? <p role="alert" className="text-sm text-error">{taskError}</p> : null}
                             <div className="flex justify-end gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setTaskFormOpen(false)}
-                                    className="h-9 rounded-lg px-3 text-sm font-medium text-fg-muted hover:bg-bg-subtle"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={taskSaving || !taskTitle.trim()}
-                                    className="h-9 rounded-button bg-accent px-3 text-sm font-semibold text-accent-ink disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    {taskSaving ? 'Guardando…' : 'Guardar'}
-                                </button>
+                                <PanelButton type="button" variant="secondary" onClick={() => setTaskFormOpen(false)}>Cancelar</PanelButton>
+                                <PanelButton type="submit" variant="primary" disabled={!taskTitle.trim()} loading={taskSaving}>Guardar</PanelButton>
                             </div>
                         </form>
                     ) : null}
@@ -487,19 +388,19 @@ function ContactDetail({
 
                     {tasks.length === 0 ? (
                         <PanelCard className="p-6 text-sm text-fg-muted">
-                            Aún no hay seguimientos. Agrega el próximo paso para mantener esta oportunidad en movimiento.
+                            Anota qué falta hacer y cuándo retomarlo.
                         </PanelCard>
                     ) : (
-                        <ul className="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface)">
+                        <ul className="simple-card px-5 py-2">
                             {tasks.map((task) => (
-                                <li key={task.id} className="flex items-start gap-3 px-4 py-3">
+                                <li key={task.id} className="simple-row">
                                     {task.canUpdate ? (
                                         <button
                                             type="button"
                                             onClick={() => void toggleTask(task)}
                                             disabled={taskSaving}
                                             aria-label={task.status === 'done' ? 'Reabrir seguimiento' : 'Marcar seguimiento como listo'}
-                                            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border ${task.status === 'done' ? 'border-accent bg-accent text-accent-ink' : 'border-(--border) text-transparent hover:border-accent'}`}
+                                            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border ${task.status === 'done' ? 'border-accent bg-accent text-accent-contrast' : 'border-(--border) text-transparent hover:border-accent'}`}
                                         >
                                             <IconCheck size={13} stroke={2} />
                                         </button>
@@ -527,45 +428,27 @@ function ContactDetail({
                         description="Puede haber guardado avisos o seguido tu perfil. Revisa el historial."
                     />
                 ) : (
-                    <ul className="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface)">
+                    <ul className="simple-card px-5 py-2">
                         {leads.map((lead) => (
-                            <li
-                                key={lead.threadId}
-                                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                                <div className="min-w-0">
-                                    <p className="truncate font-medium text-(--fg)">
-                                        {lead.listingTitle ?? 'Publicación'}
-                                    </p>
-                                    <p className="mt-0.5 line-clamp-2 text-sm text-fg-muted">
-                                        {lead.lastMessagePreview || 'Sin mensajes'}
-                                        {lead.lastMessageAt ? ` · ${formatWhen(lead.lastMessageAt)}` : ''}
+                            <li key={lead.threadId} className="simple-row">
+                                <div className="min-w-0 flex-1">
+                                    <p className="simple-row__title">{lead.listingTitle ?? 'Publicación'}</p>
+                                    <p className="simple-row__detail">
+                                        {[lead.unreadCount > 0 ? `${lead.unreadCount} sin leer` : null, lead.lastMessagePreview || 'Sin mensajes', lead.lastMessageAt ? formatWhen(lead.lastMessageAt) : null].filter(Boolean).join(', ')}
                                     </p>
                                 </div>
-                                <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                                    {lead.unreadCount > 0 ? (
-                                        <span className="text-xs font-medium text-accent-ink">
-                                            {lead.unreadCount} sin leer
-                                        </span>
-                                    ) : null}
-                                    <Link
-                                        href={`/panel/mensajes?thread=${encodeURIComponent(lead.threadId)}`}
-                                        className="text-sm font-medium text-accent-ink hover:underline"
-                                    >
-                                        Abrir chat
-                                    </Link>
-                                </div>
+                                <Link href={`/panel/mensajes?thread=${encodeURIComponent(lead.threadId)}`} className="simple-chip simple-chip--soft shrink-0">Abrir chat</Link>
                             </li>
                         ))}
                     </ul>
                 )
             ) : events.length === 0 ? (
                 <PanelCard className="p-6 text-sm text-fg-muted">
-                    Aún no hay eventos. Se registran mensajes, guardados y follows.
+                    Aquí queda cada mensaje, aviso guardado y visita.
                 </PanelCard>
             ) : (
-                <ul className="space-y-3">
-                    {events.map((event) => {
+                <PanelTimeline
+                    items={events.map((event) => {
                         const listingTitle =
                             typeof event.payload?.listingTitle === 'string'
                                 ? event.payload.listingTitle
@@ -590,35 +473,20 @@ function ContactDetail({
                             typeof event.payload?.to === 'string'
                                 ? event.payload.to as MarketplaceContactStage
                                 : null;
-                        return (
-                            <li
-                                key={event.id}
-                                className="rounded-lg border border-(--border) bg-(--surface) px-4 py-3"
-                            >
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <p className="font-medium text-(--fg)">{timelineLabel(event.type)}</p>
-                                    <time className="text-xs text-fg-muted" dateTime={event.occurredAt}>
-                                        {formatWhen(event.occurredAt)}
-                                    </time>
-                                </div>
-                                {eventTitle || listingTitle ? (
-                                    <p className="mt-1 text-sm text-fg-muted">{eventTitle ?? listingTitle}</p>
-                                ) : null}
-                                {startsAt ? (
-                                    <p className="mt-1 text-sm text-fg-muted">{formatWhen(startsAt)}</p>
-                                ) : null}
-                                {dueAt ? (
-                                    <p className="mt-1 text-sm text-fg-muted">Fecha de seguimiento: {formatWhen(dueAt)}</p>
-                                ) : null}
-                                {stageFrom && stageTo ? (
-                                    <p className="mt-1 text-sm text-fg-muted">
-                                        {STAGE_LABELS[stageFrom] ?? stageFrom} → {STAGE_LABELS[stageTo] ?? stageTo}
-                                    </p>
-                                ) : null}
-                            </li>
-                        );
+                        return {
+                            key: event.id,
+                            title: timelineLabel(event.type),
+                            when: formatWhen(event.occurredAt),
+                            dateTime: event.occurredAt,
+                            detail: [
+                                eventTitle ?? listingTitle,
+                                startsAt ? formatWhen(startsAt) : null,
+                                dueAt ? `Para el ${formatWhen(dueAt)}` : null,
+                                stageFrom && stageTo ? `De ${STAGE_LABELS[stageFrom] ?? stageFrom} a ${STAGE_LABELS[stageTo] ?? stageTo}` : null,
+                            ].filter(Boolean).join(', ') || undefined,
+                        };
                     })}
-                </ul>
+                />
             )}
         </div>
     );
@@ -626,14 +494,12 @@ function ContactDetail({
 
 export type MarketplaceContactsViewProps = {
     vertical: MarketplaceContactsVertical;
-    copy?: Partial<MarketplaceContactsCopy>;
 };
 
-export function MarketplaceContactsView({ vertical, copy }: MarketplaceContactsViewProps) {
+export function MarketplaceContactsView({ vertical }: MarketplaceContactsViewProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const selectedId = searchParams.get('contacto');
-    const resolved = { ...DEFAULT_COPY[vertical], ...copy };
 
     const [items, setItems] = useState<MarketplaceContact[]>([]);
     const [loading, setLoading] = useState(true);
@@ -671,79 +537,37 @@ export function MarketplaceContactsView({ vertical, copy }: MarketplaceContactsV
         router.push('/panel/contactos');
     };
 
+    if (selectedId) return <ContactDetail vertical={vertical} buyerUserId={selectedId} onBack={clearContact} />;
+
     return (
-        <PanelSectionPage title={resolved.title} description={resolved.description}>
-            {selectedId ? (
-                <ContactDetail
-                    vertical={vertical}
-                    buyerUserId={selectedId}
-                    onBack={clearContact}
-                />
-            ) : loading ? (
+        <PanelSectionPage title={countTitle(items.length, 'cliente', 'clientes')}>
+            {loading ? (
                 <div className="flex items-center justify-center gap-2 py-16 text-sm text-fg-muted">
                     <IconLoader2 size={18} className="animate-spin" />
-                    Cargando contactos…
+                    Cargando clientes…
                 </div>
+            ) : items.length === 0 ? (
+                <PanelCard><PanelEmptyState title="Aún no hay nadie" description={EMPTY_TEXT} /></PanelCard>
             ) : (
                 <div className="space-y-4">
-                    <div className="relative">
-                        <IconSearch
-                            size={16}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted"
-                        />
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Buscar por nombre, email o publicación"
-                            className="form-input pl-9"
-                        />
-                    </div>
-
+                    <PanelSearchField className="sm:w-80" label="Buscar clientes" placeholder="Nombre, correo o publicación" value={query} onChange={setQuery} />
                     {filtered.length === 0 ? (
-                        <PanelEmptyState
-                            title={items.length === 0 ? 'Sin contactos aún' : 'Sin resultados'}
-                            description={
-                                items.length === 0
-                                    ? resolved.empty
-                                    : 'Ningún contacto coincide con la búsqueda.'
-                            }
-                        />
+                        <PanelCard><PanelEmptyState title="Sin resultados" description={`Nadie coincide con «${query}».`} /></PanelCard>
                     ) : (
-                        <ul className="divide-y divide-(--border) rounded-lg border border-(--border) bg-(--surface)">
-                            {filtered.map((contact) => (
-                                <li key={contact.id}>
-                                    <button
-                                        type="button"
-                                        onClick={() => openContact(contact.id)}
-                                        className="flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors hover:bg-bg-subtle sm:flex-row sm:items-center sm:justify-between"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="truncate font-medium text-(--fg)">
-                                                {contact.displayName}
-                                                {contact.unreadCount > 0 ? (
-                                                    <span className="ml-2 text-xs font-medium text-accent-ink">
-                                                        {contact.unreadCount} nuevos
-                                                    </span>
-                                                ) : null}
-                                            </p>
-                                            <p className="mt-0.5 truncate text-sm text-fg-muted">
-                                                {sourceLabel(contact.sources)
-                                                    ?? `${contact.threadCount} ${contact.threadCount === 1 ? 'conversación' : 'conversaciones'}`}
-                                                {contact.lastListingTitle
-                                                    ? ` · ${contact.lastListingTitle}`
-                                                    : ''}
-                                            </p>
-                                        </div>
-                                        <span className="shrink-0 text-xs text-fg-muted">
-                                            {contact.lastMessageAt
-                                                ? formatWhen(contact.lastMessageAt)
-                                                : '—'}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <PanelPeopleList
+                            label="Clientes"
+                            people={filtered.map((contact) => ({
+                                key: contact.id,
+                                name: contact.displayName,
+                                detail: [
+                                    sourceLabel(contact.sources) ?? `${contact.threadCount} ${contact.threadCount === 1 ? 'conversación' : 'conversaciones'}`,
+                                    contact.lastListingTitle,
+                                ].filter(Boolean).join(', '),
+                                tag: contact.unreadCount > 0 ? `${contact.unreadCount} sin leer` : undefined,
+                                value: contact.lastMessageAt ? formatWhen(contact.lastMessageAt) : undefined,
+                                onOpen: () => openContact(contact.id),
+                            }))}
+                        />
                     )}
                 </div>
             )}

@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TiendaProductCardView } from '@simple/types';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
-import { purchaseTabs } from '@/components/panel/panel-section-tabs';
+import { PanelAccountShell, PanelCard, PanelEmptyState, PanelNotice } from '@simple/ui/panel';
+import { accountTabs } from '@/components/panel/panel-section-tabs';
 import { ProductCard } from '@/components/public/product-card';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
@@ -26,11 +26,9 @@ export default function SavedProductsPage() {
     }, []);
 
     return (
-        <div className="grid gap-4">
-            <PanelPageHeader title="Tus compras" description="Te avisamos si bajan de precio o vuelve el stock." />
-            <PanelSectionTabs items={purchaseTabs} activeKey="guardados" ariaLabel="Secciones de tus compras" />
+        <PanelAccountShell tabs={accountTabs} activeKey="guardados" description="Te avisamos si bajan de precio o vuelve el stock.">
             {failed ? <PanelNotice tone="error">No pudimos cargar tus guardados.</PanelNotice> : !items ? <SimpleLoading /> : items.length === 0 ? (
-                <PanelEmptyState title="Aún no guardas nada" description="Toca el corazón de un producto para encontrarlo aquí." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} />
+                <PanelCard><PanelEmptyState title="Aún no guardas nada" description="Toca el corazón de un producto para encontrarlo aquí." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} /></PanelCard>
             ) : (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                     {items.map((product) => (
@@ -41,6 +39,6 @@ export default function SavedProductsPage() {
                     ))}
                 </div>
             )}
-        </div>
+        </PanelAccountShell>
     );
 }

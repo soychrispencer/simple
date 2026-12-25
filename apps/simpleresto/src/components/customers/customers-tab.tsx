@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { IconDownload, IconPlus, IconSearch, IconUsers } from '@tabler/icons-react';
-import { FormError, PanelButton, PanelNotice, PanelScrollModal, SkeletonCard, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconDownload, IconPlus } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
+import { FormError, PanelButton, PanelNotice, PanelPeopleList, PanelScrollModal, PanelSearchField, PanelTitleAction, SkeletonCard, SkeletonList, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { customersApi, type CustomerSort, type RestoCustomer, type RestoCustomerDetail } from '@/lib/customers-api';
 import type { RestoLocation } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
@@ -35,34 +36,37 @@ export function CustomersTab({ location, money }: Props) {
 
     const { loyalty } = location.settings;
     return (
-        <div className="mt-6 grid grid-cols-1 gap-4">
+        <div className="mt-4 grid grid-cols-1 gap-4">
+            <PanelTitleAction>
+                <a href={customersApi.exportUrl(location.id)} className="simple-chip" title="Solo quienes aceptaron promociones"><IconDownload size={18} aria-hidden /> Exportar</a>
+                <PanelButton variant="primary" className="h-11 px-5" onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Nuevo cliente</PanelButton>
+            </PanelTitleAction>
             <div className="flex flex-wrap items-center gap-3">
-                <label className="rp-search flex h-11 min-w-0 flex-1 basis-56 items-center gap-2 px-3.5"><IconSearch size={18} stroke={1.8} aria-hidden /><input className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" value={query} placeholder="Buscar por nombre o teléfono" aria-label="Buscar cliente" onChange={(event) => setQuery(event.target.value)} /></label>
-                <a href={customersApi.exportUrl(location.id)} className="rp-ghost-link" title="Solo quienes aceptaron promociones"><IconDownload size={16} stroke={1.8} /> Exportar</a>
-                <PanelButton variant="primary" className="h-11 px-4" onClick={() => setCreating(true)}><IconPlus size={18} /> Agregar cliente</PanelButton>
+                <PanelSearchField className="w-full sm:w-80" label="Buscar clientes" placeholder="Nombre o teléfono" value={query} onChange={setQuery} />
+                <SimpleTabs filter bleed={false} label="Ordenar clientes" items={SORTS} value={sort} onChange={setSort} />
             </div>
-            <div className="overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Ordenar clientes">{SORTS.map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={sort === item.id} onClick={() => setSort(item.id)}>{item.label}</button>)}</div></div>
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
             {!data ? error ? <PanelButton variant="secondary" className="justify-self-start" onClick={reload}>Reintentar</PanelButton> : <div role="status"><span className="sr-only">Cargando clientes…</span><SkeletonList /></div> : data.items.length === 0 ? query ? <p className="ro-empty">No encontramos a nadie con “{query}”.</p> : (
-                <div className="rp-empty-hero grid justify-items-center gap-2 px-6 py-14 text-center">
-                    <span className="rp-empty-icon"><IconUsers size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Conoce a quienes vuelven</h2>
-                    <p className="max-w-md text-base text-fg-secondary">Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Mi negocio para darles un motivo.'}</p>
-                </div>
+                <PanelCard><PanelEmptyState
+                    title="Conoce a quienes vuelven"
+                    description={<>Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Mi negocio para darles un motivo.'}</>}
+                /></PanelCard>
             ) : (
                 <>
-                    <ul className="rp-surface rp-list">
-                        {data.items.map((item) => (
-                            <li key={item.id}>
-                                <button type="button" className="rp-row flex-row! w-full items-center gap-4 px-4 py-3 text-left" onClick={() => setSelected(item.id)}>
-                                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block truncate text-sm text-fg-muted tabular-nums">{item.phone}{item.lastOrderAt ? `, última vez ${day(item.lastOrderAt, location.timezone)}` : ''}</span></span>
-                                    {loyalty.enabled ? <span className="ro-status shrink-0" data-tone={item.points >= loyalty.goal ? 'success' : 'info'}>{item.points} {loyalty.kind === 'visits' ? item.points === 1 ? 'visita' : 'visitas' : item.points === 1 ? 'punto' : 'puntos'}</span> : null}
-                                    <span className="hidden shrink-0 text-right sm:block"><span className="block text-sm font-semibold tabular-nums">{money(item.spentMinor)}</span><span className="block text-sm text-fg-muted">{item.orders} {item.orders === 1 ? 'pedido' : 'pedidos'}</span></span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                    <p className="text-sm text-fg-muted">{data.total > data.items.length ? `Mostramos ${data.items.length} de ${data.total}. Busca para encontrar a alguien más.` : `${data.total} ${data.total === 1 ? 'cliente' : 'clientes'}.`}</p>
+                    <PanelPeopleList
+                        label="Clientes"
+                        people={data.items.map((item) => ({
+                            key: item.id,
+                            name: item.name,
+                            detail: `${item.phone}${item.lastOrderAt ? `, última vez ${day(item.lastOrderAt, location.timezone)}` : ''}`,
+                            phone: item.phone,
+                            tag: loyalty.enabled ? `${item.points} ${loyalty.kind === 'visits' ? item.points === 1 ? 'visita' : 'visitas' : item.points === 1 ? 'punto' : 'puntos'}` : undefined,
+                            value: money(item.spentMinor),
+                            valueDetail: `${item.orders} ${item.orders === 1 ? 'pedido' : 'pedidos'}`,
+                            onOpen: () => setSelected(item.id),
+                        }))}
+                    />
+                    {data.total > data.items.length ? <p className="text-sm text-fg-muted">Mostramos {data.items.length} de {data.total}. Busca para encontrar a alguien más.</p> : null}
                 </>
             )}
             {creating ? <CustomerFormModal location={location} customer={null} onClose={() => setCreating(false)} onSaved={(created) => { setCreating(false); toast(`${created.name} ya es cliente.`, 'success'); reload(); }} /> : null}

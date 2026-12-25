@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { IconPlus, IconReceipt2, IconRepeat } from '@tabler/icons-react';
-import { PanelButton, PanelNotice, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconPlus, IconRepeat } from '@tabler/icons-react';
+import { PanelButton, PanelNotice, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { EXPENSE_CATEGORY, EXPENSE_SOURCE, financeApi, type RestoExpense } from '@/lib/finance-api';
 import { createIdempotencyKey, type RestoResult } from '@/lib/resto-api';
 import { ExpenseModal, PayExpenseModal } from './expense-modal';
@@ -39,7 +39,7 @@ export function ExpensesTab(props: FinanceProps) {
 
     return (
         <>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="ro-segment" role="tablist" aria-label="Gastos">
                     <button type="button" role="tab" aria-selected={view === 'pending'} onClick={() => setView('pending')}>Por pagar</button>
                     <button type="button" role="tab" aria-selected={view === 'paid'} onClick={() => setView('paid')}>Pagados</button>
@@ -57,11 +57,10 @@ export function ExpensesTab(props: FinanceProps) {
                     ) : null}
                     {view === 'pending' && data.owed.filter((item) => item.supplier).length > 1 ? <div className="mt-3 flex flex-wrap gap-2">{data.owed.filter((item) => item.supplier).slice(0, 6).map((item) => <span key={item.supplier} className="ro-status">{item.supplier}, {money(item.totalMinor)}</span>)}</div> : null}
                     {data.items.length === 0 ? (
-                        <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
-                            <span className="rp-empty-icon"><IconReceipt2 size={26} stroke={1.6} /></span>
-                            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{view === 'pending' ? 'No debes nada' : 'Sin pagos este mes'}</h2>
-                            <p className="max-w-md text-base text-fg-secondary">Registra arriendo, sueldos y servicios para saber cuánto ganas de verdad. Las compras de Inventario llegan solas.</p>
-                        </div>
+                        <PanelCard className="mt-6"><PanelEmptyState
+                            title={view === 'pending' ? 'No debes nada' : 'Sin pagos este mes'}
+                            description="Registra arriendo, sueldos y servicios para saber cuánto ganas de verdad. Las compras de Inventario llegan solas."
+                        /></PanelCard>
                     ) : (
                         <ul className="rp-surface rp-list mt-4">
                             {data.items.map((item) => (

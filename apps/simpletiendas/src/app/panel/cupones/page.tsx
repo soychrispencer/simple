@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import type { TiendaCouponView } from '@simple/types';
-import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { SimpleLoading } from '@simple/ui/layout';
+import { PanelCard, PanelEmptyState, PanelField, PanelNotice, PanelPageHeader, PanelScrollModal, PanelSectionTabs } from '@simple/ui/panel';
 import { promotionTabs } from '@/components/panel/panel-section-tabs';
 import { couponLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerCouponsResponse } from '@/lib/tiendas-api';
@@ -15,10 +16,13 @@ export default function SellerCouponsPage() {
     const [discountValue, setDiscountValue] = useState('10');
     const [minOrderClp, setMinOrderClp] = useState('0');
     const [error, setError] = useState('');
+    const [creating, setCreating] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
         const res = await tiendasFetch<SellerCouponsResponse>('/api/tiendas/panel/coupons');
         if (res.ok && res.data) setCoupons(res.data.coupons);
+        setLoading(false);
     }, []);
 
     useEffect(() => {
@@ -42,6 +46,7 @@ export default function SellerCouponsPage() {
             return;
         }
         setCode('');
+        setCreating(false);
         void load();
     };
 
@@ -52,14 +57,16 @@ export default function SellerCouponsPage() {
         void load();
     };
 
+    const openForm = () => { setError(''); setCreating(true); };
+
     return (
         <div className="grid gap-4">
-            <PanelPageHeader title="Promoción" description="Un código para compartir con tus clientes. Desde el plan Pro." />
+            <PanelPageHeader title="Promoción" actions={coupons.length > 0 ? <button type="button" className="simple-chip simple-chip--ink" onClick={openForm}><IconPlus size={18} aria-hidden /> Nuevo cupón</button> : undefined} />
             <PanelSectionTabs items={promotionTabs} activeKey="cupones" ariaLabel="Secciones de promoción" />
-            {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            {error && !creating ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
-            <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5">
-                <div className="grid gap-4 sm:grid-cols-3">
+            {creating ? <PanelScrollModal title="Nuevo cupón" size="sm" onClose={() => setCreating(false)}><form onSubmit={handleCreate} className="grid gap-4">
+                <div className="grid gap-4">
                     <PanelField label="Código"><input type="text" required value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="BIENVENIDA10" className="form-input uppercase" /></PanelField>
                     <PanelField label={discountType === 'percent' ? 'Descuento en %' : 'Descuento en pesos'}><input type="number" min={1} max={discountType === 'percent' ? 100 : undefined} required inputMode="numeric" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} className="form-input" /></PanelField>
                     <PanelField label="Compra mínima"><input type="number" min={0} inputMode="numeric" value={minOrderClp} onChange={(event) => setMinOrderClp(event.target.value)} className="form-input" /></PanelField>
@@ -71,10 +78,11 @@ export default function SellerCouponsPage() {
                     </div>
                     <button type="submit" className="simple-chip simple-chip--ink">Crear cupón</button>
                 </div>
-            </form>
+                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+            </form></PanelScrollModal> : null}
 
-            {coupons.length === 0 ? (
-                <PanelEmptyState title="Aún no tienes cupones" description="Crea el primero y compártelo con tus clientes." />
+            {loading ? <SimpleLoading label="Cargando tus cupones" /> : coupons.length === 0 ? (
+                <PanelCard><PanelEmptyState title="Aún no tienes cupones" description="Un código con descuento para compartir con tus clientes. Desde el plan Pro." action={<button type="button" className="simple-chip simple-chip--ink" onClick={openForm}>Crear cupón</button>} /></PanelCard>
             ) : (
                 <ul className="simple-card px-5 py-2">
                     {coupons.map((coupon) => (

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
+import { SimpleTabs } from '@simple/ui/layout';
 import { AccountTeamManager, PanelButton, PanelNotice, PanelPageFrame, SkeletonList } from '@simple/ui/panel';
 import { clockLabel } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
@@ -52,11 +53,9 @@ function TeamPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader title="Equipo" />
-            {week ? <div className="mt-8"><ClockCard location={location} mine={week.mine} nextShift={thisWeek ? nextLabel : null} onChanged={() => void load()} /></div> : null}
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-                <div className="ro-segment" role="tablist" aria-label="Equipo">
-                    {TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
-                </div>
+            {week ? <div className="mt-4"><ClockCard location={location} mine={week.mine} nextShift={thisWeek ? nextLabel : null} onChanged={() => void load()} /></div> : null}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                <SimpleTabs bleed={false} label="Secciones del equipo" value={tab} onChange={setTab} items={TABS} />
                 {tab !== 'people' ? (
                     <div className="flex items-center gap-2">
                         {!thisWeek ? <PanelButton variant="secondary" className="h-10 px-4" onClick={() => setMonday(mondayOf(today))}>Esta semana</PanelButton> : null}
@@ -66,10 +65,10 @@ function TeamPage() {
                     </div>
                 ) : null}
             </div>
-            {error ? <div className="mt-6"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
+            {error ? <div className="mt-4"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
             {tab === 'people' ? (
-                business.isPersonal ? <BusinessSpaceCard personalAccountId={business.id} suggestedName={location.name} /> : <div className="mt-6"><Members /></div>
-            ) : !week ? (error ? null : <div className="mt-6"><SkeletonList count={3} /></div>)
+                business.isPersonal ? <BusinessSpaceCard personalAccountId={business.id} suggestedName={location.name} /> : <div className="mt-4"><Members /></div>
+            ) : !week ? (error ? null : <div className="mt-4"><SkeletonList count={3} /></div>)
                 : tab === 'shifts' ? <Schedule location={location} week={week} monday={monday} onChanged={() => void load()} />
                     : <Attendance location={location} week={week} monday={monday} onChanged={() => void load()} />}
         </PanelPageFrame>

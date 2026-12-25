@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { IconClipboardCheck, IconHistory, IconPencil, IconPlus, IconSearch, IconTrash, IconTrashX } from '@tabler/icons-react';
-import { PanelButton, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { RowMenu } from '@/components/ui/row-menu';
 import { StatTile } from '@/components/ui/stat-tile';
 import { inventoryApi, type RestoIngredient, type RestoInventory } from '@/lib/inventory-api';
@@ -47,24 +47,22 @@ export function StockList({ location, inventory, canManage, money, onChanged }: 
 
     if (ingredients.length === 0) {
         return (
-            <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
-                <span className="rp-empty-icon"><IconClipboardCheck size={26} stroke={1.6} /></span>
-                <h2 className="mt-3 text-2xl font-semibold tracking-tight">Empieza por lo que más usas</h2>
-                <p className="max-w-md text-base text-fg-secondary">Con diez ingredientes ya sabes cuánto te cuesta tu plato más vendido. También se crean solos cuando ingresas una compra.</p>
-                {canManage ? <PanelButton variant="primary" className="mt-4 h-11 px-5" onClick={() => setAction({ kind: 'create' })}><IconPlus size={18} stroke={2} /> Agregar ingrediente</PanelButton> : null}
-                {action?.kind === 'create' ? <IngredientModal location={location} ingredient={null} canSeeCosts={canSeeCosts} onClose={() => setAction(null)} onSaved={() => done('Ingrediente agregado.')} /> : null}
-            </div>
+            <PanelCard className="mt-4"><PanelEmptyState
+                title="Empieza por lo que más usas"
+                description="Con diez ingredientes ya sabes cuánto te cuesta tu plato más vendido. También se crean solos cuando ingresas una compra."
+                action={canManage ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAction({ kind: 'create' })}><IconPlus size={18} stroke={2} /> Agregar ingrediente</PanelButton> : null}
+            />{action?.kind === 'create' ? <IngredientModal location={location} ingredient={null} canSeeCosts={canSeeCosts} onClose={() => setAction(null)} onSaved={() => done('Ingrediente agregado.')} /> : null}</PanelCard>
         );
     }
 
     return (
         <>
-            <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
                 <StatTile label="Por reponer" value={low.length} hint={low.length === 0 ? 'Todo sobre el mínimo' : 'Agotados o bajo el mínimo'} active={onlyLow} onClick={() => setOnlyLow((current) => !current)} />
                 <StatTile label="Ingredientes" value={ingredients.length} hint={`${ingredients.filter((item) => item.recipes > 0).length} en recetas`} />
                 {inventory.valueMinor === null ? null : <StatTile label="Valor de lo que hay" value={money(inventory.valueMinor)} hint="Sin IVA, a costo promedio" />}
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
                 <label className="rp-search flex h-11 min-w-0 flex-1 basis-56 items-center gap-2 px-3.5"><IconSearch size={18} stroke={1.8} className="shrink-0 text-fg-muted" aria-hidden /><input type="search" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" value={search} placeholder="Buscar ingrediente" aria-label="Buscar ingrediente" onChange={(event) => setSearch(event.target.value)} /></label>
                 <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setAction({ kind: 'count' })}><IconClipboardCheck size={18} stroke={1.8} /> Contar</PanelButton>
                 {canManage ? <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setAction({ kind: 'create' })}><IconPlus size={18} stroke={2} /> Ingrediente</PanelButton> : null}

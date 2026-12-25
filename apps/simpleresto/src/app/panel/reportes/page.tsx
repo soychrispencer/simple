@@ -2,18 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconArrowDownRight, IconArrowUpRight, IconChartBar } from '@tabler/icons-react';
+import { IconArrowDownRight, IconArrowUpRight } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonCard } from '@simple/ui/panel';
+import { PanelBars, PanelButton, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageFrame, SkeletonCard } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { AskView } from '@/components/reports/ask-view';
 import { ProductAdviceView } from '@/components/reports/product-advice';
-import { RankedBars } from '@/components/reports/ranked-bars';
 import { SalesChart } from '@/components/reports/sales-chart';
 import { useResto } from '@/components/resto-context';
 import { ModernSelect } from '@simple/ui/forms';
+import { SimpleTabs } from '@simple/ui/layout';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
-import { StatTile } from '@/components/ui/stat-tile';
 import { restoReportsApi, type RestoPaymentMethod, type RestoSalesReport } from '@/lib/resto-api';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
@@ -90,7 +89,7 @@ export default function ReportesPage() {
         return (
             <PanelPageFrame>
                 <RestoPageHeader title="Estadísticas" />
-                <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede ver las ventas del local.</PanelNotice>
+                <PanelNotice tone="info" className="mt-4">Solo el dueño o un administrador puede ver las ventas del local.</PanelNotice>
             </PanelPageFrame>
         );
     }
@@ -102,12 +101,16 @@ export default function ReportesPage() {
         <PanelPageFrame>
             <RestoPageHeader
                 title="Estadísticas"
-                description={view === 'products' ? 'Qué destacar, ajustar o retirar de tu carta.' : view === 'ask' ? 'Respuestas a partir de los datos de tu local.' : invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
+                description={view !== 'sales' ? undefined : invalid ? 'Elige las fechas.' : rangeLabel(range)}
             />
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div className="ro-segment" role="tablist" aria-label="Secciones de estadísticas">
-                {([['sales', 'Ventas'], ['products', 'Platos'], ...(activeLocation.flags.ai ? [['ask', 'Preguntar']] : [])] as Array<[typeof view, string]>).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>)}
-            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><SimpleTabs
+                bleed={false}
+                label="Secciones de estadísticas"
+                value={view}
+                onChange={setView}
+                items={[{ id: 'sales', label: 'Ventas' }, { id: 'products', label: 'Platos' }, ...(activeLocation.flags.ai ? [{ id: 'ask' as const, label: 'Preguntar' }] : [])]}
+            />
             {view === 'sales' ? <div className="w-full sm:w-44"><ModernSelect ariaLabel="Período" value={preset} options={PRESETS.map((item) => ({ value: item.key, label: item.label }))} onChange={(next) => {
                 if (next === 'custom') setCustom(range);
                 setError(null);
@@ -125,12 +128,12 @@ export default function ReportesPage() {
             ) : null}
 
             {error ? (
-                <div className="mt-6 grid justify-items-start gap-3">
+                <div className="mt-4 grid justify-items-start gap-3">
                     <PanelNotice tone="error">{error}</PanelNotice>
                     <PanelButton variant="secondary" onClick={() => void load()}>Reintentar</PanelButton>
                 </div>
             ) : report ? <ReportBody report={report} /> : invalid ? null : (
-                <div className="mt-8 grid gap-4" role="status"><span className="sr-only">Cargando el reporte…</span><SkeletonCard /><SkeletonCard /></div>
+                <div className="mt-4 grid gap-4" role="status"><span className="sr-only">Cargando el reporte…</span><SkeletonCard /><SkeletonCard /></div>
             )}
             </>}
         </PanelPageFrame>
@@ -145,27 +148,24 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
 
     return (
         <>
-            {hasSales || orders.received > 0 ? <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatTile label="Ventas" value={<span className="rr-figure">{money(sales.totalMinor)}</span>} hint={<Delta report={report} />} />
-                <StatTile label="Promedio por cobro" value={<span className="rr-figure">{sales.averageMinor === null ? '–' : money(sales.averageMinor)}</span>} hint={plural(sales.paymentCount, 'cobro', 'cobros')} />
-                <StatTile label="Pedidos recibidos" value={<span className="rr-figure">{orders.received}</span>} hint={orders.cancelled ? plural(orders.cancelled, 'anulado', 'anulados') : 'Ninguno anulado'} />
-                <StatTile
-                    label="Preparación promedio"
-                    value={<span className="rr-figure">{preparation.averageSeconds === null ? '–' : durationLabel(preparation.averageSeconds)}</span>}
-                    hint={preparation.orderCount ? `De tomado a listo, en ${plural(preparation.orderCount, 'pedido', 'pedidos')}` : 'Se mide de tomado a listo'}
-                   
-                />
-            </div> : null}
+            {hasSales || orders.received > 0 ? <div className="mt-4"><PanelNumbers
+                signal={{ title: 'Vendiste', value: money(sales.totalMinor), detail: <Delta report={report} /> }}
+                rows={[
+                    ...(sales.averageMinor === null ? [] : [{ label: `Promedio de ${plural(sales.paymentCount, 'cobro', 'cobros')}`, value: money(sales.averageMinor) }]),
+                    { label: 'Pedidos recibidos', value: orders.cancelled ? `${orders.received}, ${plural(orders.cancelled, 'anulado', 'anulados')}` : orders.received },
+                    ...(preparation.averageSeconds === null ? [] : [{ label: 'De tomado a listo, en promedio', value: durationLabel(preparation.averageSeconds) }]),
+                ]}
+            /></div> : null}
 
             {hasSales ? (
                 <>
-                    <div className="mt-6"><SalesChart key={`${report.range.from}:${report.range.to}`} report={report} /></div>
-                    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+                    <div className="mt-4"><SalesChart key={`${report.range.from}:${report.range.to}`} report={report} /></div>
+                    <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                         <section className="rp-surface p-5 sm:p-6">
                             <h2 className="text-base font-semibold tracking-tight">Lo más vendido</h2>
                             <p className="mb-5 mt-1 text-sm text-fg-secondary">Por unidades, en pedidos pagados.</p>
                             {report.topProducts.length ? (
-                                <RankedBars items={report.topProducts.map((product, index) => ({
+                                <PanelBars items={report.topProducts.map((product, index) => ({
                                     key: `${index}-${product.name}`,
                                     label: product.name,
                                     amount: product.quantity,
@@ -177,11 +177,11 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                         <div className="grid gap-6">
                             <section className="rp-surface p-5 sm:p-6">
                                 <h2 className="mb-5 text-base font-semibold tracking-tight">Cómo te pagaron</h2>
-                                <RankedBars of={sales.totalMinor} items={report.byMethod.map((row) => ({ key: row.method, label: METHOD_LABEL[row.method], amount: row.totalMinor, value: money(row.totalMinor) }))} />
+                                <PanelBars of={sales.totalMinor} items={report.byMethod.map((row) => ({ key: row.method, label: METHOD_LABEL[row.method], amount: row.totalMinor, value: money(row.totalMinor) }))} />
                             </section>
                             <section className="rp-surface p-5 sm:p-6">
                                 <h2 className="mb-5 text-base font-semibold tracking-tight">Dónde vendiste</h2>
-                                <RankedBars of={sales.totalMinor} items={report.byChannel.map((row) => ({ key: row.channel, label: CHANNEL_LABEL[row.channel] ?? row.channel, amount: row.totalMinor, hint: plural(row.count, 'pedido', 'pedidos'), value: money(row.totalMinor) }))} />
+                                <PanelBars of={sales.totalMinor} items={report.byChannel.map((row) => ({ key: row.channel, label: CHANNEL_LABEL[row.channel] ?? row.channel, amount: row.totalMinor, hint: plural(row.count, 'pedido', 'pedidos'), value: money(row.totalMinor) }))} />
                                 {report.tipsMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Aparte de la venta, recibieron {money(report.tipsMinor)} en propinas.</p> : null}
                                 {sales.discountMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Diste {money(sales.discountMinor)} en descuentos y cortesías.</p> : null}
                                 {sales.deliveryFeeMinor > 0 ? <p className="mt-4 text-sm text-fg-muted">Incluye {money(sales.deliveryFeeMinor)} cobrados por despacho.</p> : null}
@@ -191,14 +191,13 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
                 </>
             ) : (
                 <PanelEmptyState
-                    className="mt-6"
-                    illustration={<IconChartBar size={28} stroke={1.6} />}
+                    className="mt-4"
                     title="Sin ventas en este período"
                     description="Aquí verás tus ventas, lo más vendido y los medios de pago apenas cobres en la caja."
-                    action={<Link href="/panel/caja" className="rp-ghost-link">Ir a la caja</Link>}
+                    action={<Link href="/panel/caja" className="simple-chip simple-chip--ink">Ir a la caja</Link>}
                 />
             )}
-            <p className="mt-6 text-sm text-fg-muted">Cuenta los cobros vigentes, no los anulados. Los días van de medianoche a medianoche. No reemplaza tu contabilidad ni tus boletas.</p>
+            <p className="mt-4 text-sm text-fg-muted">Cuenta los cobros vigentes, no los anulados. Los días van de medianoche a medianoche. No reemplaza tu contabilidad ni tus boletas.</p>
         </>
     );
 }

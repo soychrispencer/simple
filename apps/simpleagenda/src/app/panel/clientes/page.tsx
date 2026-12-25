@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconCalendarPlus, IconId } from '@tabler/icons-react';
+import { IconPlus, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconCalendarPlus, IconId } from '@tabler/icons-react';
+import { countTitle, PanelSearchField } from '@simple/ui/panel';
 import Link from 'next/link';
 import { SimpleMenu, SimpleAction, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { dateKey, formatClp, isPlatformLaunchActive } from '@simple/utils';
@@ -322,9 +323,7 @@ export default function ClientesPage() {
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <div className="panel-title-row mb-5 flex items-center justify-between gap-3 lg:mb-6">
-                <h1 className="type-page-title min-w-0">
-                    {loading || clients.length === 0 ? vocab.Clients : `${clients.length.toLocaleString('es-CL')} ${clients.length === 1 ? vocab.client : vocab.clients}`}
-                </h1>
+                <h1 className="type-page-title min-w-0">{countTitle(loading ? 0 : clients.length, vocab.client, vocab.clients)}</h1>
                 <div className="flex shrink-0 items-center gap-2">
                     <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
                         <IconUpload size={18} aria-hidden /> Importar
@@ -345,17 +344,7 @@ export default function ClientesPage() {
 
             {/* En el celular el buscador se abre con la lupa. */}
             <div className="lg:mb-4 lg:flex lg:items-start lg:gap-3">
-            <div className="relative mb-3 lg:mb-0 lg:w-80 lg:shrink-0">
-                <IconSearch size={18} className="absolute left-4 top-1/2 -translate-y-1/2 agenda-panel-muted" aria-hidden />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Nombre, correo o teléfono"
-                    aria-label={`Buscar ${vocab.clients}`}
-                    className="field-input field-input-with-leading-icon"
-                />
-            </div>
+            <PanelSearchField className="mb-3 lg:mb-0 lg:w-80 lg:shrink-0" label={`Buscar ${vocab.clients}`} placeholder="Nombre, correo o teléfono" value={query} onChange={setQuery} />
 
             {/* Filtros rápidos y etiquetas */}
             {clients.length > 0 && (

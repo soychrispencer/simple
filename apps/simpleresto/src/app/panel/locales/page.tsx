@@ -73,10 +73,10 @@ export default function BranchesPage() {
                 title="Estadísticas"
                 actions={can('location:manage') ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAdding(true)}><IconPlus size={18} stroke={2} /> Agregar local</PanelButton> : null}
             />
-            {error ? <div className="mt-6"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
-            {!overview && !error ? <div className="mt-8"><SkeletonList count={3} /></div> : null}
+            {error ? <div className="mt-4"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
+            {!overview && !error ? <div className="mt-4"><SkeletonList count={3} /></div> : null}
             {rows.length > 1 ? (
-                <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {/* Pesos y soles no se suman. */}
                     {currencies.size === 1 ? <StatTile label="Ventas de hoy" value={formatMoney({ amountMinor: sum((row) => row.salesMinor), currency: rows[0].currency as CurrencyCode })} hint={`En ${rows.length} locales`} /> : null}
                     <StatTile label="Cobros" value={sum((row) => row.paymentCount)} />
@@ -85,7 +85,7 @@ export default function BranchesPage() {
                 </div>
             ) : null}
             {rows.length > 0 ? (
-                <ul className="mt-6 grid gap-4 lg:grid-cols-2">
+                <ul className="mt-4 grid gap-4 lg:grid-cols-2">
                     {rows.map((branch) => {
                         const late = branch.waitingMinutes !== null && branch.waitingMinutes >= WAIT_ALERT_MINUTES;
                         return (

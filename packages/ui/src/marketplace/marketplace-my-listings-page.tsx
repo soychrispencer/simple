@@ -510,10 +510,10 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
                 description={kindTab === 'listings'
                     ? noListings ? undefined : `${listings.length} ${listings.length === 1 ? 'aviso' : 'avisos'}`
                     : kindTab === 'services'
-                        ? 'Edita servicios, packs y promociones de tu catálogo'
-                        : 'Edita stock, precios y visibilidad de tus productos'}
-                actions={kindTab === 'listings' && !noListings ? (
-                    <PanelButtonLink variant="primary" size="sm" href="/panel/publicar" className="h-9 px-4 text-sm">
+                        ? 'Lo que haces por tus clientes, con packs y promociones'
+                        : 'Lo que vendes además de tus avisos'}
+                actions={kindTab !== 'listings' || !noListings ? (
+                    <PanelButtonLink variant="primary" size="sm" href={kindTab === 'services' ? '/panel/publicar?op=service' : kindTab === 'products' ? '/panel/publicar?op=product' : '/panel/publicar'} className="h-11 px-5">
                         <IconPlus size={18} /> Publicar
                     </PanelButtonLink>
                 ) : undefined}

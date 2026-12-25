@@ -217,7 +217,7 @@ export default function OrganizerPromotionsPage() {
     const eventOptions = events.map((ev) => ({ value: ev.id, label: ev.title }));
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex items-center justify-between gap-3">
+            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
                 <h1 className="type-page-title">Promoción</h1>
                 {!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null}
             </header>

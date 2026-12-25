@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { IconPackage } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
+import { SimpleTabs } from '@simple/ui/layout';
+import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { PurchasesTab, RecipesTab, ShoppingTab } from '@/components/inventory/inventory-tabs';
 import { PreparationsTab } from '@/components/inventory/preparations-tab';
 import { StockList } from '@/components/inventory/stock-list';
@@ -64,12 +64,11 @@ export default function InventoryPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
-                    <span className="rp-empty-icon"><IconPackage size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Un inventario que se cuida solo</h2>
-                    <p className="max-w-md text-base text-fg-secondary">Arma la receta de tus platos y cada venta descuenta sus ingredientes. Si algo ya no alcanza, el plato se marca agotado.</p>
-                    {can('location:manage') ? <PanelButton variant="primary" className="mt-4 h-11 px-5" loading={enabling} onClick={() => void enable()}>Activar inventario</PanelButton> : <p className="text-sm text-fg-muted">El dueño puede activarlo en Mi negocio.</p>}
-                </div>
+                <PanelCard className="mt-4"><PanelEmptyState
+                    title="Un inventario que se cuida solo"
+                    description="Arma la receta de tus platos y cada venta descuenta sus ingredientes. Si algo ya no alcanza, el plato se marca agotado."
+                    action={can('location:manage') ? <PanelButton variant="primary" className="h-11 px-5" loading={enabling} onClick={() => void enable()}>Activar inventario</PanelButton> : <p className="text-sm text-fg-muted">El dueño puede activarlo en Mi negocio.</p>}
+                /></PanelCard>
             </PanelPageFrame>
         );
     }
@@ -78,12 +77,10 @@ export default function InventoryPage() {
     return (
         <PanelPageFrame>
             {header}
-            <div className="mt-6 overflow-x-auto [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Secciones del inventario">
-                {tabs.map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
-            </div></div>
+            <SimpleTabs className="mt-4" bleed={false} label="Secciones del inventario" value={tab} onChange={setTab} items={tabs} />
             {!inventory ? error ? (
-                <div className="mt-8 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void load()}>Reintentar</PanelButton></div>
-            ) : <div className="mt-8" role="status"><span className="sr-only">Cargando el inventario…</span><SkeletonList /></div>
+                <div className="mt-4 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void load()}>Reintentar</PanelButton></div>
+            ) : <div className="mt-4" role="status"><span className="sr-only">Cargando el inventario…</span><SkeletonList /></div>
                 : tab === 'stock' ? <StockList location={location} inventory={inventory} canManage={can('catalog:write')} money={money} onChanged={load} />
                     : tab === 'recipes' ? <RecipesTab location={location} inventory={inventory} money={money} onChanged={load} />
                         : tab === 'purchases' ? <PurchasesTab location={location} inventory={inventory} money={money} onChanged={load} />

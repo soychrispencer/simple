@@ -32,7 +32,7 @@ export function getAdminSectionTabs(
             ];
         case 'operacion':
             return [
-                { key: 'conversaciones', label: 'Conversaciones', href: '/operacion' },
+                { key: 'conversaciones', label: 'Mensajes', href: '/operacion' },
                 { key: 'publicaciones', label: 'Publicaciones', href: '/operacion/publicaciones' },
                 { key: 'fans', label: 'Fans', href: '/operacion/fans' },
                 { key: 'tickets', label: 'Tickets', href: '/tickets' },

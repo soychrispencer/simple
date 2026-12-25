@@ -2,9 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { IconArrowDownRight, IconArrowUpRight } from '@tabler/icons-react';
-import { PanelNotice } from '@simple/ui/panel';
-import { RankedBars } from '@/components/reports/ranked-bars';
-import { StatTile } from '@/components/ui/stat-tile';
+import { PanelBars, PanelNotice, PanelNumbers } from '@simple/ui/panel';
 import { EXPENSE_CATEGORY, financeApi, type FinanceMonth } from '@/lib/finance-api';
 import { MonthPicker } from './month-picker';
 import { monthLabel, useFinance, type FinanceProps } from './shared';
@@ -37,14 +35,18 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
     return (
         <>
             {picker}
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <StatTile label="Ventas netas" value={<span className="rr-figure">{money(now.netSalesMinor)}</span>} hint="Sin impuesto ni propinas" />
-                <StatTile label={now.resultMinor < 0 ? 'Pérdida' : 'Ganancia'} value={<span className="rr-figure">{signed(now.resultMinor)}</span>} hint={now.netSalesMinor > 0 ? `${share(now.resultMinor)} de la venta neta` : 'Todavía sin ventas'} />
-                <StatTile label="Dinero que quedó" value={<span className="rr-figure">{signed(flow)}</span>} hint={`Entró ${money(now.cashInMinor)}, salió ${money(now.cashOutMinor)}`} />
-            </div>
+            <div className="mt-4"><PanelNumbers
+                signal={{ title: now.resultMinor < 0 ? 'Pérdida del mes' : 'Ganancia del mes', value: signed(now.resultMinor), detail: now.netSalesMinor > 0 ? `${share(now.resultMinor)} de la venta neta` : 'Todavía sin ventas' }}
+                rows={[
+                    { label: 'Ventas netas, sin impuesto ni propinas', value: money(now.netSalesMinor) },
+                    { label: 'Entró', value: money(now.cashInMinor) },
+                    { label: 'Salió', value: money(now.cashOutMinor) },
+                    { label: 'Dinero que quedó', value: signed(flow) },
+                ]}
+            /></div>
             {data.withoutRecipePercent > 0 && now.netSalesMinor > 0 ? <PanelNotice tone="info" className="mt-4">El {data.withoutRecipePercent}% de lo vendido no tiene receta, así que su costo no está descontado. La ganancia real es menor.</PanelNotice> : null}
 
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <div className="grid grid-cols-1 gap-6">
                 <section className="rp-surface p-5 sm:p-6">
                     <h2 className="text-base font-semibold tracking-tight">Estado de resultados</h2>
@@ -68,13 +70,13 @@ export function SummaryTab({ location, money, today }: FinanceProps) {
                         <h2 className="text-base font-semibold tracking-tight">Flujo de caja</h2>
                         <p className="mb-5 mt-1 text-sm text-fg-secondary">El dinero que de verdad entró y salió, con impuesto.</p>
                         <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold"><IconArrowDownRight size={16} aria-hidden /> Entró {money(now.cashInMinor)}</h3>
-                        {now.cashIn.length ? <RankedBars of={now.cashInMinor} items={now.cashIn.map((row) => ({ key: row.source, label: SOURCE[row.source], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
+                        {now.cashIn.length ? <PanelBars of={now.cashInMinor} items={now.cashIn.map((row) => ({ key: row.source, label: SOURCE[row.source], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
                         <h3 className="mb-3 mt-7 flex items-center gap-1.5 text-sm font-semibold"><IconArrowUpRight size={16} aria-hidden /> Salió {money(now.cashOutMinor)}</h3>
-                        {now.cashOut.length ? <RankedBars of={now.cashOutMinor} items={now.cashOut.map((row) => ({ key: row.category, label: EXPENSE_CATEGORY[row.category], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
+                        {now.cashOut.length ? <PanelBars of={now.cashOutMinor} items={now.cashOut.map((row) => ({ key: row.category, label: EXPENSE_CATEGORY[row.category], amount: row.totalMinor, value: money(row.totalMinor) }))} /> : <p className="text-sm text-fg-muted">Nada todavía.</p>}
                         {data.tipsMinor > 0 ? <p className="mt-6 text-sm text-fg-muted">Las propinas ({money(data.tipsMinor)}) no se incluyen: son del equipo.</p> : null}
                     </section>
             </div>
-            <p className="mt-6 text-sm text-fg-muted">Te ayuda a decidir; no reemplaza tu contabilidad. Los retiros de caja no cuentan como gasto hasta que los registras en Gastos.</p>
+            <p className="mt-4 text-sm text-fg-muted">Te ayuda a decidir; no reemplaza tu contabilidad. Los retiros de caja no cuentan como gasto hasta que los registras en Gastos.</p>
         </>
     );
 }

@@ -18,7 +18,7 @@ import {
 } from '@/lib/fans-api';
 import type { CheckoutTarget } from '@/components/checkout-sheet';
 import { ManualPaymentMethodsCard, PendingManualPaymentsCard } from '@/components/studio-manual-payments';
-import { PanelField } from '@simple/ui/panel';
+import { PanelField, PanelNumbers } from '@simple/ui/panel';
 
 type Props = {
     profile: any;
@@ -216,21 +216,15 @@ export function StudioWalletPricing({
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
             {showWallet ? (
                 <>
-                    <section className="simple-card grid gap-5 p-5 lg:p-6">
-                        <div>
-                            <p className="text-(--fg-muted)">Has recibido</p>
-                            <p className="mt-1 text-[2.75rem] leading-none font-semibold tracking-tight">{fmt(wallet?.grossTotal ?? 0)}</p>
-                            <p className="mt-2 text-(--fg-muted)">{wallet?.directEntriesCount ?? 0} {wallet?.directEntriesCount === 1 ? 'pago, directo' : 'pagos, directo'} a tus cuentas</p>
-                        </div>
-                        {(wallet?.grossTotal ?? 0) > 0 ? (
-                            <dl className="border-t border-(--border)">
-                                <div className="simple-row justify-between"><dt>Por Mercado Pago</dt><dd className="font-semibold">{fmt(wallet?.mercadoPagoTotal ?? 0)}</dd></div>
-                                <div className="simple-row justify-between"><dt>En dólares digitales</dt><dd className="font-semibold">{fmt(wallet?.usdcTotal ?? 0)}</dd></div>
-                                {otherTotal > 0 ? <div className="simple-row justify-between"><dt>Por transferencia o enlace</dt><dd className="font-semibold">{fmt(otherTotal)}</dd></div> : null}
-                                <div className="simple-row justify-between"><dt>Ahorro frente a una comisión del 20%</dt><dd className="font-semibold">{fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2))}</dd></div>
-                            </dl>
-                        ) : null}
-                    </section>
+                    <PanelNumbers
+                        signal={{ title: 'Has recibido', value: fmt(wallet?.grossTotal ?? 0), detail: `${wallet?.directEntriesCount ?? 0} ${wallet?.directEntriesCount === 1 ? 'pago, directo' : 'pagos, directo'} a tus cuentas` }}
+                        rows={(wallet?.grossTotal ?? 0) > 0 ? [
+                            { label: 'Por Mercado Pago', value: fmt(wallet?.mercadoPagoTotal ?? 0) },
+                            { label: 'En dólares digitales', value: fmt(wallet?.usdcTotal ?? 0) },
+                            ...(otherTotal > 0 ? [{ label: 'Por transferencia o enlace', value: fmt(otherTotal) }] : []),
+                            { label: 'Ahorro frente a una comisión del 20%', value: fmt(wallet?.competitorFeeSaved ?? Math.round((wallet?.grossTotal ?? 0) * 0.2)) },
+                        ] : []}
+                    />
 
                     <PendingManualPaymentsCard profileId={profile.id} displayCurrency={displayCurrency} onRefresh={onRefresh} onNotice={onNotice} />
 

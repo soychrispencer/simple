@@ -29,7 +29,7 @@ import {
     type FansPaymentOption,
     type FansQuickReply,
 } from '@/lib/fans-api';
-import { PanelField } from '@simple/ui/panel';
+import { PanelCard, PanelEmptyState, PanelField } from '@simple/ui/panel';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
@@ -644,14 +644,15 @@ function MessagesContent() {
                     </ul>
                 ) : null}
 
+                {conversations.length === 0 && !activeConv ? (
+
+                    <PanelCard><PanelEmptyState title="Sin conversaciones" description="Abre la página de un creador y toca Mensaje para empezar." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>} /></PanelCard>
+
+                ) : (
+
                 <div className={`grid grid-cols-[minmax(0,1fr)] gap-5 md:h-[calc(100dvh-13rem)] md:min-h-[32rem] md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] ${activeConv?.isCreatorView ? 'xl:grid-cols-[20rem_minmax(0,1fr)_18rem]' : ''}`}>
                     <div className={`md:overflow-y-auto ${activeConv ? 'max-md:hidden' : ''}`}>
-                        {conversations.length === 0 ? (
-                            <div className="grid justify-items-start gap-4">
-                                <p className="text-(--fg-muted)">Abre la página de un creador y toca Mensaje para empezar.</p>
-                                <Link href="/explorar" className="simple-chip simple-chip--ink">Explorar creadores</Link>
-                            </div>
-                        ) : (
+                        {conversations.length > 0 ? (
                             <ul className="simple-card px-5 py-2">
                                 {conversations.map((conv) => (
                                     <li key={conv.id} className="simple-row">
@@ -666,7 +667,7 @@ function MessagesContent() {
                                     </li>
                                 ))}
                             </ul>
-                        )}
+                        ) : null}
                     </div>
 
                     {activeConv ? (
@@ -809,7 +810,7 @@ function MessagesContent() {
                     ) : null}
 
                     {activeConv?.isCreatorView ? <aside className="simple-card hidden content-start overflow-y-auto p-5 xl:grid">{fanInfo(activeConv)}</aside> : null}
-                </div>
+                </div>)}
             </div>
 
             <CheckoutBottomSheet

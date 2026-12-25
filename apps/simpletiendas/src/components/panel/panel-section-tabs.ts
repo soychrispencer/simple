@@ -11,12 +11,6 @@ export const promotionTabs: PanelSectionTabItem[] = [
     { key: 'compartir', label: 'Compartir', href: '/panel/difusion' },
 ];
 
-/** Lo que tú compras en otras tiendas. */
-export const purchaseTabs: PanelSectionTabItem[] = [
-    { key: 'compras', label: 'Compras', href: '/panel/compras' },
-    { key: 'guardados', label: 'Guardados', href: '/panel/guardados' },
-];
-
 /** Mi negocio: tu tienda. */
 export const businessTabs = buildBusinessTabs({
     datos: '/panel/mi-tienda',
@@ -24,8 +18,10 @@ export const businessTabs = buildBusinessTabs({
     configuraciones: '/panel/mi-tienda?s=pagos',
 });
 
-/** Configuración: tu cuenta. */
+/** Configuración: tu cuenta, también lo que tú compras en otras tiendas. */
 export const accountTabs = buildAccountTabs({
     ubicacion: '/panel/mi-cuenta/ubicacion',
+    compras: '/panel/compras',
+    guardados: '/panel/guardados',
     plan: '/panel/planes',
 });

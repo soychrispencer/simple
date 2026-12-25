@@ -45,12 +45,12 @@ export function TransfersTab({ location, locations, inventory, onChanged }: { lo
 
     return (
         <>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-fg-secondary">{targets.length > 0 ? 'Envía ingredientes o preparaciones a otro de tus locales.' : 'Activa el inventario en otro de tus locales para poder enviarle.'}</p>
                 <PanelButton variant="primary" className="h-11 px-5" disabled={targets.length === 0 || inventory.ingredients.length === 0} onClick={() => setSending(true)}><IconPlus size={18} stroke={2} /> Enviar a otro local</PanelButton>
             </div>
             {incoming.length > 0 ? (
-                <section className="mt-6" aria-label="Por recibir">
+                <section className="mt-4" aria-label="Por recibir">
                     <h2 className="text-lg font-semibold tracking-tight">Por recibir</h2>
                     <ul className="rp-surface rp-list mt-3">
                         {incoming.map((item) => (
@@ -67,7 +67,7 @@ export function TransfersTab({ location, locations, inventory, onChanged }: { lo
                 </section>
             ) : null}
             {rest.length === 0 ? incoming.length > 0 ? null : <div className="ro-empty mt-4"><IconTruck size={22} stroke={1.5} /><p>Todavía no hay traslados.</p></div> : (
-                <ul className="rp-surface rp-list mt-6">
+                <ul className="rp-surface rp-list mt-4">
                     {rest.map((item) => {
                         const missing = item.lines.filter((line) => line.received !== null && line.received < line.quantity);
                         return (

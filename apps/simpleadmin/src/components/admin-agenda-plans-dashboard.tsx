@@ -153,7 +153,7 @@ export function AdminAgendaPlansDashboard({ user }: { user: AdminSessionUser }) 
             </PanelNotice>
 
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <PanelStatCard label="Cuentas Agenda" value={String(summary.total)} meta="Perfiles registrados" />
+                <PanelStatCard label="Cuentas" value={String(summary.total)} meta="Perfiles registrados" />
                 <PanelStatCard label="Pruebas Pro" value={String(summary.trial)} meta="Acceso 14 días" />
                 <PanelStatCard label="Pro activos" value={String(summary.pro)} meta={formatAgendaProMonthlyPrice()} />
                 <PanelStatCard label="Negocios activos" value={String(summary.negocios)} meta={formatAgendaTeamsMonthlyPrice()} />

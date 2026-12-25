@@ -142,6 +142,7 @@ export {
 } from './account-platforms';
 export {
     PanelAccountShell,
+    ACCOUNT_SECTION_DESCRIPTIONS,
     MARKETPLACE_ACCOUNT_SECTION_TABS,
     type PanelAccountShellProps,
 } from './account-shell';
@@ -275,8 +276,6 @@ export {
     MARKETPLACE_PUBLIC_PRODUCTS_CATEGORY_HINT,
     PUBLIC_PROFILE_CATALOG_EMPTY_MESSAGE,
     PUBLIC_PROFILE_PRODUCTS_EMPTY_MESSAGE,
-    BUSINESS_CATALOG_EDITOR_SECTION,
-    BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION,
     BUSINESS_SCHEDULE_PAGE,
     BUSINESS_SCHEDULE_EMPTY,
     BUSINESS_BLOCKED_DAYS_SECTION,
@@ -344,8 +343,6 @@ export {
 } from './business-copy';
 export {
     FINANCE_NAV_LABEL,
-    AGENDA_FINANCE_PAGE,
-    SERENATAS_FINANCE_PAGE,
     SUBSCRIPTION_BILLING_HISTORY,
     BUSINESS_PAYMENT_METHODS_PAGE,
 } from './finance-copy';
@@ -631,7 +628,6 @@ export {
 } from './panel-messages-inbox.js';
 export {
     MarketplaceContactsView,
-    type MarketplaceContactsCopy,
     type MarketplaceContactsViewProps,
 } from './marketplace-contacts-view.js';
 export {
@@ -669,10 +665,6 @@ export { ToastProvider, useToast } from './toast';
 
 export { Skeleton, SkeletonCard, SkeletonList } from './skeleton';
 
-export { FinanceSummaryCards, type FinanceSummaryCard } from './finance-summary-cards';
-export { FinancePeriodFilter, type PeriodOption } from './finance-period-filter';
-export { FinanceBarChart, type BarChartData } from './finance-bar-chart';
-export { FinanceDataTable, type FinanceColumn } from './finance-data-table';
 
 export {
     FacebookMarketplaceAssistCard,
@@ -725,3 +717,7 @@ export {
 } from './panel-tree';
 export { PanelBottomNav, panelBarItem } from './panel-bottom-nav';
 export { panelNavCommands, panelTabCommands } from './panel-tree-commands';
+export { PanelTitleAction } from './panel-title-action.js';
+export { countTitle, PanelPeopleList, PanelPersonHeader, PanelTimeline, type PanelPerson } from './panel-people.js';
+export { PanelReviews, type PanelReview } from './panel-reviews.js';
+export { PanelNumbers, PanelBars, PanelBarsCard, PanelMonthsCard, type PanelMonth, type PanelNumberRow, type PanelBarItem } from './panel-numbers.js';

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { IconCheck, IconExternalLink, IconInbox } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
+import { SimpleTabs } from '@simple/ui/layout';
 import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { DeliveryCard } from '@/components/delivery/delivery-card';
 import { PickupSection, UberConnectionSection } from '@/components/delivery/delivery-settings';
@@ -182,7 +183,7 @@ export default function DeliveryPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <PanelNotice tone="error" className="mt-8">{loadError}</PanelNotice>
+                <PanelNotice tone="error" className="mt-4">{loadError}</PanelNotice>
                 <PanelButton className="mt-4" variant="secondary" onClick={() => void load()}>Reintentar</PanelButton>
             </PanelPageFrame>
         );
@@ -191,7 +192,7 @@ export default function DeliveryPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <div className="mt-8" role="status" aria-live="polite"><span className="sr-only">Cargando delivery…</span><SkeletonList /></div>
+                <div className="mt-4" role="status" aria-live="polite"><span className="sr-only">Cargando delivery…</span><SkeletonList /></div>
             </PanelPageFrame>
         );
     }
@@ -206,15 +207,12 @@ export default function DeliveryPage() {
             {header}
 
             {canManage ? (
-                <div className="ro-segment mt-8" role="tablist" aria-label="Secciones de delivery">
-                    <button type="button" role="tab" aria-selected={current === 'orders'} onClick={() => setTab('orders')}>Despachos</button>
-                    <button type="button" role="tab" aria-selected={current === 'settings'} onClick={() => setTab('settings')}>Configuración</button>
-                </div>
+                <SimpleTabs className="mt-4" bleed={false} label="Secciones de delivery" value={current} onChange={setTab} items={[{ id: 'orders', label: 'Despachos' }, { id: 'settings', label: 'Configuración' }]} />
             ) : null}
 
             {current === 'orders' || !canManage ? (
                 <>
-                    <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
                         {columns.map((column) => (
                             <section key={column.id} aria-label={column.title}>
                                 <h2 className="mb-3 flex items-center justify-between gap-3 text-lg font-semibold tracking-tight">{column.title}<span className="ro-tab-count">{column.items.length}</span></h2>
@@ -256,7 +254,7 @@ export default function DeliveryPage() {
                 </>
             ) : (
                 <div className="rp-settings mt-2">
-                    <div className="rp-surface rp-setup-hero mt-6 grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
+                    <div className="rp-surface rp-setup-hero mt-4 grid gap-6 p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
                         <div>
                             <h2 className="text-2xl font-semibold tracking-tight">{missing === 0 ? 'Estás recibiendo pedidos' : 'Reparte sin tener flota'}</h2>
                             <p className="mt-2 max-w-sm text-sm text-fg-secondary">

@@ -197,7 +197,7 @@ export default function CajaPage() {
                         <PanelButton className="mt-4" variant="secondary" onClick={() => void load()}>Reintentar</PanelButton>
                     </>
                 ) : (
-                    <div className="mt-8" role="status" aria-live="polite"><span className="sr-only">Cargando la caja…</span><SkeletonList /></div>
+                    <div className="mt-4" role="status" aria-live="polite"><span className="sr-only">Cargando la caja…</span><SkeletonList /></div>
                 )}
             </PanelPageFrame>
         );
@@ -208,7 +208,7 @@ export default function CajaPage() {
             {header}
 
             {review.length > 0 ? (
-                <PanelNotice tone="warning" className="mt-8">
+                <PanelNotice tone="warning" className="mt-4">
                     <p className="font-semibold">{review.length === 1 ? 'Hay un pago por revisar' : `Hay ${review.length} pagos por revisar`}</p>
                     <p className="mt-1 text-sm">
                         Llegó por Mercado Pago cuando la cuenta ya estaba pagada o el pedido anulado: {review.map((payment) => `${money(payment.amountMinor)}${payment.tableName ? ` de ${payment.tableName}` : ''}`).join(', ')}. Si corresponde, devuélvelo desde tu cuenta de Mercado Pago.
@@ -217,7 +217,7 @@ export default function CajaPage() {
             ) : null}
 
             {receiptIssues.length > 0 ? (
-                <PanelNotice tone="warning" className="mt-8">
+                <PanelNotice tone="warning" className="mt-4">
                     <p className="font-semibold">{receiptIssues.length === 1 ? 'Hay una boleta con problemas' : `Hay ${receiptIssues.length} documentos con problemas`}</p>
                     <p className="mt-1 text-sm">{receiptIssues[0].lastError}</p>
                     <PanelButton variant="secondary" className="mt-3 h-10 px-4" onClick={() => setReceiptOf({ id: receiptIssues[0].paymentId, fiscal: [receiptIssues[0]] })}>Resolver</PanelButton>
@@ -225,14 +225,14 @@ export default function CajaPage() {
             ) : null}
 
             {shift ? (
-                <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <StatTile label="Cobrado en el turno" value={<span className="text-[1.5rem]">{money(shift.salesMinor)}</span>} hint={`${shift.paymentCount} ${shift.paymentCount === 1 ? 'cobro' : 'cobros'}`} />
                     <StatTile label="Efectivo en caja" value={<span className="text-[1.5rem]">{money(shift.expectedCashMinor)}</span>} hint="Lo que debería haber" />
                     <StatTile label="Mercado Pago" value={<span className="text-[1.5rem]">{money(shift.byMethod.mercadopago)}</span>} hint={waiting.length > 0 ? `${waiting.length} esperando pago` : 'Directo a tu cuenta'} />
                     <StatTile label="Tarjeta y otros" value={<span className="text-[1.5rem]">{money(shift.byMethod.card_manual + shift.byMethod.other)}</span>} hint={shift.byMethod.platform > 0 ? `Aparte, ${money(shift.byMethod.platform)} por apps` : 'Registrados a mano'} />
                 </div>
             ) : (
-                <section className="rp-surface rt-open mt-8 grid overflow-hidden md:grid-cols-2">
+                <section className="rp-surface rt-open mt-4 grid overflow-hidden md:grid-cols-2">
                     <div className="rp-setup-hero flex flex-col justify-center gap-3 p-6 sm:p-8">
                         <span className="rp-empty-icon"><IconCashRegister size={28} stroke={1.6} /></span>
                         <h2 className="mt-2 text-2xl font-semibold tracking-tight">La caja está cerrada</h2>
@@ -254,7 +254,7 @@ export default function CajaPage() {
                 </section>
             ) : null}
 
-            <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="mt-4 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                 <section aria-labelledby="por-cobrar">
                     <h2 id="por-cobrar" className="mb-3 flex items-baseline justify-between gap-3 text-lg font-semibold tracking-tight">
                         Por cobrar

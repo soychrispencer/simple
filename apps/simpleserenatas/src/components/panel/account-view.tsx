@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { resolveAvatarDisplayUrl } from '@/lib/resolve-avatar-url';
-import { PanelAccountPersonalDataSection, PanelAccountLocationContent, PanelAccountShell, PanelBlockHeader } from '@simple/ui/panel';
+import { PanelAccountHelp, PanelAccountPersonalDataSection, PanelAccountLocationContent, PanelAccountPlatforms, PanelAccountShell, PanelBlockHeader } from '@simple/ui/panel';
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { AccountThemePreferenceSection } from '@simple/ui/theme';
 import { PanelButton, PanelCard, PanelField, PanelNotice, PanelSwitch, usePanelConfirm } from '@simple/ui/panel';
@@ -18,6 +18,7 @@ import type { AppMode } from '@/lib/app-mode';
 import type { Section } from '@/context/serenata-context';
 import {
     type AccountTab,
+    accountTabDescription,
     getAccountPillItems,
     isAccountTab,
     isAccountTabVisible,
@@ -324,6 +325,7 @@ export function ProfileView({
         <PanelAccountShell
             activeKey={subsection}
             tabs={accountSectionTabs}
+            description={accountTabDescription(subsection)}
             onTabChange={(key) => {
                 if (isAccountTab(key)) void selectSubsection(key);
             }}
@@ -358,6 +360,9 @@ export function ProfileView({
             </div>
             ) : null}
 
+                {subsection === 'platforms' ? <PanelAccountPlatforms current="serenatas" /> : null}
+                {subsection === 'help' ? <PanelAccountHelp appLabel="SimpleSerenatas" /> : null}
+
                 {subsection === 'subscription' && subscriptionProfileActive ? (
                 <SubscriptionSection billingProfileType={profile === 'owner' ? 'provider' : 'musician'} />
             ) : null}
@@ -370,7 +375,6 @@ export function ProfileView({
                         activeSection={subsection === 'security' ? 'security' : 'personal'}
                         user={accountUser}
                         appLabel="Simple Serenatas"
-                        roleLabel="Cuenta Simple"
                         onSave={saveSharedAccountProfile}
                         onUploadAvatar={uploadSharedAccountAvatar}
                         onRequestEmailChange={serenatasApi.requestEmailChange}

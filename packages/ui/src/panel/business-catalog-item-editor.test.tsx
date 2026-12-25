@@ -4,6 +4,7 @@ import { EMPTY_CATALOG_PACK_FORM, EMPTY_CATALOG_PROMOTION_FORM } from './busines
 import { BusinessCatalogPackEditor } from './business-catalog-pack-editor';
 import { BusinessCatalogPromotionEditor } from './business-catalog-promotion-editor';
 import { PanelConfirmProvider } from './panel-confirm-provider';
+import { PanelPageHeader } from './panel-display';
 
 const ITEM = { id: 'uno', name: 'Primero', isActive: true };
 
@@ -25,12 +26,12 @@ describe('editor de catálogo compartido', () => {
         adapter.validate.mockReturnValueOnce('Falta el nombre.');
         const onNotice = vi.fn();
         render(
-            <BusinessCatalogPackEditor
+            <><PanelPageHeader title="Packs" /><BusinessCatalogPackEditor
                 adapter={adapter}
                 emptyForm={EMPTY_CATALOG_PACK_FORM}
                 onNotice={onNotice}
                 copy={{ actionLabel: 'Nuevo pack', createSubmitLabel: 'Guardar pack' }}
-            />,
+            /></>,
             { wrapper: PanelConfirmProvider },
         );
         expect(await screen.findByText('1 activo de 1')).toBeTruthy();

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TiendaPaymentMethod } from '@simple/types';
 import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
-import { PanelCard, PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
 import { formatClp, paymentMethodLabel } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
@@ -53,20 +53,10 @@ export default function SellerStatsPage() {
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader title="Estadísticas" />
 
-            <section className="simple-card simple-card--signal p-6">
-                <h2 className="font-semibold">Has vendido</h2>
-                <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">{formatClp(metrics.revenueClp)}</p>
-                <p className="mt-3 text-sm">{metrics.paidOrdersCount === 1 ? '1 pedido pagado' : `${metrics.paidOrdersCount} pedidos pagados`}, {metrics.deliveredOrdersCount ?? 0} {metrics.deliveredOrdersCount === 1 ? 'entregado' : 'entregados'}</p>
-            </section>
-
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {stats.map((stat) => (
-                    <div key={stat.label} className="simple-stat flex-col-reverse justify-end">
-                        <dt className="simple-stat__label">{stat.label}</dt>
-                        <dd className="simple-stat__value">{stat.value}</dd>
-                    </div>
-                ))}
-            </dl>
+            <PanelNumbers
+                signal={{ title: 'Has vendido', value: formatClp(metrics.revenueClp), detail: `${metrics.paidOrdersCount === 1 ? '1 pedido pagado' : `${metrics.paidOrdersCount} pedidos pagados`}, ${metrics.deliveredOrdersCount ?? 0} ${metrics.deliveredOrdersCount === 1 ? 'entregado' : 'entregados'}` }}
+                rows={stats}
+            />
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
                 <SimpleListCard title="Tus productos">

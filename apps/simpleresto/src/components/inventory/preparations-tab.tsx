@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { IconChefHat, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
-import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { FieldControl } from '@/components/ui/field-control';
 import { FormSubmit } from '@/components/ui/form-submit';
 import { RowMenu } from '@/components/ui/row-menu';
@@ -46,16 +46,14 @@ export function PreparationsTab({ location, inventory, canManage, money, onChang
     return (
         <>
             {items.length === 0 ? (
-                <div className="rp-empty-hero mt-8 grid justify-items-center gap-2 px-6 py-14 text-center">
-                    <span className="rp-empty-icon"><IconChefHat size={26} stroke={1.6} /></span>
-                    <h2 className="mt-3 text-2xl font-semibold tracking-tight">Lo que haces antes de servir</h2>
-                    <p className="max-w-md text-base text-fg-secondary">Guarda la receta de tus salsas, masas y caldos. Al prepararlos se descuentan sus ingredientes y sabes cuánto cuestan.</p>
-                    {canManage ? <PanelButton variant="primary" className="mt-4 h-11 px-5" disabled={ingredients.length === 0} onClick={() => setAction({ kind: 'edit', item: null })}><IconPlus size={18} stroke={2} /> Nueva preparación</PanelButton> : null}
-                    {canManage && ingredients.length === 0 ? <p className="text-sm text-fg-muted">Primero agrega ingredientes en Existencias.</p> : null}
-                </div>
+                <PanelCard className="mt-4"><PanelEmptyState
+                    title="Lo que haces antes de servir"
+                    description={ingredients.length === 0 ? 'Primero agrega ingredientes en Existencias. Luego guarda aquí la receta de tus salsas, masas y caldos.' : 'Guarda la receta de tus salsas, masas y caldos. Al prepararlos se descuentan sus ingredientes y sabes cuánto cuestan.'}
+                    action={canManage ? <PanelButton variant="primary" className="h-11 px-5" disabled={ingredients.length === 0} onClick={() => setAction({ kind: 'edit', item: null })}><IconPlus size={18} stroke={2} /> Nueva preparación</PanelButton> : null}
+                /></PanelCard>
             ) : (
                 <>
-                    <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-fg-secondary">Al preparar se descuentan los ingredientes y suma lo que rindió.</p>
                         {canManage ? <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setAction({ kind: 'edit', item: null })}><IconPlus size={18} stroke={2} /> Preparación</PanelButton> : null}
                     </div>

@@ -239,20 +239,9 @@ export const MARKETPLACE_PUBLIC_PRODUCTS_CATEGORY_HINT =
 export const PUBLIC_PROFILE_PRODUCTS_EMPTY_MESSAGE =
     'Este perfil aún no publica productos en su tienda.';
 
-export const BUSINESS_CATALOG_EDITOR_PRODUCTS_SECTION = {
-    title: 'Productos',
-    description: 'Stock, precios y visibilidad de tu catálogo.',
-} as const;
-
 /** Mensaje cuando un perfil público no tiene catálogo de servicios activo. */
 export const PUBLIC_PROFILE_CATALOG_EMPTY_MESSAGE =
     'Este perfil aún no publica servicios, packs ni promociones.';
-
-/** Encabezado interno opcional cuando el shell no lleva acciones propias del catálogo. */
-export const BUSINESS_CATALOG_EDITOR_SECTION = {
-    title: 'Servicios',
-    description: 'Edita el catálogo, packs y promociones.',
-} as const;
 
 export const BUSINESS_SCHEDULE_EMPTY = {
     title: 'Sin horarios configurados',
@@ -410,8 +399,8 @@ export const SERENATAS_BUSINESS_DATOS_PAGE = {
 } as const;
 
 export const SERENATAS_BUSINESS_SERVICIOS_PAGE = {
-    title: 'Mis servicios',
-    description: 'Administra servicios, packs y promociones. Aquí editas; el perfil se cambia en Mi negocio.',
+    title: 'Servicios',
+    description: 'Lo que tus clientes pueden contratar.',
 } as const;
 
 export const SERENATAS_BUSINESS_HORARIOS_PAGE = {

@@ -43,7 +43,7 @@ export function ProductAdviceView({ location }: { location: RestoLocation }) {
     );
     const rest = data.products.filter((item) => item.advice === 'none');
     return (
-        <div className="mt-8 grid grid-cols-1 gap-8">
+        <div className="mt-4 grid grid-cols-1 gap-8">
             <p className="text-sm text-fg-secondary">Últimos {data.days} días, {units(data.unitsSold)} vendidas. {data.withoutCost > 0 && data.enough ? <>Faltan costos en {data.withoutCost} {data.withoutCost === 1 ? 'producto' : 'productos'}: <Link href="/panel/inventario" className="font-medium text-fg underline underline-offset-4">agrega sus recetas</Link> para aconsejarte mejor.</> : null}</p>
             {!data.enough ? <PanelNotice tone="neutral">Con 30 unidades vendidas en el mes podremos decirte qué destacar, ajustar o retirar.</PanelNotice> : null}
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">

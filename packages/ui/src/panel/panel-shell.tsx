@@ -90,11 +90,13 @@ export function PanelShell({
     accountSlot,
     frame,
 }: PanelShellProps) {
-    const notice = useContext(PanelShellNotice);
-    const [collapsed, setCollapsed] = useState(false);
+        const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const routerPathname = usePathname() ?? '';
     const pathname = activePathname ?? routerPathname;
+    // La invitación a completar la cuenta espera en Inicio; en el resto se trabaja sin interrupciones.
+    const pendingNotice = useContext(PanelShellNotice);
+    const notice = pathname === '/panel' ? pendingNotice : null;
     const activeHref = useMemo(
         () => activeHrefOverride ?? resolveActiveNavHref(pathname, navItems),
         [activeHrefOverride, pathname, navItems],

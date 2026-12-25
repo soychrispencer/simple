@@ -6,7 +6,7 @@ import {
     type PanelCommandPaletteProps,
     type PanelTreeItem,
 } from '@simple/ui/panel';
-import { accountTabs, businessTabs, catalogTabs, promotionTabs, purchaseTabs } from '@/components/panel/panel-section-tabs';
+import { accountTabs, businessTabs, catalogTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export function buildTiendasCommandItems(navItems: PanelTreeItem[]): PanelCommandItem[] {
@@ -28,7 +28,6 @@ export function buildTiendasCommandItems(navItems: PanelTreeItem[]): PanelComman
         },
         ...panelTabCommands('Catálogo', catalogTabs),
         ...panelTabCommands('Promoción', promotionTabs),
-        ...panelTabCommands('Tus compras', purchaseTabs),
         ...panelTabCommands('Mi negocio', businessTabs),
         ...panelTabCommands('Configuración', accountTabs),
     ];

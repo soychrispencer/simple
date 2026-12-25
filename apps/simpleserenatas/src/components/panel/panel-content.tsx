@@ -10,7 +10,7 @@ import type { AppMode, SerenataRole } from '@/lib/app-mode';
 import { type Section } from '@/context/serenata-context';
 import { appearsInOwnerSolicitudes } from '@/lib/serenata-pending';
 import { isMiNegocioPanelSection, miNegocioTabFromPanelPath } from '@/lib/panel-routes';
-import { PanelNotice, PanelSectionPage, SERENATAS_FINANCE_PAGE } from '@simple/ui/panel';
+import { PanelNotice, PanelSectionPage } from '@simple/ui/panel';
 
 const AgendaView = dynamic(() => import('@/components/panel/agenda-view').then((mod) => mod.AgendaView));
 const ProfileView = dynamic(() => import('@/components/panel/account-view').then((mod) => mod.ProfileView));
@@ -242,8 +242,7 @@ export function PanelContent(props: PanelContentProps) {
     if (props.section === 'finanzas') {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
             <PanelSectionPage
-                title={SERENATAS_FINANCE_PAGE.title}
-                description={SERENATAS_FINANCE_PAGE.description}
+                title="Finanzas"
             >
                 <FinanzasView
                     serenatas={props.ownerWorkSerenatas}
@@ -261,7 +260,6 @@ export function PanelContent(props: PanelContentProps) {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
             <PanelSectionPage
                 title="Estadísticas"
-                description="Resumen de serenatas, ingresos y calificaciones."
             >
                 <EstadisticasView requests={props.ownerSerenatas} work={props.ownerWorkSerenatas} />
             </PanelSectionPage>
@@ -272,12 +270,7 @@ export function PanelContent(props: PanelContentProps) {
 
     if (props.section === 'contactos') {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
-            <PanelSectionPage
-                title="Clientes"
-                description="Contratantes, historial de serenatas y cambios de estado."
-            >
-                <ContactosView />
-            </PanelSectionPage>
+            <ContactosView />
         ) : (
             <PanelHomePage {...props} />
         );

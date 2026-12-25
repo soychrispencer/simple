@@ -118,7 +118,7 @@ export default function PedidosPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <div className="mt-8" role="status" aria-live="polite"><span className="sr-only">Cargando pedidos…</span><SkeletonList /></div>
+                <div className="mt-4" role="status" aria-live="polite"><span className="sr-only">Cargando pedidos…</span><SkeletonList /></div>
             </PanelPageFrame>
         );
     }
@@ -127,7 +127,7 @@ export default function PedidosPage() {
         return (
             <PanelPageFrame>
                 {header}
-                <PanelNotice tone="error" className="mt-8">{live.error?.message ?? 'No pudimos cargar los pedidos.'}</PanelNotice>
+                <PanelNotice tone="error" className="mt-4">{live.error?.message ?? 'No pudimos cargar los pedidos.'}</PanelNotice>
                 <PanelButton className="mt-4" variant="secondary" onClick={() => void live.refresh()}>Reintentar</PanelButton>
             </PanelPageFrame>
         );
@@ -140,7 +140,7 @@ export default function PedidosPage() {
             {header}
 
             {(!hasTables || noTablesYet) && !hasDelivery && !activeLocation.flags.pos ? (
-                <div className="rp-surface rp-setup-hero mt-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="rp-surface rp-setup-hero mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
                         <span className="rp-empty-icon h-12! w-12! rounded-2xl!"><IconArmchair size={22} stroke={1.7} /></span>
                         <div>
@@ -158,7 +158,7 @@ export default function PedidosPage() {
                 </div>
             ) : null}
 
-            <div className="ro-tabs mt-8 flex lg:hidden" role="tablist" aria-label="Columnas de pedidos">
+            <div className="ro-tabs mt-4 flex lg:hidden" role="tablist" aria-label="Columnas de pedidos">
                 {COLUMNS.map((column) => (
                     <button
                         key={column.id}
@@ -174,7 +174,7 @@ export default function PedidosPage() {
                 ))}
             </div>
 
-            <div className="mt-4 grid gap-5 lg:mt-8 lg:grid-cols-3">
+            <div className="mt-4 grid gap-5 lg:mt-4 lg:grid-cols-3">
                 {COLUMNS.map((column) => (
                     <section key={column.id} className={`ro-column ${column.id === 'done' ? 'lg:col-span-3 lg:mt-4' : ''} ${mobileColumn === column.id ? 'flex' : 'hidden lg:flex'}`} data-column={column.id} aria-label={column.title}>
                         <h2 className="hidden items-center justify-between px-1 lg:flex">

@@ -1,5 +1,6 @@
 'use client';
 
+import { IconSearch } from '@tabler/icons-react';
 import { useState, type ReactNode, useEffect, useRef } from 'react';
 import { joinClasses } from '../shared/join-classes';
 
@@ -40,6 +41,8 @@ export type PanelStepNavProps = {
 
 export type PanelSearchFieldProps = {
     placeholder?: string;
+    /** Qué se busca, para lectores de pantalla. Sin él se lee el texto de ayuda. */
+    label?: string;
     value?: string;
     onChange?: (value: string) => void;
     className?: string;
@@ -237,6 +240,7 @@ export function PanelStepNav(props: PanelStepNavProps) {
 export function PanelSearchField(props: PanelSearchFieldProps) {
     const {
         placeholder = 'Buscar',
+        label = placeholder,
         value,
         onChange,
         className,
@@ -245,20 +249,14 @@ export function PanelSearchField(props: PanelSearchFieldProps) {
 
     return (
         <div className={joinClasses('relative', className)}>
-            <span
-                className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-(--fg-muted)"
-                aria-hidden="true"
-            >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 21L16.65 16.65M18 10.5C18 14.6421 14.6421 18 10.5 18C6.35786 18 3 14.6421 3 10.5C3 6.35786 6.35786 3 10.5 3C14.6421 3 18 6.35786 18 10.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </span>
+            <IconSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--fg-muted)" aria-hidden />
             <input
-                type="text"
+                type="search"
+                aria-label={label}
                 value={value}
                 onChange={onChange ? (event) => onChange(event.target.value) : undefined}
                 placeholder={placeholder}
-                className={joinClasses('form-input h-9 w-full pl-9 text-sm', inputClassName)}
+                className={joinClasses('form-input h-11 w-full pl-11!', inputClassName)}
             />
         </div>
     );

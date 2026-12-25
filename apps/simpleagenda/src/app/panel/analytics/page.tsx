@@ -1,13 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import {
-    IconUsers,
-    IconHeart,
-    IconRefresh,
-    IconLoader2,
-    IconMessage,
-} from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { IconStarFilled } from '@tabler/icons-react';
 import {
     fetchAgendaAnalytics,
     fetchNpsResponses,
@@ -16,28 +10,14 @@ import {
     type NpsResponseRow,
 } from '@/lib/agenda-api';
 import { formatClp } from '@/lib/format';
-import { PanelPageHeader, PanelStatCard } from '@simple/ui/panel';
+import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
+import { PanelBarsCard, PanelButton, PanelCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelFormatters } from '@simple/auth';
 
 const MAX_BARS = 12;
-
-const percent = (n: number, digits = 0) => `${(n * 100).toLocaleString('es-CL', { maximumFractionDigits: digits })}%`;
-
-function SectionCard({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
-    return (
-        <div
-            className="rounded-2xl border p-4 bg-(--surface) border-(--border)"
-        >
-            <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
-                {right}
-            </div>
-            {children}
-        </div>
-    );
-}
-
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const starsOf = (row: NpsResponseRow) => row.ratingStars ?? Math.max(1, Math.min(5, Math.round((row.score ?? 10) / 2)));
 
 export default function AnalyticsPage() {
     const vocab = useAgendaVocab();
@@ -45,310 +25,90 @@ export default function AnalyticsPage() {
     const [data, setData] = useState<AnalyticsData | null>(null);
     const [nps, setNps] = useState<NpsResponseRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [togglingReviewId, setTogglingReviewId] = useState<string | null>(null);
 
-    const handleToggleReviewVisibility = async (row: NpsResponseRow) => {
-        if (!row.publicConsent) return;
-        const nextPublic = !row.isPublic;
+    const toggleReview = async (row: NpsResponseRow) => {
         setTogglingReviewId(row.id);
         try {
-            const res = await toggleNpsReviewVisibility(row.id, nextPublic);
-            if (res.ok) {
-                setNps((prev) => prev.map((item) => (
-                    item.id === row.id ? { ...item, isPublic: res.isPublic ?? nextPublic } : item
-                )));
-            }
+            const res = await toggleNpsReviewVisibility(row.id, !row.isPublic);
+            if (res.ok) setNps((prev) => prev.map((item) => (item.id === row.id ? { ...item, isPublic: res.isPublic ?? !row.isPublic } : item)));
         } finally {
             setTogglingReviewId(null);
         }
     };
 
-    const load = async () => {
-        setRefreshing(true);
+    const load = useCallback(async () => {
+        setLoading(true);
         try {
-            const [analytics, npsRows] = await Promise.all([
-                fetchAgendaAnalytics(),
-                fetchNpsResponses(),
-            ]);
+            const [analytics, npsRows] = await Promise.all([fetchAgendaAnalytics(), fetchNpsResponses()]);
             setData(analytics);
             setNps(npsRows);
         } catch {
-            // Mantiene el estado anterior si falla el refresco
+            // Queda lo que ya se veía; sin nada, se ofrece reintentar.
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
-    };
+    }, []);
 
-    useEffect(() => { void load(); }, []);
+    useEffect(() => { void load(); }, [load]);
 
     const monthly = useMemo(() => (data?.monthly ?? []).slice(-MAX_BARS), [data?.monthly]);
-    const maxRevenue = useMemo(() => {
-        return monthly.reduce((m, r) => Math.max(m, r.revenue), 0);
-    }, [monthly]);
+    const comments = useMemo(() => nps.filter((row) => (row.comment ?? '').trim() && row.submittedAt).slice(0, 5), [nps]);
+    const earned = monthly.reduce((sum, row) => sum + row.revenue, 0);
+    const monthsWithIncome = monthly.filter((row) => row.revenue > 0).length;
 
-    const totalRevenue12m = useMemo(
-        () => monthly.reduce((s, r) => s + r.revenue, 0),
-        [monthly],
-    );
-
-    const avgRevenue = useMemo(() => {
-        const nonZero = monthly.filter((r) => r.revenue > 0);
-        if (nonZero.length === 0) return 0;
-        return Math.round(totalRevenue12m / nonZero.length);
-    }, [monthly, totalRevenue12m]);
-
-    const lastComments = useMemo(
-        () => nps.filter((r) => (r.comment ?? '').trim() && r.submittedAt).slice(0, 5),
-        [nps],
-    );
-
-    if (loading) {
+    const body = () => {
+        if (!data) {
+            return loading ? <div className="flex justify-center py-16"><SimpleLoading label="Cargando tus estadísticas" /></div> : (
+                <PanelCard><PanelEmptyState title="No pudimos cargar tus estadísticas" description="Revisa tu conexión e inténtalo de nuevo." action={<PanelButton variant="secondary" onClick={() => void load()}>Reintentar</PanelButton>} /></PanelCard>
+            );
+        }
+        const { byService, topClients, totalCompleted, totalNoShow, totalCancelled, nps: opinions } = data;
+        if (earned === 0 && totalCompleted + totalNoShow + totalCancelled === 0 && opinions.count === 0) {
+            return <PanelCard><PanelEmptyState title="Aún no hay nada que medir" description="Con tu primera cita atendida verás aquí cuánto ganas y qué te piden más." /></PanelCard>;
+        }
         return (
-            <div className="container-app panel-page space-y-4 py-4 lg:pt-0 lg:pb-8">
-                <PanelPageHeader title="Estadísticas" description="Resumen de los últimos 12 meses." />
-                <div className="flex items-center gap-2 text-sm text-(--fg-muted)">
-                    <IconLoader2 size={16} className="animate-spin" aria-hidden />
-                    Cargando estadísticas...
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                <PanelNumbers
+                    signal={earned === 0 ? { title: 'Citas atendidas', value: totalCompleted, detail: 'En 12 meses, aún sin cobros anotados' } : { title: 'Ganaste en 12 meses', value: formatClp(earned), detail: monthsWithIncome > 1 ? `${formatClp(Math.round(earned / monthsWithIncome))} al mes en promedio` : plural(totalCompleted, 'cita atendida', 'citas atendidas') }}
+                    rows={[
+                        ...(earned > 0 ? [{ label: 'Citas atendidas', value: totalCompleted }] : []),
+                        ...(totalNoShow > 0 ? [{ label: 'No llegaron', value: totalNoShow }] : []),
+                        ...(totalCancelled > 0 ? [{ label: 'Canceladas', value: totalCancelled }] : []),
+                        ...(opinions.avg !== null ? [{ label: `Nota en ${plural(opinions.count, 'respuesta', 'respuestas')}`, value: `${opinions.avg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} de 10` }] : []),
+                    ]}
+                />
+                {monthsWithIncome > 1 ? <PanelMonthsCard title="Lo que ganaste por mes" empty="Aún no hay cobros registrados." months={monthly.map((row) => ({ key: row.month, label: row.label, amount: row.revenue, text: formatClp(row.revenue) }))} /> : null}
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+                    <PanelBarsCard title="Lo que más te piden" empty="Aparece con tus primeras citas." items={byService.map((row) => ({ key: row.serviceId ?? row.serviceName, label: row.serviceName, hint: plural(row.count, 'cita', 'citas'), value: formatClp(row.revenue), amount: row.count }))} />
+                    <PanelBarsCard title={`${vocab.Clients} que más vienen`} empty="Aparecen cuando alguien vuelve." items={topClients.map((row, index) => ({ key: `${row.clientId ?? row.clientName}-${index}`, label: row.clientName, value: plural(row.count, 'cita', 'citas'), amount: row.count }))} />
                 </div>
+                {comments.length > 0 ? (
+                    <SimpleListCard title="Lo que dicen de ti">
+                        {comments.map((row) => (
+                            <li key={row.id} className="simple-row items-start">
+                                <span className="flex w-10 shrink-0 items-center gap-1 font-semibold tabular-nums" aria-label={`${starsOf(row)} de 5`}><IconStarFilled size={16} aria-hidden /> {starsOf(row)}</span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block">{row.comment}</span>
+                                    <span className="block text-sm text-(--fg-muted)">{[row.clientName ?? 'Anónimo', row.submittedAt ? fmt.dateMedium(row.submittedAt) : null, row.publicConsent ? null : 'prefiere que no se publique'].filter(Boolean).join(', ')}</span>
+                                </span>
+                                {row.publicConsent ? (
+                                    <button type="button" className="simple-chip simple-chip--soft shrink-0" disabled={togglingReviewId === row.id} onClick={() => void toggleReview(row)}>
+                                        {row.isPublic ? 'Quitar de mi página' : 'Mostrar en mi página'}
+                                    </button>
+                                ) : null}
+                            </li>
+                        ))}
+                    </SimpleListCard>
+                ) : null}
             </div>
         );
-    }
-
-    if (!data) {
-        return (
-            <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-                <div
-                    className="rounded-2xl border p-8 text-center bg-(--surface) border-(--border)"
-                >
-                    <div className="text-sm text-(--fg-muted)">
-                        No se pudieron cargar las estadísticas. Intenta de nuevo.
-                    </div>
-                    <button
-                        type="button"
-                        disabled={refreshing}
-                        onClick={() => void load()}
-                        className="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-button border text-sm disabled:opacity-50 text-(--fg) border-(--border)"
-                    >
-                        <IconRefresh size={14} className={refreshing ? 'animate-spin' : ''} /> Reintentar
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    const { byService, topClients, noShowRate, totalCompleted, totalNoShow, totalCancelled, nps: npsStats } = data;
+    };
 
     return (
-        <div className="container-app panel-page space-y-4 py-4 lg:pt-0 lg:pb-8">
-            <PanelPageHeader title="Estadísticas" description="Resumen de los últimos 12 meses." onRefresh={() => void load()} refreshing={refreshing} />
-
-            <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <PanelStatCard
-                    label="Ganado en 12 meses"
-                    value={formatClp(totalRevenue12m)}
-                    meta={avgRevenue > 0 ? `Promedio ${formatClp(avgRevenue)}/mes` : undefined}
-                />
-                <PanelStatCard
-                    label="Citas completadas"
-                    value={String(totalCompleted)}
-                    meta={totalCancelled > 0 ? `${totalCancelled} canceladas` : undefined}
-                />
-                <PanelStatCard
-                    label="No asistencia"
-                    value={percent(noShowRate, 1)}
-                    meta={totalNoShow > 0 ? `${totalNoShow} de ${totalCompleted + totalNoShow}` : 'Todos asistieron'}
-                />
-                <PanelStatCard
-                    label="Satisfacción"
-                    value={npsStats.avg !== null ? `${npsStats.avg.toFixed(1)} de 10` : '—'}
-                    meta={npsStats.count > 0 ? `${npsStats.count} respuesta${npsStats.count === 1 ? '' : 's'}` : 'Sin datos'}
-                />
-            </section>
-
-            <SectionCard
-                title="Ingresos mensuales"
-                right={
-                    <span className="text-xs text-(--fg-muted)">
-                        {monthly.length} meses
-                    </span>
-                }
-            >
-                {maxRevenue === 0 ? (
-                    <div className="text-sm py-6 text-center text-(--fg-muted)">
-                        Aún no hay cobros registrados.
-                    </div>
-                ) : (
-                    <div className="flex items-end gap-1.5 h-40 px-1">
-                        {monthly.slice(-MAX_BARS).map((row) => {
-                            const h = maxRevenue > 0 ? Math.max(2, Math.round((row.revenue / maxRevenue) * 100)) : 0;
-                            return (
-                                <div key={row.month} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
-                                    <div className="relative w-full flex-1 flex items-end">
-                                        <div
-                                            title={`${row.label}: ${formatClp(row.revenue)}`}
-                                            className={`w-full rounded-t-md transition-all ${row.revenue > 0 ? 'bg-(--accent) opacity-100' : 'bg-(--border) opacity-40'}`}
-                                            style={{ height: `${h}%` }}
-                                        />
-                                    </div>
-                                    <span className="text-2xs truncate text-(--fg-muted)">
-                                        {row.label}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </SectionCard>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SectionCard title="Servicios más solicitados">
-                    {byService.length === 0 ? (
-                        <div className="text-sm py-6 text-center text-(--fg-muted)">
-                            Sin datos todavía.
-                        </div>
-                    ) : (
-                        <ul className="space-y-2">
-                            {(() => {
-                                const max = Math.max(...byService.map((item) => item.count), 1);
-                                return byService.map((s) => {
-                                    const pct = max > 0 ? Math.min(100, (s.count / max) * 100) : 0;
-                                    return (
-                                        <li key={s.serviceId ?? s.serviceName} className="flex items-center gap-3">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center justify-between gap-2 mb-1">
-                                                    <span className="text-sm truncate text-(--fg)">{s.serviceName}</span>
-                                                    <span className="text-xs shrink-0 text-(--fg-muted)">
-                                                        {s.count} · {formatClp(s.revenue)}
-                                                    </span>
-                                                </div>
-                                                <div
-                                                    className="h-1.5 rounded-full overflow-hidden bg-(--bg-subtle)"
-                                                >
-                                                    <div
-                                                        className="h-full bg-(--accent)"
-                                                        style={{ width: `${pct}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </li>
-                                    );
-                                });
-                            })()}
-                        </ul>
-                    )}
-                </SectionCard>
-
-                <SectionCard title={`${vocab.Clients} más frecuentes`} right={<IconUsers size={14} className="text-(--fg-muted)" />}>
-                    {topClients.length === 0 ? (
-                        <div className="text-sm py-6 text-center text-(--fg-muted)">
-                            Sin {vocab.clients} recurrentes.
-                        </div>
-                    ) : (
-                        <ul className="space-y-2">
-                            {topClients.map((c, idx) => (
-                                <li
-                                    key={(c.clientId ?? '') + c.clientName + idx}
-                                    className="flex items-center gap-3 py-1.5 border-b last:border-b-0 border-(--border)"
-                                >
-                                    <span
-                                        className="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-semibold shrink-0 text-(--fg-muted) border-(--border)"
-                                    >
-                                        {idx + 1}
-                                    </span>
-                                    <span className="flex-1 text-sm truncate text-(--fg)">{c.clientName}</span>
-                                    <span className="text-xs shrink-0 text-(--fg-muted)">
-                                        {c.count} cita{c.count === 1 ? '' : 's'}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </SectionCard>
-            </div>
-
-            <SectionCard title="Satisfacción" right={<IconHeart size={14} className="text-(--fg-muted)" />}>
-                {npsStats.count === 0 ? (
-                    <div className="text-sm py-6 text-center text-(--fg-muted)">
-                        Aún no hay respuestas. Envía la encuesta al completar una cita.
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        <div className="grid grid-cols-3 gap-3">
-                            <PanelStatCard label="Muy contentos" value={npsStats.promoters} />
-                            <PanelStatCard label="Conformes" value={npsStats.passives} />
-                            <PanelStatCard label="Descontentos" value={npsStats.detractors} />
-                        </div>
-
-                        <div className="flex items-center gap-4 text-xs text-(--fg-muted)">
-                            <span>Promedio: <strong className="text-(--fg)">{npsStats.avg !== null ? npsStats.avg.toFixed(1) : '—'}</strong>/10</span>
-                        </div>
-
-                        {lastComments.length > 0 ? (
-                            <div className="pt-2 border-t border-(--border)">
-                                <div className="text-xs uppercase tracking-wide mb-2 text-(--fg-muted)">
-                                    Últimos comentarios
-                                </div>
-                                <ul className="space-y-2">
-                                    {lastComments.map((r) => {
-                                        const stars = r.ratingStars ?? Math.max(1, Math.min(5, Math.round((r.score ?? 10) / 2)));
-                                        return (
-                                            <li
-                                                key={r.id}
-                                                className="flex items-start gap-3 p-3 rounded-xl border border-(--border)"
-                                            >
-                                                <span
-                                                    className={`px-2 h-8 rounded-lg border flex items-center justify-center gap-1 text-xs font-semibold shrink-0 border-(--border) ${stars >= 4 ? 'text-[#d97706]' : stars === 3 ? 'text-(--color-warning)' : 'text-(--color-error)'}`}
-                                                    title={`${stars} de 5 estrellas`}
-                                                >
-                                                    {stars} ★
-                                                </span>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <span className="text-sm truncate text-(--fg)">
-                                                                {r.clientName ?? 'Anónimo'}
-                                                            </span>
-                                                            {r.submittedAt ? (
-                                                                <span className="text-2xs text-(--fg-muted)">
-                                                                    · {fmt.dateMedium(r.submittedAt)}
-                                                                </span>
-                                                            ) : null}
-                                                        </div>
-                                                        {r.publicConsent ? (
-                                                            <button
-                                                                type="button"
-                                                                disabled={togglingReviewId === r.id}
-                                                                onClick={() => void handleToggleReviewVisibility(r)}
-                                                                className={`text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors shrink-0 disabled:opacity-50 ${r.isPublic ? 'border-(--accent) bg-(--accent-soft) text-(--accent-ink)' : 'border-(--border) bg-transparent text-(--fg-secondary)'}`}
-                                                            >
-                                                                {togglingReviewId === r.id
-                                                                    ? 'Guardando…'
-                                                                    : r.isPublic
-                                                                        ? 'Visible en web'
-                                                                        : 'Publicar en web'}
-                                                            </button>
-                                                        ) : (
-                                                            <span className="text-2xs text-(--fg-muted)">
-                                                                Sin autorización pública
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-sm text-(--fg-secondary)">
-                                                        <IconMessage size={12} className="inline mr-1 text-(--fg-muted)" />
-                                                        {r.comment}
-                                                    </p>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        ) : null}
-                    </div>
-                )}
-            </SectionCard>
+        <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
+            <PanelPageHeader title="Estadísticas" />
+            {body()}
         </div>
     );
 }

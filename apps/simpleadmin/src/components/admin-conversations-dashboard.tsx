@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
-import { IconCheck, IconChevronDown, IconChevronUp, IconPlus, IconRefresh, IconSend } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconChevronUp, IconPlus, IconSend } from '@tabler/icons-react';
 import { ModernSelect } from '@simple/ui';
 import {
     PanelButton,
@@ -73,26 +73,29 @@ export function AdminConversationsDashboard() {
     return (
         <div className="simple-enter space-y-5">
             <PanelPageHeader
-                title="Conversaciones"
+                title={summary.pendingCount ? `${summary.pendingCount} sin responder` : 'Mensajes'}
+                onRefresh={() => void load()}
+                refreshing={loading}
                 description="A quién contactaste y quién espera respuesta."
                 actions={(
                     <>
-                        <PanelButton variant="secondary" onClick={() => void load()} disabled={loading}><IconRefresh size={16} /> Actualizar</PanelButton>
                         <PanelButton variant="secondary" onClick={() => setShowCapture(true)}><IconPlus size={16} /> Registrar respuesta</PanelButton>
                         <PanelButton onClick={() => setShowOutbound(true)}><IconSend size={16} /> Registrar envío</PanelButton>
                     </>
                 )}
             />
 
+            {summary.pendingCount || summary.overdueCount || summary.doneCount ? (
             <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
                 <PanelStatCard label="Sin responder" value={String(summary.pendingCount)} meta="Pendientes" />
                 <PanelStatCard label="Más de 24 horas" value={String(summary.overdueCount)} meta="Prioridad" />
                 <PanelStatCard label="Respondidas" value={String(summary.doneCount)} meta="Historial" />
             </div>
+            ) : null}
 
-            <div className="grid grid-cols-1 w-full gap-3 sm:grid-cols-2">
-                <div className="w-full max-w-xs"><ModernSelect value={vertical} onChange={setVertical} options={VERTICAL_FILTER_OPTIONS} ariaLabel="Filtrar por servicio" /></div>
-                <div className="w-full max-w-xs"><ModernSelect value={status} onChange={(value) => setStatus(value as ConversationStatusFilter)} options={STATUS_OPTIONS} ariaLabel="Filtrar conversaciones" /></div>
+            <div className="grid w-full max-w-xl grid-cols-2 gap-3">
+                <div className="min-w-0"><ModernSelect value={vertical} onChange={setVertical} options={VERTICAL_FILTER_OPTIONS} ariaLabel="Filtrar por servicio" /></div>
+                <div className="min-w-0"><ModernSelect value={status} onChange={(value) => setStatus(value as ConversationStatusFilter)} options={STATUS_OPTIONS} ariaLabel="Filtrar conversaciones" /></div>
             </div>
 
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
@@ -104,7 +107,7 @@ export function AdminConversationsDashboard() {
                 {loading ? (
                     <PanelListRow className="p-0"><SkeletonList count={4} /></PanelListRow>
                 ) : items.length === 0 ? (
-                    <PanelListRow className="p-5"><PanelEmptyState title="Sin conversaciones" description="No hay contactos para este filtro." /></PanelListRow>
+                    <PanelListRow className="p-5"><PanelEmptyState title="Sin mensajes" description="No hay contactos para este filtro." /></PanelListRow>
                 ) : items.map((item) => (
                     <Fragment key={item.threadId}>
                         <PanelListRow className="grid grid-cols-1 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_80px_minmax(0,1fr)] md:items-center">

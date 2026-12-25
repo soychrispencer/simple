@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { IconBrandWhatsapp, IconCopy, IconGift, IconPlus, IconStarFilled, IconTicket } from '@tabler/icons-react';
-import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal, PanelSwitch, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconBrandWhatsapp, IconCopy, IconGift, IconPlus, IconTicket } from '@tabler/icons-react';
+import { FormError, PanelButton, PanelButtonLink, PanelField, PanelNotice, PanelReviews, PanelScrollModal, PanelSwitch, SkeletonList, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { MoneyInput, parseAmount } from '@/components/till/money-input';
 import { FieldControl } from '@/components/ui/field-control';
 import { RowMenu } from '@/components/ui/row-menu';
 import { StatTile } from '@/components/ui/stat-tile';
 import { customersApi, type RestoCoupon, type RestoFeedbackList, type RestoGiftCard } from '@/lib/customers-api';
 import type { RestoLocation, RestoResult } from '@/lib/resto-api';
+import { settingsHref } from '@/lib/navigation';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
 type Props = { location: RestoLocation; money: (amountMinor: number) => string };
@@ -29,17 +30,16 @@ export function useLoad<T>(fetcher: () => Promise<RestoResult<T>>) {
 
 export function Loading({ error, onRetry }: { error: string | null; onRetry: () => void }) {
     return error ? <div className="mt-6 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={onRetry}>Reintentar</PanelButton></div>
-        : <div className="mt-6" role="status"><span className="sr-only">Cargando…</span><SkeletonList /></div>;
+        : <div className="mt-4" role="status"><span className="sr-only">Cargando…</span><SkeletonList /></div>;
 }
 
 export function Empty({ icon: Icon, title, text, action, onAction }: { icon: typeof IconGift; title: string; text: string; action?: string; onAction?: () => void }) {
     return (
-        <div className="rp-empty-hero mt-6 grid justify-items-center gap-2 px-6 py-14 text-center">
-            <span className="rp-empty-icon"><Icon size={26} stroke={1.6} /></span>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{title}</h2>
-            <p className="max-w-md text-base text-fg-secondary">{text}</p>
-            {action ? <PanelButton variant="primary" className="mt-4 h-11 px-5" onClick={onAction}>{action}</PanelButton> : null}
-        </div>
+        <PanelCard className="mt-4"><PanelEmptyState
+            title={title}
+            description={text}
+            action={action ? <PanelButton variant="primary" className="h-11 px-5" onClick={onAction}>{action}</PanelButton> : null}
+        /></PanelCard>
     );
 }
 
@@ -54,7 +54,7 @@ export function CouponsTab({ location, money }: Props) {
     if (!data) return <Loading error={error} onRetry={() => void load()} />;
     if (data.length === 0) return <><Empty icon={IconTicket} title="Un código, un motivo para volver" text="Crea un cupón y compártelo donde quieras. Se usa al pedir desde el teléfono o al cobrar." action="Crear cupón" onAction={() => setCreating(true)} />{modal}</>;
     return (
-        <div className="mt-6 grid grid-cols-1 gap-4">
+        <div className="mt-4 grid grid-cols-1 gap-4">
             <PanelButton variant="primary" className="h-11 justify-self-start px-4" onClick={() => setCreating(true)}><IconPlus size={18} /> Crear cupón</PanelButton>
             <ul className="rp-surface rp-list">
                 {data.map((coupon) => (
@@ -147,7 +147,7 @@ export function GiftCardsTab({ location, money }: Props) {
     if (!data) return <Loading error={error} onRetry={() => void load()} />;
     if (data.items.length === 0) return <><Empty icon={IconGift} title="Vende hoy la comida de mañana" text="Cobras una tarjeta de regalo y la persona la usa cuando quiera, en una o varias visitas." action="Vender tarjeta" onAction={() => setSelling(true)} />{modals}</>;
     return (
-        <div className="mt-6 grid grid-cols-1 gap-4">
+        <div className="mt-4 grid grid-cols-1 gap-4">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,260px)_1fr] sm:items-end">
                 <StatTile label="Saldo sin usar" value={<span className="text-[1.5rem]">{money(data.outstandingMinor)}</span>} hint="Lo que debes en comida" />
                 <PanelButton variant="primary" className="h-11 justify-self-start px-4" onClick={() => setSelling(true)}><IconPlus size={18} /> Vender tarjeta</PanelButton>
@@ -231,30 +231,28 @@ function GiftCardShare({ location, card, money, onClose }: Props & { card: Resto
 export function FeedbackTab({ location }: Pick<Props, 'location'>) {
     const fetcher = useCallback(() => customersApi.feedback(location.id), [location.id]);
     const { data, error, load } = useLoad<RestoFeedbackList>(fetcher);
-    const [pendingOnly, setPendingOnly] = useState(false);
     if (!data) return <Loading error={error} onRetry={() => void load()} />;
-    if (data.count === 0) return <Empty icon={IconStarFilled} title="Escucha antes que internet" text={location.settings.feedback.enabled ? 'Tus clientes opinan desde el seguimiento de su pedido. Aquí verás cada comentario.' : 'Actívalas en Mi negocio y tus clientes podrán opinar desde el seguimiento de su pedido.'} />;
-    const items = data.items.filter((item) => !pendingOnly || !item.reviewed);
+    const { enabled } = location.settings.feedback;
     return (
-        <div className="mt-6 grid grid-cols-1 gap-4">
-            <div className="grid grid-cols-2 gap-3 sm:max-w-lg">
-                <StatTile label="Promedio" value={data.average?.toLocaleString('es-CL')} hint={`${data.count} ${data.count === 1 ? 'opinión' : 'opiniones'} en 90 días`} />
-                <StatTile label="Por revisar" value={data.pending} hint={pendingOnly ? 'Toca para ver todas' : 'Toca para verlas'} active={pendingOnly} onClick={() => setPendingOnly(!pendingOnly)} />
-            </div>
-            {items.length === 0 ? <p className="ro-empty">Todo revisado.</p> : (
-                <ul className="rp-surface rp-list">
-                    {items.map((item) => (
-                        <li key={item.orderId} className="rp-row flex-row! items-start gap-4 px-4 py-3">
-                            <span className="flex w-12 shrink-0 items-center gap-1 text-base font-semibold tabular-nums" aria-label={`${item.rating} de 5`}>{item.rating} <IconStarFilled size={16} className="text-accent-ink" aria-hidden /></span>
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm">{item.comment ?? <span className="text-fg-muted">Sin comentario</span>}</p>
-                                <p className="mt-0.5 text-sm text-fg-muted">Pedido #{item.orderNumber}{item.customerName ? `, ${item.customerName}` : ''}{item.tableName ? `, ${item.tableName}` : ''}, {day(item.createdAt, location.timezone)}</p>
-                            </div>
-                            {item.reviewed ? <span className="text-sm text-fg-muted">Revisada</span> : <button type="button" className="rp-text-button shrink-0" onClick={() => void customersApi.reviewFeedback(location.id, item.orderId).then(() => load())}>Marcar revisada</button>}
-                        </li>
-                    ))}
-                </ul>
-            )}
+        <div className="mt-4">
+            <PanelReviews
+                summary={{ average: data.average ?? 0, count: data.count }}
+                reviews={data.items.map((item) => ({
+                    id: item.orderId,
+                    rating: item.rating,
+                    name: item.customerName ?? `Pedido #${item.orderNumber}`,
+                    about: [item.customerName ? `Pedido #${item.orderNumber}` : null, item.tableName].filter(Boolean).join(', ') || undefined,
+                    when: day(item.createdAt, location.timezone),
+                    comment: item.comment,
+                    done: item.reviewed,
+                }))}
+                empty={{
+                    title: enabled ? 'Aún no hay opiniones' : 'Escucha antes que internet',
+                    description: enabled ? 'Tus clientes opinan desde el seguimiento de su pedido. Aquí verás cada comentario.' : 'Actívalas y tus clientes podrán opinar desde el seguimiento de su pedido.',
+                    action: enabled ? undefined : <PanelButtonLink variant="primary" href={settingsHref('opiniones')}>Activar opiniones</PanelButtonLink>,
+                }}
+                onDone={async (orderId) => { await customersApi.reviewFeedback(location.id, orderId); await load(); }}
+            />
         </div>
     );
 }

@@ -18,7 +18,7 @@ export function useFinance<T>(load: () => Promise<RestoResult<T>>) {
     useEffect(() => void reload(), [reload]);
     const data = state?.load === load ? state.data : null;
     const fallback = error ? (
-        <div className="mt-6 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void reload()}>Reintentar</PanelButton></div>
+        <div className="mt-4 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void reload()}>Reintentar</PanelButton></div>
     ) : <div className="mt-6" role="status"><span className="sr-only">Cargando…</span><SkeletonList /></div>;
     return { data, fallback, reload };
 }

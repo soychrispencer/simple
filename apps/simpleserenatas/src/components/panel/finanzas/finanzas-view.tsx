@@ -10,12 +10,12 @@ import {
     PanelEmptyState,
     PanelNotice,
     PanelField,
-    PanelPillNav,
+    PanelNumbers,
     PanelScrollModal,
-    PanelStatCard,
     PanelStatusBadge,
 } from '@simple/ui/panel';
 import { ModernSelect } from '@simple/ui/forms';
+import { SimpleTabs } from '@simple/ui/layout';
 import {
     serenatasApi,
     type MusicianPayout,
@@ -106,12 +106,6 @@ export function FinanzasView({
         () => buildFinanceMovements(serenatas, ownerPlan, period),
         [serenatas, ownerPlan, period],
     );
-
-    const payoutTotals = useMemo(() => {
-        const pending = payouts.filter((p) => p.status === 'pending').reduce((s, p) => s + p.amount, 0);
-        const paid = payouts.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0);
-        return { pending, paid };
-    }, [payouts]);
 
     const filteredPayouts = useMemo(() => {
         if (payoutFilter === 'all') return payouts;
@@ -205,25 +199,11 @@ export function FinanzasView({
         await refresh();
     }
 
-    const stats = [
-        { label: 'Ingreso bruto', value: money(summary.grossClp) },
-        ...(summary.commissionClp > 0
-            ? [{ label: 'Comisión plataforma', value: money(summary.commissionClp) }]
-            : []),
-        { label: 'Neto estimado', value: money(summary.netEstimatedClp) },
-        { label: 'Serenatas', value: String(summary.serenataCount) },
-    ];
-
     return (
-        <div className="space-y-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 max-w-full flex-1">
-                    <PanelPillNav
-                        items={FINANZAS_TABS.map((key) => ({ key, label: finanzasTabLabel(key) }))}
-                        activeKey={tab}
-                        onChange={(key) => setTab(key as FinanzasTab)}
-                        ariaLabel="Sección de finanzas"
-                    />
+                    <SimpleTabs label="Sección de finanzas" value={tab} onChange={setTab} items={FINANZAS_TABS.map((id) => ({ id, label: finanzasTabLabel(id) }))} />
                 </div>
                 <div className="w-full sm:w-56"><ModernSelect
                     value={periodKey}
@@ -234,45 +214,32 @@ export function FinanzasView({
             </div>
 
             {tab === 'resumen' ? (
-                <>
-                    <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4">
-                        {stats.map((item) => (
-                            <PanelStatCard key={item.label} label={item.label} value={item.value} />
-                        ))}
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <PanelCard size="md">
-                            <PanelBlockHeader title="Por origen" className="mb-3" />
-                            <p className="text-sm text-(--fg-muted)">
-                                Propias <span className="font-semibold text-(--fg)">{summary.ownCount}</span>
-                                {', '}
-                                por la app <span className="font-semibold text-(--fg)">{summary.platformCount}</span>
-                            </p>
-                        </PanelCard>
-                        <PanelCard size="md">
-                            <PanelBlockHeader title="Pagos a músicos" className="mb-3" />
-                            <p className="text-sm text-(--fg-muted)">
-                                Pendiente: <span className="font-semibold text-(--fg)">{money(payoutTotals.pending)}</span>
-                                {', '}
-                                Pagado: <span className="font-semibold text-(--fg)">{money(payoutTotals.paid)}</span>
-                            </p>
-                            <p className="mt-1 text-xs text-(--fg-muted)">
-                                Neto tras pagos realizados: <span className="font-semibold text-(--fg)">{money(summary.netAfterMusiciansClp)}</span>
-                            </p>
-                            <PanelButton className="mt-3" variant="secondary" size="sm" onClick={() => setTab('musicos')}>
-                                Ir a pagos músicos
-                            </PanelButton>
-                        </PanelCard>
-                    </div>
-                </>
+                <PanelNumbers
+                    signal={{
+                        title: 'Por tus serenatas',
+                        value: money(summary.netEstimatedClp),
+                        detail: summary.serenataCount === 1 ? '1 serenata confirmada o realizada' : `${summary.serenataCount} serenatas confirmadas o realizadas`,
+                    }}
+                    rows={[
+                        ...(summary.commissionClp > 0 ? [{ label: 'Comisión de Simple', value: money(summary.commissionClp) }] : []),
+                        ...(summary.paidMusicianPayoutsClp + summary.pendingMusicianPayoutsClp > 0 ? [
+                            { label: 'Pagado a músicos', value: money(summary.paidMusicianPayoutsClp) },
+                            { label: 'Falta pagar a músicos', value: money(summary.pendingMusicianPayoutsClp) },
+                            { label: 'Te queda', value: money(summary.netAfterMusiciansClp - summary.pendingMusicianPayoutsClp) },
+                        ] : [
+                            { label: 'De clientes tuyos', value: summary.ownCount },
+                            { label: 'Por Simple', value: summary.platformCount },
+                        ]),
+                    ]}
+                />
             ) : null}
 
             {tab === 'movimientos' ? (
                 <PanelCard size="md">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <PanelBlockHeader title="Movimientos" description="Serenatas del período con precio y cobro." />
+                        <PanelBlockHeader title="Movimientos" />
                         <PanelButton size="sm" variant="secondary" onClick={exportMovementsCsv} disabled={movements.length === 0}>
-                            Exportar CSV
+                            Exportar
                         </PanelButton>
                     </div>
                     {movements.length === 0 ? (
@@ -283,14 +250,14 @@ export function FinanzasView({
                                 <thead>
                                     <tr className="border-b text-xs border-(--border) text-(--fg-muted)">
                                         <th className="py-2 pr-3 font-medium">Fecha</th>
-                                        <th className="py-2 pr-3 font-medium">Destinatario</th>
+                                        <th className="py-2 pr-3 font-medium">Para quién</th>
                                         <th className="py-2 pr-3 font-medium">Origen</th>
                                         <th className="py-2 pr-3 font-medium">Estado</th>
                                         {canManageOwnerPayout ? (
                                             <th className="py-2 pr-3 font-medium">Liquidación dueño</th>
                                         ) : null}
-                                        <th className="py-2 pr-3 font-medium text-right">Bruto</th>
-                                        <th className="py-2 pr-3 font-medium text-right">Neto</th>
+                                        <th className="py-2 pr-3 font-medium text-right">Precio</th>
+                                        <th className="py-2 pr-3 font-medium text-right">Recibes</th>
                                         <th className="py-2 font-medium">Cobro</th>
                                     </tr>
                                 </thead>
@@ -303,7 +270,7 @@ export function FinanzasView({
                                             </td>
                                             <td className="py-2.5 pr-3 font-medium text-(--fg)">{row.recipientName}</td>
                                             <td className="py-2.5 pr-3 text-(--fg-muted)">
-                                                {row.source === 'own_lead' ? 'Propia' : 'App'}
+                                                {row.source === 'own_lead' ? 'Cliente tuyo' : 'Por Simple'}
                                             </td>
                                             <td className="py-2.5 pr-3">
                                                 <PanelStatusBadge
@@ -340,7 +307,7 @@ export function FinanzasView({
                                             ) : null}
                                             <td className="py-2.5 pr-3 text-right tabular-nums">{money(row.price)}</td>
                                             <td className="py-2.5 pr-3 text-right tabular-nums text-(--accent-ink)">{money(row.netClp)}</td>
-                                            <td className="py-2.5 text-(--fg-muted)">{row.collectionMethod ?? '—'}</td>
+                                            <td className="py-2.5 text-(--fg-muted)">{row.collectionMethod ?? '–'}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -354,13 +321,13 @@ export function FinanzasView({
                 <div className="space-y-4">
                     <PanelCard size="md">
                         <PanelBlockHeader
-                            title="Coordinar pagos"
-                            description="Registra cuánto pagaste a cada músico por serenata."
+                            title="Pagar a tus músicos"
+                            description="Elige la serenata y anota cuánto le toca a cada uno."
                             className="mb-4"
                         />
                         {serenatasForPayout.length === 0 ? (
                             <PanelNotice tone="neutral">
-                                No hay serenatas con grupo asignado para liquidar.
+                                Cuando confirmes una serenata con tu grupo, aparecerá aquí.
                             </PanelNotice>
                         ) : (
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -373,7 +340,7 @@ export function FinanzasView({
                                     >
                                         <p className="font-semibold text-(--fg)">{item.recipientName}</p>
                                         <p className="mt-1 text-xs text-(--fg-muted)">
-                                            {fmt.formatDate(item.eventDate)} · {money(item.price)}
+                                            {fmt.formatDate(item.eventDate)}, {money(item.price)}
                                         </p>
                                     </button>
                                 ))}
@@ -383,18 +350,15 @@ export function FinanzasView({
 
                     <PanelCard size="md">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                            <PanelBlockHeader title="Registro de pagos" />
-                            <PanelPillNav
-                                items={[
-                                    { key: 'all', label: 'Todos' },
-                                    { key: 'pending', label: 'Pendientes' },
-                                    { key: 'paid', label: 'Pagados' },
-                                ]}
-                                activeKey={payoutFilter}
-                                onChange={(key) => setPayoutFilter(key as typeof payoutFilter)}
-                                size="sm"
-                                showMobileDropdown={false}
-                                ariaLabel="Filtrar pagos"
+                            <PanelBlockHeader title="Pagos anotados" />
+                            <SimpleTabs
+                                filter
+                                soft
+                                bleed={false}
+                                label="Filtrar pagos"
+                                value={payoutFilter}
+                                onChange={setPayoutFilter}
+                                items={[{ id: 'all', label: 'Todos' }, { id: 'pending', label: 'Pendientes' }, { id: 'paid', label: 'Pagados' }]}
                             />
                         </div>
                         {loadingPayouts ? (
@@ -402,7 +366,7 @@ export function FinanzasView({
                         ) : filteredPayouts.length === 0 ? (
                             <PanelEmptyState
                                 title="Sin pagos registrados"
-                                description="Abre una serenata arriba para repartir montos al grupo."
+                                description="Elige una serenata y reparte los montos."
                             />
                         ) : (
                             <div className="space-y-2">
@@ -421,7 +385,7 @@ export function FinanzasView({
                                             </p>
                                             <p className="text-xs text-(--fg-muted)">
                                                 {payout.eventDate ? fmt.formatDate(payout.eventDate) : ''}
-                                                {payout.paymentMethod ? ` · ${payout.paymentMethod}` : ''}
+                                                {payout.paymentMethod ? `, ${payout.paymentMethod}` : ''}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">

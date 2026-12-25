@@ -29,7 +29,6 @@ import {
     type PublicProfileVertical,
 } from '@simple/utils';
 import { BusinessCatalogTabs } from './business-catalog-tabs.js';
-import { BUSINESS_CATALOG_EDITOR_SECTION } from './business-copy.js';
 import { BusinessCatalogServiceEditor } from './business-catalog-service-editor.js';
 import { BusinessCatalogPackEditor } from './business-catalog-pack-editor.js';
 import { BusinessCatalogPromotionEditor } from './business-catalog-promotion-editor.js';
@@ -371,8 +370,6 @@ function BusinessOperatorServicesEditorContent({
 
     return (
         <div className="space-y-6">
-            <p className="text-sm text-fg-secondary">{BUSINESS_CATALOG_EDITOR_SECTION.description}</p>
-
             <BusinessCatalogTabs
                 active={tab}
                 variant="buttons"
@@ -405,7 +402,7 @@ function BusinessOperatorServicesEditorContent({
                         ...(createHref
                             ? {
                                 emptyDescription:
-                                    'Usa Publicar arriba para crear el primero. Después lo editas aquí, con packs y promociones.',
+                                    'Publica el primero. Después lo editas aquí, con packs y promociones.',
                             }
                             : null),
                         archiveMessage: (name) => `"${name}" se pausará y dejará de mostrarse en tu perfil. Podrás reactivarlo con el interruptor.`,

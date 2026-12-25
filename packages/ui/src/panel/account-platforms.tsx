@@ -27,8 +27,8 @@ export const SIMPLE_SUPPORT_WHATSAPP_URL = 'https://wa.me/56978623828';
 export const SIMPLE_SUPPORT_EMAIL = 'hola@simpleplataforma.app';
 
 export const ACCOUNT_PLATFORMS_PAGE = {
-    title: 'Tus plataformas',
-    description: 'Con la misma cuenta Simple puedes usar todas las plataformas.',
+    title: 'Tus apps',
+    description: 'Con la misma cuenta entras a todas las apps de Simple.',
 } as const;
 
 export const ACCOUNT_HELP_PAGE = {
@@ -36,7 +36,7 @@ export const ACCOUNT_HELP_PAGE = {
     description: 'Escríbenos si algo no funciona o tienes una duda.',
 } as const;
 
-/** Mi cuenta › Tus plataformas: en qué plataformas Simple estás y con qué plan. */
+/** Configuración › Tus apps: en qué apps de Simple estás y con qué plan. */
 export function PanelAccountPlatforms({ current }: { current: string }) {
     const [platforms, setPlatforms] = useState<MyPlatform[] | null>(null);
     const [error, setError] = useState(false);
@@ -54,7 +54,7 @@ export function PanelAccountPlatforms({ current }: { current: string }) {
         return () => { active = false; };
     }, []);
 
-    if (error) return <PanelNotice tone="error">No pudimos cargar tus plataformas. Recarga la página para intentarlo de nuevo.</PanelNotice>;
+    if (error) return <PanelNotice tone="error">No pudimos cargar tus apps. Recarga la página para intentarlo de nuevo.</PanelNotice>;
     if (!platforms) return <p className="text-sm text-(--fg-muted)">Cargando…</p>;
 
     // La plataforma en la que estás va primero.

@@ -24,7 +24,7 @@ export function useLoad<T>(load: () => Promise<RestoResult<T>>, version: unknown
     }, [load]);
     useEffect(() => void reload(), [reload, version]);
     const fallback = error ? (
-        <div className="mt-8 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void reload()}>Reintentar</PanelButton></div>
+        <div className="mt-4 grid justify-items-start gap-3"><PanelNotice tone="error">{error}</PanelNotice><PanelButton variant="secondary" onClick={() => void reload()}>Reintentar</PanelButton></div>
     ) : <div className="mt-8" role="status"><span className="sr-only">Cargando…</span><SkeletonList /></div>;
     return { data, fallback, reload };
 }
@@ -41,8 +41,8 @@ export function RecipesTab({ location, inventory, money, onChanged }: TabProps) 
     const pending = data.filter((item) => item.items.length === 0).length;
     return (
         <>
-            {inventory.ingredients.length === 0 ? <PanelNotice tone="info" className="mt-8">Agrega ingredientes en Existencias para armar tus recetas.</PanelNotice>
-                : pending > 0 ? <p className="mt-8 text-sm text-fg-secondary">{pending === 1 ? 'Falta la receta de 1 producto.' : `Faltan las recetas de ${pending} productos.`} Sin receta, vender no descuenta inventario.</p> : null}
+            {inventory.ingredients.length === 0 ? <PanelNotice tone="info" className="mt-4">Agrega ingredientes en Existencias para armar tus recetas.</PanelNotice>
+                : pending > 0 ? <p className="mt-4 text-sm text-fg-secondary">{pending === 1 ? 'Falta la receta de 1 producto.' : `Faltan las recetas de ${pending} productos.`} Sin receta, vender no descuenta inventario.</p> : null}
             <ul className="rp-surface rp-list mt-4">
                 {data.map((item) => (
                     <li key={item.productId}>
@@ -75,7 +75,7 @@ export function PurchasesTab({ location, inventory, money, onChanged }: TabProps
     const date = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
     return (
         <>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-fg-secondary">{inventory.ai.available ? 'Ingrésalas con una foto de la factura o a mano.' : 'Cada compra suma existencias y actualiza el costo de tus platos.'}</p>
                 <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAdding(true)}><IconPlus size={18} stroke={2} /> Ingresar compra</PanelButton>
             </div>
@@ -115,7 +115,7 @@ export function ShoppingTab({ location, inventory, money }: Omit<TabProps, 'onCh
 
     return (
         <>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="ro-segment" role="tablist" aria-label="Para cuántos días">
                     {PERIODS.map((item) => <button key={item.days} type="button" role="tab" aria-selected={days === item.days} onClick={() => setDays(item.days)}>{item.label}</button>)}
                 </div>

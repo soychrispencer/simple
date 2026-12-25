@@ -13,7 +13,6 @@ import {
     IconPhoto,
     IconPlus,
     IconSearch,
-    IconToolsKitchen2,
     IconLanguage,
     IconSparkles,
     IconTrash,
@@ -213,7 +212,7 @@ export default function MenuPage() {
         return (
             <PanelPageFrame>
                 <RestoPageHeader title="Carta" />
-                <div className="mt-8" role="status" aria-live="polite">
+                <div className="mt-4" role="status" aria-live="polite">
                     <span className="sr-only">Cargando tu carta…</span>
                     <SkeletonList />
                 </div>
@@ -225,7 +224,7 @@ export default function MenuPage() {
         return (
             <PanelPageFrame>
                 <RestoPageHeader title="Carta" />
-                <PanelNotice tone="error" className="mt-8">{state.error.message}</PanelNotice>
+                <PanelNotice tone="error" className="mt-4">{state.error.message}</PanelNotice>
                 {state.error.code !== 'feature_disabled' ? (
                     <PanelButton className="mt-4" variant="secondary" onClick={() => { setState({ status: 'loading' }); void load(); }}>Reintentar</PanelButton>
                 ) : null}
@@ -286,15 +285,12 @@ export default function MenuPage() {
                 )}
             />
 
-            {!canEdit ? <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede editar la carta.</PanelNotice> : null}
+            {!canEdit ? <PanelNotice tone="info" className="mt-4">Solo el dueño o un administrador puede editar la carta.</PanelNotice> : null}
 
             {isEmpty ? (
-                <div className="rp-surface mt-8 overflow-hidden">
-                    <div className="rp-empty-hero">
+                <div className="rp-surface mt-4 overflow-hidden">
+                    <div>
                         <PanelEmptyState
-                            illustration={(
-                                <span className="rp-empty-icon"><IconToolsKitchen2 size={28} stroke={1.6} /></span>
-                            )}
                             title="Tu carta está vacía"
                             description="Agrega tu primer producto con su precio. Puedes sumar foto, categoría y opciones como tamaños o tipos de leche."
                             action={canEdit ? (
@@ -314,7 +310,7 @@ export default function MenuPage() {
                 </div>
             ) : (
                 <>
-                    <div className="mt-8 grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+                    <div className="mt-4 grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
                         <aside className="hidden lg:block">
                             <div className="sticky top-6 grid gap-5">
                                 <nav aria-label="Categorías">

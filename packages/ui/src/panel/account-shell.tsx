@@ -16,7 +16,7 @@ export const MARKETPLACE_ACCOUNT_SECTION_TABS = buildAccountTabs({
 });
 
 /** Lo que se lee bajo el título de cada sección común; la app puede poner el suyo. */
-const DESCRIPTIONS: Partial<Record<string, string>> = {
+export const ACCOUNT_SECTION_DESCRIPTIONS: Partial<Record<string, string>> = {
     datos: 'Tu nombre, foto y contacto. Son los mismos en todas las apps de Simple.',
     seguridad: ACCOUNT_SECURITY_PAGE.description,
     notificaciones: 'Cómo te avisamos de las novedades de tu cuenta.',
@@ -39,7 +39,7 @@ export type PanelAccountShellProps = {
 /** Configuración: todo lo de tu cuenta, igual en todas las apps. */
 export function PanelAccountShell({ activeKey, tabs, description, actions, children, onTabChange }: PanelAccountShellProps) {
     return (
-        <PanelSettingsShell title="Configuración" items={tabs} activeKey={activeKey} description={description ?? DESCRIPTIONS[activeKey]} actions={actions} onSelect={onTabChange}>
+        <PanelSettingsShell title="Configuración" items={tabs} activeKey={activeKey} description={description ?? ACCOUNT_SECTION_DESCRIPTIONS[activeKey]} actions={actions} onSelect={onTabChange}>
             {children}
         </PanelSettingsShell>
     );

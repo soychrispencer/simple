@@ -366,7 +366,6 @@ function CuentaContent() {
         user,
         appLabel: 'SimpleFans',
         activeSection: tab === 'seguridad' ? 'security' : 'personal',
-        roleLabel: activeProfile ? 'Creador SimpleFans' : 'Fan SimpleFans',
         refreshSession,
         logout,
         requireAuth,

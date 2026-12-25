@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconBellRinging, IconBrandWhatsapp, IconCalendarEvent, IconCheck, IconChevronLeft, IconChevronRight, IconCopy, IconPencil, IconPlus, IconUserOff, IconUsers, IconX } from '@tabler/icons-react';
-import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { IconBellRinging, IconBrandWhatsapp, IconCheck, IconChevronLeft, IconChevronRight, IconCopy, IconPencil, IconPlus, IconUserOff, IconUsers, IconX } from '@tabler/icons-react';
+import { PanelCard, PanelEmptyState, PanelButton, PanelNotice, PanelPageFrame, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
 import { clockLabel, shortElapsedLabel, useNow } from '@/components/orders/use-now';
 import { ReservationModal } from '@/components/reservations/reservation-modal';
@@ -101,10 +101,10 @@ export default function ReservationsPage() {
                     </>
                 )}
             />
-            {!settings.enabled && !settings.waitlist ? <PanelNotice tone="neutral" className="mt-6">Tus clientes todavía no pueden reservar en línea. <Link href="/panel/ajustes#reservas" className="font-semibold underline underline-offset-4">Activar en Mi negocio</Link></PanelNotice> : null}
+            {!settings.enabled && !settings.waitlist ? <PanelNotice tone="neutral" className="mt-4">Tus clientes todavía no pueden reservar en línea. <Link href="/panel/ajustes#reservas" className="font-semibold underline underline-offset-4">Activar en Mi negocio</Link></PanelNotice> : null}
 
             {data && data.waitlist.length > 0 ? (
-                <section className="mt-8" aria-label="Lista de espera">
+                <section className="mt-4" aria-label="Lista de espera">
                     <h2 className="mb-3 flex items-baseline gap-2 text-lg font-semibold tracking-tight">Esperan mesa <span className="text-sm font-normal text-fg-muted tabular-nums">{data.waitlist.length}</span></h2>
                     <ol className="rp-surface rp-list">
                         {data.waitlist.map((item, index) => (
@@ -122,7 +122,7 @@ export default function ReservationsPage() {
                 </section>
             ) : null}
 
-            <section className="mt-8" aria-label="Reservas del día">
+            <section className="mt-4" aria-label="Reservas del día">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold tracking-tight first-letter:uppercase">{dayTitle}</h2>
                     <div className="flex items-center gap-2">
@@ -133,11 +133,7 @@ export default function ReservationsPage() {
                 </div>
                 {error ? <PanelNotice tone="error" className="mt-4">{error}</PanelNotice> : null}
                 {!data ? error ? null : <div className="mt-4" role="status"><span className="sr-only">Cargando reservas…</span><SkeletonList /></div> : data.bookings.length === 0 ? (
-                    <div className="rp-empty-hero mt-4 grid justify-items-center gap-2 px-6 py-14 text-center">
-                        <span className="rp-empty-icon"><IconCalendarEvent size={26} stroke={1.6} /></span>
-                        <h3 className="mt-3 text-xl font-semibold tracking-tight">Sin reservas para este día</h3>
-                        <p className="max-w-md text-base text-fg-secondary">{settings.enabled ? <>Comparte tu enlace: <Link className="font-semibold underline underline-offset-4" href={`/${location.slug}/reservar`} target="_blank">/{location.slug}/reservar</Link></> : 'Las que anotes aparecen aquí, ordenadas por hora.'}</p>
-                    </div>
+                    <PanelCard className="mt-4"><PanelEmptyState title="Sin reservas para este día" description={settings.enabled ? <>Comparte tu enlace: <Link className="font-semibold underline underline-offset-4" href={`/${location.slug}/reservar`} target="_blank">/{location.slug}/reservar</Link></> : 'Las que anotes aparecen aquí, ordenadas por hora.'} /></PanelCard>
                 ) : (
                     <>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-lg">

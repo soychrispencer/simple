@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SimpleTabs } from '@simple/ui/layout';
 import { CampaignsTab } from '@/components/customers/campaigns-tab';
 import { CustomersFrame } from '@/components/customers/customers-frame';
 import { CouponsTab, GiftCardsTab } from '@/components/customers/promotions-tabs';
@@ -18,9 +19,7 @@ export default function PromotionPage() {
         <CustomersFrame title="Promoción">
             {(location, money) => (
                 <>
-                    <div className="-mx-1 mt-6 overflow-x-auto px-1 [scrollbar-width:none]"><div className="ro-segment" role="tablist" aria-label="Secciones de promoción">
-                        {TABS.filter((item) => !item.needs || location.flags[item.needs]).map((item) => <button key={item.id} type="button" role="tab" className="whitespace-nowrap" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}
-                    </div></div>
+                    <SimpleTabs className="mt-4" bleed={false} label="Secciones de promoción" value={tab} onChange={setTab} items={TABS.filter((item) => !item.needs || location.flags[item.needs])} />
                     {tab === 'campaigns' ? <CampaignsTab key={location.id} location={location} money={money} />
                         : tab === 'coupons' ? <CouponsTab key={location.id} location={location} money={money} />
                             : <GiftCardsTab key={location.id} location={location} money={money} />}

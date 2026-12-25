@@ -19,7 +19,7 @@ export function CustomersFrame({ title, children }: { title: string; children: (
             <RestoPageHeader title={title} />
             {can('customers:manage')
                 ? children(activeLocation, money)
-                : <PanelNotice tone="neutral" className="mt-8">Solo el dueño ve esta parte. Puedes buscar clientes al cobrar.</PanelNotice>}
+                : <PanelNotice tone="neutral" className="mt-4">Solo el dueño ve esta parte. Puedes buscar clientes al cobrar.</PanelNotice>}
         </PanelPageFrame>
     );
 }

@@ -255,11 +255,6 @@
     transition: border-color 150ms ease;
 }
 
-.rp-empty-hero {
-    background:
-        radial-gradient(60% 80% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
-    padding: 24px 0 8px;
-}
 .rp-empty-icon {
     display: inline-flex;
     width: 64px;
@@ -267,8 +262,8 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-2xl);
-    background: var(--accent);
-    color: var(--accent-contrast);
+    background: var(--app-color);
+    color: var(--app-color-contrast);
 }
 @keyframes rp-pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -691,8 +686,6 @@ a.rp-step:hover { background: var(--bg-muted); }
 .rm-steps li[data-done='true'] { color: var(--fg); font-weight: 600; }
 .rm-steps li[data-done='true']::before { background: var(--accent); }
 .rm-ticket { padding: 20px; border-radius: var(--radius-2xl); background: var(--surface); }
-/* PanelEmptyState trae su propia tarjeta; aquí ya vive dentro de una. */
-.rp-empty-hero > div { border: 0 !important; background: transparent !important; }
 .dark .rm-option input:not(:checked) { outline: 1.5px solid var(--border-strong); outline-offset: -1px; border-radius: 4px; }
 .dark .rm-option input[type='radio']:not(:checked) { border-radius: 9999px; }
 
@@ -928,9 +921,6 @@ a.rp-step:hover { background: var(--bg-muted); }
 .rr-slot:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 4px; }
 .rr-bar { display: block; width: 100%; max-width: 24px; height: 100%; overflow: hidden; fill: var(--chart-bar); }
 .rr-slot[data-active='true'] .rr-bar { fill: var(--chart-bar-active); }
-.rr-meter { display: block; width: 100%; height: 6px; }
-.rr-meter-track { fill: var(--bg-muted); }
-.rr-meter-fill { fill: var(--chart-bar); }
 .rr-result { fill: var(--chart-bar); }
 .rr-result[data-negative='true'] { fill: #B91C1C; }
 .dark .rr-result[data-negative='true'] { fill: #EF6B6B; }
@@ -1175,7 +1165,7 @@ button.form-input { line-height: 1.4; }
 .rm-mode button[aria-checked='true'], .rl-method[data-active='true'], :is(.ro-tab, .ro-segment button):is([aria-selected='true'], [aria-pressed='true']) { background: var(--accent); color: var(--accent-contrast); box-shadow: none; }
 .ro-tab[aria-selected='true'] .ro-tab-count { background: rgb(128 128 128 / 0.35); color: inherit; }
 .ro-table[data-state='ready'] { background: color-mix(in srgb, #16A34A 14%, var(--surface)); }
-.rm-hero, .rp-empty-hero { background: none; border: 0; }
+.rm-hero { background: none; border: 0; }
 .rp-surface { border-radius: var(--radius-large); }
 @media (max-width: 640px) { .rp-surface { border-radius: 1.75rem; } }
 .rf-table[data-state='new_order'] rect { fill: var(--app-color); stroke: var(--app-color); }
@@ -1192,8 +1182,6 @@ button.form-input { line-height: 1.4; }
 /* Campos dentro de una tarjeta: grises, para que se noten. */
 .rp-surface :is(.form-input, .form-select, .form-textarea), .rp-surface .rp-search { background-color: var(--bg-subtle); }
 
-.rp-empty-hero:has(> .rp-empty-icon) { display: grid; justify-items: center; gap: 12px; padding: 48px 24px; text-align: center; }
-.rp-empty-icon { background: var(--app-color); color: var(--app-color-contrast); }
 .rp-settings-section h2 { font-size: 1.25rem; }
 .rp-setup-hero .rp-step-marker:not([data-state='done']) { border-color: transparent; background: #ffffff; color: #0b0b0c; }
 .rf-table[data-state='to_collect'] rect { fill: var(--surface); stroke: var(--fg); stroke-width: 0.8; }

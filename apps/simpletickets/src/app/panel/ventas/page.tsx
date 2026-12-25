@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { IconDownload } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelButton, PanelCard, PanelEmptyState, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelEmptyState, PanelNumbers, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
 import { financeTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -115,31 +115,21 @@ export default function OrganizerSalesPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex items-center justify-between gap-3">
+            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
                 <h1 className="type-page-title">Finanzas</h1>
-                <a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a>
+                <a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>
             </header>
             <PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />
 
             {data ? (
-                <div className="grid gap-3 lg:grid-cols-3">
-                    <div className="simple-card simple-card--signal p-6">
-                        <p className="font-semibold">Recibido</p>
-                        <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums">{formatClp(data.summary.netCollected)}</p>
-                        <p className="mt-3 text-sm">{data.summary.unknownProviderFeeOrders > 0 ? `Falta la tarifa de Mercado Pago de ${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')}` : 'Ya sin tarifas ni devoluciones'}</p>
-                    </div>
-                    <dl className="simple-card px-6 py-3 lg:col-span-2">
-                        {[
-                            [`Vendido en ${plural(data.summary.paidOrders, 'orden', 'órdenes')}`, formatClp(data.summary.paidGross)],
-                            ['Tarifa de Mercado Pago', formatClp(data.summary.providerFees)],
-                            ['Devuelto', formatClp(data.summary.refundedTotal)],
-                        ].map(([label, value]) => (
-                            <div key={label} className="flex min-h-12 items-center justify-between gap-4 border-b border-(--border) last:border-b-0">
-                                <dt className="text-(--fg-muted)">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </div>
+                <PanelNumbers
+                    signal={{ title: 'Recibido', value: formatClp(data.summary.netCollected), detail: data.summary.unknownProviderFeeOrders > 0 ? `Falta la tarifa de Mercado Pago de ${plural(data.summary.unknownProviderFeeOrders, 'orden', 'órdenes')}` : 'Ya sin tarifas ni devoluciones' }}
+                    rows={[
+                        { label: `Vendido en ${plural(data.summary.paidOrders, 'orden', 'órdenes')}`, value: formatClp(data.summary.paidGross) },
+                        { label: 'Tarifa de Mercado Pago', value: formatClp(data.summary.providerFees) },
+                        { label: 'Devuelto', value: formatClp(data.summary.refundedTotal) },
+                    ]}
+                />
             ) : null}
 
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">

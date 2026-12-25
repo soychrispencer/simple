@@ -63,7 +63,6 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
                 title="Estadísticas"
-                description="Métricas de tu operación y publicaciones"
             />
 
             {!loading && catalogUnavailable ? (
@@ -116,7 +115,6 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                 <MarketplaceOperatorAnalyticsView
                     analytics={analytics}
                     loading={loading}
-                    miNegocioHref="/panel/mi-negocio"
                 />
             )}
         </div>

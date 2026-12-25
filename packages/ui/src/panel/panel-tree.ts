@@ -69,7 +69,6 @@ const SECTIONS = {
     finanzas: { label: 'Finanzas', icon: IconCash },
     promocion: { label: 'Promoción', icon: IconSpeakerphone },
     estadisticas: { label: 'Estadísticas', icon: IconChartBar },
-    compras: { label: 'Tus compras', icon: IconShoppingBag },
     guardados: { label: 'Guardados', icon: IconBookmark },
     equipo: { label: 'Equipo', icon: IconUsersGroup },
     agencia: { label: 'Agencia', icon: IconAddressBook },
@@ -149,12 +148,13 @@ const ACCOUNT = {
     notificaciones: 'Notificaciones',
     ubicacion: 'Ubicación',
     apariencia: 'Apariencia',
+    compras: 'Tus compras',
     guardados: 'Guardados',
     verificacion: 'Verificación',
     integraciones: 'Integraciones',
     plan: 'Plan',
     invita: 'Invita y gana',
-    plataformas: 'Tus plataformas',
+    plataformas: 'Tus apps',
     ayuda: 'Ayuda',
 } as const;
 

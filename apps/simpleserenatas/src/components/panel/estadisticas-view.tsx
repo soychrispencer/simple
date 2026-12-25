@@ -1,14 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { IconMusic } from '@tabler/icons-react';
-import {
-    FinanceSummaryCards,
-    FinanceBarChart,
-    PanelCard,
-    type FinanceSummaryCard,
-    type BarChartData,
-} from '@simple/ui/panel';
+import { PanelBarsCard, PanelCard, PanelEmptyState, PanelMonthsCard, PanelNumbers } from '@simple/ui/panel';
 import type { Serenata } from '@/lib/serenatas-api';
 import { money } from '@/components/panel/shared';
 
@@ -17,100 +10,47 @@ export function EstadisticasView({ requests, work }: { requests: Serenata[]; wor
     const serenatas = useMemo(() => [...new Map([...requests, ...work].map((item) => [item.id, item])).values()], [requests, work]);
 
     const stats = useMemo(() => {
-        const completed = serenatas.filter((s) => s.status === 'completed');
-        const totalRevenue = completed.reduce((sum, s) => sum + (s.price ?? 0), 0);
-        const ratings = completed.filter((s) => s.clientRating != null);
-        const avgRating = ratings.length > 0
-            ? ratings.reduce((sum, s) => sum + (s.clientRating ?? 0), 0) / ratings.length
-            : 0;
-
-        const byMonth: Record<string, { count: number; revenue: number }> = {};
-        for (const s of completed) {
-            const month = s.eventDate.slice(0, 7);
-            if (!byMonth[month]) byMonth[month] = { count: 0, revenue: 0 };
-            byMonth[month].count++;
-            byMonth[month].revenue += s.price ?? 0;
-        }
-
-        const monthlyData: BarChartData[] = Object.entries(byMonth)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .slice(-6)
-            .map(([month, data]) => ({
-                label: new Date(`${month}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'short' }),
-                value: data.revenue,
-            }));
-
-        const bySource = {
-            own: serenatas.filter((s) => s.source === 'own_lead').length,
-            platform: serenatas.filter((s) => s.source === 'platform_lead').length,
-        };
-
-        return { completed, totalRevenue, avgRating, monthlyData, bySource };
+        const completed = serenatas.filter((item) => item.status === 'completed');
+        const earned = completed.reduce((sum, item) => sum + (item.price ?? 0), 0);
+        const rated = completed.filter((item) => item.clientRating != null);
+        const rating = rated.length ? rated.reduce((sum, item) => sum + (item.clientRating ?? 0), 0) / rated.length : null;
+        const byMonth = new Map<string, number>();
+        for (const item of completed) byMonth.set(item.eventDate.slice(0, 7), (byMonth.get(item.eventDate.slice(0, 7)) ?? 0) + (item.price ?? 0));
+        const months = [...byMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([month, amount]) => ({
+            key: month,
+            label: new Date(`${month}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'short' }),
+            amount,
+            text: money(amount),
+        }));
+        const own = serenatas.filter((item) => item.source === 'own_lead').length;
+        return { completed: completed.length, earned, rating, months, own, platform: serenatas.length - own };
     }, [serenatas]);
 
-    const hasData = stats.completed.length > 0 || serenatas.length > 0;
-
-    const cards: FinanceSummaryCard[] = [
-        {
-            label: 'Serenatas',
-            value: stats.completed.length.toString(),
-        },
-        {
-            label: 'Ingresos',
-            value: money(stats.totalRevenue),
-        },
-        {
-            label: 'Calificación',
-            value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '—',
-
-        },
-        {
-            label: 'Solicitudes',
-            value: serenatas.length.toString(),
-        },
-    ];
+    if (serenatas.length === 0) {
+        return <PanelCard><PanelEmptyState title="Aún no hay nada que medir" description="Con tu primera serenata verás aquí cuánto ganas y de dónde llegan tus clientes." /></PanelCard>;
+    }
 
     return (
-        <div className="grid gap-5">
-            {hasData ? <FinanceSummaryCards cards={cards} /> : null}
-
-            {!hasData ? (
-                <PanelCard size="lg" className="flex flex-col items-center gap-3 text-center py-10">
-                    <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center bg-(--accent-soft) text-(--accent-ink)"
-                    >
-                        <IconMusic size={22} />
-                    </div>
-                    <p className="text-base font-semibold text-(--fg)">
-                        Sin serenatas aún
-                    </p>
-                    <p className="text-sm max-w-md text-(--fg-muted)">
-                        Cuando completes tus primeras serenatas, verás tus estadísticas de ingresos, calificaciones y más aquí.
-                    </p>
-                </PanelCard>
-            ) : (
-                <>
-                    {stats.monthlyData.length > 0 ? (
-                        <PanelCard size="md">
-                            <h3 className="text-sm font-semibold mb-3 text-(--fg)">Ingresos mensuales</h3>
-                            <FinanceBarChart
-                                data={stats.monthlyData}
-                                formatValue={(v) => money(v)}
-                            />
-                        </PanelCard>
-                    ) : null}
-
-                    <PanelCard size="md">
-                        <h3 className="text-sm font-semibold mb-3 text-(--fg)">Por origen</h3>
-                        <FinanceBarChart
-                            data={[
-                                { label: 'Propias', value: stats.bySource.own },
-                                { label: 'Por Simple', value: stats.bySource.platform },
-                            ]}
-                        />
-                    </PanelCard>
-                </>
-            )}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <PanelNumbers
+                signal={{ title: 'Has ganado', value: money(stats.earned), detail: stats.completed === 1 ? 'En 1 serenata realizada' : `En ${stats.completed} serenatas realizadas` }}
+                rows={[
+                    { label: 'Te pidieron', value: serenatas.length === 1 ? '1 serenata' : `${serenatas.length} serenatas` },
+                    ...(stats.completed > 0 ? [{ label: 'Promedio por serenata', value: money(Math.round(stats.earned / stats.completed)) }] : []),
+                    ...(stats.rating !== null ? [{ label: 'Nota de tus clientes', value: `${stats.rating.toLocaleString('es-CL', { maximumFractionDigits: 1 })} de 5` }] : []),
+                ]}
+            />
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+                {stats.months.length > 1 ? <PanelMonthsCard title="Lo que ganaste por mes" months={stats.months} empty="" /> : null}
+                <PanelBarsCard
+                    title="De dónde llegan"
+                    of={serenatas.length}
+                    items={[
+                        { key: 'own', label: 'Clientes tuyos', value: stats.own, amount: stats.own },
+                        { key: 'platform', label: 'Por Simple', value: stats.platform, amount: stats.platform },
+                    ]}
+                />
+            </div>
         </div>
     );
 }

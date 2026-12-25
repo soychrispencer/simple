@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { IconAlertCircle, IconArrowLeft, IconBrandWhatsapp, IconCheck, IconChecks, IconClock, IconMicrophone, IconSend } from '@tabler/icons-react';
-import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
+import { IconAlertCircle, IconArrowLeft, IconCheck, IconChecks, IconClock, IconMicrophone, IconSend } from '@tabler/icons-react';
+import { SimpleTabs } from '@simple/ui/layout';
+import { PanelButton, PanelNotice, PanelPageFrame, SkeletonList, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
 import { clockLabel, shortElapsedLabel, useNow } from '@/components/orders/use-now';
 import { useResto } from '@/components/resto-context';
@@ -42,25 +43,21 @@ export default function MessagesPage() {
     return (
         <PanelPageFrame>
             <div className={openId ? 'max-lg:hidden' : undefined}>
-                <RestoPageHeader title="Mensajes" description={assistant ? 'El asistente responde, toma pedidos y reservas. Tú entras cuando haga falta.' : 'Lo que te escriben tus clientes, en un solo lugar.'} />
+                <RestoPageHeader title="Mensajes" />
             </div>
-            {error ? <PanelNotice tone="error" className="mt-6">{error}</PanelNotice> : null}
-            {!data ? (error ? null : <div className="mt-8"><SkeletonList /></div>) : data.items.length === 0 ? (
-                <div className="rp-empty-hero mt-8">
-                    <span className="rp-empty-icon"><IconBrandWhatsapp size={26} stroke={1.7} /></span>
-                    <h2 className="text-xl font-semibold tracking-tight">{data.connected ? 'Todavía no te escriben' : 'Atiende WhatsApp desde aquí'}</h2>
-                    <p className="max-w-md text-sm text-fg-secondary">{data.connected ? 'Cuando un cliente escriba a tu número, la conversación aparecerá aquí.' : 'Conecta el número de tu local: el asistente responde horarios y carta, y arma pedidos y reservas que el cliente confirma.'}</p>
-                    {!data.connected && can('location:manage') ? <Link href={settingsHref('whatsapp')} className="rp-ghost-link">Conectar WhatsApp</Link> : null}
-                </div>
+            {error ? <PanelNotice tone="error" className="mt-4">{error}</PanelNotice> : null}
+            {!data ? (error ? null : <div className="mt-4"><SkeletonList /></div>) : data.items.length === 0 ? (
+                <PanelCard className="mt-4"><PanelEmptyState
+                    title={data.connected ? 'Todavía no te escriben' : 'Atiende WhatsApp desde aquí'}
+                    description={data.connected ? 'Cuando un cliente escriba a tu número, la conversación aparecerá aquí.' : 'Conecta el número de tu local: el asistente responde horarios y carta, y arma pedidos y reservas que el cliente confirma.'}
+                    action={!data.connected && can('location:manage') ? <Link href={settingsHref('whatsapp')} className="simple-chip simple-chip--ink">Conectar WhatsApp</Link> : null}
+                /></PanelCard>
             ) : (
                 <>
-                    {!data.connected ? <PanelNotice tone="warning" className="mt-6">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href={settingsHref('whatsapp')} className="font-semibold underline underline-offset-4">Conectar en Mi negocio</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
-                    <div className="rw-layout mt-6" data-open={openId !== null}>
+                    {!data.connected ? <PanelNotice tone="warning" className="mt-4">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href={settingsHref('whatsapp')} className="font-semibold underline underline-offset-4">Conectar en Mi negocio</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
+                    <div className="rw-layout mt-4" data-open={openId !== null}>
                         <section className="rw-list" aria-label="Conversaciones">
-                            <div className="ro-segment mb-3" role="tablist" aria-label="Filtrar conversaciones">
-                                <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>
-                                <button type="button" role="tab" aria-selected={filter === 'waiting'} onClick={() => setFilter('waiting')}>Las atiendes tú{data.waiting > 0 ? `, ${data.waiting}` : ''}</button>
-                            </div>
+                            <SimpleTabs className="mb-3" filter bleed={false} label="Filtrar conversaciones" value={filter} onChange={setFilter} items={[{ id: 'all', label: 'Todas' }, { id: 'waiting', label: 'Las atiendes tú', count: data.waiting || null }]} />
                             {items.length === 0 ? <p className="ro-empty">El asistente tiene todo bajo control.</p> : (
                                 <ul className="rp-surface rp-list grid-cols-1">
                                     {items.map((chat) => (

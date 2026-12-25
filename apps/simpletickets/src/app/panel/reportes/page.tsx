@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { IconDownload } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { useToast } from '@simple/ui/panel';
+import { PanelBarsCard, PanelNumbers, useToast } from '@simple/ui/panel';
 import type { TicketEventView, TicketReportsResponse } from '@simple/types';
 import { fetchOrganizerEvents, fetchTicketReports, getSalesExportCsvUrl } from '@/lib/tickets-api';
 import { formatClp, plural } from '@/lib/format';
@@ -38,15 +38,11 @@ export default function OrganizerReportsPage() {
         void load();
     }, [load]);
 
-    const maxDayRevenue = report
-        ? Math.max(1, ...report.byDay.map((d) => d.grossRevenue))
-        : 1;
-
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex items-center justify-between gap-3">
+            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
                 <h1 className="type-page-title">Estadísticas</h1>
-                <a href={getSalesExportCsvUrl({ eventId: eventId || null })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a>
+                <a href={getSalesExportCsvUrl({ eventId: eventId || null })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>
             </header>
             <div className="grid gap-3 sm:grid-cols-2">
                 <select aria-label="Evento" className="form-select" value={eventId} onChange={(e) => setEventId(e.target.value)}>
@@ -63,38 +59,21 @@ export default function OrganizerReportsPage() {
 
             {!report ? (loading ? <SimpleLoading label="Cargando reportes" /> : null) : (
                 <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
-                    <div className="grid gap-3 lg:grid-cols-3">
-                        <div className="simple-card simple-card--signal p-6">
-                            <p className="font-semibold">Vendido</p>
-                            <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums">{formatClp(report.summary.grossRevenue)}</p>
-                            <p className="mt-3 text-sm">{plural(report.summary.paidOrders, 'orden pagada', 'órdenes pagadas')}, recibes {formatClp(report.summary.netRevenue)}</p>
-                        </div>
-                        <div className="simple-card p-6">
-                            <p className="font-semibold">Asistencia</p>
-                            <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums">{report.summary.attendanceRate}%</p>
-                            <progress className="simple-progress mt-4" value={report.summary.attendanceRate} max={100} aria-label="Asistencia" />
-                            <p className="mt-2 text-sm text-(--fg-muted)">Entraron {report.summary.admittedTickets} de {report.summary.totalTicketsSold}</p>
-                        </div>
-                        <div className="simple-card p-6">
-                            <p className="font-semibold">Descuentos</p>
-                            <p className="mt-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums">{formatClp(report.summary.discountTotal)}</p>
-                            <p className="mt-3 text-sm text-(--fg-muted)">Devuelto {formatClp(report.summary.refundedAmount)}</p>
-                        </div>
-                    </div>
+                    <PanelNumbers
+                        signal={{ title: 'Vendido', value: formatClp(report.summary.grossRevenue), detail: plural(report.summary.paidOrders, 'orden pagada', 'órdenes pagadas') }}
+                        rows={[
+                            { label: 'Recibes', value: formatClp(report.summary.netRevenue) },
+                            ...(report.summary.totalTicketsSold > 0 ? [{ label: 'Entraron', value: `${report.summary.admittedTickets} de ${report.summary.totalTicketsSold}` }] : []),
+                            ...(report.summary.discountTotal > 0 ? [{ label: 'En descuentos', value: formatClp(report.summary.discountTotal) }] : []),
+                            ...(report.summary.refundedAmount > 0 ? [{ label: 'Devuelto', value: formatClp(report.summary.refundedAmount) }] : []),
+                        ]}
+                    />
 
-                    <section className="simple-card p-6">
-                        <h2 className="text-xl font-semibold tracking-tight">Ventas por día</h2>
-                        {report.byDay.length === 0 ? <p className="mt-1 text-(--fg-muted)">Sin ventas en este período.</p> : (
-                            <ul className="mt-4 grid gap-4">
-                                {report.byDay.map((day) => (
-                                    <li key={day.date} className="grid gap-1.5">
-                                        <span className="flex justify-between gap-3 tabular-nums"><span className="text-(--fg-muted)">{formatDay(day.date)}, {plural(day.tickets, 'entrada')}</span><span className="font-semibold">{formatClp(day.grossRevenue)}</span></span>
-                                        <progress className="simple-progress" value={day.grossRevenue} max={maxDayRevenue} aria-label={`Ventas del ${formatDay(day.date)}`} />
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </section>
+                    <PanelBarsCard
+                        title="Ventas por día"
+                        empty="Sin ventas en este período."
+                        items={report.byDay.map((day) => ({ key: day.date, label: formatDay(day.date), hint: plural(day.tickets, 'entrada'), value: formatClp(day.grossRevenue), amount: day.grossRevenue }))}
+                    />
 
                     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-2">
                         <ReportTable title="Por tipo de entrada" empty="Sin entradas todavía." head={['Entrada', 'Vendidas', 'Ingresos']}

@@ -21,5 +21,5 @@ export function finanzasTabFromSearch(search: string): FinanzasTab {
 export function finanzasTabLabel(tab: FinanzasTab): string {
     if (tab === 'resumen') return 'Resumen';
     if (tab === 'movimientos') return 'Movimientos';
-    return 'Pagos músicos';
+    return 'Pagos a músicos';
 }

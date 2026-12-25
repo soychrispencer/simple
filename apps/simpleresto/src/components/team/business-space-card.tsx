@@ -33,7 +33,7 @@ export function BusinessSpaceCard({ personalAccountId, suggestedName }: { person
         window.location.reload();
     }
     return (
-        <form onSubmit={submit} className="rp-surface mt-6 grid max-w-2xl gap-5 p-6 sm:p-8">
+        <form onSubmit={submit} className="rp-surface mt-4 grid max-w-2xl gap-5 p-6 sm:p-8">
             <span className="rp-quick-icon"><IconUsersPlus size={20} stroke={1.8} /></span>
             <div>
                 <h2 className="text-lg font-semibold tracking-tight">Crea el espacio de tu negocio</h2>

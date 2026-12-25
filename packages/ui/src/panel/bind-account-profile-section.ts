@@ -20,7 +20,6 @@ export type BindAccountProfileSectionInput = {
     refreshSession: () => Promise<unknown> | unknown;
     logout: () => Promise<unknown> | unknown;
     requireAuth: () => void;
-    roleLabel?: string;
 };
 
 export function bindAccountProfileSection(
@@ -30,7 +29,6 @@ export function bindAccountProfileSection(
         activeSection: input.activeSection,
         user: input.user,
         appLabel: input.appLabel,
-        roleLabel: input.roleLabel ?? 'Cuenta Simple',
         onSave: updateAccountProfile,
         onUploadAvatar: uploadAccountAvatar,
         onRequestEmailChange: requestAccountEmailChange,

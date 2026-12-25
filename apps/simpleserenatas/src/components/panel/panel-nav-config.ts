@@ -30,6 +30,7 @@ const TREE: Partial<Record<Section, PanelSectionId>> = {
     servicios: 'servicios',
     contactos: 'clientes',
     mensajes: 'mensajes',
+    opiniones: 'opiniones',
     finanzas: 'finanzas',
     publicidad: 'promocion',
     estadisticas: 'estadisticas',
@@ -39,7 +40,7 @@ const TREE: Partial<Record<Section, PanelSectionId>> = {
 };
 
 const CLIENT_SECTIONS: Section[] = ['home', 'mariachis', 'serenatas', 'mensajes', 'guardados', 'profile'];
-const OWNER_SECTIONS: Section[] = ['home', 'solicitudes', 'agenda', 'servicios', 'contactos', 'mensajes', 'finanzas', 'publicidad', 'estadisticas', 'mi-negocio', 'profile'];
+const OWNER_SECTIONS: Section[] = ['home', 'solicitudes', 'agenda', 'servicios', 'contactos', 'mensajes', 'opiniones', 'finanzas', 'publicidad', 'estadisticas', 'mi-negocio', 'profile'];
 const MUSICIAN_SECTIONS: Section[] = ['home', 'invitations', 'agenda', 'serenatas', 'mensajes', 'profile'];
 
 function navFor(sections: Section[]): PanelNavItem[] {

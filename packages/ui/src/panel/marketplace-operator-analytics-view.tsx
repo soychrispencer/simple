@@ -1,182 +1,56 @@
 'use client';
 
-import Link from 'next/link';
-import { IconUser, IconUsers } from '@tabler/icons-react';
 import type { MarketplaceOperatorAnalytics } from '@simple/utils';
-import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
-import { PanelCard } from './panel-card.js';
-import { PanelStatCard } from './panel-display.js';
+import { PanelNotice } from './panel-primitives.js';
+import { PanelBarsCard, PanelNumbers } from './panel-numbers.js';
+import { SimpleListCard } from '../layout/simple-tasks.js';
 
 export type MarketplaceOperatorAnalyticsViewProps = {
     analytics: MarketplaceOperatorAnalytics | null;
     loading?: boolean;
-    miNegocioHref?: string;
 };
 
-export function MarketplaceOperatorAnalyticsView({
-    analytics,
-    loading = false,
-    miNegocioHref = '/panel/mi-negocio',
-}: MarketplaceOperatorAnalyticsViewProps) {
-    if (loading) return null;
+const n = (value: number) => value.toLocaleString('es-CL');
+const count = (value: number, one: string, many: string) => `${n(value)} ${value === 1 ? one : many}`;
 
-    if (!analytics) {
-        return (
-            <PanelNotice tone="neutral">
-                No pudimos cargar las estadísticas de tu operación. Intenta recargar la página.
-            </PanelNotice>
-        );
-    }
+export function MarketplaceOperatorAnalyticsView({ analytics, loading = false }: MarketplaceOperatorAnalyticsViewProps) {
+    if (loading) return null;
+    if (!analytics) return <PanelNotice tone="neutral">No pudimos cargar tus estadísticas. Recarga la página.</PanelNotice>;
 
     const { operator, summary, bySection, byStatus, topListings } = analytics;
-    const conversionLabel = summary.conversionRate != null ? `${summary.conversionRate}%` : '0%';
-
-    const stats = [
-        { label: 'Visitas', value: summary.views.toLocaleString('es-CL') },
-        { label: 'Favoritos', value: summary.favorites.toLocaleString('es-CL') },
-        { label: 'Contactos', value: summary.leads.toLocaleString('es-CL') },
-        { label: 'Conversión', value: conversionLabel },
-    ];
 
     return (
-        <div className="grid gap-6">
-            <PanelCard size="md">
-                <PanelBlockHeader
-                    title="Tu operación"
-                    description="Métricas agregadas según tu perfil y publicaciones."
-                    className="mb-4"
-                />
-                <div className="flex flex-wrap items-start gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <span
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--bg-muted) text-(--fg-muted)"
-                        >
-                            <IconUser size={18} />
-                        </span>
-                        <div className="min-w-0">
-                            <p className="text-sm font-medium truncate text-(--fg)">
-                                {operator.displayName}
-                            </p>
-                            <p className="text-xs text-(--fg-muted)">
-                                {operator.operatorLabel}
-                                {operator.isPublished ? ' · Perfil público activo' : ' · Perfil en borrador'}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                        <span className="rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
-                            {summary.activeListings} activas · {summary.totalListings} total
-                        </span>
-                        {operator.followers > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
-                                <IconUsers size={14} />
-                                {operator.followers} seguidores
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <PanelNumbers
+                signal={{ title: 'Visitas a tus avisos', value: n(summary.views), detail: `En ${count(summary.activeListings, 'aviso publicado', 'avisos publicados')}` }}
+                rows={[
+                    { label: 'Te escribieron', value: n(summary.leads) },
+                    { label: 'Guardaron un aviso', value: n(summary.favorites) },
+                    ...(summary.views > 0 ? [{ label: 'De cada 100 visitas, te escriben', value: n(summary.conversionRate ?? 0) }] : []),
+                    ...(operator.followers > 0 ? [{ label: 'Te siguen', value: n(operator.followers) }] : []),
+                ]}
+            />
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+                <SimpleListCard title="Tus avisos más vistos">
+                    {topListings.length === 0 ? <li className="pb-4 text-(--fg-muted)">Publica un aviso para ver sus visitas.</li> : topListings.map((item) => (
+                        <li key={item.id} className="simple-row">
+                            <span className="min-w-0 flex-1">
+                                <span className="simple-row__title">{item.title}</span>
+                                <span className="simple-row__detail">{[item.sectionLabel, item.leads ? count(item.leads, 'contacto', 'contactos') : null, item.favorites ? count(item.favorites, 'guardado', 'guardados') : null].filter(Boolean).join(', ')}</span>
                             </span>
-                        ) : null}
-                        {operator.operationTags.slice(0, 4).map((tag) => (
-                            <span key={tag} className="rounded-full px-2.5 py-1 bg-(--bg-muted) text-(--fg-secondary)">
-                                {tag}
-                            </span>
-                        ))}
-                    </div>
+                            <span className="shrink-0 font-semibold tabular-nums">{count(item.views, 'visita', 'visitas')}</span>
+                        </li>
+                    ))}
+                </SimpleListCard>
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                    {summary.views > 0 && bySection.length > 1 ? (
+                        <PanelBarsCard title="Dónde te ven más" of={summary.views} items={bySection.map((row) => ({ key: row.section, label: row.label, hint: count(row.count, 'aviso', 'avisos'), value: count(row.views, 'visita', 'visitas'), amount: row.views }))} />
+                    ) : null}
+                    {byStatus.length > 0 ? (
+                        <PanelBarsCard title="Cómo están tus avisos" of={summary.totalListings} items={byStatus.map((row) => ({ key: row.status, label: row.label, value: n(row.count), amount: row.count }))} />
+                    ) : null}
                 </div>
-                {!operator.isPublished ? (
-                    <PanelNotice tone="info" className="mt-4">
-                        Activa tu perfil público en{' '}
-                        <Link href={miNegocioHref} className="underline text-inherit">
-                            Mi negocio
-                        </Link>{' '}
-                        para que los visitantes te conozcan además de tus avisos.
-                    </PanelNotice>
-                ) : null}
-            </PanelCard>
-
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {stats.map((item) => (
-                    <PanelStatCard key={item.label} label={item.label} value={item.value} />
-                ))}
             </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <PanelCard size="md">
-                    <PanelBlockHeader title="Top publicaciones" className="mb-4" />
-                    {topListings.length === 0 ? (
-                        <PanelNotice tone="neutral">Todavía no hay publicaciones para medir.</PanelNotice>
-                    ) : (
-                        <div className="space-y-3">
-                            {topListings.map((item, index) => (
-                                <div key={item.id} className="flex items-center gap-3">
-                                    <span
-                                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-(--bg-muted) text-(--fg-muted)"
-                                    >
-                                        {index + 1}
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="type-listing-title truncate text-(--fg)">
-                                            {item.title}
-                                        </p>
-                                        <p className="text-xs text-(--fg-muted)">
-                                            {item.sectionLabel} · {item.views.toLocaleString('es-CL')} visitas · {item.favorites.toLocaleString('es-CL')} favs · {item.leads.toLocaleString('es-CL')} contactos
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </PanelCard>
-
-                <PanelCard size="md">
-                    <PanelBlockHeader title="Por tipo de aviso" className="mb-4" />
-                    {bySection.length === 0 ? (
-                        <PanelNotice tone="neutral">Publica avisos para ver desglose por operación.</PanelNotice>
-                    ) : (
-                        <div className="space-y-3">
-                            {bySection.map((row) => (
-                                <div key={row.section}>
-                                    <div className="mb-1 flex items-center justify-between">
-                                        <span className="text-sm text-(--fg-secondary)">
-                                            {row.label} ({row.count})
-                                        </span>
-                                        <span className="text-sm font-medium text-(--fg)">
-                                            {row.views.toLocaleString('es-CL')} visitas
-                                        </span>
-                                    </div>
-                                    <div className="h-1.5 rounded-full bg-(--bg-muted)">
-                                        <div
-                                            className="h-full rounded-full bg-(--fg) opacity-70"
-                                            style={{ width: `${summary.views > 0 ? (row.views / summary.views) * 100 : 0}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </PanelCard>
-            </div>
-
-            <PanelCard size="md">
-                <PanelBlockHeader title="Estado del inventario" className="mb-4" />
-                {byStatus.length === 0 ? (
-                    <PanelNotice tone="neutral">No hay publicaciones para analizar estados.</PanelNotice>
-                ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {byStatus.map((row) => (
-                            <div key={row.status}>
-                                <div className="mb-1 flex items-center justify-between">
-                                    <span className="text-sm text-(--fg-secondary)">{row.label}</span>
-                                    <span className="text-sm font-medium text-(--fg)">{row.count}</span>
-                                </div>
-                                <div className="h-1.5 rounded-full bg-(--bg-muted)">
-                                    <div
-                                        className="h-full rounded-full bg-(--fg) opacity-70"
-                                        style={{ width: `${summary.totalListings > 0 ? (row.count / summary.totalListings) * 100 : 0}%` }}
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </PanelCard>
         </div>
     );
 }
