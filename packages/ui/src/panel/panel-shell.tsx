@@ -55,7 +55,7 @@ export type PanelShellProps = {
 function PanelUserAvatar({ user }: { user: UserInfo }) {
     const userName = user?.name?.trim() || 'Usuario';
     const userInitial = userName.charAt(0).toUpperCase();
-    const className = `flex size-[var(--side-cell,2.5rem)] shrink-0 rounded-full items-center justify-center overflow-hidden text-sm font-semibold`;
+    const className = `flex size-[var(--side-cell,3rem)] shrink-0 rounded-full items-center justify-center overflow-hidden text-sm font-semibold`;
     const avatarSrc = resolveAccountAvatarUrl(user.avatar);
     const [imageFailed, setImageFailed] = useState(false);
 

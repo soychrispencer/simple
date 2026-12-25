@@ -942,7 +942,7 @@ body {
     /* ── Computador: el menú es una tarjeta más, flotando a la izquierda ────── */
     @media (min-width: 1024px) {
         .simple-frame {
-            --side: 16.5rem;
+            --side: 17.25rem;
             --edge: 0.75rem;
             padding: var(--edge) var(--edge) var(--edge) calc(var(--edge) + var(--side));
             min-height: 100dvh;
@@ -955,8 +955,9 @@ body {
     /*
      * Una sola medida (--side-cell) para el logo, la foto y el hueco de cada ícono:
      * todos comparten el mismo eje y no se mueven al achicar el menú.
+     * El alto de las filas (--side-row) va aparte, para que la lista quepa en pantallas bajas.
      */
-    .simple-frame { --side-cell: 2.5rem; }
+    .simple-frame { --side-cell: 3rem; --side-row: 2.75rem; --side-icon: 1.5rem; }
 
     .simple-side {
         position: fixed;
@@ -982,6 +983,7 @@ body {
         align-items: center;
         justify-content: space-between;
         gap: 0.25rem;
+        margin-bottom: 0.75rem;
     }
 
     .simple-side__brand {
@@ -1032,19 +1034,20 @@ body {
         min-height: 2.75rem;
         flex-shrink: 0;
         align-items: center;
-        gap: calc((var(--side-cell) - 1.25rem) / 2 + 0.5rem);
+        gap: calc((var(--side-cell) - var(--side-icon)) / 2 + 0.5rem);
         border-radius: 9999px;
-        padding-inline: calc((var(--side-cell) - 1.25rem) / 2) 1rem;
+        padding-inline: calc((var(--side-cell) - var(--side-icon)) / 2) 1rem;
         color: var(--fg-secondary);
         font-size: 1rem;
         text-align: left;
         transition: color var(--motion-change) var(--motion-ease), background-color var(--motion-touch) var(--motion-ease);
     }
 
-    .simple-side__item > svg { flex-shrink: 0; }
+    .simple-side__item > svg,
+    .simple-side__toggle > svg { width: var(--side-icon); height: var(--side-icon); flex-shrink: 0; }
     .simple-side__item[data-group] { margin-top: 1.5rem; }
     .simple-side__pinned .simple-side__item[data-group]:first-child { margin-top: 0; }
-    .simple-side .simple-side__item { min-height: var(--side-cell); }
+    .simple-side .simple-side__item { min-height: var(--side-row); }
 
     /* El buscador es un campo aparte, no una sección más. */
     .simple-side__search { background: var(--bg-subtle); color: var(--fg-muted); }
@@ -1083,6 +1086,7 @@ body {
 
     /* Pantallas bajas: primero cede el aire entre filas y después el alto, para que entre toda la lista. */
     @media (max-height: 860px) {
+        .simple-frame { --side-row: 2.5rem; }
         .simple-side { gap: 1.5rem; }
         .simple-side__nav { gap: 0.125rem; }
         .simple-side__item[data-group] { margin-top: 1.125rem; }
@@ -1094,17 +1098,33 @@ body {
     }
 
     @media (max-height: 800px) {
-        .simple-frame { --side-cell: 2.25rem; }
+        .simple-frame { --side-cell: 2.75rem; --side-row: 2.25rem; --side-icon: 1.375rem; }
         .simple-side { gap: 1.25rem; }
+        [data-collapsed] > .simple-side { gap: 1rem; }
         .simple-side__foot { gap: 0.5rem; }
     }
 
     @media (max-height: 700px) {
-        .simple-frame { --side-cell: 2rem; }
+        .simple-frame { --side-cell: 2.5rem; --side-row: 2rem; }
         .simple-side { gap: 0.75rem; padding-block: 0.75rem; }
         .simple-side__nav { gap: 0; }
         .simple-side .simple-side__item { font-size: 0.9375rem; }
         .simple-side__item[data-group] { margin-top: 0.375rem; }
+    }
+
+    /* Listas largas con Configuración fija abajo: ceden aire para verse enteras. */
+    .simple-side:has(.simple-side__nav > :nth-child(12)):has(.simple-side__pinned) {
+        .simple-side__item[data-group] { margin-top: 0.75rem; }
+        [data-collapsed] > & { gap: 1rem; }
+        [data-collapsed] > & .simple-side__nav { gap: 0; }
+    }
+
+    @media (max-height: 800px) {
+        .simple-side:has(.simple-side__nav > :nth-child(12)):has(.simple-side__pinned) {
+            --side-row: 2.125rem;
+            .simple-side__item[data-group] { margin-top: 0.5rem; }
+            [data-collapsed] > & { gap: 0.75rem; }
+        }
     }
 
     /* Avisos: arriba a la derecha del contenido, a la altura del título. */
@@ -1113,7 +1133,7 @@ body {
     @media (min-width: 1024px) {
         .simple-frame__bell {
             position: absolute;
-            top: 0.625rem;
+            top: 0.875rem;
             right: 2rem;
             z-index: 30;
             display: block;
@@ -1213,9 +1233,9 @@ body {
 
     .simple-side__account:is(:hover, [aria-expanded="true"]) { background: var(--bg-subtle); }
 
-    .simple-side .brand-logo__wordmark { overflow: hidden; color: var(--fg); font-size: 1rem; text-overflow: ellipsis; }
+    .simple-side .brand-logo__wordmark { overflow: hidden; color: var(--fg); font-size: 1.125rem; text-overflow: ellipsis; }
     .simple-side .brand-logo { min-width: 0; gap: 0.5rem; }
-    .simple-side .brand-logo__icon { width: var(--side-cell); height: var(--side-cell); border-radius: 0.75rem; }
+    .simple-side .brand-logo__icon { width: var(--side-cell); height: var(--side-cell); border-radius: 0.875rem; }
 
     .simple-side .simple-round,
     .simple-side__account > :first-child {
@@ -2137,6 +2157,7 @@ input[type="checkbox"]:not(:checked) {
 }
 
 @media (min-width: 1024px) {
+    .simple-frame .panel-content-frame { padding-top: 1rem; }
     .simple-frame .panel-content-frame .container-app { padding-inline: 2rem; }
 }
 
