@@ -1,3 +1,4 @@
+import { buildCsvDocument } from '../../lib/csv.js';
 import { likeContains } from '../../lib/like-pattern.js';
 import { todayKey } from '@simple/utils';
 import { and, asc, desc, eq, gte, ilike, inArray, or } from 'drizzle-orm';
@@ -20,33 +21,6 @@ import { TicketDomainError } from './events.js';
 import type { TicketCouponDiscountType, TicketReportsResponse, TicketSalesQuery, TicketTypeKind } from '@simple/types';
 
 const CSV_EXPORT_MAX_ROWS = 10_000;
-
-/**
- * Sanitiza celdas CSV contra formula injection (=, +, -, @, tab, CR)
- * según OWASP CSV Injection guidelines.
- */
-export function escapeCsvCell(value: string | number | null | undefined): string {
-    if (value == null) return '';
-    let text = String(value);
-    if (/^[=+\-@\t\r]/.test(text)) {
-        text = `'${text}`;
-    }
-    if (/[",\n\r]/.test(text) || text.startsWith("'")) {
-        return `"${text.replace(/"/g, '""')}"`;
-    }
-    return text;
-}
-
-export function buildCsvDocument(
-    headers: string[],
-    rows: Array<Array<string | number | null | undefined>>,
-): string {
-    const lines = [headers.map((h) => escapeCsvCell(h)).join(',')];
-    for (const row of rows) {
-        lines.push(row.map((cell) => escapeCsvCell(cell)).join(','));
-    }
-    return `\uFEFF${lines.join('\r\n')}`;
-}
 
 export async function getOrganizerTicketReports(
     accountId: string,

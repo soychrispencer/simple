@@ -120,6 +120,18 @@ export function getEmailBrandProfile(origin: string): EmailBrandProfile {
                 supportEmail: 'hola@simpleplataforma.app',
             });
         }
+        if (host.includes('simpleresto') || port === '3007') {
+            // Ámbar oscuro para botones con texto blanco (5.9:1); #FAB42F queda para la marca.
+            return enrichBrand('simpleresto', base, {
+                accent: '#8A5A00',
+                accentSoft: '#fff8e6',
+                surface: '#1c1404',
+                onSurface: 'rgba(255,255,255,0.9)',
+                tagline: 'El sistema operativo de tu negocio gastronómico',
+                supportLabel: 'equipo SimpleResto',
+                supportEmail: 'hola@simpleplataforma.app',
+            });
+        }
         if (host.includes('simpletiendas') || port === '3009') {
             return enrichBrand('simpletiendas', base, {
                 accent: '#7859FF',
@@ -171,7 +183,7 @@ export function getAgendaEmailBrand(origin = 'https://simpleagenda.app'): EmailB
     });
 }
 
-export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'fans' | 'tiendas' | 'platform';
+export type EmailBrandVertical = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'fans' | 'tiendas' | 'resto' | 'platform';
 
 export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | null | undefined): EmailBrandProfile {
     if (vertical === 'agenda') return getAgendaEmailBrand('https://simpleagenda.app');
@@ -184,6 +196,7 @@ export function getEmailBrandProfileForVertical(vertical: EmailBrandVertical | n
         return { ...getEmailBrandProfile('http://localhost:3006'), siteUrl: portal.siteUrl, logoUrl: portal.logoUrl };
     }
     if (vertical === 'fans') return getEmailBrandProfile('https://simplefans.app');
+    if (vertical === 'resto') return getEmailBrandProfile('https://simpleresto.app');
     if (vertical === 'tiendas') return getEmailBrandProfile('https://simpletiendas.app');
     return getEmailBrandProfile('https://simpleplataforma.app');
 }

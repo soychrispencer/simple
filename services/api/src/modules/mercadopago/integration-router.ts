@@ -70,7 +70,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         vertical: MercadoPagoOperatorVertical,
         accountId: string | null,
     ): Promise<boolean> {
-        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets' && vertical !== 'tiendas') return true;
+        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets' && vertical !== 'tiendas' && vertical !== 'resto') return true;
         if (!accountId) return false;
         const membership = deps.getAccountMembershipFromDb
             ? await deps.getAccountMembershipFromDb(user.id, accountId)
@@ -94,9 +94,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             ? (vertical === 'fans'
                 ? `${origin}/studio?tab=wallet`
                 : vertical === 'tickets'
-                    ? `${origin}/panel/configuracion`
+                    ? `${origin}/panel/configuracion?s=pagos`
                     : vertical === 'tiendas'
-                        ? `${origin}/panel/mi-tienda`
+                        ? `${origin}/panel/mi-tienda?s=pagos`
                         : `${origin}/panel/mi-cuenta/integraciones`)
             : null;
         const status = await getMercadoPagoOperatorStatus(user.id, vertical, accountId);
@@ -161,9 +161,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         const fallbackReturn = vertical === 'fans'
             ? `${origin}/studio?tab=wallet`
             : vertical === 'tickets'
-                ? `${origin}/panel/configuracion`
+                ? `${origin}/panel/configuracion?s=pagos`
                 : vertical === 'tiendas'
-                    ? `${origin}/panel/mi-tienda`
+                    ? `${origin}/panel/mi-tienda?s=pagos`
                     : `${origin}/panel/mi-cuenta/integraciones`;
         const returnTo = deps.sanitizeBrowserReturnUrl(
             deps.asString(c.req.query('returnTo')) || fallbackReturn,
@@ -214,9 +214,9 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
             vertical === 'fans'
                 ? '/studio?tab=wallet'
                 : vertical === 'tickets'
-                    ? '/panel/configuracion'
+                    ? '/panel/configuracion?s=pagos'
                     : vertical === 'tiendas'
-                        ? '/panel/mi-tienda'
+                        ? '/panel/mi-tienda?s=pagos'
                         : '/panel/mi-cuenta/integraciones',
             fallbackOrigin,
         ).toString();

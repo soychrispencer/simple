@@ -7,6 +7,15 @@ import { canManageAccountRole } from '../accounts/permissions.js';
 import { optimizeImageForStorage } from '../media/image-optimize.js';
 import { getStorageProvider } from '../../storage-providers/index.js';
 import {
+    exportTiendaCustomersCsv,
+    exportTiendaPaymentsCsv,
+    getTiendaFinance,
+    listTiendaCustomerOrders,
+    listTiendaCustomers,
+    TIENDA_CUSTOMER_SORTS,
+    TIENDA_FINANCE_PERIODS,
+} from './seller-people-money.js';
+import {
     answerSellerQuestion,
     askProductQuestion,
     boostSellerProduct,
@@ -21,6 +30,7 @@ import {
     createTiendaSubscriptionCheckout,
     deleteSellerCollection,
     deleteSellerCoupon,
+    ensureDefaultTiendaStore,
     generateSellerProductAiDraft,
     getBuyerOrderDetail,
     getPublicTiendaProductBySlug,
@@ -77,6 +87,16 @@ export type AdminTiendasRouterDeps = {
     authUser: (c: Context) => Promise<{ id: string; role?: string } | null>;
     isAdminRole: (role: any) => boolean;
 };
+
+function csvResponse(file: { filename: string; csv: string }) {
+    return new Response(file.csv, {
+        headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${file.filename}"`,
+            'Cache-Control': 'no-store',
+        },
+    });
+}
 
 function handleTiendasError(c: Context, error: unknown) {
     if (error instanceof TiendaDomainError) {
@@ -593,6 +613,62 @@ export function createTiendasRouter(deps: TiendasRouterDeps) {
             const { user, accountId } = await requireUserAndWorkspace(c);
             const overview = await getSellerAnalytics(accountId, user.id);
             return c.json({ ok: true, ...overview });
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/customers', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const query = z.object({ q: z.string().trim().max(120).optional(), sort: z.enum(TIENDA_CUSTOMER_SORTS).catch('recent') }).safeParse(c.req.query());
+            if (!query.success) return c.json({ ok: false, error: 'Búsqueda inválida.' }, 400);
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return c.json({ ok: true, ...await listTiendaCustomers(store.id, query.data) });
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/customers/export', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return csvResponse(await exportTiendaCustomersCsv(store.id));
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/customers/:customerId/orders', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const customerId = z.string().uuid().safeParse(c.req.param('customerId'));
+            if (!customerId.success) return c.json({ ok: false, error: 'Cliente no encontrado.' }, 404);
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return c.json({ ok: true, orders: await listTiendaCustomerOrders(store.id, customerId.data) });
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/finance', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const period = z.enum(TIENDA_FINANCE_PERIODS).catch('month').parse(c.req.query('period'));
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return c.json({ ok: true, ...await getTiendaFinance(store.id, period) });
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/finance/export', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const period = z.enum(TIENDA_FINANCE_PERIODS).catch('month').parse(c.req.query('period'));
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return csvResponse(await exportTiendaPaymentsCsv(store.id, period));
         } catch (error) {
             return handleTiendasError(c, error);
         }

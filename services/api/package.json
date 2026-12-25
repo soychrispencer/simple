@@ -14,6 +14,7 @@
         "db:seed:tickets-demo": "tsx scripts/seed-simpletickets-demo.ts",
         "verify:tickets": "tsx scripts/verify-simpletickets.mts",
         "db:seed:tiendas-demo": "tsx scripts/seed-simpletiendas-demo.ts",
+        "db:seed:resto-demo": "tsx scripts/seed-simpleresto-demo.ts",
         "db:clean:tiendas-demo": "tsx scripts/clean-simpletiendas-demo.ts",
         "db:seed:marketplace": "tsx scripts/seed-marketplace-staging.ts",
         "db:seed:serenatas-demo": "tsx scripts/seed-serenatas-marketplace-demo.ts",

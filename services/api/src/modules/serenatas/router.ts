@@ -34,7 +34,7 @@ import {
     registerRepertoireRoutes,
     syncOwnerSerenataSongSelections,
 } from './repertoire.js';
-import { listOwnerSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
+import { listOwnerSerenatas, listOwnerWorkSerenatas, listMusicianAgenda, listMusicianSerenatas } from './owner-listings.js';
 import { filterOwnerContacts, getOwnerContactDetail, listOwnerContacts } from './contacts.js';
 import {
     emitSerenataTimelineAsync,
@@ -460,7 +460,7 @@ async function resolveSerenataServiceContext(
     if (!legacySerenataPackagesEnabled() && !legacyPackage) {
         return {
             ok: false as const,
-            error: 'Selecciona un servicio activo de Mi negocio → Servicios.',
+            error: 'Selecciona un servicio activo de tu sección Servicios.',
             status: 400,
         };
     }
@@ -1239,6 +1239,10 @@ export function createSerenatasRouter(deps: SerenatasRouterDeps) {
             try {
                 if (c.req.query('needsClosure') === '1') {
                     const items = await listOwnerSerenatasNeedingClosure(profiles.owner.id);
+                    return c.json({ ok: true, items });
+                }
+                if (c.req.query('work') === '1') {
+                    const items = await listOwnerWorkSerenatas(profiles.owner.id);
                     return c.json({ ok: true, items });
                 }
                 const items = await listOwnerSerenatas(profiles.owner, range);

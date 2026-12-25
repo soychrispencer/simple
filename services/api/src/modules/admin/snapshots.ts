@@ -19,7 +19,7 @@ import {
 type UserRole = 'user' | 'admin' | 'superadmin';
 type UserStatus = 'active' | 'verified' | 'suspended';
 type VerticalType = 'autos' | 'propiedades' | 'agenda';
-type AdminVertical = VerticalType | 'serenatas' | 'fans';
+type AdminVertical = VerticalType | 'serenatas' | 'fans' | 'resto';
 type BoostSection = 'sale' | 'rent' | 'auction' | 'project';
 type ListingStatus = 'draft' | 'active' | 'published' | 'paused' | 'archived' | 'sold' | 'rented';
 type VerticalSignalSource =
@@ -42,7 +42,7 @@ export type AdminVerticalSignal = {
 };
 
 export type AdminPlatformAccess = {
-    app: 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans';
+    app: 'simpleagenda' | 'simpleautos' | 'simplepropiedades' | 'simpleserenatas' | 'simplefans' | 'simpleresto';
     label: string;
     vertical: AdminVertical;
     role: string;
@@ -158,6 +158,7 @@ function verticalFromSignupApp(signupApp: string | null | undefined): AdminVerti
     if (signupApp === 'simpleagenda') return 'agenda';
     if (signupApp === 'simpleserenatas') return 'serenatas';
     if (signupApp === 'simplefans') return 'fans';
+    if (signupApp === 'simpleresto') return 'resto';
     return null;
 }
 
@@ -167,6 +168,7 @@ function verticalFromPlatformApp(app: string | null | undefined): AdminVertical 
     if (app === 'simpleagenda') return 'agenda';
     if (app === 'simpleserenatas') return 'serenatas';
     if (app === 'simplefans') return 'fans';
+    if (app === 'simpleresto') return 'resto';
     return null;
 }
 
@@ -177,6 +179,7 @@ function platformLabel(app: string | null | undefined): string {
         simplepropiedades: 'SimplePropiedades',
         simpleserenatas: 'SimpleSerenatas',
         simplefans: 'SimpleFans',
+        simpleresto: 'SimpleResto',
     };
     return app ? labels[app] ?? app : 'Sin plataforma';
 }
@@ -190,6 +193,7 @@ function signupSourceLabel(signupApp: string | null | undefined, signupOrigin: s
         simplepropiedades: 'SimplePropiedades',
         simpleserenatas: 'SimpleSerenatas',
         simplefans: 'SimpleFans',
+        simpleresto: 'SimpleResto',
         unknown: 'Sin origen histórico',
     };
     if (signupApp && labels[signupApp]) return labels[signupApp];

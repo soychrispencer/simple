@@ -210,11 +210,12 @@ import { createSubscriptionAccess } from './modules/subscriptions/access.js';
 import {
     AGENDA_BUSINESS_PLAN_REQUIRED_ERROR,
     findActiveAgendaBusinessSubscription,
-    loadCurrentSubscriptionFromDb as loadAgendaSubscriptionForAccount,
+    loadCurrentSubscriptionFromDb,
     moveAgendaToBusinessAccount,
 } from './modules/agenda/business-plan.js';
 import { createAdminRouter, listAdminUsersSnapshot, listAdminListingsSnapshot } from './modules/admin/index.js';
 import { createAdminFansRouter, createFansRouter } from './modules/fans/index.js';
+import { createRestoRouter, kickPlatformOutbox, restoAccountHasLocation, type SendReceiptMail } from './modules/resto/index.js';
 import { createAdminTicketsRouter, createPublicTicketsRouter, createTicketsPublicApiV1Router, createTicketsRouter, ensureDefaultTicketOrganizer } from './modules/tickets/index.js';
 import { createAdminTiendasRouter, createPublicTiendasRouter, createTiendasRouter, ensureDefaultTiendaStore, resolveEffectiveTiendaPlanId } from './modules/tiendas/index.js';
 import { createPermanentlyDeleteUser } from './modules/admin/permanently-delete-user.js';
@@ -301,6 +302,8 @@ import { clearRateLimit, consumeRateLimit } from './lib/auth-rate-limit.js';
 import { rateLimit } from './lib/rate-limit.js';
 import {
     buildPasswordResetUrl,
+    formatAuthFromAddress,
+    getAuthMailerTransporter,
     hashOpaqueToken,
     isAuthEmailConfigured,
     issueEmailVerification,
@@ -311,6 +314,7 @@ import {
     sendPasswordResetEmail,
     sendWelcomeEmail,
 } from './lib/auth-email.js';
+import { getEmailBrandProfile } from './lib/email-brand.js';
 import { SESSION_COOKIE_NAME } from './lib/session-cookie.js';
 import { crossSiteGuard } from './lib/cross-site-guard.js';
 import {
@@ -2296,7 +2300,7 @@ app.route('/api/accounts', createAccountsRouter({
         transfer: async (userId, subscriptionId, fromAccountId, toAccountId) => {
             await moveAgendaToBusinessAccount({ userId, subscriptionId, fromAccountId, toAccountId });
             cancelActiveSubscriptionForUser(userId, 'agenda', fromAccountId);
-            const moved = await loadAgendaSubscriptionForAccount(userId, 'agenda', toAccountId);
+            const moved = await loadCurrentSubscriptionFromDb(userId, 'agenda', toAccountId);
             const plan = moved ? getPaidSubscriptionPlan('agenda', moved.planSlug as 'enterprise') : null;
             if (!moved || !plan) return;
             upsertActiveSubscription({
@@ -2896,6 +2900,8 @@ async function userCanConnectMercadoPagoOperator(
         });
         return Boolean(profile);
     }
+    // SimpleResto aún no tiene planes: basta con tener un local.
+    if (vertical === 'resto') return accountId ? restoAccountHasLocation(db, accountId) : false;
     const plan = await resolveActiveSerenataBillingPlan(user.id);
     if (plan === 'pro') return true;
     const owner = await db.query.serenataOwners.findFirst({
@@ -2935,6 +2941,7 @@ async function getMercadoPagoOperatorPlanId(
         });
         return profile?.saasPlan ?? 'free';
     }
+    if (vertical === 'resto') return 'free';
     return await resolveActiveSerenataBillingPlan(user.id);
 }
 
@@ -3242,6 +3249,20 @@ app.route('/api/fans', createFansRouter({
     authUser,
     requireVerifiedSession,
     setSession,
+}));
+/** Correo de SimpleResto. `fromName` firma con el nombre del local; la dirección es siempre la nuestra. */
+export const sendRestoMail: SendReceiptMail = async ({ fromName, ...mail }) => {
+    const transporter = getAuthMailerTransporter();
+    if (!transporter) throw new Error('El correo no está configurado.');
+    const from = formatAuthFromAddress(getEmailBrandProfile('https://simpleresto.app'));
+    await transporter.sendMail({ from: fromName ? { name: fromName, address: from.match(/<([^>]+)>/)?.[1] ?? from } : from, ...mail, attachments: mail.attachments as [] });
+};
+app.route('/api/resto/v1', createRestoRouter({
+    db,
+    authUser,
+    onEventsCommitted: kickPlatformOutbox,
+    loadSubscription: (userId, accountId) => loadCurrentSubscriptionFromDb(userId, 'resto', accountId),
+    sendMail: sendRestoMail,
 }));
 app.route('/api/admin/fans', createAdminFansRouter({
     db,

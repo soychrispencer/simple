@@ -55,6 +55,7 @@ import {
     isMercadoPagoConfigured,
 } from '../mercadopago/service.js';
 import { resolveMercadoPagoPreferenceCheckoutUrl } from '../mercadopago/checkout-helpers.js';
+import { receivedOrder } from './seller-people-money.js';
 import {
     applyMercadoPagoPayment,
     discardUnpayableOrder,
@@ -2469,7 +2470,7 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
         resolveEffectiveTiendaPlan(accountId),
     ]);
 
-    const [productStats, orderStats, lowStockProducts, unansweredQuestions, topProducts, paymentBreakdown] = await Promise.all([
+    const [productStats, orderStats, lowStockProducts, unansweredQuestions, topProducts] = await Promise.all([
         db
             .select({
                 activeCount: sql<number>`COUNT(*) FILTER (WHERE ${tiendaProducts.status} = 'active')::int`,
@@ -2480,8 +2481,8 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
             .where(eq(tiendaProducts.storeId, store.id)),
         db
             .select({
-                revenueClp: sql<number>`COALESCE(SUM(${tiendaOrders.totalClp}) FILTER (WHERE ${tiendaOrders.status} IN ('paid','preparing','shipped','ready_for_pickup','delivered')), 0)::int`,
-                paidOrdersCount: sql<number>`COUNT(*) FILTER (WHERE ${tiendaOrders.status} IN ('paid','preparing','shipped','ready_for_pickup','delivered'))::int`,
+                revenueClp: sql<number>`COALESCE(SUM(${tiendaOrders.totalClp}) FILTER (WHERE ${receivedOrder}), 0)::int`,
+                paidOrdersCount: sql<number>`COUNT(*) FILTER (WHERE ${receivedOrder})::int`,
                 deliveredOrdersCount: sql<number>`COUNT(*) FILTER (WHERE ${tiendaOrders.status} = 'delivered')::int`,
                 pendingActionCount: sql<number>`COUNT(*) FILTER (WHERE ${tiendaOrders.status} IN ('awaiting_transfer_review','paid','preparing'))::int`,
             })
@@ -2516,20 +2517,6 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
             .where(eq(tiendaProducts.storeId, store.id))
             .orderBy(desc(tiendaProducts.salesCount), desc(tiendaProducts.viewsCount))
             .limit(8),
-        db
-            .select({
-                paymentMethod: tiendaOrders.paymentMethod,
-                ordersCount: sql<number>`COUNT(*)::int`,
-                revenueClp: sql<number>`COALESCE(SUM(${tiendaOrders.totalClp}), 0)::int`,
-            })
-            .from(tiendaOrders)
-            .where(
-                and(
-                    eq(tiendaOrders.storeId, store.id),
-                    sql`${tiendaOrders.status} IN ('paid','preparing','shipped','ready_for_pickup','delivered')`,
-                ),
-            )
-            .groupBy(tiendaOrders.paymentMethod),
     ]);
 
     const revenueClp = orderStats[0]?.revenueClp ?? 0;
@@ -2553,7 +2540,6 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
         },
         lowStockProducts,
         topProducts,
-        paymentBreakdown,
     };
 }
 

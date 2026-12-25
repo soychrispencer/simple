@@ -8,6 +8,23 @@ import {
 } from '../../db/schema.js';
 import { listOwnerMarketplaceSerenatas } from './marketplace.js';
 
+/** Serenatas confirmadas que vienen, para el inicio del panel. Parte desde ayer: quien lee ajusta a su zona horaria. */
+/** Un año hacia atrás alcanza para Finanzas y Estadísticas. */
+const WORK_HISTORY_MS = 366 * 24 * 60 * 60 * 1000;
+
+/** Lo confirmado y lo ya realizado. Las solicitudes van aparte, en `listOwnerSerenatas`. */
+export async function listOwnerWorkSerenatas(ownerId: string) {
+    return db
+        .select()
+        .from(serenatas)
+        .where(and(
+            eq(serenatas.ownerId, ownerId),
+            inArray(serenatas.status, ['scheduled', 'completed']),
+            gte(serenatas.eventDate, new Date(Date.now() - WORK_HISTORY_MS)),
+        ))
+        .orderBy(asc(serenatas.eventDate), asc(serenatas.eventTime));
+}
+
 export async function listOwnerSerenatas(
     owner: typeof serenataOwners.$inferSelect,
     range: { start: Date; end: Date } | null,
