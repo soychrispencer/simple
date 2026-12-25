@@ -992,7 +992,6 @@ a.rp-step:hover { background: var(--bg-muted); }
 .rt-money-compact .rt-money { height: 44px; padding: 0 14px; border-radius: var(--radius-small); font-size: 1rem; }
 /* El selector compartido recorta las letras con cola y sube la flecha dos veces. */
 button.form-input { line-height: 1.4; }
-button.form-input > span:last-child { translate: none; }
 
 /* ── Mensajes de WhatsApp ─────────────────────────────────────────────────── */
 .rw-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
@@ -1131,6 +1130,7 @@ button.form-input > span:last-child { translate: none; }
 .rn-todo + .rn-todo { border-top: 1px solid var(--border); }
 .rn-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 9999px; background: var(--accent); }
 .rn-content .panel-page { padding-top: 1rem; }
+@media (min-width: 1024px) { .rn-content .panel-page { padding-top: 2rem; } }
 .rn-content .resto-header + * { margin-top: 1.25rem; }
 
 .rn-summary { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--fg-secondary); font-size: 0.9375rem; }

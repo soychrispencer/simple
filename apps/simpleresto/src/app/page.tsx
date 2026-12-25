@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { IconChevronDown, IconHome, IconListDetails, IconMessageQuestion, IconMoped, IconPhoto, IconQrcode, IconReceipt, IconUsers } from '@tabler/icons-react';
+import { IconArrowRight, IconChevronDown, IconHome, IconListDetails, IconMessageQuestion, IconMoped, IconPhoto, IconQrcode, IconReceipt, IconUsers } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { BrandLogo } from '@simple/ui/brand';
@@ -56,7 +56,9 @@ export default function HomePage() {
                     isPanelNavActive={() => false}
                     fetchPanelNotifications={async () => []}
                     notificationSlot={<></>}
-                    showPrimaryAction={false}
+                    primaryActionLabel="Ir a mi panel"
+                    primaryActionHref="/panel"
+                    primaryActionIcon={IconArrowRight}
                 />
             )}
             footer={(
