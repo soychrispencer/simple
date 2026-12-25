@@ -1,5 +1,8 @@
 # SimpleAgenda — identidad visual
 
+> **Solo publicidad.** Desde el 2026-12-24 la web y el panel siguen el diseño común de Simple, descrito en
+> [AGENTS.md](../AGENTS.md). Esta paleta se conserva para las piezas de anuncios que ya la usan.
+
 Esta guía fija la identidad elegida para la web, el panel, las reservas y la
 publicidad. SimpleAgenda combina una agenda digital clara con una señal visual
 propia: teal profundo, lima y una ilustración híbrida de profesional más

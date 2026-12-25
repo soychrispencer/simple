@@ -2,6 +2,8 @@
 
 Monorepo de las apps de Simple: frontend en Next.js, API en Hono y paquetes compartidos.
 
+Antes de cambiar algo, lee [AGENTS.md](AGENTS.md): ahí están las reglas de diseño y de piezas comunes.
+
 ## Stack
 
 - **Frontend:** Next.js 16 + React 19 + Tailwind CSS
@@ -21,6 +23,7 @@ Monorepo de las apps de Simple: frontend en Next.js, API en Hono y paquetes comp
 | `@simple/agenda` | 3004 | Agenda y reservas para profesionales |
 | `@simple/serenatas` | 3005 | Marketplace de serenatas y eventos musicales |
 | `@simple/tickets` | 3006 | Entradas y eventos |
+| `@simple/resto` | 3007 | Local, pedidos y carta para restaurantes |
 | `@simple/fans` | 3008 | Comunidad y suscripciones de creadores |
 | `@simple/tiendas` | 3009 | Tiendas online sin comisión (`simpletiendas.app`) |
 | `@simple/api` | 4000 | Backend API |
