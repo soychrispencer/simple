@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { fetchCurrentAccountContext } from '@simple/utils';
 import {
@@ -17,10 +17,10 @@ import { announceMarketplaceWorkspaceReady } from './use-marketplace-workspace-n
 import { BrandLogo } from '../brand/index.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
-import { PanelNotice } from './panel-primitives.js';
+import { PanelShellNotice } from './panel-shell';
 import { PostRegistrationRoleWizard } from './post-registration-role-wizard.js';
 
-type Mode = 'loading' | 'normal' | 'wizard' | 'deferred' | 'error';
+type Mode = 'loading' | 'normal' | 'wizard' | 'deferred';
 
 function firstTaskHref(vertical: WorkspaceVertical, answers: PostRegistrationWizardAnswers): string {
     if (vertical === 'propiedades') {
@@ -67,7 +67,6 @@ export function PostRegistrationRoleWizardGate({
     const [ownedBusinessWorkspaceNames, setOwnedBusinessWorkspaceNames] = useState<string[]>([]);
     const [bannerError, setBannerError] = useState<string | null>(null);
     const [resumingWizard, setResumingWizard] = useState(false);
-    const deferredResumePromptRef = useRef<HTMLDivElement>(null);
 
     const load = useCallback(async () => {
         setMode('loading');
@@ -79,7 +78,8 @@ export function PostRegistrationRoleWizardGate({
                 vertical === 'serenatas' ? Promise.resolve(null) : fetchAccountWorkspace(vertical),
             ]);
             if (!nextWizard || (vertical !== 'serenatas' && !accountContext)) {
-                setMode('error');
+                // Si no se pudo comprobar, se entra igual al panel; se vuelve a revisar en la próxima carga.
+                setMode('normal');
                 return;
             }
             setWizardState(nextWizard);
@@ -101,18 +101,13 @@ export function PostRegistrationRoleWizardGate({
                 setMode('wizard');
             }
         } catch {
-            setMode('error');
+            setMode('normal');
         }
     }, [vertical]);
 
     useEffect(() => {
         if (enabled) void load();
     }, [enabled, load]);
-
-    useEffect(() => {
-        if (mode !== 'deferred') return;
-        deferredResumePromptRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    }, [mode]);
 
     async function saveProgress(status: 'in_progress' | 'deferred' | 'completed', step: number, answers: PostRegistrationWizardAnswers) {
         return saveVerticalOnboarding(vertical, { status, step, answers });
@@ -202,26 +197,10 @@ export function PostRegistrationRoleWizardGate({
         );
     }
 
-    if (mode === 'error') {
-        return (
-            <div className="mx-auto max-w-3xl space-y-4 py-8">
-                {children}
-                <div role="alert">
-                    <PanelNotice tone="warning">
-                        No pudimos comprobar si ya preparaste este espacio. Puedes seguir usando Simple y volver a cargar cuando quieras.
-                    </PanelNotice>
-                </div>
-                <div className="flex justify-end"><PanelButton type="button" variant="secondary" onClick={() => void load()}>Volver a comprobar</PanelButton></div>
-            </div>
-        );
-    }
-
     if (mode === 'deferred') {
         return (
-            <div className="space-y-4">
-                {children}
-                <div ref={deferredResumePromptRef}>
-                    <PanelCard size="md" className="flex flex-wrap items-center justify-between gap-4 border">
+            <PanelShellNotice.Provider value={(
+                    <PanelCard size="md" className="flex flex-wrap items-center justify-between gap-4">
                         <div>
                             <p className="font-semibold text-(--fg)">Tu espacio está listo para completar</p>
                             <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Cuando quieras, te ayudamos a elegir el punto de partida que mejor se adapta a ti.</p>
@@ -229,8 +208,9 @@ export function PostRegistrationRoleWizardGate({
                         </div>
                         <PanelButton type="button" variant="secondary" loading={resumingWizard} onClick={() => void resumeWizard()}>Continuar configuración</PanelButton>
                     </PanelCard>
-                </div>
-            </div>
+            )}>
+                {children}
+            </PanelShellNotice.Provider>
         );
     }
 

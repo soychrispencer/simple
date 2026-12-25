@@ -3,7 +3,7 @@
 import type { ReactNode, ComponentType } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { IconSearch, IconSettings, IconX } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { resolveAccountAvatarUrl } from '@simple/utils';
@@ -14,6 +14,9 @@ import { PanelGroupedNavList } from './panel-grouped-nav-list';
 import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
 
 type TablerIcon = ComponentType<{ size?: number; stroke?: number }>;
+
+/** Aviso de quien envuelve al panel: se muestra al final del contenido, dentro del marco. */
+export const PanelShellNotice = createContext<ReactNode>(null);
 
 export const PANEL_MOBILE_MENU_EVENT = 'simple:panel-mobile-open';
 
@@ -125,6 +128,7 @@ export function PanelShell({
     sidebarVariant = 'card',
     frame,
 }: PanelShellProps) {
+    const notice = useContext(PanelShellNotice);
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const routerPathname = usePathname() ?? '';
@@ -333,7 +337,10 @@ export function PanelShell({
                     </div>
                 ) : null}
 
-                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'panel-content-frame--bar pb-24 lg:pb-0' : ''}`}>{children}</div>
+                <div className={`panel-content-frame panel-surface-dense min-w-0 overflow-x-clip pt-3 ${hasBottomNav ? 'panel-content-frame--bar pb-24 lg:pb-0' : ''}`}>
+                    {children}
+                    {notice ? <div className="container-app pb-8">{notice}</div> : null}
+                </div>
             </section>
 
             {hasBottomNav ? bottomNav : null}

@@ -14,7 +14,7 @@ export function AgendaWeeklySummarySettings() {
 
     useEffect(() => {
         let active = true;
-        void fetchAgendaProfile().then((profile) => {
+        void fetchAgendaProfile().catch(() => null).then((profile) => {
             if (active) setEnabled(profile ? profile.weeklySummaryEnabled !== false : null);
         });
         return () => { active = false; };

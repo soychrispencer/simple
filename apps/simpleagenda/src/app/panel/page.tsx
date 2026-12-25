@@ -364,7 +364,7 @@ export default function PanelHomePage() {
                             goal={stats?.monthGoal}
                             hasProAccess={hasProAccess}
                             loading={loading}
-                            onSaved={() => void fetchAgendaStats().then(setStats)}
+                            onSaved={() => void fetchAgendaStats().then(setStats, () => undefined)}
                         />
 
                         {profile && !hasProAccess && (

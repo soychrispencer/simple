@@ -6,7 +6,7 @@ import { useAuth } from '@simple/auth';
 
 /** Red de seguridad: si la sesión termina fuera de `/`, volver al inicio. */
 export function LogoutHomeRedirect() {
-    const { user, authLoading } = useAuth();
+    const { user, sessionEnded, authLoading } = useAuth();
     const router = useRouter();
     const pathname = usePathname() ?? '/';
     const hadSessionRef = useRef(false);
@@ -22,9 +22,10 @@ export function LogoutHomeRedirect() {
         if (!hadSessionRef.current) return;
         hadSessionRef.current = false;
 
-        if (pathname === '/') return;
+        // Si la sesión venció, el panel pide entrar de nuevo sin perder el lugar.
+        if (sessionEnded || pathname === '/') return;
         router.replace('/');
-    }, [user, authLoading, pathname, router]);
+    }, [user, sessionEnded, authLoading, pathname, router]);
 
     return null;
 }

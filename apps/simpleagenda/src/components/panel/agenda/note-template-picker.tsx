@@ -47,7 +47,7 @@ export function NoteTemplatePicker({
     useEffect(() => {
         if (!open || custom !== null) return;
         let active = true;
-        void fetchAgendaProfile().then((profile) => {
+        void fetchAgendaProfile().catch(() => null).then((profile) => {
             if (active) setCustom(profile?.noteTemplates ?? []);
         }).catch(() => {
             if (active) setCustom([]);
