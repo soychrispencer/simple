@@ -28,9 +28,9 @@ export function SimpleTaskList({ title, tasks, LinkComponent }: { title: string;
 }
 
 /** Un número del inicio que lleva a su detalle. */
-export function SimpleStatLink({ href, value, label, LinkComponent }: { href: string; value: ReactNode; label: string; LinkComponent: LinkType }) {
+export function SimpleStatLink({ href, value, label, signal = false, LinkComponent }: { href: string; value: ReactNode; label: string; signal?: boolean; LinkComponent: LinkType }) {
     return (
-        <LinkComponent href={href} className="simple-stat">
+        <LinkComponent href={href} className={signal ? 'simple-stat simple-stat--signal' : 'simple-stat'}>
             <span className="simple-stat__value">{value}</span>
             <span className="simple-stat__label">{label}</span>
         </LinkComponent>
