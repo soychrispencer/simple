@@ -160,7 +160,7 @@ function CompactDayRow({
                     aria-label={`Fin ${day.dayLabel}`}
                 />
                 {onModalityChange ? (
-                    <div role="radiogroup" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 inline-flex w-fit items-center rounded-full border border-border p-0.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
+                    <div role="radiogroup" aria-label={`Cómo atiendes el ${day.dayLabel}`} className="col-span-2 col-start-2 inline-flex w-fit items-center rounded-button border border-border p-0.5 @[38rem]:col-span-1 @[38rem]:col-start-5 @[38rem]:ml-1">
                         {MODALITY_OPTIONS.map(({ value, label }) => {
                             const selected = (modality ?? 'both') === value;
                             return (
@@ -171,7 +171,7 @@ function CompactDayRow({
                                     aria-checked={selected}
                                     disabled={disabled}
                                     onClick={() => onModalityChange(value)}
-                                    className={`h-7 rounded-full px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
+                                    className={`h-7 rounded-(--radius-inner) px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
                                         ? 'simple-picked'
                                         : 'text-fg-muted hover:text-fg'}`}
                                 >

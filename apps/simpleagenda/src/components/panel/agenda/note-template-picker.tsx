@@ -236,7 +236,7 @@ export function NoteTemplatePicker({
                                             type="button"
                                             onClick={() => void saveCurrent()}
                                             disabled={busy || !savingName.trim() || atLimit}
-                                            className="rounded-button px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                            className="rounded-full px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                         >
                                             {busy ? <IconLoader2 size={12} className="animate-spin" /> : 'Guardar'}
                                         </button>

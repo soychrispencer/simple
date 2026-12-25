@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconHourglass, IconPlus, IconRepeat, IconSearch } from '@tabler/icons-react';
+import { IconCalendarEvent, IconHourglass, IconPlus, IconRepeat, IconSearch } from '@tabler/icons-react';
+import { SimpleDateNav } from '@simple/ui/layout';
 import { PanelPageHeader } from '@simple/ui/panel';
 import type { ViewMode } from './agenda-helpers';
 
@@ -40,7 +41,7 @@ export function AgendaToolbar({
                 title={title}
                 actions={(
                     <>
-                    <button type="button" onClick={onToggleSearch} aria-pressed={searchOpen} aria-label="Buscar y filtrar" title="Buscar y filtrar" className="simple-round">
+                    <button type="button" onClick={onToggleSearch} aria-pressed={searchOpen} aria-label="Buscar y filtrar" title="Buscar y filtrar" className="simple-round simple-round--quiet">
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
                     </button>
@@ -56,10 +57,12 @@ export function AgendaToolbar({
             />
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex gap-2" role="group" aria-label="Vista">
+                <div className="flex gap-2">
+                    <div className="simple-group" role="group" aria-label="Vista">
                     {VIEWS.map(({ key, label }) => (
                         <button key={key} type="button" aria-pressed={view === key} onClick={() => onViewChange(key)} className="simple-chip">{label}</button>
                     ))}
+                    </div>
                     {seriesCount > 0 ? (
                         <button type="button" onClick={onToggleSeries} aria-pressed={onlySeries} title={onlySeries ? 'Mostrar todas' : 'Ver solo las que se repiten'} className="simple-chip">
                             <IconRepeat size={18} aria-hidden /> Se repiten
@@ -71,9 +74,7 @@ export function AgendaToolbar({
                         <IconHourglass size={18} aria-hidden /> Lista de espera
                         {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
                     </button>
-                    <button type="button" onClick={onToday} className="simple-chip">Hoy</button>
-                    <button type="button" onClick={onPrevious} aria-label="Anterior" className="simple-round"><IconChevronLeft size={20} aria-hidden /></button>
-                    <button type="button" onClick={onNext} aria-label="Siguiente" className="simple-round"><IconChevronRight size={20} aria-hidden /></button>
+                    <SimpleDateNav onPrevious={onPrevious} onToday={onToday} onNext={onNext} />
                 </div>
             </div>
         </header>

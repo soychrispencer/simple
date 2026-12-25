@@ -161,7 +161,7 @@ export default function ComprobantePage() {
                 <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-2 rounded-button px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                    className="inline-flex items-center gap-2 rounded-full px-4 h-10 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                 >
                     <IconPrinter size={16} /> Imprimir o guardar PDF
                 </button>

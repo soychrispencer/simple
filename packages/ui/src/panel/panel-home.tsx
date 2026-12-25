@@ -52,7 +52,7 @@ export function PanelHomeAction({ label, mobile = false, ...target }: { label: s
 
     return (
         <>
-            {mobile ? render('simple-round bg-(--accent) text-(--accent-contrast) lg:hidden', <IconPlus size={20} aria-hidden />, label) : null}
+            {mobile ? render('simple-round rounded-full bg-(--accent) text-(--accent-contrast) lg:hidden', <IconPlus size={20} aria-hidden />, label) : null}
             {render('simple-chip simple-chip--ink hidden lg:inline-flex', <><IconPlus size={18} aria-hidden /> {label}</>)}
         </>
     );

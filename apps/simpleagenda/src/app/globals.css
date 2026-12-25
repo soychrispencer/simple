@@ -11,23 +11,6 @@
 @import "./agenda-reservation.css";
 @import "./agenda-landing.css";
 
-/* Formas nuevas en prueba: si gustan, pasan a theme-simple.css para las diez apps. */
-:root {
-    --radius-large: 1.75rem;
-    --radius-block: 1.75rem;
-    --radius-small: 1.25rem;
-    --radius-2xl: 1.25rem;
-    --radius: 0.875rem;
-    --radius-field: 0.875rem;
-    /* El negro queda para la acción principal: el filtro elegido va en gris. */
-    --filter-on: color-mix(in srgb, var(--fg) 12%, var(--bg));
-    --filter-on-text: var(--fg);
-    --tool-bg: transparent;
-    --dots-bg: transparent;
-}
-
-.dark { --filter-on: color-mix(in srgb, var(--fg) 26%, var(--bg)); }
-
 /*
  * .field-input — alias de .form-input (theme-base) para panel y reservas públicas.
  * Mismos tokens: --border, --field-focus-border, --bg-subtle, --surface.
@@ -39,7 +22,7 @@
     height: auto;
     min-height: 3rem;
     padding: 0.5rem 0.875rem;
-    border-radius: var(--radius-field);
+    border-radius: var(--radius-button);
     font-size: 1rem;
     color: var(--fg);
     outline: none;
@@ -71,7 +54,7 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.5rem 0.875rem;
-    border-radius: var(--radius-field);
+    border-radius: var(--radius-button);
     font-size: 1rem;
     color: var(--fg);
     outline: none;
@@ -157,7 +140,7 @@
 .agenda-panel-surface { border-color: transparent; background: var(--surface); }
 .agenda-panel-accent-soft { border-color: var(--accent-border); background: var(--accent-soft); color: var(--fg); }
 /* Botones armados a mano: mismos colores y radio que PanelButton (sin CSS por página). */
-.agenda-panel-btn-accent { background: var(--button-primary-bg); color: var(--button-primary-color); border-radius: var(--radius-button); }
+.agenda-panel-btn-accent { background: var(--button-primary-bg); color: var(--button-primary-color); border-radius: 9999px; }
 .agenda-panel-btn-accent:hover:not(:disabled) { background: var(--button-primary-hover-bg); }
 .agenda-panel-btn-outline { border-color: transparent; background: var(--surface); color: var(--fg); border-radius: var(--radius-button); }
 .agenda-panel-btn-outline:hover:not(:disabled) { background: var(--bg-muted); }

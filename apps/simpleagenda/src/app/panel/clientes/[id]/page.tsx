@@ -514,7 +514,7 @@ export default function ClienteFichaPage() {
                                     <button
                                         type="submit"
                                         disabled={!tagInput.trim() || tagBusy}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-button text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-50 bg-(--accent) text-(--accent-contrast)"
                                     >
                                         {tagBusy ? <IconLoader2 size={11} className="animate-spin" /> : <IconPlus size={11} />}
                                         Crear

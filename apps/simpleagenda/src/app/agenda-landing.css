@@ -26,7 +26,7 @@
     --agenda-primary-fg: var(--agenda-white);
     --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-teal) 86%, var(--agenda-white));
     --agenda-radius-panel: var(--radius-block);
-    --agenda-radius-control: var(--radius-field);
+    --agenda-radius-control: var(--radius-button);
     --radius-card: var(--agenda-radius-panel);
     --agenda-shadow: 0 0.625rem 1.875rem color-mix(in srgb, var(--agenda-ink) 8%, transparent);
     background: var(--bg);
@@ -351,7 +351,7 @@
     gap: 0.5rem;
     padding: 0.75rem 1.35rem;
     border: 1px solid var(--agenda-primary-bg);
-    border-radius: var(--radius-button);
+    border-radius: 9999px;
     background: var(--agenda-primary-bg);
     color: var(--agenda-primary-fg);
     font-size: 0.9rem;

@@ -296,7 +296,7 @@ export function SessionDocumentModal({
                             type="button"
                             onClick={handlePrintPdf}
                             disabled={!body.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-xs font-semibold text-(--accent-contrast) transition-opacity disabled:opacity-50 bg-(--accent)"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-(--accent-contrast) transition-opacity disabled:opacity-50 bg-(--accent)"
                         >
                             <IconPrinter size={14} />
                             Imprimir / Guardar PDF

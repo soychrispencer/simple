@@ -144,7 +144,7 @@ export function BotonCTA({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-button border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast) border-(--accent)"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 bg-(--button-primary-bg) text-(--accent-contrast) border-(--accent)"
         >
             {children}
         </button>

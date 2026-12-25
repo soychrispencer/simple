@@ -179,10 +179,12 @@ export function MarketplaceHomeHero<Key extends string>({
             </section>
 
             <div className="simple-scroll-row -mx-(--container-pad) px-(--container-pad)" role="group" aria-label="Qué buscas">
+                <div className="simple-group">
                 {modes.map(({ key, label }) => (
                     <button key={key} type="button" className="simple-chip" aria-pressed={key === mode} onClick={() => onModeChange(key)}>{label}</button>
                 ))}
                 {links.map(({ href, label }) => <Link key={href} href={href} className="simple-chip">{label}</Link>)}
+                </div>
             </div>
 
             {filtersOpen ? <div className="simple-card animate-scale-in p-2 lg:p-3">{filters}</div> : null}

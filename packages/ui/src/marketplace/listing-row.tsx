@@ -23,8 +23,10 @@ export function ListingRow({ title, href, linkLabel, children }: {
                 <h2 className="type-section-title">{title}</h2>
                 <div className="flex items-center gap-2">
                     <Link href={href} className="simple-link">{linkLabel} <IconArrowRight size={18} aria-hidden /></Link>
-                    <button type="button" className="simple-round hidden lg:inline-flex" onClick={() => move(-1)} aria-label="Anteriores"><IconChevronLeft size={20} /></button>
-                    <button type="button" className="simple-round hidden lg:inline-flex" onClick={() => move(1)} aria-label="Siguientes"><IconChevronRight size={20} /></button>
+                    <div className="simple-group hidden lg:inline-flex">
+                        <button type="button" className="simple-round" onClick={() => move(-1)} aria-label="Anteriores"><IconChevronLeft size={20} /></button>
+                        <button type="button" className="simple-round" onClick={() => move(1)} aria-label="Siguientes"><IconChevronRight size={20} /></button>
+                    </div>
                 </div>
             </div>
             <div className="simple-listing-row" ref={rowRef}>{children}</div>

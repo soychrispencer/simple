@@ -280,7 +280,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                         <button
                             type="button"
                             onClick={openFilePicker}
-                            className="panel-button rounded-button border px-4 py-2 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
+                            className="panel-button rounded-full border px-4 py-2 text-sm font-medium bg-(--accent) text-(--accent-contrast)"
                         >
                             Cambiar foto
                         </button>

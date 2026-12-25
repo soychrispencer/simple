@@ -44,7 +44,7 @@ export function AgendaMobileHeader({
                         Espera
                         {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
                     </button>
-                    <button type="button" onClick={onToggleSearch} className="simple-round" aria-pressed={searchOpen} aria-label="Buscar y filtrar">
+                    <button type="button" onClick={onToggleSearch} className="simple-round simple-round--quiet" aria-pressed={searchOpen} aria-label="Buscar y filtrar">
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
                     </button>

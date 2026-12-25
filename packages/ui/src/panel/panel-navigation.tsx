@@ -95,8 +95,8 @@ export function PanelPillNav(props: PanelPillNavProps) {
             : { mobile: 'lg:hidden', desktop: 'hidden lg:flex' };
 
     const desktopButtonClass = size === 'sm'
-        ? 'shrink-0 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)'
-        : 'shrink-0 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)';
+        ? 'shrink-0 inline-flex items-center gap-2 rounded-(--radius-inner) border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)'
+        : 'shrink-0 inline-flex items-center gap-2 rounded-(--radius-inner) border px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-(--bg-subtle) hover:border-(--border-strong) hover:text-(--fg)';
     const desktopRowClass = size === 'sm'
         ? `${visibilityClass.desktop} flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 panel-tabs-row`
         : `${visibilityClass.desktop} flex-nowrap items-center gap-2 overflow-x-auto pb-1 panel-tabs-row`;
@@ -169,6 +169,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
             ) : null}
 
             <nav ref={rowRef} className={`panel-pill-nav__row ${desktopRowClass}`} aria-label={ariaLabel}>
+                <div className="simple-group">
                 {items.map((item) => {
                     const isActive = item.key === activeKey;
                     const isDisabled = Boolean(item.disabled);
@@ -197,6 +198,7 @@ export function PanelPillNav(props: PanelPillNavProps) {
                         </button>
                     );
                 })}
+                </div>
             </nav>
         </>
     );
@@ -267,6 +269,7 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
 
     return (
         <div className={joinClasses(iconOnly ? 'simple-switcher' : 'simple-scroll-row', className)} role="group">
+            <div className={iconOnly ? 'contents' : 'simple-group'}>
             {items.map((item) => (
                 <button
                     key={item.key}
@@ -280,6 +283,7 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
                     {!iconOnly ? <span>{item.label}</span> : null}
                 </button>
             ))}
+            </div>
         </div>
     );
 }

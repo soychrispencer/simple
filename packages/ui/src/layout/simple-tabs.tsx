@@ -34,7 +34,8 @@ export function SimpleTabs<T extends string>({ items, value, onChange, label, fi
     }, [value]);
 
     return (
-        <div ref={rowRef} role={filter ? 'group' : 'tablist'} aria-label={label} className={joinClasses('simple-scroll-row', bleed && '-mx-(--container-pad) px-(--container-pad)', className)}>
+        <div ref={rowRef} className={joinClasses('simple-scroll-row', bleed && '-mx-(--container-pad) px-(--container-pad)', className)}>
+            <div role={filter ? 'group' : 'tablist'} aria-label={label} className={joinClasses('simple-group', soft && 'simple-group--soft')}>
             {items.map((item) => {
                 const active = item.id === value;
                 return (
@@ -42,7 +43,7 @@ export function SimpleTabs<T extends string>({ items, value, onChange, label, fi
                         key={item.id}
                         type="button"
                         {...(filter ? { 'aria-pressed': active } : { role: 'tab', 'aria-selected': active })}
-                        className={joinClasses('simple-chip', soft && 'simple-chip--soft')}
+                        className="simple-chip"
                         onClick={() => onChange(item.id)}
                     >
                         {item.label}
@@ -50,6 +51,7 @@ export function SimpleTabs<T extends string>({ items, value, onChange, label, fi
                     </button>
                 );
             })}
+            </div>
             {children}
         </div>
     );

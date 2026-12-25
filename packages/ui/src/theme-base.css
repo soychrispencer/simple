@@ -771,14 +771,14 @@ h4,
 .header-nav-link {
     color: var(--fg-secondary);
     background: transparent;
-    border-radius: 9999px;
+    border-radius: var(--radius-button);
     transition: color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     line-height: 1.25;
 }
 
 .marketplace-header a.header-nav-link,
 .marketplace-header button.header-nav-link {
-    border-radius: 9999px !important;
+    border-radius: var(--radius-button) !important;
 }
 
 .header-nav-link:hover {

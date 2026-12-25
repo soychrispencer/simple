@@ -801,7 +801,7 @@ function MessagesContent() {
                                         placeholder="Mensaje"
                                         className="form-input min-w-0 flex-1"
                                     />
-                                    <button type="submit" className="simple-round bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
+                                    <button type="submit" className="simple-round rounded-full bg-(--accent)! text-(--accent-contrast)!" aria-label="Enviar mensaje"><IconArrowUp size={20} /></button>
                                 </form>
                             </div>
                         </section>

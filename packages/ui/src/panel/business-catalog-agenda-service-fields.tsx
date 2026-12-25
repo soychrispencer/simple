@@ -247,7 +247,7 @@ export function BusinessCatalogAgendaServiceFields({
             ) : null}
 
             <PanelField label="Modalidad" className="md:col-span-2">
-                <div role="radiogroup" aria-label="Modalidad" className="grid grid-cols-3 gap-1 rounded-full border border-border p-1">
+                <div role="radiogroup" aria-label="Modalidad" className="grid grid-cols-3 gap-1 rounded-button border border-border p-1">
                     {([['online', 'Online'], ['presential', 'Presencial'], ['both', 'Ambas']] as const).map(([value, label]) => (
                         <button
                             key={value}
@@ -258,7 +258,7 @@ export function BusinessCatalogAgendaServiceFields({
                                 onChange('isOnline', value !== 'presential');
                                 onChange('isPresential', value !== 'online');
                             }}
-                            className={`h-9 rounded-full text-sm transition-colors ${modality === value
+                            className={`h-9 rounded-(--radius-inner) text-sm transition-colors ${modality === value
                                 ? 'simple-picked'
                                 : 'text-fg-muted hover:text-fg'}`}
                         >
