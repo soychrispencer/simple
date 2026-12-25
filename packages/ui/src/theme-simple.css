@@ -551,6 +551,11 @@ body {
         font-variant-numeric: tabular-nums;
     }
 
+    /* Con el menú a la izquierda y pantalla chica, un monto no debe partirse en dos líneas. */
+    @media (min-width: 1024px) and (max-width: 1439px) {
+        .simple-stat__value { font-size: 1.375rem; }
+    }
+
     .simple-stat__label {
         color: var(--fg-muted);
         font-size: 0.875rem;

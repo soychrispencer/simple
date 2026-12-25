@@ -13,10 +13,7 @@ import { InlineResultAd } from '@simple/ui/public-advertising';
 import { boostSlugsFromFeatured, splitDirectoryByBoostOrder } from '@simple/utils';
 import { PublicProfessionalCard } from '@/components/public/public-professional-card';
 import { fetchFeaturedBoosted } from '@/lib/boost';
-import {
-    DIRECTORY_FALLBACK_PROFESSIONALS,
-    type MarketplaceProfessional,
-} from '@/lib/marketplace-professionals';
+import type { MarketplaceProfessional } from '@/lib/marketplace-professionals';
 import {
     AGENDA_DIRECTORY_SEARCH_COPY,
     AGENDA_DIRECTORY_SEARCH_FIELDS,
@@ -45,34 +42,6 @@ function sortProfessionals(items: MarketplaceProfessional[], sort: AgendaDirecto
         return [...items].sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? '', 'es'));
     }
     return items;
-}
-
-function filterFallbackProfessionals(filters: AgendaDirectoryFilters): MarketplaceProfessional[] {
-    return DIRECTORY_FALLBACK_PROFESSIONALS.filter((item) => {
-        if (filters.q) {
-            const query = filters.q.toLowerCase().trim();
-            const matchesName = (item.displayName ?? '').toLowerCase().includes(query);
-            const matchesProfession = (item.profession ?? '').toLowerCase().includes(query);
-            const matchesHeadline = (item.headline ?? '').toLowerCase().includes(query);
-            const matchesCity = (item.city ?? '').toLowerCase().includes(query);
-            if (!matchesName && !matchesProfession && !matchesHeadline && !matchesCity) {
-                return false;
-            }
-        }
-        if (filters.locality) {
-            const loc = filters.locality.toLowerCase().trim();
-            const matchesLoc = (item.city ?? '').toLowerCase().includes(loc) || (item.region ?? '').toLowerCase().includes(loc);
-            if (!matchesLoc) return false;
-        }
-        if (filters.profession) {
-            const prof = filters.profession.toLowerCase().trim();
-            const matchesProf = (item.profession ?? '').toLowerCase().includes(prof);
-            if (!matchesProf) return false;
-        }
-        if (filters.modality === 'online' && !item.servesOnline) return false;
-        if (filters.modality === 'presential' && !item.servesPresential) return false;
-        return true;
-    });
 }
 
 export default function ProfesionalesPage() {
@@ -109,23 +78,15 @@ function ProfesionalesPageInner() {
                 error?: string;
             } | null;
 
-            let loadedItems: MarketplaceProfessional[] = [];
-            if (response.ok && data?.ok && Array.isArray(data.items) && data.items.length > 0) {
-                loadedItems = data.items;
-            } else {
-                // Si la base aún no tiene profesionales o el endpoint está vacío, usamos los perfiles modelo garantizados
-                loadedItems = filterFallbackProfessionals(next);
-            }
+            if (!response.ok || !data?.ok || !Array.isArray(data.items)) throw new Error('directory_unavailable');
 
             const featured = await fetchFeaturedBoosted('marketplace', 12).catch(() => []);
             setBoostedOrder(boostSlugsFromFeatured(featured));
-            setItems(sortProfessionals(loadedItems, next.sort));
-            setError(null);
+            setItems(sortProfessionals(data.items, next.sort));
         } catch {
-            const fallback = filterFallbackProfessionals(next);
-            setItems(sortProfessionals(fallback, next.sort));
+            setItems([]);
             setBoostedOrder([]);
-            setError(null);
+            setError('No pudimos cargar los profesionales. Inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }
