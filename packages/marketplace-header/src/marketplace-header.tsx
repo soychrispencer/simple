@@ -126,6 +126,8 @@ export type MarketplaceHeaderProps = {
   rightSlot?: ReactNode;
   /** Botón propio de la app, antes de los avisos (el carro de Tiendas). También lo ve quien no ha ingresado. */
   extraAction?: ReactNode;
+  /** Opciones propias de la app dentro del menú de la cuenta (la moneda en Fans). */
+  accountExtra?: ReactNode;
   /** Contenido opcional para el menú hamburguesa mobile. */
   renderMobileMenu?: (closeMenu: () => void) => ReactNode;
   /** Slot opcional para notificaciones cuando una vertical ya tiene su propio flujo. */
@@ -211,6 +213,7 @@ export function MarketplaceHeader({
   centerSlot,
   rightSlot,
   extraAction,
+  accountExtra,
   renderMobileMenu,
   notificationSlot,
   primaryActionLabel = 'Publicar',
@@ -507,6 +510,8 @@ export function MarketplaceHeader({
                       );
                     })}
                   </nav>
+
+                  {accountExtra ? <div className="mt-2 border-t border-(--border) px-1 pt-3">{accountExtra}</div> : null}
 
                   <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2 border-(--border) bg-(--surface)">
                     <button

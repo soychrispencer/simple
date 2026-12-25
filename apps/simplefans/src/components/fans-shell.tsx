@@ -5,34 +5,30 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
     IconActivity,
+    IconCash,
     IconCompass,
     IconHome,
     IconUserHeart,
     IconLayoutDashboard,
     IconLivePhoto,
     IconMessageCircle,
-    IconMoon,
     IconPlus,
     IconSparkles,
-    IconSun,
-    IconLogout,
+    IconUser,
     IconX,
     IconBuildingStore,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
+import { MarketplaceHeader } from '@simple/marketplace-header';
 import {
     PanelShell,
     openPanelMobileMenu,
     type PanelShellProps,
     PanelScrollModal,
     PanelNotificationBell,
-    useEscapeClose,
     type PanelNotificationItem,
 } from '@simple/ui/panel';
 import { SimpleAction, SimpleBar } from '@simple/ui/layout';
-import { ThemeToggleButton } from '@simple/ui/theme';
-import { resolveAccountAvatarUrl } from '@simple/utils';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
@@ -52,7 +48,6 @@ import { HeaderSelect } from '@/components/fans-ui';
 
 const PUBLISH_HREF = '#publish';
 
-/** En la barra del celular, «Publicar» abre el formulario en vez de navegar. */
 /** Qué ícono lleva cada aviso. */
 function notificationKind(kind: string): PanelNotificationItem['kind'] {
     if (/sub|collab/.test(kind)) return 'people';
@@ -61,6 +56,7 @@ function notificationKind(kind: string): PanelNotificationItem['kind'] {
     return 'other';
 }
 
+/** En la barra del celular, «Publicar» abre el formulario en vez de navegar. */
 function FansBottomNavLink({
     href,
     className,
@@ -107,8 +103,6 @@ export function FansShell({
     const router = useRouter();
     const pathname = usePathname();
     const { user, openAuth, logout } = useAuth();
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [switcherOpen, setSwitcherOpen] = useState(false);
     const [notifications, setNotifications] = useState<FansNotification[]>([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
     const [unreadMessages, setUnreadMessages] = useState(0);
@@ -208,8 +202,6 @@ export function FansShell({
             window.removeEventListener(POST_CREATED_EVENT, onPostCreated);
         };
     }, [user, openAuth, router, creatorOverview, loadCreatorOverview]);
-
-    useEscapeClose(menuOpen, () => setMenuOpen(false));
 
     useEffect(() => {
         if (!globalToast) return;
@@ -313,7 +305,6 @@ export function FansShell({
         { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, active: isNavActive('/mensajes'), count: unreadMessages },
     ];
     const bottomNavHrefs = ['/', '/explorar', '/mensajes', ...(canQuickPublish ? [] : [user ? '/actividad' : '/live'])];
-    const headerAvatarUrl = resolveAccountAvatarUrl(user?.avatar);
     const moreActive = !bottomNavHrefs.some((href) => isNavActive(href));
 
     const guestAccountSlot = (
@@ -323,7 +314,13 @@ export function FansShell({
         </div>
     );
 
-    const menuLinkClass = 'flex min-h-11 items-center rounded-card px-3 transition-colors hover:bg-(--bg-subtle)';
+    const accountLinks = [
+        { href: '/actividad', label: 'Mi actividad', icon: IconActivity },
+        { href: '/studio', label: showBecomeCreator ? 'Hazte creador' : 'Estudio', icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard },
+        ...(activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? [{ href: '/studio?tab=payouts', label: 'Cobros', icon: IconCash }] : []),
+        ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore }] : []),
+        { href: '/cuenta', label: 'Tu cuenta', icon: IconUser },
+    ];
 
     const currencySelect = (className?: string) => (
         <HeaderSelect
@@ -368,65 +365,32 @@ export function FansShell({
 
     return (
         <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
-            <header className="marketplace-header marketplace-header--scrolled lg:hidden">
-                <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2">
-                    <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center" aria-label="Cambiar de app" aria-haspopup="dialog">
-                        <BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" />
-                    </button>
-                    {switcherOpen ? <AppSwitcher currentAppId="simplefans" onClose={() => setSwitcherOpen(false)} /> : null}
-                    <div className="flex items-center gap-2">
-                        {notificationsButton}
-                        {user ? (
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setMenuOpen((open) => !open);
-                                    }}
-                                    aria-label="Tu cuenta"
-                                    aria-expanded={menuOpen}
-                                    className="header-icon-chip overflow-hidden"
-                                >
-                                    {headerAvatarUrl
-                                        ? <img src={headerAvatarUrl} alt="" className="size-full object-cover" />
-                                        : <span className="font-semibold">{userName.charAt(0).toUpperCase()}</span>}
-                                </button>
-                                {menuOpen ? (
-                                    <div className="header-popover p-2">
-                                        <div className="px-3 pt-2 pb-3">
-                                            <p className="truncate font-semibold">{userName}</p>
-                                            <p className="truncate text-sm text-(--fg-muted)">{user.email}</p>
-                                        </div>
-                                        <nav aria-label="Tu cuenta" onClick={() => setMenuOpen(false)}>
-                                            <Link href="/actividad" className={menuLinkClass}>Mi actividad</Link>
-                                            <Link href="/studio" className={menuLinkClass}>{activeCreator ? 'Estudio' : 'Hazte creador'}</Link>
-                                            {activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? <Link href="/studio?tab=payouts" className={menuLinkClass}>Cobros</Link> : null}
-                                            {isAgencyUser ? <Link href="/agencia" className={menuLinkClass}>Agencia</Link> : null}
-                                            <Link href="/cuenta" className={menuLinkClass}>Mi cuenta</Link>
-                                        </nav>
-                                        <div className="mt-2 grid gap-2 border-t border-(--border) px-1 pt-3">
-                                            <div className="flex gap-2">
-                                                {currencySelect('flex-1')}
-                                                <ThemeToggleButton variant="plain" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={18} className="simple-round simple-round--muted" />
-                                                <button type="button" onClick={() => { setMenuOpen(false); void logout(); }} className="simple-round simple-round--muted" aria-label="Cerrar sesión"><IconLogout size={18} /></button>
-                                            </div>
-                                            {demoSelect}
-                                        </div>
-                                        <div className="flex flex-wrap gap-x-4 px-2 pt-2 text-sm text-(--fg-muted)" onClick={() => setMenuOpen(false)}>
-                                            <Link href="/terminos" className="py-2">Términos</Link>
-                                            <Link href="/privacidad" className="py-2">Privacidad</Link>
-                                            <Link href="/contenido" className="py-2">Contenido</Link>
-                                            <Link href="/denuncias" className="py-2">Denuncias</Link>
-                                        </div>
-                                    </div>
-                                ) : null}
+            <div className="lg:hidden">
+                <MarketplaceHeader
+                    brandAppId="simplefans"
+                    appSwitcher
+                    desktopNavigationAt="lg"
+                    publicLinks={[]}
+                    getPanelNavItems={() => accountLinks}
+                    isPanelNavActive={(_, href) => !href.includes('?') && isNavActive(href)}
+                    fetchPanelNotifications={async () => []}
+                    notificationSlot={notificationsButton}
+                    showPrimaryAction={false}
+                    onGuestRegister={() => openAuth('register')}
+                    accountExtra={(
+                        <div className="grid gap-2">
+                            {currencySelect('w-full')}
+                            {demoSelect}
+                            <div className="flex flex-wrap gap-x-4 px-1 text-sm text-(--fg-muted)">
+                                <Link href="/terminos" className="py-2">Términos</Link>
+                                <Link href="/privacidad" className="py-2">Privacidad</Link>
+                                <Link href="/contenido" className="py-2">Contenido</Link>
+                                <Link href="/denuncias" className="py-2">Denuncias</Link>
                             </div>
-                        ) : (
-                            <button type="button" className="simple-chip simple-chip--ink" onClick={() => openAuth('register')}>Únete</button>
-                        )}
-                    </div>
-                </div>
-            </header>
+                        </div>
+                    )}
+                />
+            </div>
 
             <PanelShell
                 navItems={navItems}
