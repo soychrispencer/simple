@@ -223,7 +223,7 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     line-height: 1.2;
 }
 
-.app-tile__ticket {
+.app-tile__paper {
     position: absolute;
     top: 2rem;
     right: 1.5rem;
@@ -239,14 +239,14 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     transform: rotate(-7deg);
 }
 
-.app-tile__ticket-name {
+.app-tile__paper-title {
     font-size: 1.75rem;
     font-weight: 600;
     line-height: 1.05;
     letter-spacing: -0.035em;
 }
 
-.app-tile__ticket-foot {
+.app-tile__paper-foot {
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
@@ -294,7 +294,8 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     .app-tile { grid-column: span 4; }
     .app-tile[data-brand="simpleagenda"] { grid-column: span 5; }
     .app-tile[data-brand="simpleautos"] { grid-column: span 7; }
-    .app-tile:is([data-brand="simpletickets"], [data-brand="simplefans"]) { grid-column: span 6; }
+    .app-tile[data-brand="simplepropiedades"] { grid-column: span 8; }
+    .app-tile:is([data-brand="simpleserenatas"], [data-brand="simplefans"]) { grid-column: span 6; }
 
     .home-account {
         grid-template-columns: 1.1fr 1fr;

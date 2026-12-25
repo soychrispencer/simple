@@ -21,7 +21,7 @@ import {
     IconBuildingStore,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { BrandLogo } from '@simple/ui/brand';
+import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
 import {
     PanelShell,
     openPanelMobileMenu,
@@ -99,6 +99,7 @@ export function FansShell({
     const pathname = usePathname();
     const { user, openAuth, logout } = useAuth();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [switcherOpen, setSwitcherOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState<FansNotification[]>([]);
     const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -391,7 +392,10 @@ export function FansShell({
         <div className="flex min-h-dvh flex-col bg-(--bg) text-(--fg)">
             <header className="marketplace-header marketplace-header--scrolled lg:hidden">
                 <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-3 py-2">
-                    <Link href="/"><BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" /></Link>
+                    <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center" aria-label="Cambiar de app" aria-haspopup="dialog">
+                        <BrandLogo appId="simplefans" size="lg" wordmark="app" className="header-app-logo" />
+                    </button>
+                    {switcherOpen ? <AppSwitcher currentAppId="simplefans" onClose={() => setSwitcherOpen(false)} /> : null}
                     <div className="flex items-center gap-2">
                         {notificationsButton}
                         {user ? (
@@ -461,7 +465,6 @@ export function FansShell({
                 activeHref={activeHref}
                 frame={{
                     appId: 'simplefans',
-                    brandHref: '/',
                     notificationSlot: notificationsButton,
                     onLogout: user ? () => void logout() : undefined,
                     tools: currencySelect('simple-side__currency'),

@@ -39,6 +39,8 @@ const ECOSYSTEM_LINKS: MarketplaceFooterLink[] = [
     { label: 'SimpleAutos', href: 'https://simpleautos.app' },
     { label: 'SimplePropiedades', href: 'https://simplepropiedades.app' },
     { label: 'SimpleSerenatas', href: 'https://simpleserenatas.app' },
+    { label: 'SimpleTiendas', href: 'https://simpletiendas.app' },
+    { label: 'SimpleFans', href: 'https://simplefans.app' },
 ];
 
 const CONTACT_LINKS: MarketplaceFooterLink[] = [

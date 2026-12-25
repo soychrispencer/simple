@@ -147,7 +147,10 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     const current = findArea(areas, pathname);
     const badges = { '/panel/pedidos': newOrders, '/panel/mesas': calls };
     const badgeOf = (tabs: Array<{ href: string }>) => tabs.reduce((sum, tab) => sum + ((badges as Record<string, number>)[tab.href] ?? 0), 0);
-    const navItems = areas.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined }));
+    const navItems = [
+        ...areas.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined })),
+        { href: '/panel/ajustes', label: 'Ajustes', icon: IconSettings, section: 'Ajustes', sectionHidden: true },
+    ];
     const activeHref = current ? current.area.tabs[0].href : pathname.startsWith('/panel/ajustes') ? '/panel/ajustes' : null;
     const commands = useMemo<PanelCommandItem[]>(() => [
         ...areas.flatMap((area) => area.tabs.map((tab) => ({ id: tab.href, label: area.tabs.length > 1 && tab.label === 'Todos' ? 'Todos los pedidos' : tab.label, href: tab.href, group: 'Ir a', keywords: `${area.label} ${tab.keywords ?? ''}` }))),
@@ -174,9 +177,6 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 roleLabel={ROLE_LABEL[role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"
                 mobileDrawerTitle={drawerTitle}
-                footerHref="/panel/ajustes"
-                footerLabel="Ajustes"
-                footerIcon={IconSettings}
                 bottomNav={bottomNav}
                 frame={{ appId: 'simpleresto', onLogout: () => void logout() }}
                 commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}

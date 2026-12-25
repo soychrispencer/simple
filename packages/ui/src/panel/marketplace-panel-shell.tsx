@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconAddressBook, IconArrowLeft, IconFileText, IconHome, IconPlus } from '@tabler/icons-react';
+import { IconAddressBook, IconFileText, IconHome, IconPlus } from '@tabler/icons-react';
 import { fetchSubscriptionCatalog } from '@simple/utils';
 import type { SimpleAppId } from '@simple/config';
 import { SimpleBar } from '../layout/simple-bar';
@@ -119,7 +119,6 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             collapsedStorageKey={`${appId}:panel:collapsed`}
             footerHref="/"
             footerLabel="Volver al sitio"
-            footerIcon={IconArrowLeft}
             accountHref="/panel/mi-cuenta"
             mobileDrawerTitle="Menú"
             frame={{ appId, notificationSlot, onLogout }}

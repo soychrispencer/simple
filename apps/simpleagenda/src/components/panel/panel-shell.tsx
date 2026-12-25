@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconHome } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
@@ -105,7 +104,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
             footerHref="/"
             footerLabel="Volver al sitio"
             mobileDrawerTitle="Menú"
-            footerIcon={IconHome}
             accountHref="/panel/mi-cuenta"
             accountLabel="Tu cuenta"
             commandPalette={commandPalette}

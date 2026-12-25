@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-    IconArrowLeft,
     IconInbox,
     IconLayoutDashboard,
     IconSettings,
@@ -25,7 +24,7 @@ const ADMIN_NAV_BASE = [
 const ADMIN_NAV_SUPERADMIN = [
     ...ADMIN_NAV_BASE,
     { href: '/crecimiento', label: 'Crecimiento', shortLabel: 'Crecer', icon: IconSpeakerphone },
-    { href: '/configuracion', label: 'Configuración', shortLabel: 'Ajustes', icon: IconSettings },
+    { href: '/configuracion', label: 'Configuración', shortLabel: 'Ajustes', icon: IconSettings, section: 'Ajustes', sectionHidden: true },
 ];
 
 function adminRoleLabel(role: AdminSessionUser['role']) {
@@ -126,7 +125,6 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                 collapsedStorageKey="simpleadmin:sidebar:collapsed"
                 footerHref={platformUrl}
                 footerLabel="Ir a Simple"
-                footerIcon={IconArrowLeft}
                 showVerificationBanner={false}
                 mobileDrawerTitle="Administración"
                 frame={{ appId: 'simpleadmin', onLogout: () => void handleLogout() }}

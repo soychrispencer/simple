@@ -42,6 +42,9 @@ export default function TerminosPage() {
                 <li>
                     <strong>SimpleTiendas</strong> — marketplace y vitrinas online sin comisión por venta (simpletiendas.app).
                 </li>
+                <li>
+                    <strong>SimpleFans</strong> — comunidad y suscripciones a creadores (simplefans.app).
+                </li>
             </ul>
             <p>
                 La API central (<strong>api.simpleplataforma.app</strong>) provee autenticación, almacenamiento, pagos e

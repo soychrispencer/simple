@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconArrowLeft } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { MarketplaceNotificationBell } from '@simple/marketplace-header';
 import {
@@ -120,7 +119,6 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
             accountLabel="Tu cuenta"
             footerHref="/explorar"
             footerLabel="Ver productos"
-            footerIcon={IconArrowLeft}
             bottomNav={<TiendasPanelBottomNav pendingOrders={storeMeta?.pendingActionCount} />}
             frame={{
                 appId: 'simpletiendas',

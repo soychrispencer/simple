@@ -13,6 +13,7 @@ const APPS: Array<{ id: SimpleAppId; detail: string }> = [
     { id: 'simplepropiedades', detail: 'Casas y departamentos' },
     { id: 'simpleserenatas', detail: 'Mariachis para tu evento' },
     { id: 'simpletiendas', detail: 'Compra directo a la tienda' },
+    { id: 'simplefans', detail: 'Sigue a quienes crean' },
 ];
 
 /** Pantalla negra con todas las apps de Simple. Se abre tocando el ícono de la app en el encabezado. */

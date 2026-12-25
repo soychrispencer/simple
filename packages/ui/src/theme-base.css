@@ -439,18 +439,6 @@ h4,
     padding-right: clamp(0.9rem, 1.7vw, 2rem);
 }
 
-/* En los paneles, el encabezado se alinea con la barra lateral y el contenido. */
-@media (min-width: 1024px) {
-    body:has(.panel-sidebar-card) .marketplace-header .container-app,
-    .panel-sidebar-card ~ * .panel-content-frame .container-app {
-        padding-right: 1.5rem;
-    }
-
-    body:has(.panel-sidebar-card) .marketplace-header .container-app {
-        padding-left: 1.5rem;
-    }
-}
-
 .avatar-upload-cropper--rounded .reactEasyCrop_CropArea {
     border-radius: 28px !important;
 }
@@ -717,6 +705,7 @@ h4,
 [data-brand="simpletiendas"] { --brand-tile: #B497FF; }
 [data-brand="simplefans"] { --brand-tile: #FFA8E6; }
 [data-brand="simpleresto"] { --brand-tile: #FFCB3D; }
+[data-brand="simplecontable"] { --brand-tile: #6CE56F; }
 
 .brand-logo {
     display: inline-flex;

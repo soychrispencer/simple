@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { IconArrowLeft } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { PanelPageFrame, PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { fetchCurrentAccountContext } from '@simple/utils';
@@ -86,7 +85,6 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
             accountLabel="Tu cuenta"
             footerHref="/"
             footerLabel="Ver eventos"
-            footerIcon={IconArrowLeft}
             bottomNav={<TicketsPanelBottomNav />}
             frame={{ appId: 'simpletickets', onLogout: () => void logout() }}
             commandPalette={commandPalette}

@@ -40,8 +40,8 @@ export default function PrivacidadPage() {
                     Las apps de Simple: <strong>SimpleAutos</strong> (simpleautos.app),{' '}
                     <strong>SimplePropiedades</strong> (simplepropiedades.app), <strong>SimpleAgenda</strong>{' '}
                     (simpleagenda.app), <strong>SimpleSerenatas</strong> (simpleserenatas.app),{' '}
-                    <strong>SimpleTickets</strong> (en desarrollo), <strong>SimpleTiendas</strong> (simpletiendas.app) y herramientas de
-                    administración asociadas.
+                    <strong>SimpleTickets</strong> (en desarrollo), <strong>SimpleTiendas</strong> (simpletiendas.app),{' '}
+                    <strong>SimpleFans</strong> (simplefans.app) y herramientas de administración asociadas.
                 </li>
                 <li>
                     La API central (<strong>api.simpleplataforma.app</strong>) que presta autenticación, almacenamiento,

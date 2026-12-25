@@ -145,6 +145,20 @@ export const SIMPLE_BRAND_ARTWORK = {
     "wordmarkWidth": 383.8442,
     "wordmarkHeight": 64
   },
+  "simplecontable": {
+    "id": "simplecontable",
+    "name": "Contable",
+    "color": "#6CE56F",
+    "glyph": "#0B0B0C",
+    "optical": [
+      0,
+      0,
+      1
+    ],
+    "note": "Porcentaje; el punto es el segundo cero.",
+    "full": "<g color=\"currentColor\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"20\" cy=\"20\" r=\"8\"/><path d=\"M48 12L16 52\"/></g><circle cx=\"44\" cy=\"44\" r=\"8\" fill=\"currentColor\" stroke=\"none\"/></g>",
+    "micro": "<g color=\"currentColor\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"20\" cy=\"20\" r=\"8\"/><path d=\"M48 12L16 52\"/></g><circle cx=\"44\" cy=\"44\" r=\"10\" fill=\"currentColor\" stroke=\"none\"/></g>"
+  },
   "simplefans": {
     "id": "simplefans",
     "name": "Fans",

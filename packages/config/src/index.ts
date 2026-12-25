@@ -10,6 +10,7 @@ export type SimpleAppId =
     | 'simpleserenatas'
     | 'simpletickets'
     | 'simpleresto'
+    | 'simplecontable'
     | 'simplefans'
     | 'simpletiendas';
 
@@ -232,6 +233,19 @@ const SIMPLE_APP_BRANDS: Record<SimpleAppId, SimpleAppBrand> = {
         category: 'food_service',
         siteUrl: 'http://localhost:3007',
         keywords: ['SimpleResto', 'restaurante', 'POS', 'carta digital', 'pedidos', 'Chile'],
+        accentLight: '#0B0B0C',
+        accentDark: '#FFFFFF',
+    },
+    simplecontable: {
+        id: 'simplecontable',
+        name: 'SimpleContable',
+        shortName: 'Contable',
+        title: 'SimpleContable | Las cuentas de tu negocio, al día',
+        description: 'SimpleContable emite tus boletas y facturas y mantiene al día las cuentas de tu negocio.',
+        category: 'finance',
+        // Todavía sin sitio propio: se anuncia en la portada de Simple.
+        siteUrl: 'https://simpleplataforma.app',
+        keywords: ['SimpleContable', 'boletas', 'facturas', 'contabilidad', 'Chile'],
         accentLight: '#0B0B0C',
         accentDark: '#FFFFFF',
     },

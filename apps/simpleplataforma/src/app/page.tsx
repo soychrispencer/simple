@@ -8,8 +8,8 @@ type AppTile = {
     id: SimpleAppId;
     detail: string;
     photo?: string;
-    /** Todavía no está publicada: se muestra sin enlace. */
-    soon?: boolean;
+    /** Todavía no está publicada: se muestra sin enlace y con un papel dibujado en vez de foto. */
+    soon?: { title: string; left: string; right: string };
 };
 
 const SERENATAS_PHOTO = 'https://images.unsplash.com/photo-1769230367366-13ed92feb145?auto=format&fit=crop&w=1800&q=82';
@@ -20,8 +20,10 @@ const APPS: AppTile[] = [
     { id: 'simplepropiedades', detail: 'Encuentra tu lugar', photo: '/apps/propiedades.webp' },
     { id: 'simpletiendas', detail: 'Compra directo a la tienda', photo: '/apps/tiendas.webp' },
     { id: 'simpleserenatas', detail: 'Mariachis para tu fecha', photo: SERENATAS_PHOTO },
-    { id: 'simpletickets', detail: 'Vende entradas sin comisión', soon: true },
-    { id: 'simplefans', detail: 'Vive de lo que creas', photo: '/apps/fans.webp', soon: true },
+    { id: 'simplefans', detail: 'Vive de lo que creas', photo: '/apps/fans.webp' },
+    { id: 'simpletickets', detail: 'Vende entradas sin comisión', soon: { title: 'Noche de bandas', left: '8 ene, 21:00', right: 'General' } },
+    { id: 'simpleresto', detail: 'Pedidos, caja y cocina', soon: { title: 'Mesa 4', left: '3 platos', right: '$28.900' } },
+    { id: 'simplecontable', detail: 'Boletas y cuentas al día', soon: { title: 'Boleta lista', left: 'IVA incluido', right: '$35.000' } },
 ];
 
 const STEPS = [
@@ -39,12 +41,12 @@ function Tile({ app, priority }: { app: AppTile; priority: boolean }) {
         <>
             {app.photo ? (
                 <Image src={app.photo} alt="" fill sizes="(min-width: 900px) 58vw, 100vw" priority={priority} className="app-tile__photo" />
-            ) : (
-                <span aria-hidden="true" className="app-tile__ticket">
-                    <span className="app-tile__ticket-name">Noche de bandas</span>
-                    <span className="app-tile__ticket-foot"><span>8 ene, 21:00</span><span>General</span></span>
+            ) : app.soon ? (
+                <span aria-hidden="true" className="app-tile__paper">
+                    <span className="app-tile__paper-title">{app.soon.title}</span>
+                    <span className="app-tile__paper-foot"><span>{app.soon.left}</span><span>{app.soon.right}</span></span>
                 </span>
-            )}
+            ) : null}
             <BrandIcon appId={app.id} size="xl" className="app-tile__icon" />
             <span className="app-tile__foot">
                 <span>

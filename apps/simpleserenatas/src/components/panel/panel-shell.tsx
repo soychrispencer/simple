@@ -3,7 +3,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { MarketplaceNotificationBell } from '@simple/marketplace-header';
-import { IconArrowLeft } from '@tabler/icons-react';
 import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
 import { useSerenata } from '@/context/serenata-context';
 import { useLogoutAndGoHome } from '@/hooks/use-logout-and-go-home';
@@ -58,7 +57,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
             collapsedStorageKey={STORAGE_COLLAPSED}
             footerHref="/mariachis"
             footerLabel="Explorar mariachis"
-            footerIcon={IconArrowLeft}
             accountHref={panelSectionHref('profile')}
             bottomNav={<PanelBottomNav />}
             frame={{

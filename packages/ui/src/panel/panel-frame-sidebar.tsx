@@ -1,14 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconArrowUpRight, IconLogout, IconMoon, IconSearch, IconSun } from '@tabler/icons-react';
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
+import { IconChevronDown, IconChevronLeft, IconMoon, IconSearch, IconSelector, IconSun } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { AppSwitcher } from '../brand/app-switcher';
 import { BrandLogo } from '../brand/brand-logo';
-import type { NavItem } from '../sidebar/app-sidebar';
 import { ThemeToggleButton } from '../theme-toggle-button';
-import { cleanPanelPath } from './resolve-active-nav';
+import { PanelAccountActions } from './panel-account-actions';
+import { PanelNavItems, type NavItem } from './panel-nav-items';
+import { usePanelNavMotion } from './use-panel-nav-motion';
 
 type PanelFrameSidebarProps = {
     appId: SimpleAppId;
@@ -17,108 +17,160 @@ type PanelFrameSidebarProps = {
     avatar: ReactNode;
     userName: string;
     roleLabel: string;
+    /** Solo íconos. */
+    collapsed: boolean;
+    onToggleCollapsed: () => void;
     accountHref?: string | null;
+    accountLabel?: string;
     onSearch?: () => void;
     /** Botón de avisos, junto al nombre de la app. */
     notificationSlot?: ReactNode;
     siteHref?: string | null;
     siteLabel?: string;
     onLogout?: () => void;
-    /** Si se entrega, el logo abre esta dirección en vez del cambio de app. */
-    brandHref?: string;
     /** Reemplaza la tarjeta de la cuenta (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
-    /** Controles propios de la app, junto a los botones de abajo. */
+    /** Controles propios de la app, dentro del menú de la cuenta. */
     tools?: ReactNode;
     /** Con qué perfil o espacio se trabaja, sobre la cuenta. */
     context?: ReactNode;
 };
 
-/** Menú de computador: va sobre el marco negro que rodea el contenido. */
+/** Menú de computador: va sobre el marco que rodea el contenido. */
 export function PanelFrameSidebar({
-    appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout, brandHref, accountSlot, tools, context,
+    appId, navItems, activeHref, avatar, userName, roleLabel, collapsed, onToggleCollapsed, accountHref, accountLabel, onSearch, notificationSlot, siteHref, siteLabel, onLogout, accountSlot, tools, context,
 }: PanelFrameSidebarProps) {
     const [switcherOpen, setSwitcherOpen] = useState(false);
-    const navRef = useRef<HTMLElement>(null);
+    const [accountOpen, setAccountOpen] = useState(false);
+    const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
+    const accountRef = useRef<HTMLDivElement>(null);
+    const mainItems = navItems.filter((item) => !item.sectionHidden);
+    const pinnedItems = navItems.filter((item) => item.sectionHidden);
+    const navRef = usePanelNavMotion(activeHref, mainItems.map((item) => item.href).join('|'));
 
-    // En pantallas bajas el menú se desplaza: la sección abierta siempre queda a la vista.
     useEffect(() => {
-        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
-    }, [activeHref]);
+        if (!accountOpen) return;
+        const onPointerDown = (event: globalThis.PointerEvent) => {
+            if (!accountRef.current?.contains(event.target as Node)) setAccountOpen(false);
+        };
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            setAccountOpen(false);
+            accountRef.current?.querySelector('button')?.focus();
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [accountOpen]);
 
-    const account = (
-        <>
-            {avatar}
-            <span className="min-w-0">
-                <span className="block truncate font-medium">{userName}</span>
-                <span className="simple-side__muted block truncate text-sm">{roleLabel}</span>
-            </span>
-        </>
-    );
+    // Con el menú achicado, el nombre de cada sección aparece al lado del ícono.
+    const showTip = (event: PointerEvent | FocusEvent) => {
+        const target = collapsed ? (event.target as HTMLElement).closest<HTMLElement>('[data-tip]') : null;
+        const box = target?.getBoundingClientRect();
+        setTip(target?.dataset.tip && box ? { label: target.dataset.tip, top: box.top + box.height / 2 } : null);
+    };
+
+    const guest = Boolean(accountSlot);
 
     return (
-        <aside className="simple-side" aria-label="Menú del panel">
-            <div className="flex items-center justify-between gap-2">
-                {brandHref ? (
-                    <Link href={brandHref}><BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" /></Link>
-                ) : (
-                    <button type="button" onClick={() => setSwitcherOpen(true)} aria-label="Cambiar de app" aria-haspopup="dialog">
-                        <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
-                    </button>
-                )}
+        <aside
+            className="simple-side"
+            aria-label="Menú del panel"
+            onPointerOver={showTip}
+            onPointerLeave={() => setTip(null)}
+            onFocus={showTip}
+            onBlur={() => setTip(null)}
+        >
+            <button
+                type="button"
+                onClick={() => { setTip(null); setAccountOpen(false); onToggleCollapsed(); }}
+                className="simple-side__toggle"
+                aria-label={collapsed ? 'Agrandar el menú' : 'Achicar el menú'}
+                aria-expanded={!collapsed}
+                data-tip={collapsed ? 'Agrandar el menú' : undefined}
+            >
+                <IconChevronLeft size={16} aria-hidden />
+            </button>
+
+            <div className="simple-side__head">
+                <button type="button" onClick={() => setSwitcherOpen(true)} className="simple-side__brand" aria-label="Cambiar de app" aria-haspopup="dialog" data-tip="Cambiar de app">
+                    <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
+                    <IconChevronDown size={16} className="simple-side__muted simple-side__label shrink-0" aria-hidden />
+                </button>
                 {notificationSlot}
             </div>
             {switcherOpen ? <AppSwitcher currentAppId={appId} onClose={() => setSwitcherOpen(false)} /> : null}
 
             <nav ref={navRef} className="simple-side__nav" aria-label="Secciones">
+                <i className="simple-side__pill" aria-hidden />
                 {onSearch ? (
-                    <button type="button" onClick={onSearch} className="simple-side__item">
+                    <button type="button" onClick={onSearch} className="simple-side__item" aria-label="Buscar" data-tip="Buscar, Ctrl K">
                         <IconSearch size={20} stroke={1.8} aria-hidden />
-                        <span className="flex-1 text-left">Buscar</span>
-                        <kbd className="simple-side__muted font-sans text-xs">Ctrl K</kbd>
+                        <span className="simple-side__label flex-1 text-left">Buscar</span>
+                        <kbd className="simple-side__muted simple-side__label font-sans text-xs">Ctrl K</kbd>
                     </button>
                 ) : null}
-                {navItems.map((item, index) => {
-                    const Icon = item.icon;
-                    const active = activeHref != null && cleanPanelPath(activeHref) === cleanPanelPath(item.href);
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            scroll={false}
-                            className="simple-side__item"
-                            data-group={index > 0 && navItems[index - 1]?.section !== item.section ? '' : undefined}
-                            aria-current={active ? 'page' : undefined}
-                        >
-                            <Icon size={20} stroke={1.8} />
-                            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                            {item.attention ? <span className="simple-side__dot"><span className="sr-only">Falta completar</span></span> : null}
-                            {item.badge ? <span className="simple-side__muted text-xs">{item.badge}</span> : null}
-                        </Link>
-                    );
-                })}
+                <PanelNavItems items={mainItems} activeHref={activeHref} />
             </nav>
 
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-                {context}
-                {accountSlot ?? (accountHref
-                    ? <Link href={accountHref} className="simple-side__account">{account}</Link>
-                    : <div className="simple-side__account">{account}</div>)}
-                <div className="flex gap-2">
-                    <ThemeToggleButton variant="plain" className="simple-round" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={18} />
-                    {siteHref ? (
-                        <Link href={siteHref} className="simple-round" aria-label={siteLabel} title={siteLabel}>
-                            <IconArrowUpRight size={18} aria-hidden />
-                        </Link>
-                    ) : null}
-                    {onLogout ? (
-                        <button type="button" onClick={onLogout} className="simple-round" aria-label="Cerrar sesión" title="Cerrar sesión">
-                            <IconLogout size={18} aria-hidden />
+            <div className="simple-side__foot">
+                {pinnedItems.length > 0 ? (
+                    <nav className="simple-side__pinned" aria-label="Ajustes">
+                        <PanelNavItems items={pinnedItems} activeHref={activeHref} />
+                    </nav>
+                ) : null}
+                {!collapsed ? context : null}
+                {guest && !collapsed ? (
+                    <>
+                        {accountSlot}
+                        <div className="flex gap-2">
+                            <ThemeToggleButton variant="plain" className="simple-round" SunIcon={IconSun} MoonIcon={IconMoon} iconSize={18} />
+                            {tools}
+                        </div>
+                    </>
+                ) : (
+                    <div ref={accountRef} className="relative">
+                        {accountOpen ? (
+                            <div className="simple-side__menu" id="panel-account-menu">
+                                {collapsed && context ? <div className="p-2">{context}</div> : null}
+                                {guest ? <div className="p-2">{accountSlot}</div> : null}
+                                <PanelAccountActions
+                                    accountHref={guest ? null : accountHref}
+                                    accountLabel={accountLabel}
+                                    siteHref={siteHref}
+                                    siteLabel={siteLabel}
+                                    onLogout={guest ? undefined : onLogout}
+                                    onNavigate={() => setAccountOpen(false)}
+                                />
+                                {tools ? <div className="flex p-2">{tools}</div> : null}
+                            </div>
+                        ) : null}
+                        <button
+                            type="button"
+                            onClick={() => { setTip(null); setAccountOpen((open) => !open); }}
+                            className="simple-side__account"
+                            aria-label={`Tu cuenta, ${userName}`}
+                            aria-expanded={accountOpen}
+                            aria-controls="panel-account-menu"
+                            data-tip={accountOpen ? undefined : userName}
+                        >
+                            {avatar}
+                            <span className="simple-side__label min-w-0 flex-1 text-left">
+                                <span className="block truncate font-medium">{userName}</span>
+                                <span className="simple-side__muted block truncate text-sm">{roleLabel}</span>
+                            </span>
+                            <IconSelector size={18} className="simple-side__muted simple-side__label shrink-0" aria-hidden />
                         </button>
-                    ) : null}
-                    {tools}
-                </div>
+                    </div>
+                )}
             </div>
+
+            {collapsed && tip ? (
+                <span className="simple-side__tip" ref={(node) => { node?.style.setProperty('--tip-y', `${tip.top}px`); }} aria-hidden>{tip.label}</span>
+            ) : null}
         </aside>
     );
 }

@@ -118,7 +118,6 @@ type BookingResult = {
 
 const MONTHS_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const DAYS_ES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-const DEMO_PROFILES = new Set(['dra-valentina', 'esteban-carrasco', 'camila-silva', 'demo-plataforma-agenda']);
 
 function calendarDate(value: string) {
     return new Date(value).toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -228,7 +227,6 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const searchParams = useSearchParams();
     const returnedPayment = searchParams.get('payment');
     const returnedAppointmentId = ['success', 'pending', 'failure'].includes(returnedPayment ?? '') ? searchParams.get('appt') : null;
-    const isDemo = DEMO_PROFILES.has(profile.slug);
     const clientTz = useMemo(() => detectBrowserTimezone(), []);
     const professionalTz = profile.timezone;
     const bookingTermsText = bookingTermsFromRecord(profile);
@@ -336,7 +334,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const adPromoRef = useRef<string>('');
     const adServiceHandledRef = useRef(false);
     useEffect(() => {
-        if (adServiceHandledRef.current || isDemo) return;
+        if (adServiceHandledRef.current) return;
         adServiceHandledRef.current = true;
         const code = searchParams.get('codigo');
         if (code && /^[A-Za-z0-9_-]{3,40}$/.test(code)) adPromoRef.current = code.toUpperCase();
@@ -360,14 +358,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setLoadingSlots(true);
         setSlots([]);
         setSlotsError(false);
-        const request = isDemo
-            ? Promise.resolve([
-                { startsAt: date + 'T14:00:00.000Z', endsAt: date + 'T14:50:00.000Z' },
-                { startsAt: date + 'T15:30:00.000Z', endsAt: date + 'T16:20:00.000Z' },
-                { startsAt: date + 'T18:00:00.000Z', endsAt: date + 'T18:50:00.000Z' },
-            ])
-            : fetchPublicSlots(profile.slug, date, selectedService.id);
-        void request.then((data) => {
+        void fetchPublicSlots(profile.slug, date, selectedService.id).then((data) => {
             if (!active) return;
             slotsCacheRef.current.set(cacheKey, data);
             setSlots(data);
@@ -375,12 +366,12 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             .catch(() => { if (active) setSlotsError(true); })
             .finally(() => { if (active) setLoadingSlots(false); });
         return () => { active = false; };
-    }, [selectedDate, selectedService, step, profile.slug, isDemo, slotsRetry]);
+    }, [selectedDate, selectedService, step, profile.slug, slotsRetry]);
 
     // Disponibilidad real por día del mes visible. Al abrir, salta al primer día con horas
     // (avanzando hasta dos meses si el actual está lleno) y lo deja seleccionado.
     useEffect(() => {
-        if (!selectedService || selectedService.kind === 'group_event' || step !== 'date' || isDemo) return;
+        if (!selectedService || selectedService.kind === 'group_event' || step !== 'date') return;
         let active = true;
         const serviceId = selectedService.id;
         const cacheKey = `${serviceId}:${viewYear}-${viewMonth}`;
@@ -420,10 +411,10 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             apply(days);
         });
         return () => { active = false; };
-    }, [selectedService, step, isDemo, viewYear, viewMonth, profile.slug, profile.bookingWindowDays, todayY, todayM, todayD]);
+    }, [selectedService, step, viewYear, viewMonth, profile.slug, profile.bookingWindowDays, todayY, todayM, todayD]);
 
     useEffect(() => {
-        if (isDemo || !returnedAppointmentId) return;
+        if (!returnedAppointmentId) return;
         let active = true;
         let timer: ReturnType<typeof setTimeout> | undefined;
         const verify = async (attempt: number) => {
@@ -463,7 +454,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
             active = false;
             if (timer) clearTimeout(timer);
         };
-    }, [returnedAppointmentId, returnedPayment, paymentRefresh, profile.slug, isDemo]);
+    }, [returnedAppointmentId, returnedPayment, paymentRefresh, profile.slug]);
 
     const openBooking = useCallback((service: Service) => {
         slotsCacheRef.current.clear();
@@ -483,7 +474,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setStep('date');
         setSelectedDate(null);
         setSelectedSlot(null);
-        const savedPatient = isDemo ? null : readSavedPatient();
+        const savedPatient = readSavedPatient();
         setClientName(savedPatient?.name ?? '');
         setClientLastName(savedPatient?.lastName ?? '');
         setClientEmail(savedPatient?.email ?? '');
@@ -509,8 +500,8 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         setPromoCode(adPromoRef.current);
         setPromoError(null);
         setAppliedPromo(null);
-        if (!isDemo) track('public_booking_start');
-    }, [isDemo, profile.locations, todayY, todayM]);
+        track('public_booking_start');
+    }, [profile.locations, todayY, todayM]);
 
     const [waitlistServiceId, setWaitlistServiceId] = useState('');
     useImperativeHandle(ref, () => ({
@@ -744,7 +735,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
         }
         // El profesional puede pedir (o no) pago anticipado a pacientes puntuales desde su ficha.
         let requires = clientRequiresAdvance;
-        if (!isDemo && effectiveSessionPrice > 0) {
+        if (effectiveSessionPrice > 0) {
             setCheckingContact(true);
             const checked = await fetchPublicPaymentRequirement(profile.slug, { email: clientEmail.trim(), phone: clientPhone.trim() });
             setCheckingContact(false);
@@ -803,17 +794,6 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
     const handleSubmit = async (method?: BookingPaymentMethod) => {
         if (submissionInProgress.current || !selectedService || !selectedSlot || !clientName.trim() || !clientLastName.trim()) return;
         setPaymentMethod(method);
-        if (isDemo) {
-            setConfirmedAppt({
-                id: 'demo-confirmed-appt',
-                status: 'confirmed',
-                paymentStatus: profile.requiresAdvancePayment ? 'pending' : 'not_required',
-                modality: bookingModality,
-                meetingUrl: 'https://meet.google.com/demo-simpleagenda',
-            });
-            setStep('confirmed');
-            return;
-        }
         submissionInProgress.current = true;
         setSubmitting(true);
         setSubmitError('');
@@ -1917,7 +1897,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         ) : null}
                                     </div>
                                 )}
-                                {paymentPending && paymentMethod === 'mp' && !isDemo && !cancelled && !checkingPayment && (
+                                {paymentPending && paymentMethod === 'mp' && !cancelled && !checkingPayment && (
                                     <button type="button" onClick={() => void reopenCheckout()} disabled={submitting}
                                         className="mb-3 min-h-11 w-full rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-50 booking-mercadopago">
                                         {submitting ? 'Abriendo Mercado Pago…' : 'Completar pago en Mercado Pago'}
@@ -1929,7 +1909,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         Verificar nuevamente
                                     </button>
                                 )}
-                                {isConfirmed && confirmedAppt && selectedSlot && !isDemo && (
+                                {isConfirmed && confirmedAppt && selectedSlot && (
                                     <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         <button type="button"
                                             onClick={() => downloadCalendarEvent(confirmedAppt, selectedSlot, selectedService?.name ?? 'Cita de SimpleAgenda')}
@@ -1945,7 +1925,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         )}
                                     </div>
                                 )}
-                                {confirmedAppt && selectedSlot && !isDemo && !cancelled ? (
+                                {confirmedAppt && selectedSlot && !cancelled ? (
                                     <a
                                         href={buildWhatsAppClickUrl(
                                             null,
@@ -1966,7 +1946,7 @@ export default forwardRef<BookingFlowHandle, BookingFlowProps>(function BookingF
                                         Guardar o compartir por WhatsApp
                                     </a>
                                 ) : null}
-                                {confirmedAppt && !isDemo && !cancelled ? (
+                                {confirmedAppt && !cancelled ? (
                                     <a
                                         href={`/mi-cita?appt=${encodeURIComponent(confirmedAppt.id)}&slug=${encodeURIComponent(profile.slug)}`}
                                         className="mb-4 block text-xs font-semibold underline underline-offset-4 booking-fg"

@@ -149,8 +149,8 @@ export type {
 } from './listing-card/marketplace-reel-listing-card';
 export type { MarketplaceReelShareMenuItem } from './listing-card/marketplace-reel-share-menu';
 
-// Sidebar
-export { Sidebar, AppSidebar, type NavItem, type UserInfo, type SidebarProps, type AppSidebarProps } from './sidebar/app-sidebar';
+// Menú del panel
+export type { NavItem, UserInfo } from './panel/panel-nav-items';
 export { PanelShell, type PanelShellProps } from './panel/panel-shell';
 export { PanelConfirmDialog, type PanelConfirmDialogProps } from './panel/panel-confirm-dialog';
 export {
