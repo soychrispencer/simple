@@ -12,6 +12,7 @@ const LIMITS: Record<string, number> = {
     'apps/simplefans': 30,
     'apps/simpleplataforma': 0,
     'apps/simplepropiedades': 0,
+    'apps/simpleresto': 0,
     'apps/simpleserenatas': 0,
     'apps/simpletickets': 1,
     'apps/simpletiendas': 0,

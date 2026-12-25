@@ -17,7 +17,8 @@ import { loadDataFromDB } from './index.js';
 import { refreshValuationFeeds } from './modules/valuation/index.js';
 import { refreshVehicleValuationFeeds } from './modules/vehicle-valuation/index.js';
 import { warnMercadoPagoWebhookSecretAtStartup } from './modules/mercadopago/service.js';
-import { app } from './index.js';
+import { app, sendRestoMail } from './index.js';
+import { startPlatformOutbox } from './modules/resto/index.js';
 
 const API_ROOT_DIR = path.resolve(__dirname, '..');
 
@@ -66,6 +67,7 @@ void refreshVehicleValuationFeeds();
     registerRelationshipTaskReminderCron();
     registerSerenatasCronJobs();
     registerFansCronJobs();
+    startPlatformOutbox(db, { sendMail: sendRestoMail });
     registerMetaAdsCronJobs();
     registerTicketsCronJobs();
     registerTiendasCronJobs();

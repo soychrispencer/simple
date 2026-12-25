@@ -83,6 +83,8 @@ Las migraciones `0270` a `0275` (`fk_indexes_*`) agregan un índice a cada relac
 
 La `0276` guarda quién canjeó cada pase exclusivo de SimpleFans, para que nadie use el mismo pase dos veces.
 
+La `0277` agrega los índices que faltaban en las relaciones de SimpleResto.
+
 **Aplicar con auditoría previa y respaldo recuperable:**
 
 Con `NODE_ENV=production`, la API y los scripts operativos no leen `.env` ni `.env.local`; configura `DATABASE_URL` y los secretos productivos en Coolify o en el entorno seguro del operador. En desarrollo local, los archivos dotenv siguen disponibles.

@@ -70,7 +70,7 @@ export function createMercadoPagoIntegrationRouter(deps: MercadoPagoIntegrationR
         vertical: MercadoPagoOperatorVertical,
         accountId: string | null,
     ): Promise<boolean> {
-        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets' && vertical !== 'tiendas') return true;
+        if (vertical !== 'autos' && vertical !== 'propiedades' && vertical !== 'tickets' && vertical !== 'tiendas' && vertical !== 'resto') return true;
         if (!accountId) return false;
         const membership = deps.getAccountMembershipFromDb
             ? await deps.getAccountMembershipFromDb(user.id, accountId)

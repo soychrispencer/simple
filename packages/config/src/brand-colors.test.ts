@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { getSimpleBrandArtwork, type SimpleAppId } from './index';
 
-const APPS: SimpleAppId[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpletiendas', 'simpletickets', 'simpleadmin'];
+const APPS: SimpleAppId[] = ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas', 'simplefans', 'simpletiendas', 'simpletickets', 'simpleresto', 'simpleadmin'];
 
 it.each(APPS)('%s usa en su tema el mismo color que su ícono', (appId) => {
     const css = readFileSync(resolve(import.meta.dirname, `../../../apps/${appId}/src/app/globals.css`), 'utf8');

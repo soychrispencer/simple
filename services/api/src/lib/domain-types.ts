@@ -9,7 +9,7 @@ export type ListingDraftRow = typeof listingDrafts.$inferSelect;
 export type UserRole = 'user' | 'admin' | 'superadmin';
 export type UserStatus = 'active' | 'verified' | 'suspended';
 export type VerticalType = 'autos' | 'propiedades' | 'agenda';
-export type PaymentVerticalType = VerticalType | 'serenatas';
+export type PaymentVerticalType = VerticalType | 'serenatas' | 'resto';
 export type AccountType = 'general' | 'autos' | 'propiedades' | 'agenda';
 export type AccountRole = 'owner' | 'admin' | 'agent';
 export type AddressBookKind =
@@ -266,7 +266,7 @@ export type BoostOrder = {
     id: string;
     accountId?: string | null;
     userId: string;
-    vertical: PaymentVerticalType;
+    vertical: Exclude<PaymentVerticalType, 'resto'>;
     targetType: 'listing' | 'serenata_group' | 'operator_profile' | 'operator_product' | 'operator_service';
     targetId: string;
     listingId: string;

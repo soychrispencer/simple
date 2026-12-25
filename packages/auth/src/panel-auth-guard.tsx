@@ -30,6 +30,10 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
         title: 'Tu agenda profesional, conectada a tu negocio',
         description: 'Administra servicios, clientes y agenda desde el espacio de trabajo que elijas.',
     },
+    simpleresto: {
+        title: 'Tu negocio gastronómico, en un solo lugar',
+        description: 'Configura tu local y prepara la venta, la caja y la cocina desde tu espacio Simple.',
+    },
     simpleserenatas: {
         title: 'Tus serenatas, en un solo lugar',
         description: 'Recibe solicitudes, organiza a tu grupo y lleva tus cobros desde tu espacio Simple.',

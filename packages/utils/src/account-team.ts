@@ -27,7 +27,7 @@ export type AccountInvitation = {
     expiresAt: string;
 };
 
-export type AccountTeamVertical = 'autos' | 'propiedades';
+export type AccountTeamVertical = 'autos' | 'propiedades' | 'resto';
 export type AccountTeamListSection = 'all' | 'members' | 'invitations';
 export type AccountTeamListOptions = {
     section?: AccountTeamListSection;
