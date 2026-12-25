@@ -4,6 +4,7 @@ export { MarketplaceAnalyticsPage } from './marketplace-analytics-page.js';
 export { MarketplaceHomeHero, type MarketplaceHomeMode } from './marketplace-home-hero.js';
 export { MarketplaceHomeClosing } from './marketplace-home-sections.js';
 export { MarketplaceMyListingsPage } from './marketplace-my-listings-page.js';
+export { MarketplacePanelHome } from './marketplace-panel-home.js';
 export { MarketplacePublicProfilePage } from './marketplace-public-profile-page.js';
 export { MarketplaceSavedListingsPage } from './marketplace-saved-listings-page.js';
 export { MarketplaceHubSection } from './marketplace-hub-section.js';

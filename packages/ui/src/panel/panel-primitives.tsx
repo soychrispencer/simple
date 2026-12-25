@@ -53,8 +53,8 @@ export function PanelBlockHeader(props: PanelBlockHeaderProps) {
     return (
         <div className={joinClasses(/(^|\s)mb-/.test(className ?? '') ? '' : 'mb-4', 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3', spacing)}>
             <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-(--fg)">{title}</h2>
-                {description ? <p className="text-xs mt-1 text-(--fg-muted)">{description}</p> : null}
+                <h2 className="text-lg font-semibold tracking-tight text-(--fg)">{title}</h2>
+                {description ? <p className="text-sm mt-1 text-(--fg-muted)">{description}</p> : null}
             </div>
             {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>

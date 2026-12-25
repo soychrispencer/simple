@@ -15,7 +15,8 @@ const ROLE_LABELS = {
     owner: 'Dueño',
 } as const;
 
-export function SerenataRoleSwitcher() {
+/** En computador se elige en el menú lateral (`sidebar`); en el celular, arriba del contenido. */
+export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean }) {
     const { profiles, activeRole, setActiveRole, refresh, loadState } = useSerenata();
     const router = useRouter();
     const pathname = usePathname() ?? '/panel';
@@ -26,7 +27,7 @@ export function SerenataRoleSwitcher() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (loadState !== 'ready') return;
+        if (sidebar || loadState !== 'ready') return;
         const params = new URLSearchParams(window.location.search);
         const requestedRole = params.get('setup_serenata_role');
         if (requestedRole !== 'client' && requestedRole !== 'musician' && requestedRole !== 'owner') return;
@@ -53,7 +54,7 @@ export function SerenataRoleSwitcher() {
             if (!cancelled) setError('No pudimos confirmar tu elección. Recarga el panel para continuar.');
         });
         return () => { cancelled = true; };
-    }, [loadState, pathname, profiles, router, setActiveRole]);
+    }, [loadState, pathname, profiles, router, setActiveRole, sidebar]);
 
     useEffect(() => {
         if (setupIntentRole && profiles[setupIntentRole]) setSetupIntentRole(null);
@@ -110,8 +111,47 @@ export function SerenataRoleSwitcher() {
         router.replace('/panel');
     };
 
+    const label = roles.length > 0 ? 'Trabajando como' : 'Empieza con';
+    const select = (
+        <select
+            aria-label={roles.length > 0 ? 'Cambiar perfil activo' : 'Elegir perfil de SimpleSerenatas'}
+            value={roles.includes(activeRole) ? activeRole : ''}
+            disabled={creatingRole != null}
+            onChange={(event) => void handleRoleChange(event.target.value)}
+            className={sidebar ? 'simple-side__select' : 'form-select form-input--sm min-w-0 flex-1 font-medium'}
+        >
+            <option value="" disabled>{roles.length > 0 ? 'Seleccionar perfil' : 'Elige un perfil'}</option>
+            {roles.length > 0 ? (
+                <optgroup label="Tus perfiles">
+                    {roles.map((role) => (
+                        <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                    ))}
+                </optgroup>
+            ) : null}
+            {missingRoles.length > 0 ? (
+                <optgroup label={roles.length > 0 ? 'Agregar perfil' : 'Crear perfil'}>
+                    {missingRoles.map((role) => (
+                        <option key={role} value={`create:${role}`}>
+                            {creatingRole === role ? 'Creando…' : `Crear perfil: ${ROLE_LABELS[role]}`}
+                        </option>
+                    ))}
+                </optgroup>
+            ) : null}
+        </select>
+    );
+
+    if (sidebar) {
+        return (
+            <label className="grid gap-1">
+                <span className="simple-side__muted text-sm">{label}</span>
+                {select}
+                {error ? <span role="alert" className="text-sm">{error}</span> : null}
+            </label>
+        );
+    }
+
     return (
-        <div className="container-app flex flex-col items-end gap-2 pt-3">
+        <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0">
             {setupIntentRole ? (
                 <PanelNotice className="w-full">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -130,35 +170,9 @@ export function SerenataRoleSwitcher() {
                     </div>
                 </PanelNotice>
             ) : null}
-            <label className="flex w-full items-center gap-2 sm:w-auto">
-                <span className="shrink-0 text-xs text-(--fg-muted)">
-                    {roles.length > 0 ? 'Trabajando como' : 'Empieza con'}
-                </span>
-                <select
-                    aria-label={roles.length > 0 ? 'Cambiar perfil activo' : 'Elegir perfil de SimpleSerenatas'}
-                    value={roles.includes(activeRole) ? activeRole : ''}
-                    disabled={creatingRole != null}
-                    onChange={(event) => void handleRoleChange(event.target.value)}
-                    className="form-select form-input--sm min-w-0 flex-1 font-medium sm:w-56 sm:flex-none"
-                >
-                    <option value="" disabled>{roles.length > 0 ? 'Seleccionar perfil' : 'Elige un perfil'}</option>
-                    {roles.length > 0 ? (
-                        <optgroup label="Tus perfiles">
-                            {roles.map((role) => (
-                                <option key={role} value={role}>{ROLE_LABELS[role]}</option>
-                            ))}
-                        </optgroup>
-                    ) : null}
-                    {missingRoles.length > 0 ? (
-                        <optgroup label={roles.length > 0 ? 'Agregar perfil' : 'Crear perfil'}>
-                            {missingRoles.map((role) => (
-                                <option key={role} value={`create:${role}`}>
-                                    {creatingRole === role ? 'Creando…' : `Crear perfil: ${ROLE_LABELS[role]}`}
-                                </option>
-                            ))}
-                        </optgroup>
-                    ) : null}
-                </select>
+            <label className="flex w-full items-center gap-2 lg:hidden">
+                <span className="shrink-0 text-xs text-(--fg-muted)">{label}</span>
+                {select}
             </label>
             {error ? <p role="alert" className="max-w-full text-right text-xs text-(--danger)">{error}</p> : null}
         </div>

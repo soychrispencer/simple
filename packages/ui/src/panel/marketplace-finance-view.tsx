@@ -1,14 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-    IconBuildingStore,
-    IconEye,
-    IconHeart,
-    IconLoader2,
-    IconMessageCircle,
-    IconTrendingUp,
-} from '@tabler/icons-react';
+import { IconLoader2, IconTrendingUp } from '@tabler/icons-react';
 import {
     FinanceSummaryCards,
     FinancePeriodFilter,
@@ -92,23 +85,18 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
         {
             label: 'Publicaciones',
             value: summary.totalListings.toString(),
-            icon: <IconBuildingStore size={14} />,
         },
         {
             label: 'Visitas',
             value: summary.views.toLocaleString('es-CL'),
-            icon: <IconEye size={14} />,
         },
         {
             label: 'Favoritos',
             value: summary.favorites.toLocaleString('es-CL'),
-            icon: <IconHeart size={14} />,
         },
         {
             label: 'Contactos',
             value: summary.leads.toLocaleString('es-CL'),
-            icon: <IconMessageCircle size={14} />,
-            tone: summary.leads > 0 ? 'success' : undefined,
         },
     ];
 

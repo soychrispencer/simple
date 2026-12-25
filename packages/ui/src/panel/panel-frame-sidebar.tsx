@@ -30,11 +30,13 @@ type PanelFrameSidebarProps = {
     accountSlot?: ReactNode;
     /** Controles propios de la app, junto a los botones de abajo. */
     tools?: ReactNode;
+    /** Con qué perfil o espacio se trabaja, sobre la cuenta. */
+    context?: ReactNode;
 };
 
 /** Menú de computador: va sobre el marco negro que rodea el contenido. */
 export function PanelFrameSidebar({
-    appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout, brandHref, accountSlot, tools,
+    appId, navItems, activeHref, avatar, userName, roleLabel, accountHref, onSearch, notificationSlot, siteHref, siteLabel = 'Ver el sitio', onLogout, brandHref, accountSlot, tools, context,
 }: PanelFrameSidebarProps) {
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const navRef = useRef<HTMLElement>(null);
@@ -98,6 +100,7 @@ export function PanelFrameSidebar({
             </nav>
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+                {context}
                 {accountSlot ?? (accountHref
                     ? <Link href={accountHref} className="simple-side__account">{account}</Link>
                     : <div className="simple-side__account">{account}</div>)}

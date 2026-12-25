@@ -1,14 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import {
-    IconCheck,
-    IconLoader2,
-    IconMusic,
-    IconStar,
-    IconTrendingUp,
-    IconUsers,
-} from '@tabler/icons-react';
+import { IconLoader2, IconMusic } from '@tabler/icons-react';
 import {
     FinanceSummaryCards,
     FinanceBarChart,
@@ -77,24 +70,19 @@ export function EstadisticasView() {
         {
             label: 'Serenatas',
             value: stats.completed.length.toString(),
-            icon: <IconCheck size={14} />,
         },
         {
             label: 'Ingresos',
             value: money(stats.totalRevenue),
-            icon: <IconTrendingUp size={14} />,
-            tone: 'success',
         },
         {
             label: 'Calificación',
             value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '—',
-            icon: <IconStar size={14} />,
             hint: stats.completed.length > 0 ? `${stats.completed.length} completadas` : undefined,
         },
         {
             label: 'Solicitudes',
             value: serenatas.length.toString(),
-            icon: <IconUsers size={14} />,
         },
     ];
 

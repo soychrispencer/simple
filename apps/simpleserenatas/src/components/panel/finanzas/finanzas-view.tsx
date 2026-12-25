@@ -4,12 +4,6 @@ import { localDateKey } from '@simple/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-    IconCash,
-    IconChartBar,
-    IconCoin,
-    IconReceipt,
-} from '@tabler/icons-react';
-import {
     PanelBlockHeader,
     PanelButton,
     PanelCard,
@@ -21,6 +15,7 @@ import {
     PanelStatCard,
     PanelStatusBadge,
 } from '@simple/ui/panel';
+import { ModernSelect } from '@simple/ui/forms';
 import {
     serenatasApi,
     type MusicianPayout,
@@ -211,53 +206,54 @@ export function FinanzasView({
     }
 
     const stats = [
-        { label: 'Ingreso bruto', value: money(summary.grossClp), icon: <IconCoin size={16} /> },
+        { label: 'Ingreso bruto', value: money(summary.grossClp) },
         ...(summary.commissionClp > 0
-            ? [{ label: 'Comisión plataforma', value: money(summary.commissionClp), icon: <IconReceipt size={16} /> }]
+            ? [{ label: 'Comisión plataforma', value: money(summary.commissionClp) }]
             : []),
-        { label: 'Neto estimado', value: money(summary.netEstimatedClp), icon: <IconChartBar size={16} /> },
-        { label: 'Serenatas', value: String(summary.serenataCount), icon: <IconCash size={16} /> },
+        { label: 'Neto estimado', value: money(summary.netEstimatedClp) },
+        { label: 'Serenatas', value: String(summary.serenataCount) },
     ];
 
     return (
         <div className="space-y-6">
-            <PanelPillNav
-                items={FINANZAS_TABS.map((key) => ({ key, label: finanzasTabLabel(key) }))}
-                activeKey={tab}
-                onChange={(key) => setTab(key as FinanzasTab)}
-                ariaLabel="Sección de finanzas"
-            />
-
-            <PanelPillNav
-                items={periodPresets().map((entry) => ({ key: entry.key, label: entry.label }))}
-                activeKey={periodKey}
-                onChange={setPeriodKey}
-                size="sm"
-                ariaLabel="Período"
-                mobileLabel="Período"
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 max-w-full flex-1">
+                    <PanelPillNav
+                        items={FINANZAS_TABS.map((key) => ({ key, label: finanzasTabLabel(key) }))}
+                        activeKey={tab}
+                        onChange={(key) => setTab(key as FinanzasTab)}
+                        ariaLabel="Sección de finanzas"
+                    />
+                </div>
+                <div className="w-full sm:w-56"><ModernSelect
+                    value={periodKey}
+                    onChange={setPeriodKey}
+                    options={periodPresets().map((entry) => ({ value: entry.key, label: entry.label }))}
+                    ariaLabel="Período"
+                /></div>
+            </div>
 
             {tab === 'resumen' ? (
                 <>
                     <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4">
                         {stats.map((item) => (
-                            <PanelStatCard key={item.label} label={item.label} value={item.value} icon={item.icon} />
+                            <PanelStatCard key={item.label} label={item.label} value={item.value} />
                         ))}
                     </div>
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <PanelCard size="md">
                             <PanelBlockHeader title="Por origen" className="mb-3" />
                             <p className="text-sm text-(--fg-muted)">
-                                Propias: <span className="font-semibold text-(--fg)">{summary.ownCount}</span>
-                                {' · '}
-                                Aplicación: <span className="font-semibold text-(--fg)">{summary.platformCount}</span>
+                                Propias <span className="font-semibold text-(--fg)">{summary.ownCount}</span>
+                                {', '}
+                                por la app <span className="font-semibold text-(--fg)">{summary.platformCount}</span>
                             </p>
                         </PanelCard>
                         <PanelCard size="md">
                             <PanelBlockHeader title="Pagos a músicos" className="mb-3" />
                             <p className="text-sm text-(--fg-muted)">
                                 Pendiente: <span className="font-semibold text-(--fg)">{money(payoutTotals.pending)}</span>
-                                {' · '}
+                                {', '}
                                 Pagado: <span className="font-semibold text-(--fg)">{money(payoutTotals.paid)}</span>
                             </p>
                             <p className="mt-1 text-xs text-(--fg-muted)">
@@ -419,7 +415,7 @@ export function FinanzasView({
                                             <p className="font-medium text-(--fg)">
                                                 {payout.musicianName ?? 'Músico'}
                                                 <span className="font-normal text-(--fg-muted)">
-                                                    {' · '}
+                                                    {', '}
                                                     {payout.recipientName}
                                                 </span>
                                             </p>
