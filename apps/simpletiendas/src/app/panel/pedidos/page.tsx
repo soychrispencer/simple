@@ -112,7 +112,7 @@ export default function SellerOrdersPage() {
             <PanelPageHeader
                 title="Pedidos"
                 actions={orders.length > 0 ? (
-                    <button type="button" className="simple-chip" onClick={handleExportOrdersCsv}><IconDownload size={18} aria-hidden /> Descargar</button>
+                    <button type="button" className="simple-chip" onClick={handleExportOrdersCsv}><IconDownload size={18} aria-hidden /> Exportar</button>
                 ) : undefined}
             />
 

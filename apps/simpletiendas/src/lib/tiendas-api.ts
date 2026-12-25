@@ -7,6 +7,7 @@ import type {
     TiendaFeaturedStoreCardView,
     TiendaOrderBillingDocument,
     TiendaOrderShippingAddress,
+    TiendaOrderStatus,
     TiendaOrderView,
     TiendaPaymentMethod,
     TiendaPlanCatalogItem,
@@ -173,11 +174,31 @@ export type SellerOverviewResponse = {
         viewsCount: number;
         salesCount: number;
     }>;
-    paymentBreakdown?: Array<{
-        paymentMethod: string;
-        ordersCount: number;
-        revenueClp: number;
-    }>;
 };
+
+export type TiendaCustomerSort = 'recent' | 'spent' | 'orders';
+export type TiendaCustomer = { id: string; name: string; email: string; phone: string | null; ordersCount: number; spentClp: number; lastOrderAt: string };
+export type TiendaCustomersResponse = { items: TiendaCustomer[]; total: number };
+export type TiendaCustomerOrder = { id: string; orderNumber: string; status: TiendaOrderStatus; totalClp: number; createdAt: string; items: Array<{ title: string; quantity: number }> };
+
+export type TiendaFinancePeriod = 'month' | 'last_month' | 'year' | 'all';
+export type TiendaFinanceResponse = {
+    period: TiendaFinancePeriod;
+    receivedClp: number;
+    ordersCount: number;
+    shippingClp: number;
+    discountClp: number;
+    refundedClp: number;
+    owedClp: number;
+    owedCount: number;
+    toRefundClp: number;
+    toRefundCount: number;
+    isEmpty: boolean;
+    methods: Array<{ paymentMethod: string; ordersCount: number; receivedClp: number }>;
+    payments: Array<{ id: string; orderNumber: string; buyerName: string; paymentMethod: string; totalClp: number; paidAt: string }>;
+};
+
+export const customersExportUrl = `${API_BASE}/api/tiendas/panel/customers/export`;
+export const financeExportUrl = (period: TiendaFinancePeriod) => `${API_BASE}/api/tiendas/panel/finance/export?period=${period}`;
 
 export type SellerCouponsResponse = { coupons: TiendaCouponView[] };

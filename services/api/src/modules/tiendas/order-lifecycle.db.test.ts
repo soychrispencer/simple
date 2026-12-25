@@ -273,4 +273,51 @@ describe.skipIf(!enabled)('compra completa en SimpleTiendas (base local)', () =>
         await setToken(-1);
         await expect(buy()).rejects.toMatchObject({ code: 'STORE_MP_DISABLED' });
     });
+
+    it('clientes y finanzas cuentan solo el dinero que llegó y sigue siendo de la tienda', async () => {
+        const book = await import('./seller-people-money.js');
+        const now = new Date();
+        const lastYear = new Date(now.getTime() - 400 * 86_400_000);
+        const row = (n: number, totalClp: number, extra: Record<string, unknown>) => ({
+            orderNumber: `T-${tag}-${n}`, storeId: ids.store, buyerUserId: ids.buyer, buyerName: 'Comprador', buyerEmail: `comprador-${tag}@prueba.test`,
+            deliveryMethod: 'pickup', subtotalClp: totalClp, totalClp, createdAt: now, ...extra,
+        });
+        await dbm.db.insert(t.tiendaOrders).values([
+            row(1, 10_000, { status: 'delivered', paymentMethod: 'mercadopago', paymentStatus: 'approved', paidAt: now, shippingCostClp: 3_000, buyerPhone: '+56911112222' }),
+            row(2, 5_000, { status: 'paid', paymentMethod: 'bank_transfer', paymentStatus: 'approved', paidAt: lastYear, createdAt: lastYear }),
+            // Al retirar, en preparación: vendido, pero aún no cobrado.
+            row(3, 7_000, { status: 'preparing', paymentMethod: 'cash_on_pickup', paymentStatus: 'pay_on_pickup' }),
+            // Pago de Mercado Pago sin terminar: no es un pedido.
+            row(4, 90_000, { status: 'pending_payment', paymentMethod: 'mercadopago', paymentStatus: 'pending' }),
+            row(5, 80_000, { status: 'cancelled', paymentMethod: 'mercadopago', paymentStatus: 'refund_required', paidAt: now }),
+            row(6, 70_000, { status: 'refunded', paymentMethod: 'mercadopago', paymentStatus: 'refunded', paidAt: now }),
+            row(7, 60_000, { status: 'cancelled', paymentMethod: 'bank_transfer', paymentStatus: 'expired' }),
+            row(8, 1_000, { status: 'paid', paymentMethod: 'mercadopago', paymentStatus: 'approved', paidAt: now, buyerUserId: ids.seller, buyerName: '=Otra persona', buyerEmail: 'otra@prueba.test' }),
+        ] as any);
+
+        const all = await book.getTiendaFinance(ids.store, 'all');
+        expect(all).toMatchObject({ receivedClp: 16_000, ordersCount: 3, shippingClp: 3_000, owedClp: 7_000, owedCount: 1, toRefundClp: 80_000, toRefundCount: 1, refundedClp: 70_000, isEmpty: false });
+        expect(all.methods.map((method) => [method.paymentMethod, method.receivedClp])).toEqual([['mercadopago', 11_000], ['bank_transfer', 5_000]]);
+        expect(all.payments).toHaveLength(3);
+        expect(await book.getTiendaFinance(ids.store, 'month')).toMatchObject({ receivedClp: 11_000, owedClp: 7_000 });
+        expect((await svc.getSellerAnalytics(ids.account, ids.seller)).metrics).toMatchObject({ revenueClp: 16_000, paidOrdersCount: 3 });
+
+        const people = await book.listTiendaCustomers(ids.store, { sort: 'spent' });
+        expect(people.total).toBe(2);
+        expect(people.items.map((person) => [person.name, person.ordersCount, person.spentClp])).toEqual([['Comprador', 3, 15_000], ['=Otra persona', 1, 1_000]]);
+        expect(people.items[0]!.phone).toBe('+56911112222');
+        expect((await book.listTiendaCustomers(ids.store, { q: '1111' })).items.map((person) => person.ordersCount)).toEqual([3]);
+        expect((await book.listTiendaCustomers(ids.store, { q: '%' })).items).toEqual([]);
+        expect((await book.listTiendaCustomerOrders(ids.store, ids.buyer)).map((order) => order.totalClp).sort()).toEqual([10_000, 5_000, 7_000].sort());
+        // Otra tienda no ve nada de esta.
+        expect((await book.listTiendaCustomers(randomUUID(), {})).total).toBe(0);
+        expect((await book.exportTiendaCustomersCsv(ids.store)).csv).toContain("\"'=Otra persona\"");
+        expect((await book.exportTiendaPaymentsCsv(ids.store, 'all')).csv.split('\r\n')).toHaveLength(4);
+    });
+
+    it('sin ventas, finanzas y clientes parten vacíos', async () => {
+        const book = await import('./seller-people-money.js');
+        expect(await book.getTiendaFinance(ids.store, 'month')).toMatchObject({ isEmpty: true, receivedClp: 0, payments: [] });
+        expect(await book.listTiendaCustomers(ids.store, {})).toEqual({ items: [], total: 0 });
+    });
 });

@@ -14,7 +14,7 @@ import {
 import { generateQrDataUrl, generateTicketPdfBuffer } from './issuance.js';
 import { reserveTicketInventoryTx, TicketInventoryError } from './inventory.js';
 import { calculateCouponDiscount, calculatePromoterCommission } from './promotions.js';
-import { buildCsvDocument, escapeCsvCell } from './reports.js';
+import { buildCsvDocument, escapeCsvCell } from '../../lib/csv.js';
 import { roleHasTicketCapability } from './staff.js';
 import { computeEffectiveTicketPlan, evaluateTicketPlanLimit } from './billing.js';
 import { generateSeatsFromSections } from './seatmaps-and-waitlist.js';
