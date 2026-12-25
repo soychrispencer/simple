@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-    IconArrowLeft,
     IconBrandWhatsapp,
     IconCalendarPlus,
     IconMail,
@@ -64,13 +63,18 @@ import {
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { SimpleMenu } from '@simple/ui/layout';
-import { PanelPillNav, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { PanelPersonHeader, PanelPillNav, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
 import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
 import { STATUS_LABELS, STATUS_TONES } from '@/lib/appointment-status';
+import { capitalize } from '@/components/panel/agenda/agenda-helpers';
+
+/** Etiqueta con el color que eligió el profesional. */
+const TAG_CLASS = 'border border-(--tag) bg-(--tag)/13 text-(--tag)';
+const tagColor = (color: string | null | undefined) => ({ '--tag': color ?? 'var(--accent-ink)' }) as CSSProperties;
 
 const TIMELINE_LABELS: Record<string, string> = {
     'relationship.created': 'Alta en agenda',
@@ -407,59 +411,50 @@ export default function ClienteFichaPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            {/* Back */}
-            <button
-                onClick={() => router.push('/panel/clientes')}
-                className="inline-flex items-center gap-1.5 text-sm mb-6 hover:underline text-(--fg-muted)"
-            >
-                <IconArrowLeft size={14} />
-                Volver a {vocab.clients}
-            </button>
-
             {/* Nombre y lo que más se hace con esta persona */}
             <div className="mb-6">
+                <PanelPersonHeader
+                    name={fullName}
+                    detail={client.city}
+                    back={capitalize(vocab.clients)}
+                    onBack={() => router.push('/panel/clientes')}
+                    menu={(
+                        <SimpleMenu
+                            soft={false}
+                            label={`Más opciones de ${client.firstName}`}
+                            items={[
+                                { label: exportingData ? 'Descargando…' : 'Descargar sus datos', icon: <IconDownload size={18} aria-hidden />, disabled: exportingData, onSelect: () => void handleExportData() },
+                                { label: `Eliminar ${vocab.client}`, icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => setConfirmDelete(true) },
+                            ]}
+                        />
+                    )}
+                >
+                    <div className="simple-scroll-row -mx-4 mt-5 px-4 lg:mx-0 lg:flex-wrap lg:px-0">
+                        <Link href={`/panel/agenda?nueva=1&cliente=${client.id}`} className="simple-chip simple-chip--ink">
+                            <IconCalendarPlus size={18} aria-hidden /> Agendar
+                        </Link>
+                        {whatsappPhone ? (
+                            <a href={buildWhatsAppClickUrl(whatsappPhone, `Hola ${client.firstName}, te escribo desde mi agenda.`)} target="_blank" rel="noopener noreferrer" className="simple-chip">
+                                <IconBrandWhatsapp size={18} aria-hidden /> WhatsApp
+                            </a>
+                        ) : null}
+                        {client.phone ? <a href={`tel:${client.phone}`} className="simple-chip"><IconPhone size={18} aria-hidden /> Llamar</a> : null}
+                        {client.email ? <a href={`mailto:${client.email}`} className="simple-chip"><IconMail size={18} aria-hidden /> Correo</a> : null}
+                        <button type="button" onClick={handleEditClient} className="simple-chip">
+                            <IconEdit size={18} aria-hidden /> Editar
+                        </button>
+                    </div>
+                </PanelPersonHeader>
                 <div>
                     <div>
-                        <div className="flex items-start justify-between gap-3">
-                            <h1 className="type-page-title min-w-0 break-words">{fullName}</h1>
-                            <SimpleMenu
-                                soft={false}
-                                label={`Más opciones de ${client.firstName}`}
-                                items={[
-                                    { label: exportingData ? 'Descargando…' : 'Descargar sus datos', icon: <IconDownload size={18} aria-hidden />, disabled: exportingData, onSelect: () => void handleExportData() },
-                                    { label: `Eliminar ${vocab.client}`, icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => setConfirmDelete(true) },
-                                ]}
-                            />
-                        </div>
-                        {client.city && <p className="mt-1 text-(--fg-muted)">{client.city}</p>}
-                        <div className="simple-scroll-row -mx-4 mt-5 px-4 lg:mx-0 lg:flex-wrap lg:px-0">
-                            <Link href={`/panel/agenda?nueva=1&cliente=${client.id}`} className="simple-chip simple-chip--ink">
-                                <IconCalendarPlus size={18} aria-hidden /> Agendar
-                            </Link>
-                            {whatsappPhone ? (
-                                <a href={buildWhatsAppClickUrl(whatsappPhone, `Hola ${client.firstName}, te escribo desde mi agenda.`)} target="_blank" rel="noopener noreferrer" className="simple-chip">
-                                    <IconBrandWhatsapp size={18} aria-hidden /> WhatsApp
-                                </a>
-                            ) : null}
-                            {client.phone ? <a href={`tel:${client.phone}`} className="simple-chip"><IconPhone size={18} aria-hidden /> Llamar</a> : null}
-                            {client.email ? <a href={`mailto:${client.email}`} className="simple-chip"><IconMail size={18} aria-hidden /> Correo</a> : null}
-                            <button type="button" onClick={handleEditClient} className="simple-chip">
-                                <IconEdit size={18} aria-hidden /> Editar
-                            </button>
-                        </div>
-
                         {exportError ? <p role="alert" className="mt-2 text-xs text-(--color-error)">{exportError}</p> : null}
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-3">
                             {assignedTags.map((t) => (
                                 <span
                                     key={t.id}
-                                    className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full text-xs font-medium"
-                                    style={{
-                                        background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                        color: t.color ?? 'var(--accent-ink)',
-                                        border: `1px solid ${t.color ?? 'var(--accent-border, var(--border))'}`,
-                                    }}
+                                    className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full text-xs font-medium ${TAG_CLASS}`}
+                                    style={tagColor(t.color)}
                                 >
                                     {t.name}
                                     <button
@@ -495,12 +490,8 @@ export default function ClienteFichaPage() {
                                                 type="button"
                                                 onClick={() => void handleAssignTag(t)}
                                                 disabled={tagBusy}
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                                                style={{
-                                                    background: t.color ? `${t.color}22` : 'var(--accent-soft)',
-                                                    color: t.color ?? 'var(--accent-ink)',
-                                                    border: `1px solid ${t.color ?? 'var(--accent-border, var(--border))'}`,
-                                                }}
+                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-opacity hover:opacity-80 disabled:opacity-50 ${TAG_CLASS}`}
+                                                style={tagColor(t.color)}
                                             >
                                                 <IconTag size={10} />
                                                 {t.name}

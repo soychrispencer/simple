@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { NoEvents } from '@/components/panel/no-events';
 import { IconBan, IconDownload } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
-import { countTitle, PanelCard, PanelEmptyState, PanelPeopleList, PanelSearchField, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { countTitle, PanelCard, PanelEmptyState, PanelPeopleList, PanelSearchField, usePanelConfirm, useToast, PanelPageHeader } from '@simple/ui/panel';
 import type { TicketAttendeeStatus, TicketAttendeeView, TicketEventView } from '@simple/types';
 import { fetchEventAttendees, fetchOrganizerEvents, getAttendeesExportCsvUrl, voidAttendeeTicket } from '@/lib/tickets-api';
 import { formatShortDate } from '@/lib/format';
@@ -69,10 +69,7 @@ export default function OrganizerAttendeesPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                <h1 className="type-page-title">{q || status !== 'all' ? 'Asistentes' : countTitle(attendees.length, 'asistente', 'asistentes')}</h1>
-                {selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a> : null}
-            </header>
+            <PanelPageHeader className="mb-0! lg:mb-0!" title={q || status !== 'all' ? 'Asistentes' : countTitle(attendees.length, 'asistente', 'asistentes')} actions={selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a> : null} />
             <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)_12rem]">
                 <PanelSearchField label="Buscar asistentes" value={q} onChange={setQ} placeholder="Nombre, correo o código" />
                 <select aria-label="Evento" className="form-select" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>

@@ -531,8 +531,7 @@ export function PanelMediaUploader(props: PanelMediaUploaderProps) {
                 onPointerDown={(event) => startPointerDrag(event, item)}
                 className={joinClasses(
                     'relative overflow-hidden rounded-card border ease-out',
-                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150', 'bg-(--surface) touch-none', isActivelyDragging ? 'opacity-52 cursor-grabbing z-[5] pointer-events-none' : 'opacity-100 cursor-grab z-[1] pointer-events-auto', isDropTarget ? 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal,var(--accent))_20%,transparent),0_10px_26px_color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]' : 'shadow-(--shadow-xs)')}
-                style={{ borderColor: isDropTarget ? 'var(--signal, var(--accent))' : isCover ? 'var(--border-strong)' : 'var(--border)', transform: isDropTarget ? 'scale(1.015)' : 'scale(1)', willChange: isActivelyDragging ? 'opacity' : 'auto' }}
+                    isActivelyDragging ? '' : 'transition-[border-color,box-shadow,opacity,transform] duration-150', 'bg-(--surface) touch-none', isActivelyDragging ? 'opacity-52 will-change-[opacity] cursor-grabbing z-[5] pointer-events-none' : 'opacity-100 cursor-grab z-[1] pointer-events-auto', isDropTarget ? 'shadow-[0_0_0_2px_color-mix(in_srgb,var(--signal,var(--accent))_20%,transparent),0_10px_26px_color-mix(in_srgb,var(--signal,var(--accent))_12%,transparent)]' : 'shadow-(--shadow-xs)', isDropTarget ? 'scale-[1.015] border-(--signal)' : isCover ? 'border-(--border-strong)' : 'border-(--border)')}
             >
                 <div className="relative aspect-4/3 overflow-hidden rounded-card">
                     {item.previewUrl ? (
@@ -809,7 +808,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                         <div className="rounded-card border p-4 bg-(--bg-muted) border-(--border)">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                                 <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface) w-29 border-(--border)">
-                                    <div className="relative w-[7.25rem] overflow-hidden rounded-card border border-(--border)/80 bg-[#020617]">
+                                    <div className="relative w-[7.25rem] overflow-hidden rounded-card border border-(--border)/80 bg-black">
                                         <video
                                             src={asset.previewUrl}
                                             muted

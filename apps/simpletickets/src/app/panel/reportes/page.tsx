@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { IconDownload } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelBarsCard, PanelNumbers, useToast } from '@simple/ui/panel';
+import { PanelBarsCard, PanelNumbers, useToast, PanelPageHeader } from '@simple/ui/panel';
 import type { TicketEventView, TicketReportsResponse } from '@simple/types';
 import { fetchOrganizerEvents, fetchTicketReports, getSalesExportCsvUrl } from '@/lib/tickets-api';
 import { formatClp, plural } from '@/lib/format';
@@ -40,10 +40,7 @@ export default function OrganizerReportsPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                <h1 className="type-page-title">Estadísticas</h1>
-                <a href={getSalesExportCsvUrl({ eventId: eventId || null })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>
-            </header>
+            <PanelPageHeader className="mb-0! lg:mb-0!" title="Estadísticas" actions={<a href={getSalesExportCsvUrl({ eventId: eventId || null })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>} />
             <div className="grid gap-3 sm:grid-cols-2">
                 <select aria-label="Evento" className="form-select" value={eventId} onChange={(e) => setEventId(e.target.value)}>
                     <option value="">Todos los eventos</option>

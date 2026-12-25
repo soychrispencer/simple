@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { IconBell, IconBellOff, IconListNumbers, IconMaximize, IconMinimize } from '@tabler/icons-react';
-import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonList, useToast } from '@simple/ui/panel';
+import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, PanelPageHeader, SkeletonList, useToast } from '@simple/ui/panel';
 import { KitchenTicket } from '@/components/kitchen/kitchen-ticket';
 import { useKitchenAlert } from '@/components/kitchen/use-kitchen-alert';
 import { useImmersive, useKeepAwake } from '@/components/kitchen/use-screen-mode';
@@ -141,25 +141,26 @@ function KitchenBoard({ location, canOperate }: { location: RestoLocation; canOp
     return (
         <PanelPageFrame>
             <div className="rk-screen" data-immersive={immersive}>
-                <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="rp-title">Cocina</h1>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <LiveIndicator />
-                        <button type="button" className="rk-tool" onClick={() => setSummary(!summary)} aria-pressed={summary}>
-                            <IconListNumbers size={18} stroke={1.8} aria-hidden /> <span className="sr-only sm:not-sr-only">Resumen</span>
-                        </button>
-                        <button type="button" className="rk-tool" onClick={sound.toggle} aria-pressed={sound.enabled}>
-                            {sound.enabled ? <IconBell size={18} stroke={1.8} aria-hidden /> : <IconBellOff size={18} stroke={1.8} aria-hidden />}
-                            <span className="sr-only sm:not-sr-only">{sound.enabled ? 'Sonido activado' : 'Sin sonido'}</span>
-                        </button>
-                        <button type="button" className="rk-tool" onClick={toggleImmersive} aria-pressed={immersive}>
-                            {immersive ? <IconMinimize size={18} stroke={1.8} aria-hidden /> : <IconMaximize size={18} stroke={1.8} aria-hidden />}
-                            <span className="sr-only sm:not-sr-only">{immersive ? 'Salir de pantalla completa' : 'Pantalla completa'}</span>
-                        </button>
-                    </div>
-                </header>
+                <PanelPageHeader
+                    className="mb-0! lg:mb-0!"
+                    title="Cocina"
+                    actions={(
+                        <>
+                            <LiveIndicator />
+                            <button type="button" className="rk-tool" onClick={() => setSummary(!summary)} aria-pressed={summary}>
+                                <IconListNumbers size={18} stroke={1.8} aria-hidden /> <span className="sr-only sm:not-sr-only">Resumen</span>
+                            </button>
+                            <button type="button" className="rk-tool" onClick={sound.toggle} aria-pressed={sound.enabled}>
+                                {sound.enabled ? <IconBell size={18} stroke={1.8} aria-hidden /> : <IconBellOff size={18} stroke={1.8} aria-hidden />}
+                                <span className="sr-only sm:not-sr-only">{sound.enabled ? 'Sonido activado' : 'Sin sonido'}</span>
+                            </button>
+                            <button type="button" className="rk-tool" onClick={toggleImmersive} aria-pressed={immersive}>
+                                {immersive ? <IconMinimize size={18} stroke={1.8} aria-hidden /> : <IconMaximize size={18} stroke={1.8} aria-hidden />}
+                                <span className="sr-only sm:not-sr-only">{immersive ? 'Salir de pantalla completa' : 'Pantalla completa'}</span>
+                            </button>
+                        </>
+                    )}
+                />
 
                 {options.length ? (
                     <div className="rk-stations mt-4" role="group" aria-label="Estación">

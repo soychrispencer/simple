@@ -168,7 +168,7 @@ export function FansGuestLanding({
                         <div className="grid gap-6">
                             <label className="grid gap-3">
                                 <span className="flex items-baseline justify-between gap-3">Si vendes al mes <span className="text-xl font-semibold tabular-nums">{usd(monthlySales)}</span></span>
-                                <input type="range" min={100} max={10000} step={100} value={monthlySales} onChange={(e) => setMonthlySales(Number(e.target.value))} className="h-11 w-full cursor-pointer accent-[#0B0B0C]" />
+                                <input type="range" min={100} max={10000} step={100} value={monthlySales} onChange={(e) => setMonthlySales(Number(e.target.value))} className="h-11 w-full cursor-pointer accent-(--ink)" />
                             </label>
                             <div>
                                 <p>Te quedan</p>

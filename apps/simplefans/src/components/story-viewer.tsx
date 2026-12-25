@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { IconArrowUp, IconChevronLeft, IconChevronRight, IconCoin, IconVolume, IconVolumeOff, IconX } from '@tabler/icons-react';
 import { resolveStoryBackground, type FansFeedPost } from '@/lib/fans-api';
 import { CreatorTrustMarks } from './creator-badge';
@@ -33,7 +33,7 @@ export function StoryViewer({ story, stories, progress, muted, reply, live, onSe
 
     return (
         <div role="dialog" aria-modal="true" aria-label={`Historia de ${story.creator.displayName}`} className="modal-overlay modal-overlay--media fixed inset-0 z-[80] flex items-center justify-center sm:p-4" onClick={() => onSelect(null)}>
-            <div onClick={(event) => event.stopPropagation()} className={`relative flex h-dvh w-full flex-col justify-between overflow-hidden text-white sm:h-[86vh] sm:max-w-md sm:rounded-[2.25rem] ${src ? 'bg-black' : resolveStoryBackground(story.interactive?.bgGradient)}`}>
+            <div onClick={(event) => event.stopPropagation()} className={`relative flex h-dvh w-full flex-col justify-between overflow-hidden text-white sm:h-[86vh] sm:max-w-md sm:rounded-[2.25rem] ${src ? 'bg-black' : 'bg-(--story)'}`} style={{ '--story': resolveStoryBackground(story.interactive?.bgGradient) } as CSSProperties}>
                 {src ? (
                     <>
                         {isVideo
@@ -74,7 +74,7 @@ export function StoryViewer({ story, stories, progress, muted, reply, live, onSe
                         </div>
                     ) : null}
                     <form onSubmit={onReply} className="flex items-center gap-2">
-                        <input type="text" value={reply} onChange={(event) => onReplyChange(event.target.value)} aria-label="Tu respuesta" placeholder="Responder" className="form-input min-w-0 flex-1 rounded-full! bg-white! text-black! placeholder:text-[#5F5F66]!" />
+                        <input type="text" value={reply} onChange={(event) => onReplyChange(event.target.value)} aria-label="Tu respuesta" placeholder="Responder" className="form-input min-w-0 flex-1 rounded-full! bg-white! text-black! placeholder:text-(--mute)!" />
                         {reply.trim()
                             ? <button type="submit" className={button} aria-label="Enviar respuesta"><IconArrowUp size={20} /></button>
                             : <button type="button" onClick={onTip} className={button} aria-label="Dar una propina"><IconCoin size={20} /></button>}

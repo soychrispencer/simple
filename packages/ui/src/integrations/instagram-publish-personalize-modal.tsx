@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { IconHome2 } from '@tabler/icons-react';
 import { getSimpleAppBrand } from '@simple/config';
 import { PanelButton } from '../panel/panel-button';
@@ -109,7 +109,7 @@ export function InstagramPublishPersonalizeModal({
             <div className="flex min-h-0 flex-1 flex-col gap-6 md:flex-row md:gap-8">
                 <div className="flex w-full flex-col gap-3 md:w-1/2">
                     <InstagramTemplatePreview
-                        className="group mx-auto w-full max-w-[420px]"
+                        className="group mx-auto w-full max-w-[29rem]"
                         imageUrl={previewImage}
                         template={previewTemplate}
                         layoutVariant={activeTemplate?.layoutVariant ?? 'portrait'}
@@ -170,12 +170,8 @@ export function InstagramPublishPersonalizeModal({
                                         key={template.id}
                                         type="button"
                                         onClick={() => onSelectTemplate(template.id)}
-                                        className="rounded-xl border px-3 py-2.5 text-left transition-all"
-                                        style={{
-                                            borderColor: selected ? brandAccent : 'var(--border)',
-                                            background: selected ? `color-mix(in oklab, ${brandAccent} 10%, var(--surface))` : 'var(--surface)',
-                                            boxShadow: selected ? `0 0 0 1px color-mix(in oklab, ${brandAccent} 35%, transparent)` : undefined,
-                                        }}
+                                        className={`rounded-xl border px-3 py-2.5 text-left transition-all ${selected ? 'border-(--swatch) bg-[color-mix(in_oklab,var(--swatch)_10%,var(--surface))] ring-1 ring-(--swatch)/35' : 'border-(--border) bg-(--surface)'}`}
+                                        style={{ '--swatch': brandAccent } as CSSProperties}
                                     >
                                         <div className="text-sm font-semibold text-(--fg)">{template.name}</div>
                                         <div className="mt-0.5 text-2xs leading-snug text-(--fg-muted)">
@@ -198,7 +194,7 @@ export function InstagramPublishPersonalizeModal({
                     <textarea
                         value={caption}
                         onChange={(event) => onCaptionChange(event.target.value)}
-                        className="form-textarea mb-2 min-h-[180px] flex-1 resize-none"
+                        className="form-textarea mb-2 min-h-50 flex-1 resize-none"
                         placeholder="Escribe el pie de foto que quieres reutilizar…"
                     />
                     {error ? (

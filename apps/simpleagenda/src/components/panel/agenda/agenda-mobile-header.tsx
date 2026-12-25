@@ -1,7 +1,7 @@
 import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react';
 import { localDateKey } from '@simple/utils';
 import { addDays, capitalize, getWeekStart, type ViewMode } from './agenda-helpers';
-import { PanelWeekStrip } from '@simple/ui/panel';
+import { PanelPageHeader, PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaCalendar } from './use-agenda-calendar';
 
 type AgendaMobileHeaderProps = {
@@ -35,9 +35,11 @@ export function AgendaMobileHeader({
 
     return (
         <header className="mb-4 sm:hidden">
-            <div className="flex items-center justify-between gap-3">
-                <h1 className="type-page-title min-w-0">{title}</h1>
-                <div className="flex shrink-0 gap-2">
+            <PanelPageHeader
+                className="mb-0!"
+                title={title}
+                actions={(
+                    <>
                     <button type="button" onClick={onOpenWaitlist} className="simple-chip" aria-label={`Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`}>
                         Espera
                         {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
@@ -46,8 +48,9 @@ export function AgendaMobileHeader({
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
                     </button>
-                </div>
-            </div>
+                    </>
+                )}
+            />
 
             <div className="mt-4 flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate text-(--fg-muted)">{isMonth ? shown.getFullYear() : monthLabel}</p>

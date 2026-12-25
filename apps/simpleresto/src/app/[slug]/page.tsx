@@ -71,7 +71,7 @@ export default async function PublicMenuPage({ params }: PageProps) {
                     </div>
 
                     <div className="mt-10 flex items-end gap-5 sm:mt-14">
-                        <div className="rm-monogram flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] text-xl font-semibold sm:h-20 sm:w-20 sm:rounded-3xl sm:text-2xl" aria-hidden>
+                        <div className="rm-monogram flex h-16 w-16 shrink-0 items-center justify-center rounded-(--radius-small) text-xl font-semibold sm:h-20 sm:w-20 sm:rounded-3xl sm:text-2xl" aria-hidden>
                             {initials(title)}
                         </div>
                         <div className="min-w-0">

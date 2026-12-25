@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconChevronDown } from '@tabler/icons-react';
 import {
@@ -133,14 +133,13 @@ export function ModernSelect({
                             triggerRef.current?.focus();
                         }}
                         onMouseEnter={() => { if (enabledIdx >= 0) setFocusedIndex(enabledIdx); }}
-                        className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors ${option.disabled ? 'text-(--fg-faint)' : 'text-(--fg)'}`}
-                        style={{ background: isFocused ? 'var(--bg-muted)' : isSelected ? 'var(--bg-subtle)' : 'transparent', outline: isFocused ? '2px solid var(--accent-border)' : 'none', outlineOffset: '-2px' }}
+                        className={`flex h-9 w-full items-center justify-between rounded-lg px-2.5 text-sm transition-colors ${option.disabled ? 'text-(--fg-faint)' : 'text-(--fg)'} ${isFocused ? 'bg-(--bg-muted) outline-2 -outline-offset-2 outline-(--accent-border)' : isSelected ? 'bg-(--bg-subtle) outline-none' : 'outline-none'}`}
                     >
                         <span className="flex min-w-0 items-center gap-2 truncate">
                             {option.swatchColor ? (
                                 <span
-                                    className="h-3 w-3 shrink-0 rounded-full border border-(--border)"
-                                    style={{ background: option.swatchColor }}
+                                    className="h-3 w-3 shrink-0 rounded-full border border-(--border) bg-(--swatch)"
+                                    style={{ '--swatch': option.swatchColor } as CSSProperties}
                                 />
                             ) : null}
                 <span className="whitespace-nowrap tabular-nums">{option.label}</span>
@@ -172,12 +171,7 @@ export function ModernSelect({
                         setFocusedIndex(idx >= 0 ? idx : 0);
                     }
                 }}
-                className={`form-input box-border flex h-[2.625rem] items-center text-left leading-none ${leadingIcon ? 'pl-9' : ''} ${triggerClassName ?? ''}`}
-                style={{
-                    color: selectedOption ? 'var(--fg)' : 'var(--fg-muted)',
-                    paddingLeft: leadingIcon ? '2.2rem' : undefined,
-                    paddingRight: '2.4rem',
-                }}
+                className={`form-input box-border flex h-[2.625rem] items-center text-left leading-none pr-10! ${leadingIcon ? 'pl-9!' : ''} ${selectedOption ? 'text-(--fg)' : 'text-(--fg-muted)'} ${triggerClassName ?? ''}`}
             >
                 {leadingIcon ? (
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--fg-muted)">
@@ -187,8 +181,8 @@ export function ModernSelect({
                 <span className="flex min-w-0 items-center gap-2 truncate pr-1">
                     {selectedOption?.swatchColor ? (
                         <span
-                            className="h-3 w-3 shrink-0 rounded-full border border-(--border)"
-                            style={{ background: selectedOption.swatchColor }}
+                            className="h-3 w-3 shrink-0 rounded-full border border-(--border) bg-(--swatch)"
+                            style={{ '--swatch': selectedOption.swatchColor } as CSSProperties}
                         />
                     ) : null}
                     <span className="truncate">{triggerLabel}</span>

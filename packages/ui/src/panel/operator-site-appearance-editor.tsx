@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { IconCheck, IconChevronDown, IconLoader2 } from '@tabler/icons-react';
 import {
     OPERATOR_SITE_ACCENT_OPTIONS,
@@ -257,9 +257,9 @@ export function OperatorSiteAppearanceEditor({
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
-                        <span className="w-1/3 bg-[#073B3D]" />
-                        <span className="w-1/3 bg-[#B7D833]" />
-                        <span className="w-1/3 bg-[#F4F8F5]" />
+                        <span className="w-1/3 bg-(--ink)" />
+                        <span className="w-1/3 bg-(--app-agenda)" />
+                        <span className="w-1/3 bg-(--paper)" />
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-fg">SimpleAgenda</span>
@@ -281,9 +281,9 @@ export function OperatorSiteAppearanceEditor({
                                 : 'border-(--border) hover:border-(--accent-border)'}`}
                         >
                             <span className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10" aria-hidden>
-                                <span className="w-1/3" style={{ backgroundColor: option.value }} />
-                                <span className="w-1/3" style={{ backgroundColor: palette.soft }} />
-                                <span className="w-1/3" style={{ backgroundColor: palette.surface }} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': option.value } as CSSProperties} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': palette.soft } as CSSProperties} />
+                                <span className="w-1/3 bg-(--swatch)" style={{ '--swatch': palette.surface } as CSSProperties} />
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-fg">{palette.label}</span>
@@ -302,12 +302,8 @@ export function OperatorSiteAppearanceEditor({
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
                     <span
-                        className="flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10"
-                        style={{
-                            background: isCustomAccent
-                                ? customHexForPicker
-                                : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444)',
-                        }}
+                        className={`flex h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-black/10 ${isCustomAccent ? 'bg-(--swatch)' : 'swatch-any'}`}
+                        style={{ '--swatch': customHexForPicker } as CSSProperties}
                         aria-hidden
                     />
                     <span className="min-w-0 flex-1">
@@ -336,7 +332,7 @@ export function OperatorSiteAppearanceEditor({
                                     ? 'border-(--accent) bg-(--accent-subtle)/40'
                                     : 'border-(--border) hover:border-(--accent-border)'}`}
                             >
-                                <span className="h-6 w-6 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: option.value }} aria-hidden />
+                                <span className="h-6 w-6 shrink-0 rounded-full border border-black/10 bg-(--swatch)" style={{ '--swatch': option.value } as CSSProperties} aria-hidden />
                                 <span className="min-w-0 truncate text-xs font-medium text-fg-secondary">{option.label}</span>
                             </button>
                         );
@@ -364,7 +360,7 @@ export function OperatorSiteAppearanceEditor({
                         spellCheck={false}
                         className="form-input min-w-[7.5rem] flex-1 font-mono"
                     />
-                    <span className="h-10 w-10 shrink-0 rounded-lg border border-(--border)" style={{ backgroundColor: customHexForPicker }} aria-hidden />
+                    <span className="h-10 w-10 shrink-0 rounded-lg border border-(--border) bg-(--swatch)" style={{ '--swatch': customHexForPicker } as CSSProperties} aria-hidden />
                 </div>
             ) : null}
         </div>

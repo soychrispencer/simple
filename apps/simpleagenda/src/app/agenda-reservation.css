@@ -85,7 +85,7 @@
 /* Los perfiles públicos mantienen el mismo negro/carbón que el panel de Agenda. */
 body.simpleagenda-root .os-page[data-os-color="dark"] {
     --bg: var(--agenda-ink);
-    --bg-subtle: #222226;
+    --bg-subtle: color-mix(in srgb, var(--agenda-ink) 90%, var(--agenda-white));
     --bg-muted: var(--agenda-carbon);
     --bg-elevated: var(--agenda-dark-surface);
     --surface: var(--agenda-dark-surface);

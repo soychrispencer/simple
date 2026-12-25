@@ -89,6 +89,13 @@ pnpm test
 
 Después de cambiar algo en `packages/*`, corre `pnpm build:packages`.
 
-Si `check:design` reclama, corrige la pantalla; no lo anotes como excepción. Lo que ya existía está en
-`scripts/design-baseline.json` y solo puede bajar: cuando arregles algo, corre `pnpm check:design --update`.
+Si `check:design` reclama, corrige la pantalla; no lo anotes como excepción. Ya no queda ninguna:
+`scripts/design-baseline.json` está vacío y así debe seguir.
+
+Cuando el blanco y negro no alcanza, el color ya está en el tema:
+
+- Estados de trabajo (cocina, mesas, caja): `--state-ok`, `--state-warn`, `--state-info`, con `-soft` para el fondo y `-mark` para puntos y bordes. El rojo es `--color-error`.
+- Otras marcas: `--brand-google`, `--brand-instagram`, `--brand-mercadopago`… Color de cada app cuando salen varias juntas: `--app-agenda`, `--app-autos`…
+- Lo que siempre va sobre blanco (un QR, una hoja, la muestra de un anuncio): clase `simple-light`.
+- Un color que viene de los datos: `style={{ '--swatch': color } as CSSProperties}` y la clase `bg-(--swatch)`.
 Si una regla está mal, se cambia la regla en `scripts/check-design.mjs`, con su prueba.

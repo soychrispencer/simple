@@ -54,10 +54,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: () => void }) {
     const toneConfig = {
-        success: { icon: IconCheck, bg: 'var(--color-success-bg)', border: 'var(--color-success-border)', color: 'var(--color-success-text)' },
-        error: { icon: IconX, bg: 'var(--color-error-bg)', border: 'var(--color-error-border)', color: 'var(--color-error-text)' },
-        warning: { icon: IconAlertCircle, bg: 'var(--color-warning-bg)', border: 'var(--color-warning-border)', color: 'var(--color-warning-text)' },
-        info: { icon: IconInfoCircle, bg: 'var(--color-info-bg)', border: 'var(--color-info-border)', color: 'var(--color-info-text)' },
+        success: { icon: IconCheck, className: 'bg-(--color-success-bg) border-(--color-success-border) text-(--color-success-text)' },
+        error: { icon: IconX, className: 'bg-(--color-error-bg) border-(--color-error-border) text-(--color-error-text)' },
+        warning: { icon: IconAlertCircle, className: 'bg-(--color-warning-bg) border-(--color-warning-border) text-(--color-warning-text)' },
+        info: { icon: IconInfoCircle, className: 'bg-(--color-info-bg) border-(--color-info-border) text-(--color-info-text)' },
     };
     const config = toneConfig[t.tone];
     const Icon = config.icon;
@@ -66,8 +66,8 @@ function ToastItem({ toast: t, onDismiss }: { toast: Toast; onDismiss: () => voi
         <div
             className={joinClasses(
                 'flex items-center gap-2.5 rounded-card border px-4 py-3 text-sm shadow-lg animate-slide-up',
+                config.className,
             )}
-            style={{ background: config.bg, borderColor: config.border, color: config.color }}
         >
             <Icon size={16} className="shrink-0" />
             <span className="flex-1">{t.message}</span>

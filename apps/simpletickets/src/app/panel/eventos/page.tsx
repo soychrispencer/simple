@@ -7,7 +7,7 @@ import type { TicketEventView } from '@simple/types';
 import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
 import { SimpleAction, SimpleLoading, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
-import { useToast } from '@simple/ui/panel';
+import { useToast, PanelPageHeader } from '@simple/ui/panel';
 import { messageOf } from '@/components/panel/fields';
 import { duplicateOrganizerEvent, fetchOrganizerEvents, updateOrganizerEvent } from '@/lib/tickets-api';
 import { eventStatusLabel, formatClp, formatShortDate } from '@/lib/format';
@@ -57,10 +57,7 @@ export default function OrganizerEventsPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                <h1 className="type-page-title">Eventos</h1>
-                <Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Crear evento</Link>
-            </header>
+            <PanelPageHeader className="mb-0! lg:mb-0!" title="Eventos" actions={<Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Crear evento</Link>} />
             {events.length === 0 ? (
                 <div className="simple-card grid gap-5 p-6 lg:max-w-xl">
                     <div>

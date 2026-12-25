@@ -372,12 +372,12 @@ export function FeedPostCard({
                     ) : null}
 
                     {!canSeeSlide ? (
-                        <div className="absolute inset-x-3 bottom-3 z-10 grid gap-4 rounded-[1.75rem] bg-white p-5 text-[#0B0B0C]">
+                        <div className="absolute inset-x-3 bottom-3 z-10 grid gap-4 rounded-[1.75rem] bg-white p-5 text-(--ink)">
                             <div className="flex items-start gap-3">
                                 <IconLock size={24} className="mt-0.5 shrink-0" aria-hidden />
                                 <div>
                                     <p className="text-lg leading-snug font-semibold">{post.visibility === 'ppv' ? contents || 'Contenido de pago' : `Solo para suscriptores${post.minTierName ? ` de ${post.minTierName}` : ''}`}</p>
-                                    <p className="mt-0.5 text-sm text-[#5F5F66]">
+                                    <p className="mt-0.5 text-sm text-(--mute)">
                                         {post.visibility === 'ppv'
                                             ? `Pagas una vez y queda tuyo${post.unlocksCount > 1 ? `. Ya lo compraron ${post.unlocksCount}` : ''}.`
                                             : contents || 'Incluye todo lo que publica.'}
@@ -385,9 +385,9 @@ export function FeedPostCard({
                                 </div>
                             </div>
                             {post.visibility === 'ppv' ? (
-                                <button type="button" onClick={triggerUnlock} className="simple-chip min-h-14! w-full bg-[#0B0B0C]! font-semibold! text-white!">Ver por {price(post.ppvPriceAmount, post.currency)}</button>
+                                <button type="button" onClick={triggerUnlock} className="simple-chip min-h-14! w-full bg-(--ink)! font-semibold! text-white!">Ver por {price(post.ppvPriceAmount, post.currency)}</button>
                             ) : (
-                                <Link href={plansHref} className="simple-chip min-h-14! w-full bg-[#0B0B0C]! font-semibold! text-white!">
+                                <Link href={plansHref} className="simple-chip min-h-14! w-full bg-(--ink)! font-semibold! text-white!">
                                     {post.entryTierPriceAmount ? `Suscribirme desde ${price(post.entryTierPriceAmount, (post.entryTierCurrency as FansCurrencyCode) || post.currency)}` : 'Ver planes'}
                                 </Link>
                             )}

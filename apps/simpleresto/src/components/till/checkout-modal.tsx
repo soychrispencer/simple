@@ -365,7 +365,7 @@ export function CheckoutModal({ open, location, orders, table, initialMethod = '
                     <p className="text-sm text-fg-secondary">Total a pagar</p>
                     <p className="rt-total">{money(link.amountMinor + link.tipMinor)}</p>
                     {link.tipMinor > 0 ? <p className="text-sm text-fg-secondary">Incluye {money(link.tipMinor)} de propina</p> : null}
-                    <div className="ro-qr-card mt-4 w-full max-w-60">
+                    <div className="simple-light ro-qr-card mt-4 w-full max-w-60">
                         <TableQr value={url} label="Código QR para pagar con Mercado Pago" />
                     </div>
                     <p className="mt-4 max-w-xs text-sm text-fg-secondary">

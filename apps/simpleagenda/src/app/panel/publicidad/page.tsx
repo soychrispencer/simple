@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { type CSSProperties, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -132,7 +132,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
         : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en tu página</div>;
     if (format === 'story') {
         return (
-            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-[#111]">
+            <div className="relative mx-auto aspect-[9/16] w-full max-w-72 overflow-hidden rounded-2xl bg-(--ink)">
                 <div className="absolute inset-0 flex items-center">
                     <div className="aspect-square w-full">{image}</div>
                 </div>
@@ -228,12 +228,12 @@ function ChannelCards({ name, slug, imageUrl, profession, city, disabled, select
         </div>
     );
     const searchMock = (
-        <div className="w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-[#ffffff] border border-[#dadce0] text-[#4d5156]">
-            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-[#dadce0] text-[#202124]">
+        <div className="simple-light w-full max-w-56 rounded-xl p-2.5 shadow-sm bg-white border border-(--border) text-(--fg-secondary)">
+            <p className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs border-(--border) text-(--fg)">
                 <IconSearch size={12} className="shrink-0" /> <span className="truncate">{search}</span>
             </p>
-            <p className="mt-2 text-2xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{slug}</p>
-            <p className="truncate text-sm font-medium text-[#1a0dab]">{[activity, name].filter(Boolean).join(' · ')}</p>
+            <p className="mt-2 text-2xs"><strong className="text-(--fg)">Patrocinado</strong> · simpleagenda.app/{slug}</p>
+            <p className="truncate text-sm font-medium text-(--brand-google-link)">{[activity, name].filter(Boolean).join(' · ')}</p>
             <p className="text-2xs">Reserva tu hora en línea.</p>
         </div>
     );
@@ -451,7 +451,7 @@ function HistoryRow({ campaign, fallbackImage, onRepeat }: { campaign: MetaAdCam
 /** Anuncio que Meta o Google no aceptaron: se explica y se corrige. */
 function RejectedCard({ campaign, onRepeat }: { campaign: MetaAdCampaignView; onRepeat: (campaign: MetaAdCampaignView) => void }) {
     return (
-        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 border-[#dc2626] bg-surface">
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 border-(--color-error) bg-surface">
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.status === 'rejected' ? 'No aprobado' : 'No se pudo publicar'}: {campaign.headline}</p>
                 <p className="text-xs text-fg-muted">{campaign.lastError ? `Motivo: ${campaign.lastError}. ` : ''}Lo no gastado quedó como saldo a favor.</p>
@@ -497,7 +497,7 @@ function PendingCard({ campaign, onChanged, onPay }: { campaign: MetaAdCampaignV
         else onChanged();
     };
     return (
-        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-[#d97706] bg-surface">
+        <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed p-4 border-(--state-warn-mark) bg-surface">
             <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-fg">{campaign.headline}</p>
                 <p className="text-xs text-fg-muted">Falta el pago · {formatClp(campaign.chargeClp)}{campaign.creditAppliedClp ? ` (${formatClp(campaign.creditAppliedClp)} con tu saldo)` : ''} · {formatClp(campaign.dailyBudgetClp)} al día, {campaign.durationDays} días</p>
@@ -657,8 +657,8 @@ function RangeField({ label, value, display, min, max, step, minLabel, maxLabel,
                 step={step}
                 value={value}
                 onChange={(event) => onChange(Number(event.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-(--fg)"
-                style={{ background: `linear-gradient(to right, var(--fg) ${percent}%, var(--border) ${percent}%)` }}
+                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[linear-gradient(to_right,var(--fg)_var(--filled),var(--border)_var(--filled))] accent-(--fg)"
+                style={{ '--filled': `${percent}%` } as CSSProperties}
             />
             <div className="flex justify-between text-xs text-fg-muted">
                 <span>{minLabel}</span>
@@ -1004,9 +1004,9 @@ function PublicidadPage() {
             ) : null}
             {showGooglePreview ? (
                 <>
-                    <div className="flex flex-col gap-1 rounded-2xl border px-4 py-3 bg-[#ffffff] border-[#dadce0] text-[#4d5156]">
-                        <p className="text-xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
-                        <p className="text-base font-medium text-[#1a0dab]">{googleTitle}</p>
+                    <div className="simple-light flex flex-col gap-1 rounded-2xl border px-4 py-3 bg-white border-(--border) text-(--fg-secondary)">
+                        <p className="text-xs"><strong className="text-(--fg)">Patrocinado</strong> · simpleagenda.app/{overview.profile.slug}</p>
+                        <p className="text-base font-medium text-(--brand-google-link)">{googleTitle}</p>
                         <p className="text-sm">{googlePreview?.descriptions.slice(0, 2).join(' ') ?? primaryText}</p>
                     </div>
                     {googlePreview?.keywords.length ? (
@@ -1029,13 +1029,13 @@ function PublicidadPage() {
                         const embedUrl = match ? `https://www.instagram.com/${match[1].toLowerCase()}/${match[2]}/embed` : null;
                         const badgeLabel = isReel ? 'Reel de Instagram' : 'Publicación / Carrusel de Instagram';
                         return (
-                        <div className="mx-auto flex w-full max-w-[320px] flex-col gap-2">
+                        <div className="mx-auto flex w-full max-w-88 flex-col gap-2">
                             {embedUrl ? (
                                 <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-md">
                                     <iframe
                                         src={embedUrl}
                                         title={badgeLabel}
-                                        className="h-[460px] w-full border-0"
+                                        className="h-[32rem] w-full border-0"
                                         loading="lazy"
                                         allow="encrypted-media"
                                     />
@@ -1098,7 +1098,7 @@ function PublicidadPage() {
     const wizard = (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="panel-title-row flex items-center justify-between gap-3">
                     <p className="text-lg font-semibold text-fg">Nueva campaña</p>
                     <PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton>
                 </div>

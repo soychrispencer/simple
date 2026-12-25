@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[4px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs">
             <div className="w-full max-w-md mx-4 rounded-xl p-6 border border-(--border) bg-(--surface)">
                 <h1 className="text-xl font-semibold mb-2">Restablecer contraseña</h1>
                 <p className="text-sm mb-4 text-fg-muted">Elige una nueva contraseña para SimpleResto.</p>

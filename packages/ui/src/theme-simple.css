@@ -20,9 +20,41 @@
     --paper: #f2f2f3;
     --mute: #5f5f66;
     --mute-light: #45454b;
+    --field: #f2f2f3;
+
+    /* La señal es el color de la app. Encima siempre va texto negro. */
+    --signal: var(--app-color);
+    --signal-hover: color-mix(in srgb, var(--app-color) 88%, #0b0b0c);
+    --signal-contrast: var(--app-color-contrast);
+
+    --radius-large: 2.25rem;
+    --radius-small: 1.25rem;
+    --radius: 1.25rem;
+    --radius-card: var(--radius-small);
+    --radius-panel: var(--radius-large);
+    --radius-button: 9999px;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: var(--radius-small);
+    --radius-2xl: 1.75rem;
+    --radius-3xl: var(--radius-large);
+
+    --motion-touch: 140ms;
+    --motion-change: 260ms;
+    --motion-enter: 420ms;
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* Las utilidades transition-* de Tailwind usan los mismos tiempos. */
+    --default-transition-duration: var(--motion-touch);
+    --default-transition-timing-function: var(--motion-ease);
+    --ease-in-out: var(--motion-ease);
+    --ease-out: var(--motion-ease);
+}
+
+/* Tema claro. `.simple-light` lo mantiene en un trozo que siempre es blanco: un QR, una hoja, la muestra de un anuncio. */
+:root,
+.simple-light {
     --line: #e6e6e9;
     --line-strong: #c9c9ce;
-    --field: #f2f2f3;
 
     --bg: var(--paper);
     --bg-subtle: var(--field);
@@ -46,11 +78,6 @@
     --accent-surface: var(--accent);
     --accent-surface-fg: var(--accent-contrast);
     --accent-surface-tint: rgb(11 11 12 / 0.12);
-
-    /* La señal es el color de la app. Encima siempre va texto negro. */
-    --signal: var(--app-color);
-    --signal-hover: color-mix(in srgb, var(--app-color) 88%, #0b0b0c);
-    --signal-contrast: var(--app-color-contrast);
 
     --button-primary-bg: var(--accent);
     --button-primary-color: var(--accent-contrast);
@@ -102,27 +129,17 @@
     --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.12);
     --shadow-xl: 0 24px 64px rgb(0 0 0 / 0.16);
 
-    --radius-large: 2.25rem;
-    --radius-small: 1.25rem;
-    --radius: 1.25rem;
-    --radius-card: var(--radius-small);
-    --radius-panel: var(--radius-large);
-    --radius-button: 9999px;
-    --radius-md: 0.625rem;
-    --radius-lg: 0.875rem;
-    --radius-xl: var(--radius-small);
-    --radius-2xl: 1.75rem;
-    --radius-3xl: var(--radius-large);
-
-    --motion-touch: 140ms;
-    --motion-change: 260ms;
-    --motion-enter: 420ms;
-    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    /* Las utilidades transition-* de Tailwind usan los mismos tiempos. */
-    --default-transition-duration: var(--motion-touch);
-    --default-transition-timing-function: var(--motion-ease);
-    --ease-in-out: var(--motion-ease);
-    --ease-out: var(--motion-ease);
+    /* Estados de trabajo: cocina, mesas, caja. `solid` lleva texto blanco; `mark` es para puntos y bordes. */
+    --state-ok: #15803d;
+    --state-ok-soft: rgb(22 163 74 / 0.1);
+    --state-ok-solid: #15803d;
+    --state-ok-mark: #16a34a;
+    --state-warn: #92400e;
+    --state-warn-soft: #fef3c7;
+    --state-warn-mark: #d97706;
+    --state-info: #1d4ed8;
+    --state-info-soft: rgb(37 99 235 / 0.1);
+    --state-info-mark: #3b82f6;
 }
 
 .dark,
@@ -183,11 +200,23 @@
     --color-info-bg: var(--bg-muted);
     --color-info-border: transparent;
 
+    --state-ok: #86efac;
+    --state-ok-soft: rgb(74 222 128 / 0.12);
+    --state-warn: #fde68a;
+    --state-warn-soft: rgb(252 211 77 / 0.16);
+    --state-info: #93c5fd;
+    --state-info-soft: rgb(96 165 250 / 0.14);
+
     --shadow-xs: none;
     --shadow-sm: none;
     --shadow-md: 0 12px 32px rgb(0 0 0 / 0.5);
     --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
     --shadow-xl: 0 24px 64px rgb(0 0 0 / 0.7);
+}
+
+.simple-light {
+    color: var(--fg);
+    color-scheme: light;
 }
 
 /* ── Letra ─────────────────────────────────────────────────────────────── */
@@ -664,8 +693,11 @@ body {
 
     .simple-check > input { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: var(--accent); }
 
+    /* Muestra de «cualquier color», junto a un selector. */
+    .swatch-any { background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444); }
+
     /* Tabla: en el celular se desliza dentro de su caja. */
-    .simple-table { overflow-x: auto; scrollbar-width: thin; }
+    .simple-table { position: relative; overflow-x: auto; scrollbar-width: thin; }
 
     .simple-table > table {
         width: 100%;

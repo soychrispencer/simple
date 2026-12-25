@@ -233,7 +233,7 @@ export function TableDetailModal({
             {/* En el teléfono los pedidos van primero; el QR queda debajo. */}
             <div className="grid gap-8 sm:grid-cols-[220px_minmax(0,1fr)]">
                 <aside className="order-last mx-auto grid w-full max-w-[13.75rem] content-start gap-4 sm:order-first">
-                    <div className="ro-qr-card">
+                    <div className="simple-light ro-qr-card">
                         <TableQr value={url || current.publicToken} label={`Código QR de ${current.name}`} />
                         <p className="mt-3 text-center text-sm font-semibold">{current.name}</p>
                         <p className="text-center text-sm text-fg-muted">Escanea para ver el menú y pedir</p>
@@ -349,7 +349,7 @@ export function TableDetailModal({
                                     <PanelButton variant="secondary" className="h-10" onClick={() => void regenerate()} disabled={busy}>
                                         <IconRefresh size={16} stroke={1.8} /> QR nuevo
                                     </PanelButton>
-                                    <button type="button" className="rp-text-button ml-auto text-[#DC2626]!" onClick={() => void archive()} disabled={busy}>
+                                    <button type="button" className="rp-text-button ml-auto text-(--color-error)!" onClick={() => void archive()} disabled={busy}>
                                         <IconTrash size={16} stroke={1.8} /> Eliminar
                                     </button>
                                 </div>

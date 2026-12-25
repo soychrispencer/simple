@@ -19,7 +19,7 @@ function GoogleMark() {
 type Network = 'meta' | 'google';
 
 const NETWORKS: Array<{ id: Network; label: string; logo: React.ReactNode }> = [
-    { id: 'meta', label: 'Meta', logo: <IconBrandMeta size={20} stroke={2} className="text-[#0866ff]" aria-hidden="true" /> },
+    { id: 'meta', label: 'Meta', logo: <IconBrandMeta size={20} stroke={2} className="text-(--brand-meta)" aria-hidden="true" /> },
     { id: 'google', label: 'Google', logo: <GoogleMark /> },
 ];
 
@@ -60,18 +60,18 @@ export function AgendaAdsExample() {
                         <span className="rounded-lg bg-fg px-3 py-1.5 text-xs font-semibold text-(--bg)">Reservar</span>
                     </div>
                 </div>
-                <div className={`col-start-1 row-start-1 rounded-2xl border border-[#dadce0] bg-[#ffffff] p-4 text-[#4d5156] shadow-xl ${network === 'google' ? '' : 'invisible'}`}>
-                    <p className="flex items-center gap-2 rounded-full border border-[#dadce0] px-3 py-2 text-sm text-[#202124]">
+                <div className={`simple-light col-start-1 row-start-1 rounded-2xl border border-(--border) bg-white p-4 text-(--fg-secondary) shadow-xl ${network === 'google' ? '' : 'invisible'}`}>
+                    <p className="flex items-center gap-2 rounded-full border border-(--border) px-3 py-2 text-sm text-(--fg)">
                         <IconSearch size={15} className="shrink-0" /> psicóloga en Providencia
                     </p>
-                    <p className="mt-5 text-xs"><strong className="text-[#202124]">Patrocinado</strong> · simpleagenda.app/camila</p>
-                    <p className="mt-1 text-lg font-medium leading-snug text-[#1a0dab]">Psicóloga · Camila Rojas</p>
+                    <p className="mt-5 text-xs"><strong className="text-(--fg)">Patrocinado</strong> · simpleagenda.app/camila</p>
+                    <p className="mt-1 text-lg font-medium leading-snug text-(--brand-google-link)">Psicóloga · Camila Rojas</p>
                     <p className="mt-1 text-sm">Terapia online y presencial. Reserva tu hora en línea.</p>
                     {[0, 1].map((row) => (
                         <div key={row} className="mt-6 space-y-2">
-                            <span className="block h-2 w-2/5 rounded-full bg-[#e8eaed]" />
-                            <span className="block h-3 w-4/5 rounded-full bg-[#e8eaed]" />
-                            <span className="block h-2 w-full rounded-full bg-[#e8eaed]" />
+                            <span className="block h-2 w-2/5 rounded-full bg-(--bg-muted)" />
+                            <span className="block h-3 w-4/5 rounded-full bg-(--bg-muted)" />
+                            <span className="block h-2 w-full rounded-full bg-(--bg-muted)" />
                         </div>
                     ))}
                 </div>

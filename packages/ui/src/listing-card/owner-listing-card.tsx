@@ -177,7 +177,7 @@ export default function OwnerListingCard(props: OwnerListingCardProps) {
                             onClick={handleInstagram}
                             className="listing-owner-menu-item flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-(--bg-muted)"
                         >
-                            <IconBrandInstagram size={14} className="text-pink-500" />
+                            <IconBrandInstagram size={14} className="text-(--brand-instagram)" />
                             <span>Instagram</span>
                         </button>
                     )}

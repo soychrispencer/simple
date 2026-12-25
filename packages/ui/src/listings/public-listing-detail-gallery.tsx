@@ -51,7 +51,7 @@ export default function PublicListingDetailGallery({
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [current, setCurrent] = useState(0);
     const trackRef = useRef<HTMLDivElement>(null);
-    const [showCopied, setShowCopied] = useState(false);
+    const [copyNotice, setCopyNotice] = useState<string | null>(null);
 
     const openLightbox = useCallback((index: number) => {
         setLightboxIndex(((index % slides.length) + slides.length) % slides.length);
@@ -90,13 +90,9 @@ export default function PublicListingDetailGallery({
             }
         }
 
-        try {
-            await navigator.clipboard.writeText(url);
-            setShowCopied(true);
-            window.setTimeout(() => setShowCopied(false), 2000);
-        } catch {
-            window.prompt('Copia este enlace:', url);
-        }
+        const copied = await navigator.clipboard.writeText(url).then(() => true, () => false);
+        setCopyNotice(copied ? 'Enlace copiado' : 'Copia el enlace desde la barra del navegador');
+        window.setTimeout(() => setCopyNotice(null), copied ? 2000 : 5000);
     }, [shareText, title]);
 
     useEffect(() => {
@@ -169,7 +165,7 @@ export default function PublicListingDetailGallery({
                         <span className="simple-listing__count">{current + 1} de {slides.length}</span>
                     </>
                 ) : null}
-                {showCopied ? <span className="simple-listing__toast" role="status">Enlace copiado</span> : null}
+                {copyNotice ? <span className="simple-listing__toast" role="status">{copyNotice}</span> : null}
             </div>
 
             {lightboxIndex !== null && slides[lightboxIndex] ? (

@@ -85,7 +85,7 @@ function Status({ message }: { message: RestoChatMessage }) {
     if (message.status === 'failed') return <span className="flex items-center gap-1 text-(--color-error)"><IconAlertCircle size={14} /> No se envió</span>;
     if (message.status === 'queued') return <IconClock size={14} aria-label="Enviando" />;
     if (message.status === 'sent') return <IconCheck size={14} aria-label="Enviado" />;
-    return <IconChecks size={14} className={message.status === 'read' ? 'text-sky-600 dark:text-sky-400' : undefined} aria-label={message.status === 'read' ? 'Leído' : 'Entregado'} />;
+    return <IconChecks size={14} className={message.status === 'read' ? 'text-(--state-info)' : undefined} aria-label={message.status === 'read' ? 'Leído' : 'Entregado'} />;
 }
 
 function Thread({ locationId, timezone, chatId, revision, assistantOn, onBack, onChanged }: { locationId: string; timezone: string; chatId: string; revision: number; assistantOn: boolean; onBack: () => void; onChanged: () => Promise<void> }) {

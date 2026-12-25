@@ -73,13 +73,17 @@ export function PanelPeopleList({ label, people, busy = false }: { label: string
 }
 
 /** Encabezado de la ficha de una persona: volver, su nombre y cómo contactarla. */
-export function PanelPersonHeader({ name, detail, phone, back, onBack }: {
+export function PanelPersonHeader({ name, detail, phone, back, onBack, menu, children }: {
     name: string;
     detail?: ReactNode;
     phone?: string | null;
     /** A dónde se vuelve: «Clientes». */
     back: string;
     onBack: () => void;
+    /** Menú «…» junto al nombre. */
+    menu?: ReactNode;
+    /** Lo que se hace con esta persona, debajo del nombre. */
+    children?: ReactNode;
 }) {
     const digits = phone?.replace(/\D/g, '') ?? '';
     return (
@@ -87,7 +91,7 @@ export function PanelPersonHeader({ name, detail, phone, back, onBack }: {
             <button type="button" onClick={onBack} className="mb-3 inline-flex min-h-8 items-center gap-1.5 text-sm text-(--fg-muted) hover:text-(--fg)">
                 <IconArrowLeft size={16} aria-hidden /> {back}
             </button>
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className={menu ? 'flex items-start justify-between gap-3' : 'flex flex-wrap items-start justify-between gap-3'}>
                 <div className="min-w-0">
                     <h1 className="type-page-title break-words">{name}</h1>
                     {detail ? <p className="mt-2 text-sm text-(--fg-muted)">{detail}</p> : null}
@@ -95,7 +99,9 @@ export function PanelPersonHeader({ name, detail, phone, back, onBack }: {
                 {digits.length >= 8 ? (
                     <a href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" className="simple-chip"><IconBrandWhatsapp size={18} aria-hidden /> Escribir</a>
                 ) : null}
+                {menu}
             </div>
+            {children}
         </header>
     );
 }

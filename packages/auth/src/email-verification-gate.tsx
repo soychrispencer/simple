@@ -62,7 +62,7 @@ export function EmailVerificationGate({ appLabel, email, logout, refreshSession 
     }
 
     return (
-        <div className="container-app flex min-h-[400px] max-w-xl flex-col items-center justify-center py-20 text-center">
+        <div className="container-app flex min-h-100 max-w-xl flex-col items-center justify-center py-20 text-center">
             <div
                 className="mb-6 flex size-16 items-center justify-center rounded-full bg-(--accent-soft) text-(--accent-ink)"
             >

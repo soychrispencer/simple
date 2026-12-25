@@ -13,7 +13,7 @@ it.each(APPS)('%s usa en su tema el mismo color que su ícono', (appId) => {
 
 it('los íconos usan en el tema los mismos colores que los archivos de marca', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../../ui/src/theme-base.css'), 'utf8');
-    const tiles = [...css.matchAll(/^\[data-brand="(simple\w+)"\] \{ --brand-tile: (#[0-9A-F]{6}); \}/gm)];
+    const tiles = [...css.matchAll(/^\[data-brand="(simple(\w+))"\] \{ --brand-tile: var\(--app-\2\); \}/gm)];
     expect(tiles).toHaveLength(9);
-    for (const [, appId, color] of tiles) expect(getSimpleBrandArtwork(appId as SimpleAppId).color).toBe(color);
+    for (const [, appId, name] of tiles) expect(css).toContain(`    --app-${name}: ${getSimpleBrandArtwork(appId as SimpleAppId).color};`);
 });

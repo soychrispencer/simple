@@ -131,11 +131,11 @@ export function AgendaPageShareTab({
                     description="El título y la descripción que se ven al buscarte o al compartir tu link."
                     badge={<AiButton onClick={() => ai.run('seo')} busy={ai.busy === 'seo'} reason={ai.blockedReason} disabled={Boolean(ai.blockedReason) || Boolean(ai.busy) || disabled} />}
                 >
-                    <div className="space-y-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-3.5">
+                    <div className="space-y-1 rounded-xl border border-(--border) bg-white p-3.5 simple-light">
                         <p className="flex items-center gap-1.5 text-2xs text-success">
                             <IconSearch size={12} aria-hidden /> {pageUrl.replace(/^https?:\/\//, '')}
                         </p>
-                        <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">{seoTitle}</p>
+                        <p className="text-sm font-semibold text-(--brand-google-link)">{seoTitle}</p>
                         <p className="line-clamp-2 text-xs text-fg-secondary">{seoDescription}</p>
                     </div>
                     <TextField label="Título en Google" value={content.seoTitle} onChange={(value) => onContentChange('seoTitle', value)} maxLength={65} placeholder={seoTitle} disabled={disabled} />

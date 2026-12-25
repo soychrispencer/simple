@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { NoEvents } from '@/components/panel/no-events';
 import { IconAlertTriangle, IconCamera, IconCheck, IconVolume, IconVolumeOff, IconWifiOff, IconX } from '@tabler/icons-react';
 import type { TicketAttendeeView, TicketCheckinResult, TicketCheckinView, TicketEventView, TicketWalletView } from '@simple/types';
-import { PanelButton, PanelCard, useToast, PanelTextField, PanelSelectField } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelPageHeader, useToast, PanelTextField, PanelSelectField } from '@simple/ui/panel';
 import { useDoor, type DoorScan } from '@/components/panel/door/use-door';
 import { useQrCamera } from '@/components/panel/door/use-qr-camera';
 import { WalletDesk } from '@/components/panel/door/wallet-desk';
@@ -126,13 +126,12 @@ export default function DoorPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="grid gap-1">
-                <div className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="type-page-title">Puerta</h1>
-                    <span role="status" className={door.online ? 'simple-tag simple-tag--ink' : 'simple-tag'}>{door.online ? <IconCheck size={16} aria-hidden /> : <IconWifiOff size={16} aria-hidden />}{door.online ? 'En línea' : 'Sin conexión'}{door.pending ? `, ${door.pending} por enviar` : ''}</span>
-                </div>
-                {event ? <p className="text-(--fg-muted)">{event.title}, {formatShortDate(event.startsAt, event.timezone)}</p> : null}
-            </header>
+            <PanelPageHeader
+                className="mb-0! lg:mb-0!"
+                title="Puerta"
+                description={event ? `${event.title}, ${formatShortDate(event.startsAt, event.timezone)}` : undefined}
+                actions={<span role="status" className={door.online ? 'simple-tag simple-tag--ink' : 'simple-tag'}>{door.online ? <IconCheck size={16} aria-hidden /> : <IconWifiOff size={16} aria-hidden />}{door.online ? 'En línea' : 'Sin conexión'}{door.pending ? `, ${door.pending} por enviar` : ''}</span>}
+            />
 
             {!door.online ? <p className="rounded-(--radius-small) bg-(--bg-subtle) p-4 text-(--fg-muted)">{door.copyAt ? `Puedes seguir escaneando con la lista guardada (${formatShortDate(door.copyAt)}). Al volver la conexión se envía todo. Mientras tanto usa un solo equipo: dos teléfonos sin conexión no saben lo que hizo el otro.` : 'Este teléfono todavía no tiene la lista del evento. Conéctate un momento para descargarla.'}</p> : null}
             {door.conflicts.length ? <div role="alert" className="simple-notice simple-notice--error justify-between"><div><p className="font-semibold">Revisa estos ingresos hechos sin conexión</p>{door.conflicts.map((c, i) => <p key={i}>{c}</p>)}</div><button type="button" aria-label="Cerrar aviso" onClick={door.clearConflicts}><IconX size={16} /></button></div> : null}
@@ -150,7 +149,7 @@ export default function DoorPage() {
                             </> : null}
                         </div>
                     </div>
-                    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-(--radius-small) bg-neutral-950">
+                    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-(--radius-small) bg-(--ink)">
                         {camera.active ? <video ref={camera.videoRef} className="h-full w-full object-cover" playsInline muted /> : (
                             <button type="button" className="simple-card simple-card--signal grid size-36 place-items-center content-center gap-2 font-semibold disabled:opacity-50" disabled={!eventId} onClick={() => void camera.start(camera.facing)}><IconCamera size={40} aria-hidden />Escanear</button>
                         )}

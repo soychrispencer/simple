@@ -83,7 +83,7 @@ export function ReceiptPanel({ location, payment, onChange }: { location: RestoL
             {receipt?.publicToken ? (
                 <>
                     <div className="grid justify-items-center gap-1 text-center">
-                        <div className="ro-qr-card w-full max-w-48">
+                        <div className="simple-light ro-qr-card w-full max-w-48">
                             {origin ? <TableQr value={`${origin}/${location.slug}/boleta/${receipt.publicToken}`} label={`Código QR de la boleta ${receipt.folio}`} /> : null}
                         </div>
                         <p className="mt-3 text-sm font-semibold">Boleta N.º {receipt.folio}</p>

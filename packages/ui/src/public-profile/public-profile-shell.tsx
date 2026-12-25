@@ -257,7 +257,7 @@ export function PublicProfileShell({
     return (
         <div className="container-app py-8 space-y-8">
             <section
-                className={`relative overflow-hidden rounded-[32px] border pp-hero ${heroStyle ? '' : 'pp-hero--fallback'}`}
+                className={`relative overflow-hidden rounded-(--radius-large) border pp-hero ${heroStyle ? '' : 'pp-hero--fallback'}`}
                 style={heroStyle}
             >
                 <div className="grid grid-cols-1 gap-6 px-6 py-8 text-white md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">

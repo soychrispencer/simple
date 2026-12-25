@@ -38,7 +38,7 @@ export default function ImprimirQrPage() {
             ) : (
                 <div className="ro-print-area mt-8">
                     {live.tables.map((table) => (
-                        <article key={table.id} className="ro-print-card">
+                        <article key={table.id} className="simple-light ro-print-card">
                             <p className="ro-print-brand">{activeLocation.name}</p>
                             <TableQr value={tableOrderUrl(origin, activeLocation.slug, table.publicToken)} label={`QR de ${table.name}`} className="ro-print-qr" />
                             <p className="ro-print-table">{table.name}</p>

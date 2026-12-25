@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, ChangeEvent, useEffect, useMemo, useState } from 'react';
 import {
     IconArrowRight,
     IconCalendar,
@@ -1120,13 +1120,11 @@ export function MarketplaceCampaignBuilder({
                                 />
                             </div>
                             <div
-                                className="rounded-lg border overflow-hidden campaign-preview-frame"
+                                className={`aspect-(--ratio) rounded-lg border overflow-hidden campaign-preview-frame bg-cover bg-center ${previewImage ? 'bg-(image:--photo)!' : ''}`}
                                 style={{
-                                    aspectRatio: `${previewSpec[0]} / ${previewSpec[1]}`,
-                                    background: previewImage
-                                        ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url(${previewImage}) center / cover no-repeat`
-                                        : undefined,
-                                }}
+                                    '--ratio': `${previewSpec[0]} / ${previewSpec[1]}`,
+                                    '--photo': previewImage ? `linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), url("${previewImage}")` : undefined,
+                                } as CSSProperties}
                             >
                                 <div className={`h-full w-full p-4 md:p-6 flex flex-col justify-end ${alignClass}`}>
                                     {showOverlay ? (

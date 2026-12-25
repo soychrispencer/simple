@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { IconCalendarEvent, IconChevronLeft, IconChevronRight, IconHourglass, IconPlus, IconRepeat, IconSearch } from '@tabler/icons-react';
+import { PanelPageHeader } from '@simple/ui/panel';
 import type { ViewMode } from './agenda-helpers';
 
 const VIEWS: Array<{ key: ViewMode; label: string }> = [
@@ -34,9 +35,11 @@ export function AgendaToolbar({
     const waitlistLabel = `Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`;
     return (
         <header className="mb-5 hidden sm:block">
-            <div className="panel-title-row flex items-start justify-between gap-4">
-                <h1 className="type-page-title min-w-0">{title}</h1>
-                <div className="flex shrink-0 items-center gap-2">
+            <PanelPageHeader
+                className="mb-0! lg:mb-0!"
+                title={title}
+                actions={(
+                    <>
                     <button type="button" onClick={onToggleSearch} aria-pressed={searchOpen} aria-label="Buscar y filtrar" title="Buscar y filtrar" className="simple-round">
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
@@ -48,8 +51,9 @@ export function AgendaToolbar({
                     <button type="button" onClick={onCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
                         <IconPlus size={18} aria-hidden /> Nueva cita
                     </button>
-                </div>
-            </div>
+                    </>
+                )}
+            />
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex gap-2" role="group" aria-label="Vista">

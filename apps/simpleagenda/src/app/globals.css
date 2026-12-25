@@ -77,15 +77,15 @@
     --app-color: #BFF230;
 
     /* Paleta de la portada de Agenda, sobre los mismos neutros. */
-    --agenda-ink: #0B0B0C;
+    --agenda-ink: var(--ink);
     --agenda-teal: var(--agenda-ink);
     --agenda-green: var(--agenda-ink);
     --agenda-lime: var(--app-color);
-    --agenda-ash: #D9D9DC;
-    --agenda-carbon: #2C2C31;
-    --agenda-dark-surface: #1A1A1D;
-    --agenda-paper: #F2F2F3;
-    --agenda-white: #FFFFFF;
+    --agenda-ash: color-mix(in srgb, var(--ink) 15%, var(--white));
+    --agenda-carbon: color-mix(in srgb, var(--ink) 86%, var(--white));
+    --agenda-dark-surface: var(--ink-soft);
+    --agenda-paper: var(--paper);
+    --agenda-white: var(--white);
 
     /* Estado de las citas: se distinguen por relleno, no por color; el rojo es solo para la cancelada. */
     --agenda-status-pending: var(--fg-muted);
@@ -119,7 +119,7 @@
 .booking-error { color: var(--color-error); }
 .booking-error-banner { background: var(--color-error-subtle); color: var(--color-error); }
 .booking-encuadre-box { border-color: var(--border); background: var(--bg-subtle); color: var(--fg); white-space: pre-wrap; }
-.booking-mercadopago { background: var(--brand-mercadopago); color: #fff; }
+.booking-mercadopago { background: var(--brand-mercadopago); color: var(--white); }
 .booking-confirmed-box { border-color: var(--accent-border); background: var(--accent-soft); }
 .booking-video-box { border-color: var(--border); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .booking-video-label { color: var(--accent-ink); }
@@ -176,7 +176,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-card, 1rem);
     background: var(--surface);
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--agenda-ink) 12%, transparent);
+    box-shadow: 0 0.625rem 1.875rem color-mix(in srgb, var(--agenda-ink) 12%, transparent);
     color: var(--fg);
 }
 

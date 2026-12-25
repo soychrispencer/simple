@@ -25,7 +25,7 @@ export default function PublicStorePage() {
     const [selectedCollectionId, setSelectedCollectionId] = useState('');
     const [collectionProducts, setCollectionProducts] = useState<TiendaProductCardView[] | null>(null);
     const [search, setSearch] = useState('');
-    const [copied, setCopied] = useState(false);
+    const [copyNotice, setCopyNotice] = useState<string | null>(null);
 
     useEffect(() => {
         if (!params?.slug) return;
@@ -74,10 +74,9 @@ export default function PublicStorePage() {
             await navigator.share({ title: data?.store.displayName, url }).catch(() => undefined);
             return;
         }
-        await navigator.clipboard.writeText(url).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1800);
-        }).catch(() => window.prompt('Copia este enlace:', url));
+        const copied = await navigator.clipboard.writeText(url).then(() => true, () => false);
+        setCopyNotice(copied ? 'Enlace copiado' : 'Copia el enlace desde la barra del navegador');
+        window.setTimeout(() => setCopyNotice(null), copied ? 1800 : 5000);
     };
 
     if (loading) {
@@ -129,7 +128,7 @@ export default function PublicStorePage() {
                     <div className="simple-photo__actions">
                         <button type="button" onClick={() => void handleShare()} className="simple-round" aria-label="Compartir"><IconShare3 size={20} /></button>
                     </div>
-                    {copied ? <span className="simple-listing__toast" role="status">Enlace copiado</span> : null}
+                    {copyNotice ? <span className="simple-listing__toast" role="status">{copyNotice}</span> : null}
                 </div>
 
                 <header className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-end lg:gap-10">

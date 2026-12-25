@@ -146,7 +146,7 @@ export function PanelProfileBrandImages({
                 className={
                     isProfilePage
                         ? `flex size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--bg) text-xl font-bold shadow-lg sm:size-24 sm:text-2xl ${hasLogo ? 'text-transparent' : 'bg-(--accent-soft) text-(--accent-ink)'}`
-                        : 'flex size-14 items-center justify-center overflow-hidden rounded-[14px] border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
+                        : 'flex size-14 items-center justify-center overflow-hidden rounded-lg border-2 border-white/90 bg-(--accent-soft) text-lg font-bold text-accent-ink shadow-md sm:size-16 sm:text-xl'
                 }
             >
                 {hasLogo ? (

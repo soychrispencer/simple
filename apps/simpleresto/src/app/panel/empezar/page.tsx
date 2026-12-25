@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { PanelNotice, useToast } from '@simple/ui/panel';
+import { PanelNotice, PanelPageHeader, useToast } from '@simple/ui/panel';
 import { LocationForm } from '@/components/locations/location-form';
 import { useResto } from '@/components/resto-context';
 
@@ -24,11 +24,11 @@ export default function EmpezarPage() {
 
     return (
         <main className="container-app max-w-2xl py-10 md:py-16">
-            <h1 className="type-page-title">Abre tu local</h1>
-            <p className="mt-3 text-(--fg-muted)">
-                {businessName ? <>Lo crearemos dentro de {businessName}. </> : null}
-                Con esto basta para empezar; lo demás lo ajustas cuando quieras.
-            </p>
+            <PanelPageHeader
+                className="mb-0! lg:mb-0!"
+                title="Abre tu local"
+                description={<>{businessName ? <>Lo crearemos dentro de {businessName}. </> : null}Con esto basta para empezar; lo demás lo ajustas cuando quieras.</>}
+            />
 
             <div className="mt-7"><LocationForm onCreated={(location) => {
                 upsertLocation(location);

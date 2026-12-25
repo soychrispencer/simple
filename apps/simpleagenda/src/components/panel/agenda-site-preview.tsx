@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { PanelPageHeader } from '@simple/ui/panel';
 import { IconArrowLeft, IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react';
 import {
     normalizeOperatorSiteColorMode,
@@ -74,7 +75,7 @@ export function AgendaSitePreviewFrame({ url }: { url: string }) {
                 <Link href="/panel/mi-pagina" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-fg">
                     <IconArrowLeft size={17} aria-hidden="true" /> Volver al editor
                 </Link>
-                <h1 className="text-sm font-semibold text-fg">Vista previa privada</h1>
+                <PanelPageHeader size="bar" className="mb-0! lg:mb-0!" title="Vista previa privada" />
                 <div className="flex gap-1" aria-label="Dispositivo">
                     {buttons.map(({ value, label, icon: Icon }) => (
                         <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-3 text-xs font-semibold text-fg aria-pressed:bg-(--accent-subtle)">
@@ -84,7 +85,7 @@ export function AgendaSitePreviewFrame({ url }: { url: string }) {
                 </div>
             </header>
             <div className="min-h-0 flex-1">
-                <iframe src={url} title="Página pública en vista previa" className={`mx-auto block h-full w-full border-0 ${device === 'mobile' ? 'max-w-[400px] shadow-md' : ''}`} />
+                <iframe src={url} title="Página pública en vista previa" className={`mx-auto block h-full w-full border-0 ${device === 'mobile' ? 'max-w-[27rem] shadow-md' : ''}`} />
             </div>
         </main>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export function parseNumero(valor: string): number {
     const limpio = valor.replace(/[^\d]/g, '');
@@ -139,8 +139,8 @@ export function Segmentado<T extends string>({
         <div className="space-y-1.5">
             <label className="block text-sm font-medium text-(--fg)">{label}</label>
             <div
-                className="grid gap-2.5"
-                style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}
+                className="grid grid-cols-[repeat(var(--options),minmax(0,1fr))] gap-2.5"
+                style={{ '--options': opciones.length } as CSSProperties}
             >
                 {opciones.map((op) => (
                     <button

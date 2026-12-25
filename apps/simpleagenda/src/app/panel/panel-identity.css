@@ -106,8 +106,8 @@
     min-height: 3rem;
     border-radius: 9999px;
     padding-inline: 1.25rem;
-    background: #0b0b0c;
-    color: #ffffff;
+    background: var(--ink);
+    color: var(--white);
     font-weight: 600;
 }
 
@@ -152,7 +152,7 @@
 }
 
 .agenda-slot[data-current] .agenda-slot__detail { color: inherit; }
-.agenda-slot[data-current] .simple-chip { background: #ffffff; color: #0b0b0c; }
+.agenda-slot[data-current] .simple-chip { background: var(--white); color: var(--ink); }
 
 :is(.agenda-slot--group, .agenda-event--group) {
     background: var(--accent);
@@ -163,7 +163,7 @@
 
 /* Horario bloqueado: rayas, para distinguirlo de una cita. */
 :is(.agenda-slot--block, .agenda-event--block) {
-    background: repeating-linear-gradient(135deg, var(--bg-subtle) 0 8px, var(--bg-muted) 8px 10px);
+    background: repeating-linear-gradient(135deg, var(--bg-subtle) 0 0.5rem, var(--bg-muted) 0.5rem 0.625rem);
     color: var(--fg-secondary);
 }
 
@@ -254,7 +254,7 @@
 .agenda-month-cell__day[aria-current="date"] { background: var(--accent); color: var(--accent-contrast); }
 
 .agenda-week-chart rect { fill: var(--border-strong); }
-.agenda-week-chart text { fill: var(--fg-muted); font-size: 13px; }
+.agenda-week-chart text { fill: var(--fg-muted); font-size: 0.875rem; }
 .agenda-week-chart [data-current] rect { fill: var(--fg); }
 .agenda-week-chart [data-current] text { fill: var(--fg); font-weight: 600; }
 

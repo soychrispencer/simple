@@ -324,15 +324,7 @@ export const AvatarUpload = forwardRef<AvatarUploadHandle, AvatarUploadProps>(fu
                             </button>
                         </div>
                         <div
-                            className={shape === 'circle' ? undefined : 'avatar-upload-cropper--rounded'}
-                            style={{
-                                position: 'relative',
-                                width: '100%',
-                                height: 'min(400px, 46dvh)',
-                                backgroundColor: 'var(--bg-subtle)',
-                                borderRadius: '8px',
-                                overflow: 'hidden',
-                            }}
+                            className={`relative h-[min(25rem,46dvh)] w-full overflow-hidden rounded-lg bg-(--bg-subtle) ${shape === 'circle' ? '' : 'avatar-upload-cropper--rounded'}`}
                         >
                             <Cropper
                                 image={imageUrl}

@@ -28,7 +28,7 @@ export default async function GiftCardPage({ params }: { params: Promise<{ slug:
                     <p className="text-sm text-fg-secondary">Saldo en {card.location.name}</p>
                     <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{amount(card.balanceMinor)}</p>
                     {card.balanceMinor < card.initialMinor ? <p className="text-sm text-fg-muted">de {amount(card.initialMinor)}</p> : null}
-                    <div className="ro-qr-card mx-auto mt-5 w-full max-w-52"><TableQr value={card.code} label="Código de la tarjeta" /></div>
+                    <div className="simple-light ro-qr-card mx-auto mt-5 w-full max-w-52"><TableQr value={card.code} label="Código de la tarjeta" /></div>
                     <p className="mt-4 font-mono text-lg font-semibold tracking-wider">{card.code}</p>
                 </section>
                 <p className="mx-auto mt-4 max-w-xs text-sm text-fg-secondary">Muestra este código al pagar. Puedes usarlo en varias visitas. Quien tenga el código puede gastarlo.</p>

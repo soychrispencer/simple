@@ -212,7 +212,7 @@ export function AccountTeamManager({ vertical, embedded = false, invitationToken
             await navigator.clipboard.writeText(invite.inviteUrl);
             setNotice('Enlace copiado.');
         } catch {
-            window.prompt('Copia este enlace de invitación:', invite.inviteUrl);
+            setError('Tu navegador no nos dejó copiar el enlace. Selecciónalo y cópialo a mano.');
         }
     }
 

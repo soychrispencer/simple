@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { IconLoader2, IconPhoto, IconTrash } from '@tabler/icons-react';
 import { resolveAppMediaUrl } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
@@ -55,15 +55,12 @@ function ListRowThumbnail({
     if (!resolved && emptyThumbnail === 'color') {
         return (
             <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-xl border border-(--border) sm:self-center"
-                style={{
-                    background: `color-mix(in oklab, ${stripeColor} 12%, var(--surface))`,
-                }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-xl border border-(--border) bg-[color-mix(in_oklab,var(--swatch)_12%,var(--surface))] sm:self-center"
+                style={{ '--swatch': stripeColor } as CSSProperties}
                 aria-hidden
             >
                 <span
-                    className="h-3.5 w-3.5 rounded-full ring-2 ring-(--surface)"
-                    style={{ background: stripeColor }}
+                    className="h-3.5 w-3.5 rounded-full bg-(--swatch) ring-2 ring-(--surface)"
                 />
                 <span className="sr-only">{name}</span>
             </div>
@@ -82,12 +79,8 @@ function ListRowThumbnail({
                 />
             ) : (
                 <div
-                    className="absolute inset-0 flex items-center justify-center"
-                    style={{
-                        background: accentColor
-                            ? `color-mix(in oklab, ${accentColor} 14%, var(--bg-muted))`
-                            : 'var(--bg-muted)',
-                    }}
+                    className={`absolute inset-0 flex items-center justify-center ${accentColor ? 'bg-[color-mix(in_oklab,var(--swatch)_14%,var(--bg-muted))]' : 'bg-(--bg-muted)'}`}
+                    style={accentColor ? { '--swatch': accentColor } as CSSProperties : undefined}
                 >
                     <IconPhoto size={22} className="text-fg-muted/70" stroke={1.5} />
                 </div>

@@ -116,13 +116,13 @@
 
 @keyframes home-dot {
     0%, 8%, 100% { background: var(--fg); }
-    13%, 21% { background: #BFF230; }
-    26%, 34% { background: #FF9130; }
-    39%, 47% { background: #5ABBFF; }
-    52%, 60% { background: #B497FF; }
-    65%, 73% { background: #FF6A8C; }
-    78%, 82% { background: #2FDFC6; }
-    87%, 92% { background: #FFA8E6; }
+    13%, 21% { background: var(--app-agenda); }
+    26%, 34% { background: var(--app-autos); }
+    39%, 47% { background: var(--app-propiedades); }
+    52%, 60% { background: var(--app-tiendas); }
+    65%, 73% { background: var(--app-serenatas); }
+    78%, 82% { background: var(--app-tickets); }
+    87%, 92% { background: var(--app-fans); }
 }
 
 .home-apps {
@@ -138,12 +138,12 @@
     height: 21.25rem;
     overflow: hidden;
     border-radius: var(--radius-large);
-    background: #0b0b0c;
-    color: #ffffff;
+    background: var(--ink);
+    color: var(--white);
     transition: transform var(--motion-touch) var(--motion-ease);
 }
 
-.dark .app-tile { background: #1a1a1d; }
+.dark .app-tile { background: var(--ink-soft); }
 .app-tile:is([data-brand="simpleagenda"], [data-brand="simpleautos"]) { height: 27.5rem; }
 a.app-tile:active { transform: scale(0.98); }
 
@@ -171,7 +171,7 @@ a.app-tile:hover .app-tile__photo { transform: scale(1.03); }
 }
 
 /* La foto de Tiendas es blanca: el texto va en tinta y sin sombra. */
-.app-tile[data-brand="simpletiendas"] { background: #f4f4f6; color: #0b0b0c; }
+.app-tile[data-brand="simpletiendas"] { background: var(--paper); color: var(--ink); }
 .app-tile[data-brand="simpletiendas"]::before { display: none; }
 
 .app-tile .app-tile__icon { position: absolute; top: 1.25rem; left: 1.25rem; width: 3rem; height: 3rem; border-radius: 0.875rem; }
@@ -206,7 +206,7 @@ a.app-tile:hover .app-tile__photo { transform: scale(1.03); }
     justify-content: center;
     border-radius: 9999px;
     background: var(--brand-tile);
-    color: #0b0b0c;
+    color: var(--ink);
     transition: transform var(--motion-change) var(--motion-ease);
 }
 
@@ -216,8 +216,8 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     flex-shrink: 0;
     border-radius: 9999px;
     padding: 0.625rem 1rem;
-    background: #ffffff;
-    color: #0b0b0c;
+    background: var(--white);
+    color: var(--ink);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.2;
@@ -235,7 +235,7 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     justify-content: space-between;
     border-radius: 1.75rem;
     padding: 1.5rem;
-    background: #232326;
+    background: color-mix(in srgb, var(--ink) 90%, var(--white));
     transform: rotate(-7deg);
 }
 
@@ -250,7 +250,7 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
-    border-top: 2px dashed #5f5f66;
+    border-top: 2px dashed var(--mute);
     padding-top: 0.75rem;
 }
 
@@ -261,7 +261,7 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
 }
 
 .home-account__lead,
-.home-account__detail { color: #c9c9ce; }
+.home-account__detail { color: color-mix(in srgb, var(--white) 78%, var(--ink)); }
 .home-account__lead { max-width: 24rem; margin-top: 1rem; }
 .home-account__detail { display: block; }
 
@@ -271,9 +271,9 @@ a.app-tile:hover .app-tile__go { transform: translateX(3px); }
     padding-block: 1.25rem;
 }
 
-.home-account li + li { border-top: 1px solid #45454b; }
+.home-account li + li { border-top: 1px solid var(--mute-light); }
 .home-account strong { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
-.home-account__number { width: 1rem; color: #c9c9ce; font-size: 1.25rem; }
+.home-account__number { width: 1rem; color: color-mix(in srgb, var(--white) 78%, var(--ink)); font-size: 1.25rem; }
 
 .home-help {
     display: grid;

@@ -334,7 +334,7 @@ export function BusinessPaymentMethodsEditor({
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-3 flex-1 min-w-0">
                                 <div
-                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-[#009EE3] ${value.acceptsMp ? 'bg-[rgba(0,158,227,0.12)]' : 'bg-(--accent-soft)'}`}
+                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-(--brand-mercadopago) ${value.acceptsMp ? 'bg-(--brand-mercadopago)/12' : 'bg-(--accent-soft)'}`}
                                 >
                                     <IconCash size={18} />
                                 </div>
@@ -391,7 +391,7 @@ export function BusinessPaymentMethodsEditor({
                             {!mercadoPago.inlineCard && mercadoPago.integrationsHref ? (
                                 <Link
                                     href={mercadoPago.integrationsHref}
-                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80 bg-[#009EE3] text-white"
+                                    className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80 bg-(--brand-mercadopago) text-white"
                                 >
                                     <IconExternalLink size={12} />
                                     Conectar en Integraciones

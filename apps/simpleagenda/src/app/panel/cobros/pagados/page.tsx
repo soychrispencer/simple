@@ -35,7 +35,7 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelPageHeader, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { financeTabs } from '@/components/panel/panel-section-tabs';
@@ -399,30 +399,30 @@ export default function PagadosPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
-                <div className="min-w-0">
-                    <h1 className="type-page-title">Finanzas</h1>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    {isPro && payments.length > 0 && (
+            <PanelPageHeader
+                title="Finanzas"
+                actions={(
+                    <>
+                        {isPro && payments.length > 0 && (
+                            <button
+                                onClick={handleExportCsv}
+                                aria-label="Exportar cobros a una planilla"
+                                className="simple-chip"
+                            >
+                                <IconDownload size={18} aria-hidden /> Exportar
+                            </button>
+                        )}
                         <button
-                            onClick={handleExportCsv}
-                            aria-label="Exportar cobros a una planilla"
-                            className="simple-chip"
+                            onClick={() => setShowCreate(true)}
+                            aria-label="Registrar cobro"
+                            className="simple-chip simple-chip--ink"
                         >
-                            <IconDownload size={18} aria-hidden /> Exportar
+                            <IconPlus size={18} aria-hidden />
+                            Registrar cobro
                         </button>
-                    )}
-                    <button
-                        onClick={() => setShowCreate(true)}
-                        aria-label="Registrar cobro"
-                        className="simple-chip simple-chip--ink"
-                    >
-                        <IconPlus size={18} aria-hidden />
-                        Registrar cobro
-                    </button>
-                </div>
-            </div>
+                    </>
+                )}
+            />
             <div className="mb-5">
                 <PanelSectionTabs items={financeTabs} activeKey="pagados" ariaLabel="Secciones de finanzas" />
             </div>

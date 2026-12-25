@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { runAdminFansVerificationAutoChecks, type AdminFansKycAutoChecks } from '@/lib/api';
 
-const OVERALL: Record<AdminFansKycAutoChecks['overall'], { label: string; color: string; bg: string }> = {
-    ok: { label: 'Todo coincide', color: '#047857', bg: 'rgba(16,185,129,0.12)' },
-    review: { label: 'Revisar con atención', color: '#B45309', bg: 'rgba(245,158,11,0.14)' },
-    alert: { label: 'Alerta', color: '#BE123C', bg: 'rgba(244,63,94,0.12)' },
+const OVERALL: Record<AdminFansKycAutoChecks['overall'], { label: string; className: string }> = {
+    ok: { label: 'Todo coincide', className: 'bg-(--state-ok-soft) text-(--state-ok)' },
+    review: { label: 'Revisar con atención', className: 'bg-(--state-warn-soft) text-(--state-warn)' },
+    alert: { label: 'Alerta', className: 'bg-(--color-error-subtle) text-(--color-error)' },
 };
 
 function dateLine(d: AdminFansKycAutoChecks['date']): string {
@@ -82,7 +82,7 @@ export function KycAutoChecksPanel({
     return (
         <div className="mt-2 rounded-lg border p-2.5 text-sm space-y-1 border-(--border)">
             <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full px-2 py-0.5 font-semibold" style={{ color: tone.color, background: tone.bg }}>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${tone.className}`}>
                     Ayudas automáticas, {tone.label}
                 </span>
                 {rerunButton}

@@ -433,15 +433,15 @@ export type FansAgendaIntegration = {
 
 /** Fondos para las historias de solo texto. El id es el que guarda la historia. */
 export const FANS_STORY_BACKGROUNDS = [
-    { id: 'ocean', label: 'Azul', className: 'bg-[#1450A3]' },
-    { id: 'midnight', label: 'Violeta', className: 'bg-[#5B3BA8]' },
-    { id: 'sunset', label: 'Rojo', className: 'bg-[#B93A2B]' },
-    { id: 'emerald', label: 'Verde', className: 'bg-[#0E6B4A]' },
-    { id: 'graphite', label: 'Negro', className: 'bg-[#1A1A1D]' },
+    { id: 'ocean', label: 'Azul', color: '#1450A3' },
+    { id: 'midnight', label: 'Violeta', color: '#5B3BA8' },
+    { id: 'sunset', label: 'Rojo', color: '#B93A2B' },
+    { id: 'emerald', label: 'Verde', color: '#0E6B4A' },
+    { id: 'graphite', label: 'Negro', color: '#1A1A1D' },
 ] as const;
 
 export function resolveStoryBackground(id?: string | null): string {
-    return (FANS_STORY_BACKGROUNDS.find((background) => background.id === id) ?? FANS_STORY_BACKGROUNDS[0]).className;
+    return (FANS_STORY_BACKGROUNDS.find((background) => background.id === id) ?? FANS_STORY_BACKGROUNDS[0]).color;
 }
 
 export type FansFeedPost = {

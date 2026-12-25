@@ -13,7 +13,7 @@ import {
     IconMail,
 } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
-import { PanelEmptyState, ClpInput, PanelSectionTabs } from '@simple/ui/panel';
+import { PanelEmptyState, ClpInput, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { financeTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -231,14 +231,10 @@ export default function PorCobrarPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <header className="panel-title-row mb-5">
-                <h1 className="type-page-title">
-                    {loading || loadError ? 'Finanzas' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}
-                </h1>
-                {!loading && summary ? (
-                    <p className="mt-2 text-(--fg-muted)">{summary}</p>
-                ) : null}
-            </header>
+            <PanelPageHeader
+                title={loading || loadError ? 'Finanzas' : totalDue > 0 ? `Te deben ${formatClp(totalDue)}` : 'Estás al día'}
+                description={loading ? undefined : summary}
+            />
             <div className="mb-5">
                 <PanelSectionTabs items={financeTabs} activeKey="por-cobrar" ariaLabel="Secciones de finanzas" />
             </div>

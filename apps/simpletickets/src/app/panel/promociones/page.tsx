@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconCopy, IconPlayerPause, IconPlayerPlay, IconPlus, IconTrash } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
-import { PanelSelectField, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelSelectField, PanelTextField, usePanelConfirm, useToast, PanelPageHeader } from '@simple/ui/panel';
 import type {
     TicketCouponDiscountType,
     TicketCouponView,
@@ -217,10 +217,7 @@ export default function OrganizerPromotionsPage() {
     const eventOptions = events.map((ev) => ({ value: ev.id, label: ev.title }));
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <header className="panel-title-row flex flex-wrap items-center justify-between gap-3">
-                <h1 className="type-page-title">Promoción</h1>
-                {!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null}
-            </header>
+            <PanelPageHeader className="mb-0! lg:mb-0!" title="Promoción" actions={!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null} />
             <SimpleTabs label="Secciones de promoción" value={tab} onChange={(next) => { setTab(next); setCreating(false); }} items={[{ id: 'coupons', label: 'Códigos', count: coupons.length }, { id: 'promoters', label: 'Promotores', count: promoters.length }]} />
 
             {creating && tab === 'promoters' ? (

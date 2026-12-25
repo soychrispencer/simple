@@ -156,10 +156,26 @@
     --color-info-border: rgba(59, 130, 246, 0.22);
     --color-info-bg: rgba(59, 130, 246, 0.06);
     --color-info-text: var(--color-info);
+    /* El color de cada app, para donde aparecen varias juntas. */
+    --app-agenda: #BFF230;
+    --app-autos: #FF9130;
+    --app-propiedades: #5ABBFF;
+    --app-serenatas: #FF6A8C;
+    --app-tickets: #2FDFC6;
+    --app-tiendas: #B497FF;
+    --app-fans: #FFA8E6;
+    --app-resto: #FFCB3D;
+    --app-contable: #6CE56F;
     /* Marcas de terceros: color de fábrica, igual en claro y oscuro */
     --brand-whatsapp: #25d366;
     --whatsapp-ink: #0f7a42; /* texto verde de WhatsApp sobre fondo claro */
     --brand-mercadopago: #009ee3;
+    --brand-google: #4285f4;
+    --brand-google-link: #1a0dab;
+    --brand-meta: #0866ff;
+    --brand-facebook: #1877f2;
+    --brand-instagram: #e4405f;
+    --brand-youtube: #ff0000;
     /* Rellenos sólidos: para fondos con texto blanco encima.
        No cambian con el tema (los --color-* adaptativos son para texto/iconos). */
     --color-error-solid: #dc2626;
@@ -697,15 +713,15 @@ h4,
  * Dibujo negro sobre el color de cada app; Simple va en blanco y negro.
  * Los colores son los mismos de brand-vectors.ts (lo revisa brand-colors.test.ts).
  */
-[data-brand="simpleagenda"] { --brand-tile: #BFF230; }
-[data-brand="simpleautos"] { --brand-tile: #FF9130; }
-[data-brand="simplepropiedades"] { --brand-tile: #5ABBFF; }
-[data-brand="simpleserenatas"] { --brand-tile: #FF6A8C; }
-[data-brand="simpletickets"] { --brand-tile: #2FDFC6; }
-[data-brand="simpletiendas"] { --brand-tile: #B497FF; }
-[data-brand="simplefans"] { --brand-tile: #FFA8E6; }
-[data-brand="simpleresto"] { --brand-tile: #FFCB3D; }
-[data-brand="simplecontable"] { --brand-tile: #6CE56F; }
+[data-brand="simpleagenda"] { --brand-tile: var(--app-agenda); }
+[data-brand="simpleautos"] { --brand-tile: var(--app-autos); }
+[data-brand="simplepropiedades"] { --brand-tile: var(--app-propiedades); }
+[data-brand="simpleserenatas"] { --brand-tile: var(--app-serenatas); }
+[data-brand="simpletickets"] { --brand-tile: var(--app-tickets); }
+[data-brand="simpletiendas"] { --brand-tile: var(--app-tiendas); }
+[data-brand="simplefans"] { --brand-tile: var(--app-fans); }
+[data-brand="simpleresto"] { --brand-tile: var(--app-resto); }
+[data-brand="simplecontable"] { --brand-tile: var(--app-contable); }
 
 .brand-logo {
     display: inline-flex;

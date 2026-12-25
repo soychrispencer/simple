@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconPhoto, IconX } from '@tabler/icons-react';
 import { SimpleAction } from '@simple/ui/layout';
 import { PanelSwitch } from '@simple/ui/panel';
@@ -484,13 +484,13 @@ export function PublishComposerForm({
             </div>
 
             {postType === 'story' && attachments.length === 0 ? (
-                <div className={`grid gap-4 rounded-[1.25rem] p-5 text-white ${resolveStoryBackground(storyBg)}`}>
+                <div className="grid gap-4 rounded-[1.25rem] bg-(--story) p-5 text-white" style={{ '--story': resolveStoryBackground(storyBg) } as CSSProperties}>
                     <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-center">
                         <p className="line-clamp-4 text-xl leading-snug font-semibold">{caption.trim() || 'Escribe tu historia'}</p>
                         {hasValidPoll ? <p className="font-semibold">{storyQuestion.trim()}</p> : null}
                     </div>
                     <div className="flex justify-center gap-2">
-                        {FANS_STORY_BACKGROUNDS.map((g) => <button key={g.id} type="button" onClick={() => setStoryBg(g.id)} aria-label={`Fondo ${g.label}`} aria-pressed={storyBg === g.id} className={`size-11 rounded-full border-2 border-white/60 aria-pressed:border-4 aria-pressed:border-white ${g.className}`} />)}
+                        {FANS_STORY_BACKGROUNDS.map((g) => <button key={g.id} type="button" onClick={() => setStoryBg(g.id)} aria-label={`Fondo ${g.label}`} aria-pressed={storyBg === g.id} className="size-11 rounded-full border-2 border-white/60 bg-(--story) aria-pressed:border-4 aria-pressed:border-white" style={{ '--story': g.color } as CSSProperties} />)}
                     </div>
                 </div>
             ) : null}

@@ -63,6 +63,7 @@ export {
     useOptionalPanelUndo,
     type PanelUndoAction,
 } from './panel-undo-provider';
+export { OperatorSiteLayoutPreview } from './operator-site-layout-preview';
 export { PanelInstallAppProvider, PanelInstallAppCard } from './panel-install-app';
 export { PanelWeekStrip } from './panel-week-strip';
 export { PanelHelpTip } from './panel-help-tip';

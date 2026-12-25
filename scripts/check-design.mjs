@@ -51,7 +51,8 @@ export function checkScreen(path, text) {
     const visit = (node) => {
         const start = node.getStart(source);
         if (ts.isJsxAttribute(node) && node.name.getText(source) === 'style' && node.initializer && ts.isJsxExpression(node.initializer)) {
-            const value = node.initializer.expression;
+            let value = node.initializer.expression;
+            while (value && (ts.isAsExpression(value) || ts.isParenthesizedExpression(value) || ts.isSatisfiesExpression(value))) value = value.expression;
             const fixed = value && ts.isObjectLiteralExpression(value) && value.properties.find((prop) => {
                 if (ts.isSpreadAssignment(prop)) return false;
                 const name = prop.name.getText(source).replace(/['"]/g, '');

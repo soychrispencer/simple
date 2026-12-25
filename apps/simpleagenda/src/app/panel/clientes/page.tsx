@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconCalendarPlus, IconId } from '@tabler/icons-react';
-import { countTitle, PanelSearchField } from '@simple/ui/panel';
+import { countTitle, PanelPageHeader, PanelSearchField } from '@simple/ui/panel';
 import Link from 'next/link';
 import { SimpleMenu, SimpleAction, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
 import { dateKey, formatClp, isPlatformLaunchActive } from '@simple/utils';
@@ -322,25 +322,27 @@ export default function ClientesPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <div className="panel-title-row mb-5 flex items-center justify-between gap-3 lg:mb-6">
-                <h1 className="type-page-title min-w-0">{countTitle(loading ? 0 : clients.length, vocab.client, vocab.clients)}</h1>
-                <div className="flex shrink-0 items-center gap-2">
-                    <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
-                        <IconUpload size={18} aria-hidden /> Importar
-                    </button>
-                    {clients.length > 0 && (
-                        <button type="button" onClick={exportCSV} className="simple-chip hidden lg:inline-flex">
-                            <IconDownload size={18} aria-hidden /> Exportar
+            <PanelPageHeader
+                title={countTitle(loading ? 0 : clients.length, vocab.client, vocab.clients)}
+                actions={(
+                    <>
+                        <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
+                            <IconUpload size={18} aria-hidden /> Importar
                         </button>
-                    )}
-                    <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink lg:hidden" aria-label={vocab.newClient}>
-                        Agregar
-                    </button>
-                    <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
-                        <IconPlus size={18} aria-hidden /> {vocab.newClient}
-                    </button>
-                </div>
-            </div>
+                        {clients.length > 0 && (
+                            <button type="button" onClick={exportCSV} className="simple-chip hidden lg:inline-flex">
+                                <IconDownload size={18} aria-hidden /> Exportar
+                            </button>
+                        )}
+                        <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink lg:hidden" aria-label={vocab.newClient}>
+                            Agregar
+                        </button>
+                        <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
+                            <IconPlus size={18} aria-hidden /> {vocab.newClient}
+                        </button>
+                    </>
+                )}
+            />
 
             {/* En el celular el buscador se abre con la lupa. */}
             <div className="lg:mb-4 lg:flex lg:items-start lg:gap-3">

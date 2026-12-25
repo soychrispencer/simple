@@ -61,7 +61,7 @@ export default function SimpleTiendasHomePage() {
                 <h1 className="type-hero-title max-w-[12ch] lg:max-w-none">Compra directo a la tienda</h1>
 
                 <div className="relative z-20">
-                    <div className="simple-cover bg-[#ececed]!">
+                    <div className="simple-cover bg-[color-mix(in_srgb,var(--ink)_8%,white)]!">
                         <div className="simple-cover__slide bottom-14! grid h-auto! grid-cols-2 lg:bottom-16! lg:grid-cols-4 lg:mask-b-from-75%" data-active>
                             {COVER_PHOTOS.map(({ src, alt }, index) => (
                                 <div key={src} className={`relative ${index > 1 ? 'hidden lg:block' : ''}`}>
