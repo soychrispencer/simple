@@ -90,7 +90,7 @@ export function AppointmentCreateModal({
         setActiveClientPacks([]);
         if (!form.clientId) return;
         let active = true;
-        void fetchClientPacks({ clientId: form.clientId, status: 'active' }).then((packs) => {
+        void fetchClientPacks({ clientId: form.clientId, status: 'active' }).catch(() => []).then((packs) => {
             if (active) setActiveClientPacks(packs);
         });
         return () => { active = false; };

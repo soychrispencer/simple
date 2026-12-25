@@ -30,6 +30,10 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
         title: 'Tu agenda profesional, conectada a tu negocio',
         description: 'Administra servicios, clientes y agenda desde el espacio de trabajo que elijas.',
     },
+    simpleserenatas: {
+        title: 'Tus serenatas, en un solo lugar',
+        description: 'Recibe solicitudes, organiza a tu grupo y lleva tus cobros desde tu espacio Simple.',
+    },
     simplefans: {
         title: 'Tu comunidad, tus reglas, 0% comisión Simple',
         description: 'Publica en feed vertical, colabora con otros creadores y monetiza con suscripciones fijas.',
@@ -45,7 +49,7 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
 };
 
 export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous = false, allowUnverifiedSuperadmin = false }: PanelAuthGuardProps) {
-    const { isLoggedIn, authLoading, openAuth, user, logout, refreshSession } = useAuth();
+    const { isLoggedIn, sessionEnded, authLoading, openAuth, user, logout, refreshSession } = useAuth();
 
     if (authLoading) {
         return (
@@ -71,6 +75,16 @@ export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous 
 
     if (!isLoggedIn) {
         if (allowAnonymous) return <Fragment>{children}</Fragment>;
+        if (sessionEnded) {
+            return (
+                <div className="container-app flex min-h-[70vh] flex-col items-center justify-center py-20 text-center" role="alert">
+                    <BrandLogo appId={brandAppId} size="md" className="mb-6" />
+                    <h2 className="mb-2 text-xl font-semibold tracking-tight sm:text-2xl text-(--fg)">Tu sesión se cerró</h2>
+                    <p className="mb-6 text-(--fg-muted)">Vuelve a entrar para seguir donde estabas.</p>
+                    <PanelButton onClick={() => openAuth('login')} variant="primary">Iniciar sesión</PanelButton>
+                </div>
+            );
+        }
         return (
             <div className="container-app py-20 text-center">
                 <div className="mx-auto flex max-w-2xl flex-col items-center">

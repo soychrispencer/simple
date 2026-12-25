@@ -138,9 +138,9 @@ export default function AgendaPage() {
     useEffect(() => { void load(); }, [load]);
 
     useEffect(() => {
-        void fetchAgendaClients().then(setClients);
-        void fetchAgendaLocations().then(setLocations);
-        void fetchAgendaProfile().then(setProfile);
+        void fetchAgendaClients().then(setClients, () => undefined);
+        void fetchAgendaLocations().then(setLocations, () => undefined);
+        void fetchAgendaProfile().then(setProfile, () => undefined);
     }, []);
 
     // Recupera la última vista. En celular la semana no cabe: se muestra el día sin perder la preferencia.

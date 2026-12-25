@@ -177,7 +177,7 @@ export default function ClienteFichaPage() {
                 setAvailablePacks(catalog.filter((p) => p.isActive));
                 setTimeline(events);
                 if (data.client.referredByClientId) {
-                    void fetchAgendaClient(data.client.referredByClientId).then((referrer) => {
+                    void fetchAgendaClient(data.client.referredByClientId).catch(() => null).then((referrer) => {
                         if (referrer) setReferrerName(`${referrer.client.firstName} ${referrer.client.lastName ?? ''}`.trim());
                     }).catch(() => undefined);
                 }

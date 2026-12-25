@@ -66,6 +66,8 @@ type AuthContextType = {
     user: User;
     currentApp: SimplePlatformApp | null;
     isLoggedIn: boolean;
+    /** La sesión se cerró sola (venció o se cerró en otra pestaña), no porque la persona saliera. */
+    sessionEnded: boolean;
     authLoading: boolean;
     refreshSession: () => Promise<User>;
     login: (email: string, password: string) => Promise<AuthActionResult>;
@@ -159,6 +161,7 @@ async function authRequest(path: string, init?: RequestInit, appId?: SimplePlatf
 
 export function AuthProvider({ children, appId }: { children: ReactNode; appId?: SimplePlatformApp }) {
     const [user, setUser] = useState<User>(null);
+    const [sessionEnded, setSessionEnded] = useState(false);
     const [authOpen, setAuthOpen] = useState(false);
     const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
     const [authOpenOptions, setAuthOpenOptions] = useState<AuthOpenOptions | null>(null);
@@ -170,6 +173,7 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
 
     const commitUser = useCallback((nextUser: User) => {
         sessionUser.current = nextUser;
+        if (nextUser) setSessionEnded(false);
         setUser(nextUser);
     }, []);
 
@@ -210,6 +214,50 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
             mounted = false;
         };
     }, [appId, commitUser]);
+
+    const hasUser = Boolean(user);
+    useEffect(() => {
+        if (!hasUser) return;
+        let checking = false;
+        let lastCheck = Date.now();
+
+        const checkSession = async () => {
+            if (checking) return;
+            checking = true;
+            lastCheck = Date.now();
+            const requestId = sessionRequestId.current;
+            const { status, data } = await authRequest('/api/auth/me', { method: 'GET' }, appId);
+            checking = false;
+            // Un corte de red o del servidor no es una sesión cerrada.
+            if (status !== 200 || !data || sessionRequestId.current !== requestId) return;
+            const nextUser = data.user ?? null;
+            if (!nextUser) setSessionEnded(true);
+            if (!sameUser(sessionUser.current, nextUser)) commitUser(nextUser);
+        };
+
+        // Si el servidor rechaza una petición por falta de sesión, se confirma y se pide entrar de nuevo.
+        const originalFetch = window.fetch;
+        const observedFetch: typeof window.fetch = async (input, init) => {
+            const response = await originalFetch.call(window, input, init);
+            if (response.status === 401) {
+                const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
+                const apiOrigin = new URL(API_BASE || '/', window.location.href).origin;
+                if (url.origin === apiOrigin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/')) void checkSession();
+            }
+            return response;
+        };
+        window.fetch = observedFetch;
+
+        const onVisible = () => {
+            if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60_000) void checkSession();
+        };
+        document.addEventListener('visibilitychange', onVisible);
+
+        return () => {
+            if (window.fetch === observedFetch) window.fetch = originalFetch;
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [appId, commitUser, hasUser]);
 
     const login = useCallback(
         async (email: string, password: string): Promise<AuthActionResult> => {
@@ -296,6 +344,7 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
     const logout = useCallback(async () => {
         ++sessionRequestId.current;
         commitUser(null);
+        setSessionEnded(false);
         setAuthLoading(false);
         setAuthOpen(false);
         setAuthOpenOptions(null);
@@ -330,6 +379,7 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
             user,
             currentApp,
             isLoggedIn: !!user,
+            sessionEnded,
             authLoading,
             refreshSession,
             login,
@@ -343,7 +393,7 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
             authInitialMode,
             authOpenOptions,
         }),
-        [activatePlatform, authInitialMode, authLoading, authOpen, authOpenOptions, closeAuth, currentApp, login, logout, openAuth, refreshSession, register, requireAuth, user]
+        [activatePlatform, authInitialMode, authLoading, authOpen, authOpenOptions, closeAuth, currentApp, login, logout, openAuth, refreshSession, register, requireAuth, sessionEnded, user]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

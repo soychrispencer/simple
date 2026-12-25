@@ -15,7 +15,7 @@ export function AgendaGoogleCalendarIntegrationCard() {
     const [gcConnected, setGcConnected] = useState(false);
 
     useEffect(() => {
-        void fetchAgendaProfile().then((profile) => {
+        void fetchAgendaProfile().catch(() => null).then((profile) => {
             setPlanLocked(profile ? !hasAgendaFullAccess(profile) : false);
         });
         void fetchGoogleCalendarStatus().then((status) => {
