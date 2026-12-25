@@ -1046,8 +1046,6 @@ body {
 
     .simple-side__item > svg,
     .simple-side__toggle > svg { width: var(--side-icon); height: var(--side-icon); flex-shrink: 0; }
-    .simple-side__item[data-group] { margin-top: 1.25rem; }
-    .simple-side__pinned .simple-side__item[data-group]:first-child { margin-top: 0; }
     .simple-side :is(.simple-side__search, .simple-side__pinned .simple-side__item) { height: var(--side-row); min-height: 0; }
 
     /* El buscador es un campo aparte, no una sección más. */
@@ -1092,20 +1090,14 @@ body {
         gap: 1.25rem;
         .simple-side__head { margin-bottom: 0; gap: 0.25rem; }
         .simple-side__toggle { height: var(--side-row); }
-        .simple-side__nav { gap: 0; }
-        .simple-side__item[data-group] { margin-top: 1rem; }
+        .simple-side__nav { gap: 0.125rem; }
     }
 
     @media (max-height: 859px) {
         .simple-frame { --side-row: 2.375rem; }
         .simple-side { gap: 1rem; }
-        .simple-side__nav { gap: 0.125rem; }
-        .simple-side__item[data-group] { margin-top: 0.625rem; }
         .simple-side__foot { gap: 0.5rem; }
-        .simple-frame[data-collapsed] > .simple-side {
-            gap: 0.75rem;
-            .simple-side__item[data-group] { margin-top: 0.5rem; }
-        }
+        .simple-frame[data-collapsed] > .simple-side { gap: 0.75rem; }
     }
 
     @media (max-height: 759px) {
@@ -1115,7 +1107,8 @@ body {
     @media (max-height: 690px) {
         .simple-frame { --side-cell: 2.5rem; --side-row: 1.875rem; --side-icon: 1.25rem; }
         .simple-side { gap: 0.75rem; }
-        .simple-side__nav { gap: 0; }
+        .simple-side__nav { gap: 0.125rem; }
+        .simple-frame[data-collapsed] > .simple-side .simple-side__nav { gap: 0; }
     }
 
     /* Avisos: arriba a la derecha del contenido, a la altura del título. */
@@ -1124,7 +1117,7 @@ body {
     @media (min-width: 1024px) {
         .simple-frame__bell {
             position: absolute;
-            top: 0.875rem;
+            top: 1rem;
             right: 2rem;
             z-index: 30;
             display: block;

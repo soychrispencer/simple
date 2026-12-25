@@ -10,7 +10,7 @@ export type NavItem = {
     icon: ComponentType<{ size?: number; stroke?: number }>;
     /** Un número (pendientes) va en un globo del color de la app; un texto («Nuevo») queda discreto. */
     badge?: string;
-    /** Los grupos se separan con aire. */
+    /** A qué grupo pertenece, para el menú de la cuenta del celular. */
     section?: string;
     /** Va fijo abajo, siempre a la vista (p. ej. Configuración). */
     sectionHidden?: boolean;
@@ -44,7 +44,7 @@ function NavBadge({ item }: { item: NavItem }) {
 
 /** Secciones del panel: la misma lista en el menú de computador y en el del celular. */
 export function PanelNavItems({ items, activeHref, onNavigate }: PanelNavItemsProps) {
-    return items.map((item, index) => {
+    return items.map((item) => {
         const Icon = item.icon;
         const active = activeHref != null && cleanPanelPath(activeHref) === cleanPanelPath(item.href);
         return (
@@ -55,7 +55,6 @@ export function PanelNavItems({ items, activeHref, onNavigate }: PanelNavItemsPr
                 onClick={onNavigate}
                 className="simple-side__item"
                 data-tip={item.label}
-                data-group={index > 0 && items[index - 1]?.section !== item.section ? '' : undefined}
                 aria-current={active ? 'page' : undefined}
             >
                 <Icon size={20} stroke={1.8} />
