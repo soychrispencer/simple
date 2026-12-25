@@ -1,19 +1,31 @@
-export { PanelSectionTabs } from '@simple/ui/panel';
-import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB, type PanelSectionTabItem } from '@simple/ui/panel';
+import { buildAccountTabs, buildBusinessTabs, type PanelSectionTabItem } from '@simple/ui/panel';
 
-/** Configuración de tu tienda. */
-export const tiendasSettingsStoreTabs: PanelSectionTabItem[] = [
-    { key: 'tienda', label: 'Tienda y cobros', href: '/panel/mi-tienda' },
-    { key: 'planes', label: 'Plan', href: '/panel/planes' },
+export const catalogTabs: PanelSectionTabItem[] = [
+    { key: 'productos', label: 'Productos', href: '/panel/productos' },
+    { key: 'colecciones', label: 'Colecciones', href: '/panel/colecciones' },
 ];
 
-/** Tu cuenta personal. */
-export const tiendasAccountSectionTabs: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
-    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
-    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
-    { key: 'ubicacion', label: 'Direcciones', href: '/panel/mi-cuenta/ubicacion' },
-    { key: 'preferencias', label: 'Apariencia', href: '/panel/mi-cuenta/preferencias' },
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
+/** Promoción: cómo traes compradores. */
+export const promotionTabs: PanelSectionTabItem[] = [
+    { key: 'cupones', label: 'Cupones', href: '/panel/cupones' },
+    { key: 'compartir', label: 'Compartir', href: '/panel/difusion' },
 ];
+
+/** Lo que tú compras en otras tiendas. */
+export const purchaseTabs: PanelSectionTabItem[] = [
+    { key: 'compras', label: 'Compras', href: '/panel/compras' },
+    { key: 'guardados', label: 'Guardados', href: '/panel/guardados' },
+];
+
+/** Mi negocio: tu tienda. */
+export const businessTabs = buildBusinessTabs({
+    datos: '/panel/mi-tienda',
+    entregas: '/panel/mi-tienda?s=entregas',
+    configuraciones: '/panel/mi-tienda?s=pagos',
+});
+
+/** Configuración: tu cuenta. */
+export const accountTabs = buildAccountTabs({
+    ubicacion: '/panel/mi-cuenta/ubicacion',
+    plan: '/panel/planes',
+});

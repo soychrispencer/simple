@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconBrandWhatsapp, IconCheck, IconCopy } from '@tabler/icons-react';
 import type { TiendaCouponView, TiendaProductCardView } from '@simple/types';
-import { PanelField, PanelPageHeader, PanelQrShareCard } from '@simple/ui/panel';
+import { PanelField, PanelPageHeader, PanelQrShareCard, PanelSectionTabs } from '@simple/ui/panel';
+import { promotionTabs } from '@/components/panel/panel-section-tabs';
 import { couponLabel, formatClp } from '@/lib/format';
 import { TIENDAS_SITE_URL } from '@/lib/site-url';
 import { tiendasFetch, type SellerCouponsResponse, type SellerOverviewResponse } from '@/lib/tiendas-api';
@@ -65,7 +66,8 @@ export default function SharePage() {
 
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <PanelPageHeader title="Compartir" description="Un texto listo para tus redes y el QR de tu tienda." />
+            <PanelPageHeader title="Promoción" description="Un texto listo para tus redes y el QR de tu tienda." />
+            <PanelSectionTabs items={promotionTabs} activeKey="compartir" ariaLabel="Secciones de promoción" />
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_22rem] lg:items-start">
                 <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-4 p-5">

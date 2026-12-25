@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { AccountTeamManager } from '@simple/ui/panel';
+import { MarketplaceTeamPage } from '@simple/ui/panel';
 
 export default function EquipoPage() {
     const router = useRouter();
@@ -10,7 +10,7 @@ export default function EquipoPage() {
     const { user, openAuth, logout } = useAuth();
 
     return (
-        <AccountTeamManager
+        <MarketplaceTeamPage
             vertical="propiedades"
             invitationToken={searchParams.get('accept')?.trim() ?? ''}
             user={user ? { email: user.email } : null}

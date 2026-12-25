@@ -107,7 +107,7 @@ export function MarketplacePanelHome({ items, loading, action, emptyTitle, showT
                     link={agent || items.length === 0 ? undefined : { href: statsHref, label: 'Estadísticas' }}
                     figures={items.length === 0 ? [] : [
                         ...(toRenew > 0 ? [{ href: statsHref, label: 'Visitas', value: views.toLocaleString('es-CL') }] : []),
-                        { href: '/panel/contactos', label: 'Contactos', value: contacts.toLocaleString('es-CL') },
+                        { href: '/panel/contactos', label: 'Clientes', value: contacts.toLocaleString('es-CL') },
                         { href: statsHref, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
                     ]}
                     links={[

@@ -84,7 +84,7 @@ export function MarketplaceOperatorAnalyticsView({
                     <PanelNotice tone="info" className="mt-4">
                         Activa tu perfil público en{' '}
                         <Link href={miNegocioHref} className="underline text-inherit">
-                            Configuración
+                            Mi negocio
                         </Link>{' '}
                         para que los visitantes te conozcan además de tus avisos.
                     </PanelNotice>

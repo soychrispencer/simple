@@ -53,7 +53,7 @@ export const MARKETPLACE_ADVERTISING_CONFIG: Record<AdvertisingVertical, Vertica
         ],
         adFormats: ['hero', 'card', 'inline'],
         copy: {
-            pageTitle: 'Publicidad',
+            pageTitle: 'Promoción',
             pageDescription: 'Gestiona campañas promocionales e impulsos de publicaciones, productos y servicios.',
             boostTabLabel: 'Impulso de avisos',
             campaignsTabLabel: 'Campañas',
@@ -76,7 +76,7 @@ export const MARKETPLACE_ADVERTISING_CONFIG: Record<AdvertisingVertical, Vertica
         ],
         adFormats: ['hero', 'card', 'inline'],
         copy: {
-            pageTitle: 'Publicidad',
+            pageTitle: 'Promoción',
             pageDescription: 'Gestiona campañas promocionales e impulsos de publicaciones, productos y servicios desde una sola sección.',
             boostTabLabel: 'Impulso de avisos',
             campaignsTabLabel: 'Campañas',
@@ -98,7 +98,7 @@ export const MARKETPLACE_ADVERTISING_CONFIG: Record<AdvertisingVertical, Vertica
         ],
         adFormats: ['hero', 'card', 'inline'],
         copy: {
-            pageTitle: 'Publicidad',
+            pageTitle: 'Promoción',
             pageDescription: 'Impulsa tu mariachi en el marketplace y lanza campañas para eventos y fechas especiales.',
             boostTabLabel: 'Impulso de grupo',
             campaignsTabLabel: 'Campañas',
@@ -120,7 +120,7 @@ export const MARKETPLACE_ADVERTISING_CONFIG: Record<AdvertisingVertical, Vertica
         ],
         adFormats: ['hero', 'card', 'inline'],
         copy: {
-            pageTitle: 'Publicidad',
+            pageTitle: 'Promoción',
             pageDescription: 'Destaca tu perfil profesional y promociona servicios en el directorio de Agenda.',
             boostTabLabel: 'Impulso de perfil',
             campaignsTabLabel: 'Campañas',

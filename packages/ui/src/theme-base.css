@@ -1748,22 +1748,6 @@ button:disabled,
     color: var(--fg-muted);
 }
 
-.bottom-nav-item--active {
-    position: relative;
-}
-
-.bottom-nav-item--active::after {
-    content: '';
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 9999px;
-    background: var(--accent-ink, var(--accent));
-}
-
 .simple-nav-progress {
     position: fixed;
     top: 0;
@@ -2824,13 +2808,6 @@ button:disabled,
     color: var(--panel-tab-active-bg, var(--button-primary-bg));
 }
 :is(.panel-pill, .panel-pill-option)[data-warning] > .panel-pill-badge { background: var(--danger); color: #fff; }
-
-.bottom-nav-shell {
-    border-color: var(--border);
-    background: color-mix(in oklab, var(--surface) 86%, transparent);
-    backdrop-filter: blur(14px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
 
 /* Campos del registro e ingreso: 44 px de alto con icono a la izquierda. */
 .auth-input { height: 44px; border-color: var(--border); background: var(--surface); color: var(--fg); }

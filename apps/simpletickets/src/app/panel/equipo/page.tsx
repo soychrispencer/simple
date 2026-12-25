@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconTrash } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
-import { PanelSelectField, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelMiNegocioShell, PanelSelectField, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import {
     TICKET_STAFF_ROLE_OPTIONS,
     type TicketEventView,
     type TicketStaffMemberView,
     type TicketStaffRole,
 } from '@simple/types';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { businessTabs } from '@/components/panel/panel-section-tabs';
 import {
     assignTicketStaff,
     fetchOrganizerEvents,
@@ -90,7 +90,7 @@ export default function OrganizerTeamPage() {
     }
 
     return (
-        <TicketsSettingsShell activeKey="equipo" description="Cada persona entra con su cuenta Simple y ve solo lo que le corresponde.">
+        <PanelMiNegocioShell tabs={businessTabs} activeKey="equipo" description="Cada persona entra con su cuenta Simple y ve solo lo que le corresponde.">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
                 {loading && !members.length ? <SimpleLoading label="Cargando tu equipo" /> : (
                     <ul className="simple-card px-5 py-2">
@@ -118,6 +118,6 @@ export default function OrganizerTeamPage() {
                     <div><button type="submit" className="simple-chip simple-chip--ink" disabled={saving}>{saving ? 'Guardando' : 'Sumar al equipo'}</button></div>
                 </form>
             </div>
-        </TicketsSettingsShell>
+        </PanelMiNegocioShell>
     );
 }

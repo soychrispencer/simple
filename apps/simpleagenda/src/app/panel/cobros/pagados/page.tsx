@@ -38,7 +38,7 @@ import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { ClpInput, FinancePeriodFilter, PanelChoiceCard, PanelEmptyState, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { SimpleMenu } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
-import { paymentsTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import {
     buildPaymentReminderWaMessage,
     buildWhatsAppClickUrl,
@@ -427,7 +427,7 @@ export default function PagadosPage() {
                 </div>
             </div>
             <div className="mb-5">
-                <PanelSectionTabs items={paymentsTabs} activeKey="pagados" ariaLabel="Secciones de cobros" />
+                <PanelSectionTabs items={financeTabs} activeKey="pagados" ariaLabel="Secciones de finanzas" />
             </div>
 
             {loadError && (

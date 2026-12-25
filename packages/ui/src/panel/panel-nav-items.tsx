@@ -44,9 +44,11 @@ function NavBadge({ item }: { item: NavItem }) {
 
 /** Secciones del panel: la misma lista en el menú de computador y en el del celular. */
 export function PanelNavItems({ items, activeHref, onNavigate }: PanelNavItemsProps) {
+    // Dos secciones pueden vivir en la misma página y diferir solo en `?tab=`: manda la dirección exacta.
+    const exact = items.some((item) => item.href === activeHref);
     return items.map((item) => {
         const Icon = item.icon;
-        const active = activeHref != null && cleanPanelPath(activeHref) === cleanPanelPath(item.href);
+        const active = exact ? item.href === activeHref : activeHref != null && cleanPanelPath(activeHref) === cleanPanelPath(item.href);
         return (
             <Link
                 key={item.href}

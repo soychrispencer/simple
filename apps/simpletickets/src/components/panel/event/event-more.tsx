@@ -88,7 +88,7 @@ function CancelEvent({ event, onChange }: { event: TicketEventView; onChange: (e
     }
     if (event.status === 'cancelled') return (
         <PanelCard className="space-y-2"><h2 className="text-(--color-error-text) text-xl font-semibold tracking-tight">Evento cancelado</h2><p className="text-(--fg-muted)">Ya no vende ni recibe ingresos.</p>
-            {summary ? <p className="text-(--fg-muted)">{summary.refundsApproved} devoluciones hechas, {summary.refundsReview} por revisar en Ventas, {summary.freeOrdersVoided} gratuitas anuladas.</p> : null}</PanelCard>
+            {summary ? <p className="text-(--fg-muted)">{summary.refundsApproved} devoluciones hechas, {summary.refundsReview} por revisar en Finanzas, {summary.freeOrdersVoided} gratuitas anuladas.</p> : null}</PanelCard>
     );
     return (
         <PanelCard className="space-y-3">

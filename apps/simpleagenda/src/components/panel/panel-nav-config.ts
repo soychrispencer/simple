@@ -1,91 +1,45 @@
-import {
-    IconHome,
-    IconCalendarEvent,
-    IconUsers,
-    IconMessageCircle,
-    IconCash,
-    IconWorld,
-    IconListDetails,
-    IconClock,
-    IconSettings,
-    IconSpeakerphone,
-    type Icon,
-} from '@tabler/icons-react';
+import { buildPanelNav, createPanelMatcher, type PanelSectionId, type PanelTreeItem } from '@simple/ui/panel';
+import { accountTabs, businessTabs, financeTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 
-export type PanelNavItem = {
-    href: string;
-    label: string;
-    icon: Icon;
-    badge?: string;
-    section?: string;
-    sectionHidden?: boolean;
-    /** Falta completar algo aquí para recibir reservas. */
-    attention?: boolean;
-};
+export type PanelNavItem = PanelTreeItem;
 
-const BUSINESS = 'Negocio';
-const SETTINGS = 'settings';
+/** Quien trabaja en un equipo atiende lo suyo; el negocio lo administra el dueño. */
+const AGENT_SECTIONS = new Set<PanelSectionId>(['inicio', 'agenda', 'clientes', 'mensajes', 'mi-negocio', 'configuracion']);
 
-/**
- * Arriba lo de todos los días (5), luego "Negocio" compacto (2: Servicios y horarios · Mi página)
- * y Configuración al final, aparte. Total: 8 secciones claras sin rutas repetidas.
- */
-function buildBaseItems(clientsLabel: string): PanelNavItem[] {
-    return [
-        { href: '/panel', label: 'Inicio', icon: IconHome },
-        { href: '/panel/agenda', label: 'Agenda', icon: IconCalendarEvent },
-        { href: '/panel/clientes', label: clientsLabel, icon: IconUsers },
-        { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-        { href: '/panel/cobros', label: 'Cobros', icon: IconCash },
-        { href: '/panel/mis-servicios', label: 'Servicios', icon: IconListDetails, section: BUSINESS },
-        { href: '/panel/disponibilidad', label: 'Disponibilidad', icon: IconClock, section: BUSINESS },
-        { href: '/panel/mi-pagina', label: 'Mi página', icon: IconWorld, section: BUSINESS },
-        { href: '/panel/publicidad', label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS, badge: 'Nuevo' },
-        { href: '/panel/configuracion', label: 'Configuración', icon: IconSettings, section: SETTINGS, sectionHidden: true },
-    ];
-}
-
-/** Marca con un punto la sección donde se completa cada paso pendiente de la guía. */
-export function withSetupAttention(items: PanelNavItem[], pendingStepHrefs: string[]): PanelNavItem[] {
-    const flagged = new Set<string>();
-    for (const stepHref of pendingStepHrefs) {
-        const path = stepHref.split('#')[0]?.split('?')[0] ?? stepHref;
-        const owner = items
-            .filter((item) => item.href !== '/panel' && isPanelNavActive(path, item.href))
-            .sort((a, b) => b.href.length - a.href.length)[0];
-        if (owner) flagged.add(owner.href);
-    }
-    return items.map((item) => (flagged.has(item.href) ? { ...item, attention: true } : item));
-}
-
+/** Menú de Agenda. Nombres, íconos y orden vienen del árbol común de Simple. */
 export function getPanelNavItems(
     clientsLabel = 'Clientes',
     accountRole?: string | null,
     isPersonalAccount = true,
 ): PanelNavItem[] {
-    const items = buildBaseItems(clientsLabel);
-    if (isPersonalAccount || accountRole !== 'agent') return items;
-
-    const agentWorkItems = new Set([
-        '/panel',
-        '/panel/agenda',
-        '/panel/clientes',
-        '/panel/mensajes',
-        '/panel/mi-pagina',
+    const isAgent = !isPersonalAccount && accountRole === 'agent';
+    const items = buildPanelNav([
+        { id: 'inicio', href: '/panel' },
+        { id: 'agenda', href: '/panel/agenda' },
+        { id: 'servicios', href: '/panel/mis-servicios' },
+        { id: 'clientes', href: '/panel/clientes', label: clientsLabel },
+        { id: 'mensajes', href: '/panel/mensajes' },
+        { id: 'finanzas', href: '/panel/cobros' },
+        { id: 'promocion', href: '/panel/publicidad' },
+        { id: 'estadisticas', href: '/panel/analytics' },
+        // Del negocio, quien trabaja en un equipo edita solo su página.
+        { id: 'mi-negocio', href: isAgent ? '/panel/mi-pagina' : '/panel/configuracion' },
+        { id: 'configuracion', href: '/panel/mi-cuenta' },
     ]);
-    return items.filter((item) => agentWorkItems.has(item.href));
+    return isAgent ? items.filter((item) => AGENT_SECTIONS.has(item.id)) : items;
 }
 
-function matches(pathname: string, path: string): boolean {
-    return pathname === path || pathname.startsWith(`${path}/`);
-}
+const hrefs = (tabs: Array<{ href: string }>) => tabs.map((tab) => tab.href);
 
-export function isPanelNavActive(pathname: string, href: string): boolean {
-    if (href === '/panel') return pathname === '/panel' || matches(pathname, '/panel/analytics');
-    if (href === '/panel/configuracion') {
-        return matches(pathname, '/panel/configuracion')
-            || matches(pathname, '/panel/mi-negocio')
-            || matches(pathname, '/panel/mi-cuenta');
-    }
-    return matches(pathname, href);
-}
+export const isPanelNavActive = createPanelMatcher({
+    '/panel': [],
+    '/panel/agenda': [],
+    '/panel/mis-servicios': [],
+    '/panel/clientes': [],
+    '/panel/mensajes': [],
+    '/panel/cobros': hrefs(financeTabs),
+    '/panel/publicidad': hrefs(promotionTabs),
+    '/panel/analytics': [],
+    '/panel/configuracion': hrefs(businessTabs),
+    '/panel/mi-cuenta': hrefs(accountTabs),
+});

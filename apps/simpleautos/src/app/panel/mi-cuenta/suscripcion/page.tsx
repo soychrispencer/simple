@@ -10,7 +10,7 @@ import {
 export default function SuscripcionesPage() {
     return (
         <PanelAccountShell
-            activeKey="suscripcion"
+            activeKey="plan"
             tabs={MARKETPLACE_ACCOUNT_SECTION_TABS}
             description={accountSubscriptionDescription('Simple Autos')}
         >

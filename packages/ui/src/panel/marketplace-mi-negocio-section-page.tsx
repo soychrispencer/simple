@@ -67,7 +67,7 @@ export function createMarketplaceMiNegocioPaginaPage(vertical: PublicProfileVert
         return (
             <MarketplaceMiNegocioSectionPage
                 vertical={vertical}
-                activeKey="pagina"
+                activeKey="datos"
                 section="pagina"
                 title={MARKETPLACE_PUBLIC_PROFILE_PAGE.title}
                 description={MARKETPLACE_PUBLIC_PROFILE_PAGE.description}
@@ -97,7 +97,7 @@ export function createMarketplaceMiNegocioAparienciaPage(vertical: PublicProfile
         return (
             <MarketplaceMiNegocioSectionPage
                 vertical={vertical}
-                activeKey="pagina-publica"
+                activeKey="apariencia"
                 section="apariencia"
                 title="Apariencia"
                 description="Personaliza el diseño y colores de tu página pública."

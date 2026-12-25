@@ -1,21 +1,22 @@
-import type { PanelSectionTabItem } from './panel-section-tabs.js';
+import { buildBusinessTabs } from './panel-tree.js';
 
-/** Tu negocio dentro de Configuración, en Autos y Propiedades (los avisos se publican aparte). */
-export const MARKETPLACE_BUSINESS_TABS: PanelSectionTabItem[] = [
-    { key: 'pagina', label: 'Datos del negocio', href: '/panel/mi-negocio' },
-    { key: 'pagina-publica', label: 'Página pública', href: '/panel/mi-negocio/apariencia' },
-    { key: 'direcciones', label: 'Direcciones', href: '/panel/mi-negocio/direcciones' },
-    { key: 'horarios', label: 'Horario', href: '/panel/mi-negocio/horarios' },
-    { key: 'configuraciones', label: 'Pagos y políticas', href: '/panel/mi-negocio/configuraciones' },
-];
+/** Mi negocio en Autos y Propiedades (los avisos se publican aparte). */
+export const MARKETPLACE_BUSINESS_TABS = buildBusinessTabs({
+    datos: '/panel/mi-negocio',
+    apariencia: '/panel/mi-negocio/apariencia',
+    direcciones: '/panel/mi-negocio/direcciones',
+    horarios: '/panel/mi-negocio/horarios',
+    configuraciones: '/panel/mi-negocio/configuraciones',
+    equipo: '/panel/equipo',
+});
 
-/** Tu negocio dentro de Configuración, en Serenatas (los servicios tienen su propia sección). */
-export const SERENATAS_BUSINESS_TABS: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Datos del negocio', href: '/panel/mi-negocio' },
-    { key: 'apariencia', label: 'Página pública', href: '/panel/mi-negocio/apariencia' },
-    { key: 'direcciones', label: 'Direcciones', href: '/panel/mi-negocio/direcciones' },
-    { key: 'horarios', label: 'Horario', href: '/panel/mi-negocio/horarios' },
-    { key: 'repertorio', label: 'Repertorio', href: '/panel/mi-negocio/repertorio' },
-    { key: 'grupos', label: 'Grupos', href: '/panel/mi-negocio/grupos' },
-    { key: 'configuraciones', label: 'Pagos y políticas', href: '/panel/mi-negocio/configuraciones' },
-];
+/** Mi negocio en Serenatas (los servicios tienen su propia sección). */
+export const SERENATAS_BUSINESS_TABS = buildBusinessTabs({
+    datos: '/panel/mi-negocio',
+    apariencia: '/panel/mi-negocio/apariencia',
+    direcciones: '/panel/mi-negocio/direcciones',
+    horarios: '/panel/mi-negocio/horarios',
+    configuraciones: '/panel/mi-negocio/configuraciones',
+    repertorio: '/panel/mi-negocio/repertorio',
+    grupos: '/panel/mi-negocio/grupos',
+});

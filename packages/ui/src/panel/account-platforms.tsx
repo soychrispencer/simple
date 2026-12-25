@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { API_BASE } from '@simple/config';
 import { PanelCard } from './panel-card';
 import { PanelNotice, PanelStatusBadge } from './panel-primitives';
-import type { PanelSectionTabItem } from './panel-section-tabs';
 
 export type SimplePlatformKey = 'agenda' | 'autos' | 'propiedades' | 'serenatas' | 'tickets' | 'tiendas';
 
@@ -27,10 +26,6 @@ const PLATFORM_INFO: Record<SimplePlatformKey, { name: string; url: string | nul
 export const SIMPLE_SUPPORT_WHATSAPP_URL = 'https://wa.me/56978623828';
 export const SIMPLE_SUPPORT_EMAIL = 'hola@simpleplataforma.app';
 
-/** Pestañas que comparten todas las verticales al final de Mi cuenta. */
-export const ACCOUNT_PLATFORMS_TAB: PanelSectionTabItem = { key: 'plataformas', label: 'Tus plataformas', href: '/panel/mi-cuenta/plataformas' };
-export const ACCOUNT_HELP_TAB: PanelSectionTabItem = { key: 'ayuda', label: 'Ayuda', href: '/panel/mi-cuenta/ayuda' };
-
 export const ACCOUNT_PLATFORMS_PAGE = {
     title: 'Tus plataformas',
     description: 'Con la misma cuenta Simple puedes usar todas las plataformas.',
@@ -42,7 +37,7 @@ export const ACCOUNT_HELP_PAGE = {
 } as const;
 
 /** Mi cuenta › Tus plataformas: en qué plataformas Simple estás y con qué plan. */
-export function PanelAccountPlatforms({ current }: { current: SimplePlatformKey }) {
+export function PanelAccountPlatforms({ current }: { current: string }) {
     const [platforms, setPlatforms] = useState<MyPlatform[] | null>(null);
     const [error, setError] = useState(false);
 

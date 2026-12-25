@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IconLock } from '@tabler/icons-react';
 import type { SubscriptionCatalogResponse } from '@simple/utils';
 import { MARKETPLACE_MI_NEGOCIO_PRO_GATE } from './business-copy.js';
@@ -9,7 +9,8 @@ import { resolvePanelBillingFromCatalog } from './business-setup.js';
 import { marketplaceMiNegocioHasProAccess } from './marketplace-mi-negocio-access.js';
 import { isMarketplaceLaunchActive } from '@simple/utils';
 import { PanelButton } from './panel-button.js';
-import { PanelSettingsGroups, PanelSettingsShell } from './panel-settings-shell.js';
+import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
+import { PanelBusinessShell } from './business-shell.js';
 
 export type MarketplaceMiNegocioProGateProps = {
     subscriptionHref: string;
@@ -24,7 +25,6 @@ export function MarketplaceMiNegocioProGate({
     vertical = 'autos',
     children,
 }: MarketplaceMiNegocioProGateProps) {
-    const groups = useContext(PanelSettingsGroups);
     const launchActive = isMarketplaceLaunchActive(vertical);
     const [loading, setLoading] = useState(!launchActive);
     const [locked, setLocked] = useState(false);
@@ -58,7 +58,7 @@ export function MarketplaceMiNegocioProGate({
 
     if (locked) {
         return (
-            <PanelSettingsShell groups={groups ?? []} activeKey="">
+            <PanelBusinessShell tabs={MARKETPLACE_BUSINESS_TABS} activeKey="">
             <div className="flex min-h-[50vh] flex-col items-center justify-center py-10 text-center">
                 <div
                     className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-(--accent-ink) bg-(--accent)/12"
@@ -77,7 +77,7 @@ export function MarketplaceMiNegocioProGate({
                     </PanelButton>
                 </Link>
             </div>
-            </PanelSettingsShell>
+            </PanelBusinessShell>
         );
     }
 

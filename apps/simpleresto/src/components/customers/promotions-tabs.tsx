@@ -233,7 +233,7 @@ export function FeedbackTab({ location }: Pick<Props, 'location'>) {
     const { data, error, load } = useLoad<RestoFeedbackList>(fetcher);
     const [pendingOnly, setPendingOnly] = useState(false);
     if (!data) return <Loading error={error} onRetry={() => void load()} />;
-    if (data.count === 0) return <Empty icon={IconStarFilled} title="Escucha antes que internet" text={location.settings.feedback.enabled ? 'Tus clientes opinan desde el seguimiento de su pedido. Aquí verás cada comentario.' : 'Actívalas en Configuración y tus clientes podrán opinar desde el seguimiento de su pedido.'} />;
+    if (data.count === 0) return <Empty icon={IconStarFilled} title="Escucha antes que internet" text={location.settings.feedback.enabled ? 'Tus clientes opinan desde el seguimiento de su pedido. Aquí verás cada comentario.' : 'Actívalas en Mi negocio y tus clientes podrán opinar desde el seguimiento de su pedido.'} />;
     const items = data.items.filter((item) => !pendingOnly || !item.reviewed);
     return (
         <div className="mt-6 grid grid-cols-1 gap-4">

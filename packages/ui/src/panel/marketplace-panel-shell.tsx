@@ -1,18 +1,15 @@
 'use client';
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconAddressBook, IconFileText, IconHome, IconPlus } from '@tabler/icons-react';
+import { IconPlus } from '@tabler/icons-react';
 import { fetchSubscriptionCatalog } from '@simple/utils';
 import type { SimpleAppId } from '@simple/config';
-import { SimpleBar } from '../layout/simple-bar';
 import { PanelAccountSwitcher } from './account-switcher';
-import { MARKETPLACE_ACCOUNT_SECTION_TABS } from './account-shell';
-import { MARKETPLACE_BUSINESS_TABS } from './business-tabs';
 import { getMarketplacePanelNavItems, isMarketplacePanelNavActive } from './marketplace-panel-nav';
-import { openPanelMobileMenu, PanelShell } from './panel-shell';
-import { PanelSettingsGroups } from './panel-settings-shell';
+import { PanelBottomNav } from './panel-bottom-nav';
+import { PanelShell } from './panel-shell';
+import { panelSectionIcon } from './panel-tree';
 import { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
 import { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-navigation';
@@ -20,10 +17,10 @@ import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-n
 const PRIMARY_HREF = '/panel/publicar';
 
 const BOTTOM_NAV_ITEMS = [
-    { href: '/panel', label: 'Inicio', icon: IconHome },
-    { href: '/panel/publicaciones', label: 'Avisos', icon: IconFileText },
+    { href: '/panel', label: 'Inicio', icon: panelSectionIcon('inicio') },
+    { href: '/panel/publicaciones', label: 'Avisos', icon: panelSectionIcon('publicaciones') },
     { href: PRIMARY_HREF, label: 'Publicar', icon: IconPlus },
-    { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
+    { href: '/panel/contactos', label: 'Clientes', icon: panelSectionIcon('clientes') },
 ];
 
 function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean }) {
@@ -34,22 +31,8 @@ function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean
 
     const navItems = visibleItems.map((item) => ({ ...item, active: isMarketplacePanelNavActive(pathname, item.href) }));
 
-    const moreActive = !BOTTOM_NAV_ITEMS.some((item) => isMarketplacePanelNavActive(pathname, item.href));
-
-    return (
-        <SimpleBar
-            items={navItems}
-            LinkComponent={Link}
-            ariaLabel="Navegación del panel"
-            onMoreClick={() => openPanelMobileMenu()}
-            moreActive={moreActive}
-        />
-    );
+    return <PanelBottomNav items={navItems} />;
 }
-
-const ACCOUNT_GROUP = { label: 'Tu cuenta', items: MARKETPLACE_ACCOUNT_SECTION_TABS };
-const AGENT_SETTINGS = [ACCOUNT_GROUP];
-const SETTINGS = [{ label: 'Tu negocio', items: MARKETPLACE_BUSINESS_TABS }, ACCOUNT_GROUP];
 
 const SUBSCRIPTION_HREF = '/panel/mi-cuenta/suscripcion';
 const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuenta']);
@@ -128,10 +111,8 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}
         >
-            <PanelSettingsGroups.Provider value={!isPersonalAccount && accountRole === 'agent' ? AGENT_SETTINGS : SETTINGS}>
-                <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
-                {children}
-            </PanelSettingsGroups.Provider>
+            <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
+            {children}
         </PanelShell>
     );
 }

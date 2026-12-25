@@ -327,7 +327,7 @@ export function SerenataForm({
                 <PanelNotice tone="warning">
                     Configura tu mariachi en{' '}
                     <Link href={panelMiNegocioHref('datos')} prefetch={false} className="font-medium text-(--accent-ink) underline">
-                        Configuración → Datos del negocio
+                        Mi negocio → Datos del negocio
                     </Link>{' '}
                     antes de registrar serenatas.
                 </PanelNotice>

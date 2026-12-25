@@ -6,9 +6,7 @@ import { AgendaConfiguracionesContent } from '@/components/panel/agenda-configur
 export default function ComoTePaganPage() {
     return (
         <AgendaMiNegocioShell
-            group="cobros"
-            activeKey="como-te-pagan"
-            title="Cobros"
+            activeKey="configuraciones"
             description="Transferencia, Mercado Pago y pago anticipado: lo que verán al reservar."
         >
             <AgendaConfiguracionesContent section="payments" />

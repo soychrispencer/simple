@@ -66,13 +66,13 @@ export type MarketplaceContactsCopy = {
 
 const DEFAULT_COPY: Record<MarketplaceContactsVertical, MarketplaceContactsCopy> = {
     autos: {
-        title: 'Contactos',
+        title: 'Clientes',
         description: 'Personas que te escribieron, guardaron avisos o te siguen.',
         empty: 'Cuando alguien guarde un aviso, te siga o te escriba, aparecerá aquí.',
         entityLabel: 'publicaciones',
     },
     propiedades: {
-        title: 'Contactos',
+        title: 'Clientes',
         description: 'Personas que te escribieron, guardaron propiedades o te siguen.',
         empty: 'Cuando alguien guarde un aviso, te siga o te escriba, aparecerá aquí.',
         entityLabel: 'propiedades',

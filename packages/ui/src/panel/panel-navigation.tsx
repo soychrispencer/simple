@@ -1,18 +1,7 @@
 'use client';
 
-import { useState, type ComponentType, type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
-import { IconDotsCircleHorizontal } from '@tabler/icons-react';
+import { useState, type ReactNode, useEffect, useRef } from 'react';
 import { joinClasses } from '../shared/join-classes';
-import { BottomNavPrimaryAction, BottomNavStandardItem, bottomNavItemClassName } from '../layout/bottom-nav-primary-action';
-import {
-    BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_LABEL_CLASS,
-    BOTTOM_NAV_LABEL_COMPACT_CLASS,
-    BOTTOM_NAV_PRIMARY_LIFT_CLASS,
-    bottomNavIsCompact,
-    bottomNavPanelVisibilityClass,
-    bottomNavShellClassName,
-} from '../layout/bottom-nav-styles';
 
 export type PanelPillNavItem = {
     key: string;
@@ -294,104 +283,5 @@ export function PanelSegmentedToggle(props: PanelSegmentedToggleProps) {
                 </button>
             ))}
         </div>
-    );
-}
-
-export type PanelBottomNavItem = {
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; stroke?: number; style?: CSSProperties }>;
-    active?: boolean;
-    highlight?: boolean;
-};
-
-type PanelBottomNavLinkProps = {
-    href: string;
-    className?: string;
-    'aria-current'?: 'page' | undefined;
-    children: ReactNode;
-};
-
-export type PanelBottomNavProps = {
-    items: PanelBottomNavItem[];
-    LinkComponent: ComponentType<PanelBottomNavLinkProps>;
-    moreLabel?: string;
-    moreActive?: boolean;
-    onMoreClick?: () => void;
-    ariaLabel?: string;
-    highlightStyle?: CSSProperties;
-};
-
-export function PanelBottomNav({
-    items,
-    LinkComponent,
-    moreLabel = 'Más',
-    moreActive = false,
-    onMoreClick,
-    ariaLabel = 'Navegación del panel',
-    highlightStyle,
-}: PanelBottomNavProps) {
-    const compact = bottomNavIsCompact(items.length, !!onMoreClick);
-    const labelClass = compact ? BOTTOM_NAV_LABEL_COMPACT_CLASS : BOTTOM_NAV_LABEL_CLASS;
-
-    return (
-        <nav
-            className={`${bottomNavShellClassName} ${bottomNavPanelVisibilityClass}`}
-            aria-label={ariaLabel}
-        >
-            <div className={BOTTOM_NAV_BAR_CLASS}>
-                {items.map((item) => {
-                    const Icon = item.icon;
-                    const active = !!item.active;
-                    const itemClass = bottomNavItemClassName(active, compact);
-
-                    if (item.highlight) {
-                        return (
-                            <LinkComponent
-                                key={item.href}
-                                href={item.href}
-                                className={`${itemClass} ${BOTTOM_NAV_PRIMARY_LIFT_CLASS}`}
-                                aria-current={active ? 'page' : undefined}
-                            >
-                                <BottomNavPrimaryAction
-                                    icon={Icon}
-                                    label={item.label}
-                                    active={active}
-                                    boxShadow={highlightStyle?.boxShadow}
-                                    labelClassName={labelClass}
-                                />
-                            </LinkComponent>
-                        );
-                    }
-
-                    return (
-                        <LinkComponent
-                            key={item.href}
-                            href={item.href}
-                            className={itemClass}
-                            aria-current={active ? 'page' : undefined}
-                        >
-                            <BottomNavStandardItem icon={Icon} label={item.label} active={active} labelClassName={labelClass} />
-                        </LinkComponent>
-                    );
-                })}
-
-                {onMoreClick ? (
-                    <button
-                        type="button"
-                        onClick={onMoreClick}
-                        className={bottomNavItemClassName(moreActive, compact)}
-                        aria-label={moreLabel}
-                    >
-                        <BottomNavStandardItem
-                            icon={IconDotsCircleHorizontal}
-                            label={moreLabel}
-                            active={moreActive}
-                            labelClassName={labelClass}
-                        />
-                    </button>
-                ) : null}
-            </div>
-        </nav>
     );
 }

@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { IconCopy, IconPlus } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { SimpleAction, SimpleTabs } from '@simple/ui/layout';
-import { PanelField } from '@simple/ui/panel';
+import { SimpleAction } from '@simple/ui/layout';
+import { PanelField, PanelMiNegocioShell, PanelPageFrame, PanelPageHeader, panelSectionLabel, type PanelBusinessKey, type PanelSectionId } from '@simple/ui/panel';
 import {
     confirmMercadoPagoRedirectFromUrl,
     fansFetch,
@@ -15,7 +15,7 @@ import {
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
-import { CreatorAvatar, GuestAccessCard, StudioSkeleton } from '@/components/fans-ui';
+import { GuestAccessCard, StudioSkeleton } from '@/components/fans-ui';
 import { StudioPostsManager } from '@/components/studio-posts';
 import { StudioMetricsDashboard } from '@/components/studio-metrics';
 import { StudioAgencyAccess } from '@/components/studio-agency-access';
@@ -23,8 +23,26 @@ import { StudioPageEditor } from '@/components/studio-page-editor';
 import { StudioStore, type StoreSection } from '@/components/studio-store';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 import { POST_CREATED_EVENT, openPublishModal } from '@/lib/publish-bus';
+import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
 type StudioTab = 'metrics' | 'posts' | 'growth' | 'payouts' | 'page';
+
+/** Cada parte es una sección del menú. */
+const SECTION_OF: Record<StudioTab, PanelSectionId> = {
+    metrics: 'estadisticas',
+    posts: 'publicaciones',
+    growth: 'tienda',
+    payouts: 'finanzas',
+    page: 'mi-negocio',
+};
+
+const PAYMENTS_HREF = '/studio?tab=page&s=pagos';
+
+const BUSINESS_COPY: Partial<Record<PanelBusinessKey, string>> = {
+    apariencia: 'Lo que ven tus fans.',
+    configuraciones: 'Dónde recibes el dinero de tus fans.',
+    equipo: 'Quién te ayuda a manejar tu página.',
+};
 
 /** Misma regla que la API (sanitizeFansHandle): minúsculas, sin tildes, solo a-z 0-9 y guion bajo. */
 function suggestFansHandle(raw: string, opts: { keepTrailing?: boolean } = {}): string {
@@ -126,9 +144,9 @@ function StudioContent() {
         const mpStatus = searchParams.get('mp');
         const mpMsg = searchParams.get('mpMessage');
         if (mpStatus === 'connected' || mpStatus === 'error') {
-            setTab('payouts');
+            setTab('page');
             setNotice(mpMsg || (mpStatus === 'connected' ? 'Mercado Pago conectado.' : 'Error conectando Mercado Pago.'));
-            window.history.replaceState(null, '', '/studio?tab=payouts');
+            window.history.replaceState(null, '', PAYMENTS_HREF);
             return;
         }
         if (user && searchParams.get('fans_order')) {
@@ -152,9 +170,8 @@ function StudioContent() {
 
     const activeProfile = overview?.activeProfile;
     const activeStudioRole = (activeProfile?.studioRole ?? overview?.studioRole ?? 'owner') as string;
-    const canEditContent = ['owner', 'manager', 'editor'].includes(activeStudioRole);
-    const canViewGrowth = ['owner', 'manager', 'chatter'].includes(activeStudioRole);
-    const canViewFinancials = ['owner', 'manager', 'accounting'].includes(activeStudioRole);
+    const access = fansAccess(activeStudioRole);
+    const { edit: canEditContent, sell: canViewGrowth, money: canViewFinancials } = access;
     const activePlanMeta = (overview?.plans ?? []).find((pl: any) => pl.id === activeProfile?.saasPlan);
     const maxProfileSlots = overview?.studioCoverage?.maxProfiles ?? activePlanMeta?.maxProfiles ?? 1;
     const ownedProfilesList = overview?.profiles ?? [];
@@ -202,7 +219,7 @@ function StudioContent() {
 
     const clearAgencyInvite = useCallback(() => {
         setInviteAgencyId(null);
-        if (searchParams.get('agencia')) router.replace('/studio?tab=page');
+        if (searchParams.get('agencia')) router.replace('/studio?tab=page&s=equipo');
     }, [router, searchParams]);
 
     async function handleCreateProfile(e: React.FormEvent) {
@@ -248,13 +265,16 @@ function StudioContent() {
         }
     }
 
-    const tabs = ([
-        { id: 'metrics', label: 'Resumen', allowed: canEditContent || canViewGrowth || canViewFinancials },
-        { id: 'posts', label: 'Publicaciones', allowed: canEditContent },
-        { id: 'growth', label: 'Tienda', allowed: canViewGrowth, count: pendingCustomRequestsCount },
-        { id: 'payouts', label: 'Pagos', allowed: canViewFinancials },
-        { id: 'page', label: 'Mi página', allowed: canEditContent },
-    ] as Array<{ id: StudioTab; label: string; allowed: boolean; count?: number }>).filter((item) => item.allowed);
+    const allowed: Record<StudioTab, boolean> = {
+        metrics: true,
+        posts: canEditContent,
+        growth: canViewGrowth,
+        payouts: canViewFinancials,
+        page: canEditContent || canViewFinancials,
+    };
+    const businessTabs = studioBusinessTabs(access);
+    const wantedBusiness: PanelBusinessKey = searchParams.get('s') === 'pagos' ? 'configuraciones' : searchParams.get('s') === 'equipo' || inviteAgencyId ? 'equipo' : 'apariencia';
+    const businessKey = businessTabs.find((item) => item.key === wantedBusiness)?.key ?? businessTabs[0]?.key;
     const billing = activeProfile?.billingState;
     const billingNote = !activeProfile || billing?.effectiveStatus === 'active' ? null
         : billing?.effectiveStatus === 'pending_verification' ? { title: 'Verifica tu identidad para publicar', body: 'Al aprobarla empiezan tus 14 días gratis. Mientras tanto puedes armar tu página.', href: '/cuenta?tab=verification', action: 'Verificar' }
@@ -268,6 +288,58 @@ function StudioContent() {
         setNotice('Copiamos el enlace de tu página.');
     }
 
+    const pageLinks = activeProfile ? (
+        <>
+            <Link href={`/creador/${activeProfile.handle}`} className="simple-chip">Ver página</Link>
+            <button type="button" className="simple-chip" onClick={() => void copyPageLink()}><IconCopy size={18} aria-hidden /> Copiar enlace</button>
+        </>
+    ) : null;
+
+    const walletSection = (section: 'wallet' | 'methods') => (
+        <StudioWalletPricing
+            profile={activeProfile}
+            wallet={overview.wallet}
+            plans={overview.plans ?? []}
+            usdcNetworks={overview.usdcNetworks ?? []}
+            section={section}
+            displayCurrency={currency}
+            onRefresh={() => void loadOverview()}
+            onNotice={setNotice}
+            onOpenCheckout={setCheckoutTarget}
+        />
+    );
+
+    const banners = activeProfile ? (
+        <>
+            {isAgencyPlan && ownedProfilesList.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                    {ownedProfilesList.length > 1 ? <select aria-label="Página que administras" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select w-auto! min-w-48 flex-1 bg-(--surface)! sm:flex-none">{ownedProfilesList.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}</select> : null}
+                    {canManageAgency ? <Link href="/agencia" className="simple-chip">Todas tus páginas</Link> : null}
+                    {canManageAgency && ownedProfilesList.length < maxProfileSlots ? <button type="button" className="simple-chip" onClick={() => setShowCreateForm(true)}>Nueva página</button> : null}
+                </div>
+            ) : null}
+
+            {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
+
+            {billingNote ? (
+                <section className="simple-card flex flex-wrap items-center justify-between gap-4 p-5 lg:p-6">
+                    <div className="min-w-0 flex-1 basis-64"><h2 className="text-xl font-semibold tracking-tight">{billingNote.title}</h2><p className="mt-1 text-(--fg-muted)">{billingNote.body}</p></div>
+                    <Link href={billingNote.href} className="simple-chip simple-chip--ink">{billingNote.action}</Link>
+                </section>
+            ) : null}
+
+            {(overview.pendingCollabInvites ?? []).map((invite: any) => (
+                <section key={invite.id} className="simple-card grid gap-4 p-5">
+                    <div><h2 className="font-semibold">@{invite.authorHandle} te invita a una publicación</h2><p className="text-(--fg-muted)">Recibes el {invite.revenueSharePct}% de lo que venda. {invite.postCaption?.slice(0, 80)}</p></div>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => void handleRespondCollab(invite.id, 'accepted')} className="simple-chip simple-chip--ink">Aceptar</button>
+                        <button type="button" onClick={() => void handleRespondCollab(invite.id, 'rejected')} className="simple-chip simple-chip--soft">Rechazar</button>
+                    </div>
+                </section>
+            ))}
+        </>
+    ) : null;
+
     if (!authLoading && !user) {
         return (
             <FansShell currency={currency} onCurrencyChange={setCurrency}>
@@ -277,8 +349,8 @@ function StudioContent() {
     }
 
     return (
-        <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
+        <FansShell currency={currency} onCurrencyChange={setCurrency} section={overview && !activeProfile ? 'hazte-creador' : SECTION_OF[tab]} profile={activeProfile}>
+            <PanelPageFrame className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
                 {loading && !overview ? <StudioSkeleton /> : showCreateForm && (!activeProfile || canManageAgency) ? (
                     <form onSubmit={handleCreateProfile} className="grid w-full max-w-xl gap-6">
                         <h1 className="type-page-title">{activeProfile ? 'Nueva página' : 'Abre tu página'}</h1>
@@ -341,46 +413,26 @@ function StudioContent() {
                     </div>
                 ) : (
                     <>
-                        <header className="panel-title-row flex flex-wrap items-center justify-between gap-4 lg:items-start">
-                            <div className="flex min-w-0 items-center gap-4">
-                                <CreatorAvatar src={activeProfile.avatarUrl} name={activeProfile.displayName} size="lg" />
-                                <div className="min-w-0"><h1 className="type-section-title lg:text-[2.75rem]!">{activeProfile.displayName}</h1><p className="truncate text-(--fg-muted)">@{activeProfile.handle}</p></div>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {canEditContent ? <button type="button" className="simple-chip simple-chip--ink hidden lg:inline-flex" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : null}
-                                <Link href={`/creador/${activeProfile.handle}`} className="simple-chip">Ver página</Link>
-                                <button type="button" className="simple-chip" onClick={() => void copyPageLink()}><IconCopy size={18} aria-hidden /> Copiar enlace</button>
-                            </div>
-                        </header>
-
-                        {isAgencyPlan && ownedProfilesList.length > 0 ? (
-                            <div className="flex flex-wrap gap-2">
-                                {ownedProfilesList.length > 1 ? <select aria-label="Página que administras" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select w-auto! min-w-48 flex-1 bg-(--surface)! sm:flex-none">{ownedProfilesList.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}</select> : null}
-                                {canManageAgency ? <Link href="/agencia" className="simple-chip">Todas tus páginas</Link> : null}
-                                {canManageAgency && ownedProfilesList.length < maxProfileSlots ? <button type="button" className="simple-chip" onClick={() => setShowCreateForm(true)}>Nueva página</button> : null}
-                            </div>
-                        ) : null}
-
-                        {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
-
-                        {billingNote ? (
-                            <section className="simple-card flex flex-wrap items-center justify-between gap-4 p-5 lg:p-6">
-                                <div className="min-w-0 flex-1 basis-64"><h2 className="text-xl font-semibold tracking-tight">{billingNote.title}</h2><p className="mt-1 text-(--fg-muted)">{billingNote.body}</p></div>
-                                <Link href={billingNote.href} className="simple-chip simple-chip--ink">{billingNote.action}</Link>
-                            </section>
-                        ) : null}
-
-                        {(overview.pendingCollabInvites ?? []).map((invite: any) => (
-                            <section key={invite.id} className="simple-card grid gap-4 p-5">
-                                <div><h2 className="font-semibold">@{invite.authorHandle} te invita a una publicación</h2><p className="text-(--fg-muted)">Recibes el {invite.revenueSharePct}% de lo que venda. {invite.postCaption?.slice(0, 80)}</p></div>
-                                <div className="flex flex-wrap gap-2">
-                                    <button type="button" onClick={() => void handleRespondCollab(invite.id, 'accepted')} className="simple-chip simple-chip--ink">Aceptar</button>
-                                    <button type="button" onClick={() => void handleRespondCollab(invite.id, 'rejected')} className="simple-chip simple-chip--soft">Rechazar</button>
-                                </div>
-                            </section>
-                        ))}
-
-                        <SimpleTabs label="Partes del estudio" items={tabs.map(({ id, label, count }) => ({ id, label, count: count || null }))} value={tab} onChange={switchTab} />
+                        {tab === 'page' && businessKey ? (
+                            <PanelMiNegocioShell tabs={businessTabs} activeKey={businessKey} description={BUSINESS_COPY[businessKey]} headerActions={pageLinks}>
+                                {banners}
+                                {businessKey === 'apariencia' ? (
+                                    <StudioPageEditor activeProfile={activeProfile} canUseCustomDomain={canUseCustomDomain} onRefresh={() => void loadOverview()} onNotice={setNotice} />
+                                ) : businessKey === 'configuraciones' ? walletSection('methods') : (
+                                    <StudioAgencyAccess activeProfile={activeProfile} auditLogs={overview.auditLogs ?? []} inviteAgencyId={inviteAgencyId} onInviteHandled={clearAgencyInvite} onRefresh={() => void loadOverview()} onNotice={setNotice} />
+                                )}
+                            </PanelMiNegocioShell>
+                        ) : (
+                            <>
+                                <PanelPageHeader
+                                    className="mb-0! lg:mb-0!"
+                                    title={panelSectionLabel(SECTION_OF[tab])}
+                                    actions={tab === 'posts' && canEditContent ? <button type="button" className="simple-chip simple-chip--ink" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : tab === 'metrics' ? pageLinks : null}
+                                />
+                                {banners}
+                                {!allowed[tab] ? <p className="text-(--fg-muted)">Tu rol en esta página no incluye esta sección.</p> : null}
+                            </>
+                        )}
 
                         {tab === 'metrics' ? (
                             <StudioMetricsDashboard
@@ -402,39 +454,21 @@ function StudioContent() {
                                     switchTab('growth', section);
                                 }}
                                 onGoToFinanzas={() => switchTab('payouts')}
+                                paymentsHref={PAYMENTS_HREF}
                                 onNewPost={() => openPublishModal({ profileId: activeProfile.id })}
                             />
                         ) : null}
 
-                        {tab === 'payouts' && canViewFinancials ? (
-                            <StudioWalletPricing
-                                profile={activeProfile}
-                                wallet={overview.wallet}
-                                plans={overview.plans ?? []}
-                                usdcNetworks={overview.usdcNetworks ?? []}
-                                section="wallet"
-                                displayCurrency={currency}
-                                onRefresh={() => void loadOverview()}
-                                onNotice={setNotice}
-                                onOpenCheckout={setCheckoutTarget}
-                            />
-                        ) : null}
+                        {tab === 'payouts' && allowed.payouts ? walletSection('wallet') : null}
 
-                        {tab === 'page' ? (
-                            <>
-                                <StudioPageEditor activeProfile={activeProfile} canUseCustomDomain={canUseCustomDomain} onRefresh={() => void loadOverview()} onNotice={setNotice} />
-                                <StudioAgencyAccess activeProfile={activeProfile} auditLogs={overview.auditLogs ?? []} inviteAgencyId={inviteAgencyId} onInviteHandled={clearAgencyInvite} onRefresh={() => void loadOverview()} onNotice={setNotice} />
-                            </>
-                        ) : null}
-
-                        {tab === 'posts' ? (
+                        {tab === 'posts' && allowed.posts ? (
                             <StudioPostsManager profile={activeProfile} posts={overview.posts ?? []} displayCurrency={currency} onRefresh={() => void loadOverview()} onNotice={setNotice} />
                         ) : null}
 
-                        {tab === 'growth' ? <StudioStore key={activeProfile.id} overview={overview} section={growthSubTab} displayCurrency={currency} onSectionChange={(section) => switchTab('growth', section)} onRefresh={() => void loadOverview()} onNotice={setNotice} /> : null}
+                        {tab === 'growth' && allowed.growth ? <StudioStore key={activeProfile.id} overview={overview} section={growthSubTab} displayCurrency={currency} onSectionChange={(section) => switchTab('growth', section)} onRefresh={() => void loadOverview()} onNotice={setNotice} /> : null}
                     </>
                 )}
-            </div>
+            </PanelPageFrame>
 
             <CheckoutBottomSheet
                 target={checkoutTarget}

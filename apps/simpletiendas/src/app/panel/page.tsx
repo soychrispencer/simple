@@ -32,7 +32,7 @@ export default function SellerHomePage() {
 
     const steps: SimpleTask[] = [
         { icon: IconPhoto, title: 'Ponle cara a tu tienda', detail: 'Logo, portada y envíos', href: '/panel/mi-tienda', done: Boolean(store.logoUrl) },
-        { icon: IconCreditCard, title: 'Elige cómo cobras', detail: 'Mercado Pago, transferencia o al retirar', href: '/panel/mi-tienda', done: hasPayments },
+        { icon: IconCreditCard, title: 'Elige cómo cobras', detail: 'Mercado Pago, transferencia o al retirar', href: '/panel/mi-tienda?s=pagos', done: hasPayments },
         { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', done: hasProducts },
     ];
     const pending = ([

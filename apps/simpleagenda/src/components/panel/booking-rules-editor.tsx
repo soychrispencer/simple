@@ -240,7 +240,7 @@ export function BookingRulesEditor({
                     <IconAlertTriangle size={18} className="mt-0.5 shrink-0" />
                     <span>
                         Tu agenda está cerrada: por ahora nadie puede reservar.{' '}
-                        <Link href="/panel/disponibilidad" className="font-semibold underline">Abrirla en Disponibilidad</Link>
+                        <Link href="/panel/disponibilidad" className="font-semibold underline">Abrirla en Horario</Link>
                     </span>
                 </p>
             ) : nothingBookable ? (

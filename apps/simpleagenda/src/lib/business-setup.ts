@@ -79,7 +79,7 @@ export function buildAgendaSetupSteps(checks: AgendaSetupChecks, clientsLabel: s
             id: 'perfil',
             label: 'Pon tu nombre y especialidad',
             description: `Así te verán tus ${clientsLabel}`,
-            // El nombre se edita en Mi página; el rubro en Configuración › General.
+            // El nombre se edita en Página pública; el rubro en Datos del negocio.
             href: !checks.hasName ? '/panel/mi-pagina#agenda-public-profile' : '/panel/configuracion',
             complete: checks.hasName && checks.hasProfession,
         },

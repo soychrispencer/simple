@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { PanelPageFrame, PanelShell as SharedPanelShell } from '@simple/ui/panel';
+import { PanelPageFrame, PanelShell as SharedPanelShell, withPanelAttention } from '@simple/ui/panel';
 import { fetchCurrentAccountContext } from '@simple/utils';
 import {
     getTicketsPanelNavItems,
     isTicketsPanelNavActive,
-    withTicketsSetupAttention,
 } from '@/components/panel/panel-nav-config';
 import { TicketsPanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import {
@@ -43,9 +42,10 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
     const navItems = useMemo(() => {
         const base = getTicketsPanelNavItems();
         if (setup.loading) return base;
-        return withTicketsSetupAttention(
+        return withPanelAttention(
             base,
             setup.steps.filter((step) => !step.complete).map((step) => step.href),
+            isTicketsPanelNavActive,
         );
     }, [setup.loading, setup.steps]);
 

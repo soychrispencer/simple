@@ -32,6 +32,7 @@ import {
     PanelStatusBadge,
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
+import { PanelSectionTabs, promotionTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { formatClp, fmtDateShort } from '@/lib/format';
 import {
@@ -128,7 +129,7 @@ function AdPreview({ name, imageUrl, headline, primaryText, format }: { name: st
     const image = imageUrl
          
         ? <img src={imageUrl} alt="" className="h-full w-full object-cover" />
-        : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en Mi página</div>;
+        : <div className="flex h-full items-center justify-center p-4 text-center text-xs text-fg-muted">Sube una imagen o una portada en tu página</div>;
     if (format === 'story') {
         return (
             <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-[#111]">
@@ -1398,11 +1399,14 @@ function PublicidadPage() {
     return (
         <div className="container-app panel-page flex flex-col gap-5 py-4 lg:pt-0 lg:pb-8">
             {!creating ? (
+                <>
                 <PanelPageHeader
-                    title="Publicidad"
+                    title="Promoción"
                     description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
                     actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
                 />
+                <PanelSectionTabs items={promotionTabs} activeKey="anuncios" ariaLabel="Secciones de promoción" />
+                </>
             ) : null}
 
             {message ? <PanelNotice tone="success">{message}</PanelNotice> : null}

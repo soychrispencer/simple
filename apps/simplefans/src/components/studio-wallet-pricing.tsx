@@ -65,7 +65,7 @@ type Props = {
     } | null;
     platformBilling?: FansPlatformBillingConfig | null;
     usdcNetworks?: FansUsdcNetworkConfig[];
-    section?: 'wallet' | 'plan' | 'all';
+    section?: 'wallet' | 'methods' | 'plan' | 'all';
     displayCurrency?: FansCurrencyCode;
     onGoToProfiles?: () => void;
     onRefresh: () => void;
@@ -130,7 +130,7 @@ export function StudioWalletPricing({
     const currentPlan = plans.find((p) => p.id === profile.saasPlan) ?? plans[0];
     const canEditPayouts = !profile.studioRole || profile.studioRole === 'owner';
 
-    const mpConnectHref = `/api/integrations/mercadopago/connect?vertical=fans&profileId=${encodeURIComponent(profile.id)}&returnTo=${encodeURIComponent('/studio?tab=payouts')}`;
+    const mpConnectHref = `/api/integrations/mercadopago/connect?vertical=fans&profileId=${encodeURIComponent(profile.id)}&returnTo=${encodeURIComponent('/studio?tab=page&s=pagos')}`;
 
     async function handleDisconnectMp() {
         setDisconnectingMp(true);
@@ -175,6 +175,7 @@ export function StudioWalletPricing({
         && billingState?.effectiveStatus !== 'suspended';
 
     const showWallet = section === 'wallet' || section === 'all';
+    const showMethods = section === 'methods' || section === 'all';
     const showPlan = section === 'plan' || section === 'all';
 
     function handleSelectPlan(plan: any) {
@@ -233,8 +234,14 @@ export function StudioWalletPricing({
 
                     <PendingManualPaymentsCard profileId={profile.id} displayCurrency={displayCurrency} onRefresh={onRefresh} onNotice={onNotice} />
 
+                    {history()}
+                </>
+            ) : null}
+
+            {showMethods ? (
+                <>
                     <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
-                        <h2 className="type-section-title">Cómo te pagan</h2>
+                        {section === 'all' ? <h2 className="type-section-title">Cómo te pagan</h2> : null}
                         {!canEditPayouts ? <p className="text-(--fg-muted)">Solo el dueño de la página puede cambiar las cuentas de cobro.</p> : (
                             <div className="simple-card grid grid-cols-[minmax(0,1fr)] divide-y divide-(--border) px-5 lg:px-6">
                                 <div className="grid gap-4 py-5">
@@ -264,8 +271,6 @@ export function StudioWalletPricing({
                             </div>
                         )}
                     </section>
-
-                    {history()}
                 </>
             ) : null}
 

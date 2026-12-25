@@ -1,24 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, type ReactNode } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { IconCash, IconHome, IconListDetails, IconSettings, IconShoppingBagPlus, IconToolsKitchen2, IconUsers, IconUsersGroup } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { SimpleBar } from '@simple/ui/layout';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { openPanelMobileMenu, PanelButton, PanelHeaderTabs, PanelNotice, PanelShell, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
+import { buildPanelNav, PanelBottomNav, panelBarItem, PanelButton, PanelHeaderTabs, PanelNotice, PanelShell, panelTabCommands, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
 import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
 import { LiveOrdersProvider, useOptionalLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
-import { buildAreas, findArea, settingsHref, visibleSettings, type NavAreaId } from '@/lib/navigation';
+import { accountTabs, buildAreas, findArea, settingsGroupLabel, settingsHref, visibleSettings } from '@/lib/navigation';
 
 const ROLE_LABEL = { owner: 'Dueño', staff: 'Equipo' } as const;
 const ONBOARDING_PATH = '/panel/empezar';
-
-const AREA_ICONS: Record<NavAreaId, typeof IconHome> = { home: IconHome, sell: IconShoppingBagPlus, orders: IconListDetails, menu: IconToolsKitchen2, customers: IconUsers, finance: IconCash, team: IconUsersGroup };
 
 /** Flags que exige cada sección; sin ellos, su URL directa vuelve al inicio. */
 const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
@@ -33,6 +28,8 @@ const SECTION_FLAGS: Array<{ path: string; flags: string[] }> = [
     { path: '/panel/reservas', flags: ['ordering', 'customers'] },
     { path: '/panel/mensajes', flags: ['ordering', 'messaging'] },
     { path: '/panel/clientes', flags: ['ordering', 'customers'] },
+    { path: '/panel/opiniones', flags: ['ordering', 'customers'] },
+    { path: '/panel/promocion', flags: ['ordering', 'customers'] },
     { path: '/panel/inventario', flags: ['catalog', 'inventory'] },
     { path: '/panel/equipo', flags: ['team'] },
 ];
@@ -147,25 +144,21 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
     const current = findArea(areas, pathname);
     const badges = { '/panel/pedidos': newOrders, '/panel/mesas': calls };
     const badgeOf = (tabs: Array<{ href: string }>) => tabs.reduce((sum, tab) => sum + ((badges as Record<string, number>)[tab.href] ?? 0), 0);
-    const navItems = [
-        ...areas.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined })),
-        { href: '/panel/ajustes', label: 'Configuración', icon: IconSettings, section: 'Configuración', sectionHidden: true },
-    ];
-    const activeHref = current ? current.area.tabs[0].href : pathname.startsWith('/panel/ajustes') ? '/panel/ajustes' : null;
+    const navItems = buildPanelNav([
+        ...areas.map((area) => ({ id: area.id, href: area.tabs[0].href, badge: badgeOf(area.tabs) ? String(badgeOf(area.tabs)) : undefined })),
+        { id: 'mi-negocio', href: '/panel/ajustes' },
+        { id: 'configuracion', href: '/panel/mi-cuenta' },
+    ]);
+    const activeHref = current ? current.area.tabs[0].href : ['/panel/ajustes', '/panel/mi-cuenta'].find((href) => pathname.startsWith(href)) ?? null;
     const commands = useMemo<PanelCommandItem[]>(() => [
         ...areas.flatMap((area) => area.tabs.map((tab) => ({ id: tab.href, label: area.tabs.length > 1 && tab.label === 'Todos' ? 'Todos los pedidos' : tab.label, href: tab.href, group: 'Ir a', keywords: `${area.label} ${tab.keywords ?? ''}` }))),
-        ...(manages ? visibleSettings(flags ?? {}).flatMap((group) => group.entries.map((entry) => ({ id: entry.id, label: entry.label, href: settingsHref(entry.id), group: 'Configuración', description: group.label, keywords: entry.keywords }))) : []),
+        ...(manages ? visibleSettings(flags ?? {}).flatMap((group) => group.entries.map((entry) => ({ id: entry.id, label: entry.label, href: settingsHref(entry.id), group: group.branch.in === 'negocio' ? 'Mi negocio' : 'Configuración', description: settingsGroupLabel(group), keywords: entry.keywords }))) : []),
+        ...panelTabCommands('Configuración', accountTabs({}, false)),
     ], [areas, flags, manages]);
     // En el teléfono: lo de todos los días a un toque; el resto, en «Más».
-    const daily = areas.filter((area) => area.id === 'home' || area.id === 'sell' || area.id === 'orders' || area.id === 'menu');
+    const daily = areas.filter((area) => ['inicio', 'vender', 'pedidos', 'carta'].includes(area.id));
     const bottomNav = (
-        <SimpleBar
-            LinkComponent={Link}
-            ariaLabel="Navegación del panel"
-            onMoreClick={() => openPanelMobileMenu()}
-            moreActive={!daily.some((area) => area.id === current?.area.id)}
-            items={daily.map((area) => ({ href: area.tabs[0].href, label: area.label, icon: AREA_ICONS[area.id], active: area.id === current?.area.id }))}
-        />
+        <PanelBottomNav items={daily.map((area) => panelBarItem(area.id, { href: area.tabs[0].href, label: area.label, active: area.id === current?.area.id }))} />
     );
     return (
         <div className="flex min-h-screen min-w-0 flex-col bg-(--bg) text-(--fg)">
@@ -176,6 +169,7 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 user={{ name: userName, role: ROLE_LABEL[role] }}
                 roleLabel={ROLE_LABEL[role]}
                 collapsedStorageKey="simpleresto:panel:collapsed"
+                accountHref="/panel/mi-cuenta"
                 footerHref="/"
                 footerLabel="Volver al sitio"
                 mobileDrawerTitle={drawerTitle}

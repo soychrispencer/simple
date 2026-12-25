@@ -51,13 +51,10 @@ export type {
     PanelSwitchProps,
 };
 export {
-    PanelBottomNav,
     PanelPillNav,
     PanelSearchField,
     PanelSegmentedToggle,
     PanelStepNav,
-    type PanelBottomNavItem,
-    type PanelBottomNavProps,
     type PanelPillNavItem,
     type PanelPillNavProps,
     type PanelSearchFieldProps,

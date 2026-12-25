@@ -172,7 +172,7 @@ export function PanelAccountPersonalDataSection({
     onUnauthorized,
     emailSecurityHref = '/panel/mi-cuenta/seguridad',
     onEditEmail,
-    personalDescription = 'Nombre, contacto y foto de tu Cuenta Simple. Tu residencia y direcciones están en la pestaña Ubicación.',
+    personalDescription = 'Nombre, contacto y foto de tu Cuenta Simple.',
     phoneMode = 'cl',
     showEcosystemPlatforms = true,
 }: PanelAccountPersonalDataSectionProps) {

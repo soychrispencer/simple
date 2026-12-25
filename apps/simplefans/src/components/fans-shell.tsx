@@ -3,32 +3,21 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import {
-    IconActivity,
-    IconCash,
-    IconCompass,
-    IconHome,
-    IconUserHeart,
-    IconLayoutDashboard,
-    IconLivePhoto,
-    IconMessageCircle,
-    IconPlus,
-    IconSparkles,
-    IconSettings,
-    IconX,
-    IconBuildingStore,
-} from '@tabler/icons-react';
+import { IconPlus, IconUserHeart, IconX } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import {
+    buildPanelNav,
+    PanelBottomNav,
+    panelBarItem,
     PanelShell,
-    openPanelMobileMenu,
-    type PanelShellProps,
+    type PanelSectionId,
+    type PanelTreeEntry,
     PanelScrollModal,
     PanelNotificationBell,
     type PanelNotificationItem,
 } from '@simple/ui/panel';
-import { SimpleAction, SimpleBar } from '@simple/ui/layout';
+import { SimpleAction } from '@simple/ui/layout';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
@@ -45,8 +34,20 @@ import {
 } from '@/lib/publish-bus';
 import { PublishComposerForm } from '@/components/publish-composer';
 import { HeaderSelect } from '@/components/fans-ui';
+import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
 const PUBLISH_HREF = '#publish';
+
+const SECTION_BY_PATH: Array<[string, PanelSectionId]> = [
+    ['/explorar', 'explorar'],
+    ['/creador', 'explorar'],
+    ['/live', 'en-vivo'],
+    ['/actividad', 'actividad'],
+    ['/biblioteca', 'actividad'],
+    ['/mensajes', 'mensajes'],
+    ['/agencia', 'agencia'],
+    ['/cuenta', 'configuracion'],
+];
 
 /** Qué ícono lleva cada aviso. */
 function notificationKind(kind: string): PanelNotificationItem['kind'] {
@@ -91,12 +92,21 @@ type DevDemoAccount = {
     creatorKind: string;
 };
 
+/** El menú se arma igual en cada página: se recuerda el perfil para que no parpadee al cambiar de una a otra. */
+let lastOverview: { userId: string; overview: any } | null = null;
+
 export function FansShell({
     children,
     currency,
     onCurrencyChange,
+    section,
+    profile,
 }: {
     children: React.ReactNode;
+    /** Sección abierta, cuando la dirección sola no alcanza para saberlo. */
+    section?: PanelSectionId;
+    /** Página que se está administrando, si maneja más de una. */
+    profile?: any;
     currency: FansCurrencyCode;
     onCurrencyChange: (next: FansCurrencyCode) => void;
 }) {
@@ -109,7 +119,7 @@ export function FansShell({
     const [pendingCollabs, setPendingCollabs] = useState(0);
     const [devAccounts, setDevAccounts] = useState<DevDemoAccount[]>([]);
     const [switching, setSwitching] = useState(false);
-    const [creatorOverview, setCreatorOverview] = useState<any>(null);
+    const [creatorOverview, setCreatorOverview] = useState<any>(() => (user && lastOverview?.userId === user.id ? lastOverview.overview : null));
     const [publishModalOpen, setPublishModalOpen] = useState(false);
     const [publishModalNotice, setPublishModalNotice] = useState<string | null>(null);
     const [globalToast, setGlobalToast] = useState<string | null>(null);
@@ -134,6 +144,7 @@ export function FansShell({
         const res = await fansFetch<any>(`/api/fans/studio/overview${qs}`);
         if (res.ok) {
             setCreatorOverview(res);
+            lastOverview = { userId: user.id, overview: res };
             const profile = res.activeProfile;
             const role = (profile?.studioRole ?? res.studioRole ?? 'owner') as string;
             const canEdit = Boolean(profile && ['owner', 'manager', 'editor'].includes(role));
@@ -265,48 +276,47 @@ export function FansShell({
         && ((creatorOverview?.profiles?.length ?? 0) > 1 || creatorOverview?.studioCoverage?.active || activeCreator.saasPlan === 'studio'),
     );
 
-    const isNavActive = (href: string) => {
-        if (href === '/') return pathname === '/';
-        if (href === '/explorar') return pathname.startsWith('/explorar') || pathname.startsWith('/creador');
-        if (href === '/actividad') return pathname.startsWith('/actividad') || pathname.startsWith('/biblioteca');
-        return pathname.startsWith(href);
-    };
-
     const userName = user?.name?.trim() || 'Visitante';
     const roleLabel = !user ? 'Visitante' : activeCreator ? 'Creador' : 'Fan';
     const showBecomeCreator = !user || (creatorOverview !== null && !activeCreator);
     const countBadge = (count: number) => (count > 0 ? (count > 99 ? '99+' : String(count)) : undefined);
+    const managed = profile ?? activeCreator;
+    const can = fansAccess(managed?.studioRole ?? creatorRole);
+    const pendingRequests = (creatorOverview?.customRequests ?? []).filter((item: any) => item.status === 'pending' || item.status === 'in_progress').length;
 
-    const navItems: PanelShellProps['navItems'] = [
-        { href: '/', label: 'Inicio', icon: IconHome },
-        { href: '/explorar', label: 'Explorar', icon: IconCompass },
-        { href: '/live', label: 'En vivo', icon: IconLivePhoto },
-        { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, badge: countBadge(unreadMessages) },
-        { href: '/actividad', label: 'Mi actividad', icon: IconActivity },
-        ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore, section: 'Creador' }] : []),
-        {
-            href: '/studio',
-            label: showBecomeCreator ? 'Hazte creador' : 'Estudio',
-            icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard,
-            badge: countBadge(pendingCollabs),
-            section: 'Creador',
-        },
-        ...(user ? [{ href: '/cuenta', label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true }] : []),
+    // Lo de todos y, si crea contenido, las ramas de su página. Orden y nombres: árbol común de Simple.
+    const creatorEntries: PanelTreeEntry[] = !managed ? [] : [
+        ...(can.edit ? [{ id: 'publicaciones' as const, href: '/studio?tab=posts', badge: countBadge(pendingCollabs) }] : []),
+        ...(can.sell ? [{ id: 'tienda' as const, href: '/studio?tab=growth', badge: countBadge(pendingRequests) }] : []),
+        ...(can.money ? [{ id: 'finanzas' as const, href: '/studio?tab=payouts' }] : []),
+        { id: 'estadisticas', href: '/studio?tab=metrics' },
+        ...(isAgencyUser ? [{ id: 'agencia' as const, href: '/agencia' }] : []),
+        ...(can.edit || can.money ? [{ id: 'mi-negocio' as const, href: studioBusinessTabs(can)[0].href }] : []),
     ];
-    const activeHref = navItems.find((item) => isNavActive(item.href))?.href ?? null;
+    const navItems = buildPanelNav([
+        { id: 'inicio', href: '/' },
+        { id: 'explorar', href: '/explorar' },
+        { id: 'en-vivo', href: '/live' },
+        { id: 'actividad', href: '/actividad' },
+        { id: 'mensajes', href: '/mensajes', badge: countBadge(unreadMessages) },
+        ...creatorEntries,
+        ...(showBecomeCreator ? [{ id: 'hazte-creador' as const, href: '/studio' }] : []),
+        ...(user ? [{ id: 'configuracion' as const, href: '/cuenta' }] : []),
+    ]);
+    const activeSection = section ?? SECTION_BY_PATH.find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] ?? (pathname === '/' ? 'inicio' : null);
+    const activeHref = navItems.find((item) => item.id === activeSection)?.href ?? null;
 
+    const place = (id: PanelSectionId, href: string, label: string, count = 0) => panelBarItem(id, { href, label, count, active: activeSection === id });
     const bottomNavItems = [
-        { href: '/', label: 'Inicio', icon: IconHome, active: isNavActive('/') },
-        { href: '/explorar', label: 'Explorar', icon: IconCompass, active: isNavActive('/explorar') },
+        place('inicio', '/', 'Inicio'),
+        place('explorar', '/explorar', 'Explorar'),
         canQuickPublish
             ? { href: PUBLISH_HREF, label: 'Publicar', icon: IconPlus, active: publishModalOpen }
             : user
-              ? { href: '/actividad?section=subs', label: 'Suscritos', icon: IconUserHeart, active: isNavActive('/actividad') }
-              : { href: '/live', label: 'En vivo', icon: IconLivePhoto, active: isNavActive('/live') },
-        { href: '/mensajes', label: 'Mensajes', icon: IconMessageCircle, active: isNavActive('/mensajes'), count: unreadMessages },
+              ? { href: '/actividad?section=subs', label: 'Suscritos', icon: IconUserHeart, active: activeSection === 'actividad' }
+              : place('en-vivo', '/live', 'En vivo'),
+        place('mensajes', '/mensajes', 'Mensajes', unreadMessages),
     ];
-    const bottomNavHrefs = ['/', '/explorar', '/mensajes', ...(canQuickPublish ? [] : [user ? '/actividad' : '/live'])];
-    const moreActive = !bottomNavHrefs.some((href) => isNavActive(href));
 
     const guestAccountSlot = (
         <div className="grid gap-2">
@@ -314,14 +324,6 @@ export function FansShell({
             <button type="button" className="simple-chip simple-chip--soft w-full justify-center" onClick={() => openAuth('login')}>Iniciar sesión</button>
         </div>
     );
-
-    const accountLinks = [
-        { href: '/actividad', label: 'Mi actividad', icon: IconActivity },
-        { href: '/studio', label: showBecomeCreator ? 'Hazte creador' : 'Estudio', icon: showBecomeCreator ? IconSparkles : IconLayoutDashboard },
-        ...(activeCreator && ['owner', 'manager', 'accounting'].includes(creatorRole) ? [{ href: '/studio?tab=payouts', label: 'Cobros', icon: IconCash }] : []),
-        ...(isAgencyUser ? [{ href: '/agencia', label: 'Agencia', icon: IconBuildingStore }] : []),
-        { href: '/cuenta', label: 'Configuración', icon: IconSettings },
-    ];
 
     const currencySelect = (className?: string) => (
         <HeaderSelect
@@ -372,8 +374,8 @@ export function FansShell({
                     appSwitcher
                     desktopNavigationAt="lg"
                     publicLinks={[]}
-                    getPanelNavItems={() => accountLinks}
-                    isPanelNavActive={(_, href) => !href.includes('?') && isNavActive(href)}
+                    getPanelNavItems={() => navItems}
+                    isPanelNavActive={(_, href) => href === activeHref}
                     fetchPanelNotifications={async () => []}
                     notificationSlot={notificationsButton}
                     showPrimaryAction={false}
@@ -410,12 +412,7 @@ export function FansShell({
                     tools: currencySelect('simple-side__currency'),
                 }}
                 bottomNav={(
-                    <SimpleBar
-                        items={bottomNavItems}
-                        LinkComponent={FansBottomNavLink}
-                        onMoreClick={() => openPanelMobileMenu()}
-                        moreActive={moreActive}
-                    />
+                    <PanelBottomNav items={bottomNavItems} LinkComponent={FansBottomNavLink} />
                 )}
             >
                 <main className="min-w-0">{children}</main>

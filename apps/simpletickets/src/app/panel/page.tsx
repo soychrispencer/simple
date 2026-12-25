@@ -34,12 +34,12 @@ export default function TicketsHomePage() {
     const isToday = Boolean(next && Date.parse(next.startsAt) - now < DAY);
 
     const steps: SimpleTask[] = [
-        { icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'El dinero de tus entradas llega directo a tu cuenta', href: '/panel/configuracion#pagos', done: payment.connected || Boolean(organizer.acceptsBankTransfer) },
+        { icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'El dinero de tus entradas llega directo a tu cuenta', href: '/panel/configuracion?s=pagos', done: payment.connected || Boolean(organizer.acceptsBankTransfer) },
         { icon: IconCalendarEvent, title: 'Crea tu evento', detail: 'Escríbelo o sube el afiche', href: '/panel/eventos/nuevo', done: data.events.length > 0 },
         { icon: IconPencil, title: 'Publícalo', detail: drafts[0] ? `${drafts[0].title} está en borrador` : 'Queda en la cartelera y listo para compartir', href: drafts[0] ? `/panel/eventos/${encodeURIComponent(drafts[0].id)}` : '/panel/eventos/nuevo' },
     ];
     const pending: SimpleTask[] = settingUp ? [] : [
-        ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion#pagos' }] : []),
+        ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion?s=pagos' }] : []),
         ...drafts.slice(0, 3).map((event) => ({ icon: IconPencil, title: event.title, detail: 'En borrador, falta publicarlo', href: `/panel/eventos/${encodeURIComponent(event.id)}` })),
     ];
     const left = next ? next.ticketTypes.reduce((sum, type) => sum + type.quantity, 0) - next.ticketsSold : 0;
@@ -72,7 +72,7 @@ export default function TicketsHomePage() {
             <PanelHomeSide>
                 <PanelFiguresCard
                     title={data.events.length > 0 ? 'En total' : 'Tu página'}
-                    link={data.events.length > 0 ? { href: '/panel/ventas', label: 'Ventas' } : undefined}
+                    link={data.events.length > 0 ? { href: '/panel/ventas', label: 'Finanzas' } : undefined}
                     figures={data.events.length === 0 ? [] : [
                         { href: '/panel/ventas', label: summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido', value: formatClp(summary.netCollected) },
                         { href: '/panel/asistentes', label: 'Entradas vendidas', value: summary.paidTickets.toLocaleString('es-CL') },

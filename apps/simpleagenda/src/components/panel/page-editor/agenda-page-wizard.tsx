@@ -51,7 +51,7 @@ export type AgendaPageWizardProps = {
     draft: AgendaPageProfileDraft;
     onDraftChange: (patch: Partial<AgendaPageProfileDraft>) => void;
     avatarSrc: string | null;
-    /** Rubro elegido en Configuración; sin él la IA no sabe qué escribir. */
+    /** Rubro elegido en Mi negocio; sin él la IA no sabe qué escribir. */
     blockedReason: string | null;
     onCreateService: (service: PageSuggestedService) => Promise<string | null>;
     onSaveSchedule: (rules: Array<Partial<AvailabilityRule>>) => Promise<string | null>;
@@ -256,7 +256,7 @@ export function AgendaPageWizard(props: AgendaPageWizardProps) {
             {blockedReason ? (
                 <PanelNotice tone="warning">
                     {blockedReason}{' '}
-                    <Link href="/panel/configuracion" className="font-semibold underline">Ir a Configuración</Link>
+                    <Link href="/panel/configuracion" className="font-semibold underline">Ir a Mi negocio</Link>
                 </PanelNotice>
             ) : null}
 

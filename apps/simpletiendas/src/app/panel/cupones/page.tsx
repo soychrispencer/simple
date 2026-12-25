@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconTrash } from '@tabler/icons-react';
 import type { TiendaCouponView } from '@simple/types';
-import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { promotionTabs } from '@/components/panel/panel-section-tabs';
 import { couponLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerCouponsResponse } from '@/lib/tiendas-api';
 
@@ -53,7 +54,8 @@ export default function SellerCouponsPage() {
 
     return (
         <div className="grid gap-4">
-            <PanelPageHeader title="Cupones" description="Un código para compartir con tus clientes. Desde el plan Pro." />
+            <PanelPageHeader title="Promoción" description="Un código para compartir con tus clientes. Desde el plan Pro." />
+            <PanelSectionTabs items={promotionTabs} activeKey="cupones" ariaLabel="Secciones de promoción" />
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5">

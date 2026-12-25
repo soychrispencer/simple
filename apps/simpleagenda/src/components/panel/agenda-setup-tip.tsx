@@ -18,7 +18,7 @@ type Props = {
 function tipCopy(stepId: string): string {
     switch (stepId) {
         case 'perfil':
-            return 'Completa tu nombre (en Mi página) y tu rubro (en Configuración). Lo demás puede esperar.';
+            return 'Completa tu nombre y tu rubro en Mi negocio. Lo demás puede esperar.';
         case 'servicios':
             return 'Crea un servicio con nombre y duración. El precio, la imagen y las preguntas previas son opcionales.';
         case 'horarios':

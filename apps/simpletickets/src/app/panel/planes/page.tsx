@@ -3,10 +3,10 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { useToast } from '@simple/ui/panel';
+import { PanelAccountShell, useToast } from '@simple/ui/panel';
 import { useSearchParams } from 'next/navigation';
 import type { TicketBillingOverviewResponse } from '@simple/types';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { accountTabs } from '@/components/panel/panel-section-tabs';
 import {
     createTicketBillingCheckout,
     fetchTicketBillingOverview,
@@ -71,7 +71,7 @@ function BillingPlansContent() {
     }
 
     return (
-        <TicketsSettingsShell activeKey="planes" description="Pagas por las herramientas, nunca una comisión por entrada.">
+        <PanelAccountShell tabs={accountTabs} activeKey="plan" description="Pagas por las herramientas, nunca una comisión por entrada.">
             {loading && !data ? <SimpleLoading label="Cargando planes" /> : !data ? <p className="simple-notice simple-notice--error">No pudimos cargar los planes. Recarga la página en un momento.</p> : (
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
                     {!data.enforcementActive ? <p className="simple-notice">Estamos en etapa de prueba: puedes usar todas las funciones y los precios pueden cambiar.</p> : null}
@@ -133,7 +133,7 @@ function BillingPlansContent() {
                     ) : null}
                 </div>
             )}
-        </TicketsSettingsShell>
+        </PanelAccountShell>
     );
 }
 

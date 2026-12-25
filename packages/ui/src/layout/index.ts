@@ -18,16 +18,6 @@ export {
     type BottomNavHighlightable,
 } from './bottom-nav-utils';
 export {
-    BOTTOM_NAV_BAR_CLASS,
-    BOTTOM_NAV_ITEM_CLASS,
-    BOTTOM_NAV_LABEL_CLASS,
-    BOTTOM_NAV_PRIMARY_LIFT_CLASS,
-    bottomNavIsCompact,
-    bottomNavMarketplaceVisibilityClass,
-    bottomNavPanelVisibilityClass,
-    bottomNavShellClassName,
-} from './bottom-nav-styles';
-export {
     PublicFlowShell,
     PublicMarketingShell,
     type PublicFlowShellProps,

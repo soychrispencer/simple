@@ -103,7 +103,7 @@ export function accountSubscriptionDescription(appLabel: string): string {
         return `Tu plan mensual para ${appLabel}.`;
     }
     if (label.includes('autos') || label.includes('propiedad')) {
-        return 'Tu plan define cuántos avisos activos puedes mantener y si puedes publicar tu perfil público. Particular, profesional o empresa se configura en Configuración, sin depender del plan.';
+        return 'Tu plan define cuántos avisos activos puedes mantener y si puedes publicar tu perfil público. Particular, profesional o empresa se cambia en Mi negocio, sin depender del plan.';
     }
     return 'Planes mensuales para impulsar tu cuenta.';
 }

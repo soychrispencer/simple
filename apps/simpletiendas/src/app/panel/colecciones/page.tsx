@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconTrash } from '@tabler/icons-react';
 import type { TiendaCollectionView } from '@simple/types';
-import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { catalogTabs } from '@/components/panel/panel-section-tabs';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
 export default function SellerCollectionsPage() {
@@ -53,7 +54,8 @@ export default function SellerCollectionsPage() {
 
     return (
         <div className="grid gap-4">
-            <PanelPageHeader title="Colecciones" description="Agrupa productos en tu tienda: nuevos, regalos, liquidación." />
+            <PanelPageHeader title="Catálogo" description="Agrupa productos en tu tienda: nuevos, regalos, liquidación." />
+            <PanelSectionTabs items={catalogTabs} activeKey="colecciones" ariaLabel="Secciones del catálogo" />
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

@@ -43,7 +43,7 @@ export function MarketplacePublishPlanLimitNotice({
                 </Link>
                 {' · '}
                 <Link href={miNegocioHref} className="font-medium underline text-(--accent-ink)">
-                    Configuración
+                    Mi negocio
                 </Link>
             </PanelNotice>
         );

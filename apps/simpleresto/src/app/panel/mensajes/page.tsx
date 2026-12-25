@@ -54,7 +54,7 @@ export default function MessagesPage() {
                 </div>
             ) : (
                 <>
-                    {!data.connected ? <PanelNotice tone="warning" className="mt-6">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href={settingsHref('whatsapp')} className="font-semibold underline underline-offset-4">Conectar en Configuración</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
+                    {!data.connected ? <PanelNotice tone="warning" className="mt-6">WhatsApp está desconectado: no llegan mensajes nuevos. {can('location:manage') ? <Link href={settingsHref('whatsapp')} className="font-semibold underline underline-offset-4">Conectar en Mi negocio</Link> : 'Avísale al dueño.'}</PanelNotice> : null}
                     <div className="rw-layout mt-6" data-open={openId !== null}>
                         <section className="rw-list" aria-label="Conversaciones">
                             <div className="ro-segment mb-3" role="tablist" aria-label="Filtrar conversaciones">

@@ -300,7 +300,7 @@ export function PanelContent(props: PanelContentProps) {
     if (props.section === 'contactos') {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
             <PanelSectionPage
-                title="Contactos"
+                title="Clientes"
                 description="Contratantes, historial de serenatas y cambios de estado."
             >
                 <ContactosView />

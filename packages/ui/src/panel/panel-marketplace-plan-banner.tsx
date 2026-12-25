@@ -87,13 +87,13 @@ export function PanelMarketplacePlanBanner({
                         <div className="space-y-1">
                             <p className="text-sm font-medium text-(--fg)">Activa tu perfil profesional</p>
                             <p className="text-sm leading-relaxed text-(--fg-muted)">
-                                Completa tu perfil en Configuración y activa la ficha pública para generar confianza en tus avisos.
+                                Completa tu perfil en Mi negocio y activa la ficha pública para generar confianza en tus avisos.
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Link href={miNegocioHref}>
-                            <PanelButton type="button">Ir a Configuración</PanelButton>
+                            <PanelButton type="button">Ir a Mi negocio</PanelButton>
                         </Link>
                         <Link href={subscriptionHref}>
                             <PanelButton type="button" variant="secondary">Ver planes</PanelButton>

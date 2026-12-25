@@ -47,7 +47,7 @@ export function CustomersTab({ location, money }: Props) {
                 <div className="rp-empty-hero grid justify-items-center gap-2 px-6 py-14 text-center">
                     <span className="rp-empty-icon"><IconUsers size={26} stroke={1.6} /></span>
                     <h2 className="mt-3 text-2xl font-semibold tracking-tight">Conoce a quienes vuelven</h2>
-                    <p className="max-w-md text-base text-fg-secondary">Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Configuración para darles un motivo.'}</p>
+                    <p className="max-w-md text-base text-fg-secondary">Se suman solos desde el seguimiento de su pedido, o los agregas al cobrar. {loyalty.enabled ? '' : 'Activa el programa de fidelidad en Mi negocio para darles un motivo.'}</p>
                 </div>
             ) : (
                 <>

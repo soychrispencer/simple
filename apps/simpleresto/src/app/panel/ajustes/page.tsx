@@ -2,12 +2,12 @@
 
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
     PanelButton,
     PanelField,
+    PanelMiNegocioShell,
     PanelNotice,
-    PanelSettingsShell,
     PanelSelect,
     PanelSwitch,
     useToast,
@@ -15,17 +15,15 @@ import {
 import { MercadoPagoIntegrationCard } from '@simple/ui/integrations';
 import { FieldControl } from '@/components/ui/field-control';
 import { PublicMenuCard } from '@/components/public-menu-card';
-import { AiSettingsCard, InventorySettingsCard } from '@/components/settings/automation-cards';
+import { InventorySettingsCard } from '@/components/settings/automation-cards';
 import { FeedbackSettingsCard, LoyaltySettingsCard, ReservationSettingsCard } from '@/components/settings/customers-cards';
 import { FiscalCard } from '@/components/settings/fiscal-card';
 import { GuestExperienceCard } from '@/components/settings/guest-experience-card';
 import { NotificationsCard } from '@/components/settings/notifications-card';
 import { OpeningHoursCard } from '@/components/settings/opening-hours-card';
-import { ApiKeysCard } from '@/components/settings/api-keys-card';
 import { DeliveryAppsCard } from '@/components/settings/delivery-apps-card';
 import { KioskCard } from '@/components/settings/kiosk-card';
 import { WhatsappCard } from '@/components/settings/whatsapp-card';
-import { PlanCard } from '@/components/settings/plan-card';
 import { UberDirectRow } from '@/components/settings/uber-direct-row';
 import { useResto } from '@/components/resto-context';
 import { StationsCard } from '@/components/settings/stations-card';
@@ -41,7 +39,7 @@ import {
     type RestoLocation,
     type UpdateLocationSettingsInput,
 } from '@/lib/resto-api';
-import { settingsGroupOf, visibleSettings, type SettingsGroupId } from '@/lib/navigation';
+import { businessTabs, settingsGroupOf, settingsHref, visibleSettings, type SettingsGroupId } from '@/lib/navigation';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 
 type FormState = {
@@ -107,10 +105,18 @@ function AjustesPage() {
         }
     }, [activeLocation, baseVersion, form]);
 
-    const groups = visibleSettings(activeLocation?.flags ?? {});
+    const router = useRouter();
+    const visible = visibleSettings(activeLocation?.flags ?? {});
+    const groups = visible.filter((item) => item.branch.in === 'negocio');
     // Un enlace antiguo trae solo el ancla: su grupo se deduce de ella.
     const [anchorGroup] = useState<SettingsGroupId | null>(() => (typeof window === 'undefined' ? null : settingsGroupOf(window.location.hash.slice(1))));
-    const group = groups.find((item) => item.id === (requested ?? anchorGroup))?.id ?? 'local';
+    // El plan y las conexiones están en Configuración; los enlaces antiguos llegan igual.
+    const moved = visible.find((item) => item.id === (requested ?? anchorGroup) && item.branch.in === 'cuenta')?.entries[0]?.id;
+    useEffect(() => {
+        if (moved) router.replace(settingsHref(moved));
+    }, [moved, router]);
+    const open = groups.find((item) => item.id === (requested ?? anchorGroup)) ?? groups[0];
+    const group = open?.id;
 
     // Los datos llegan después de cargar la página, así que el navegador no alcanza a bajar solo a la sección del enlace.
     const ready = Boolean(activeLocation && form);
@@ -119,7 +125,7 @@ function AjustesPage() {
         target?.scrollIntoView({ block: 'start' });
     }, [ready, group]);
 
-    if (!activeLocation || !form) return null;
+    if (!activeLocation || !form || !open || moved) return null;
     const location = activeLocation;
     const canManage = can('location:manage');
 
@@ -210,11 +216,7 @@ function AjustesPage() {
     const dirty = 'error' in pendingChanges || Object.keys(pendingChanges).length > 0;
 
     return (
-        <PanelSettingsShell
-            groups={[{ label: 'Tu local', items: groups.map((item) => ({ key: item.id, label: item.label, href: `/panel/ajustes?s=${item.id}` })) }]}
-            activeKey={group}
-            description={groups.find((item) => item.id === group)?.hint}
-        >
+        <PanelMiNegocioShell tabs={businessTabs(location.flags)} activeKey={open.branch.key} description={open.hint}>
             {!canManage ? (
                 <PanelNotice tone="info">Solo el dueño o un administrador puede cambiar estos ajustes.</PanelNotice>
             ) : null}
@@ -409,23 +411,7 @@ function AjustesPage() {
                 {location.flags.messaging && location.flags.ordering && canManage ? <WhatsappCard key={`whatsapp-${location.id}`} location={location} onUpdated={upsertLocation} /> : null}
                     </>
                 ) : null}
-                {group === 'conexiones' ? (
-                    <>
-                {location.flags.ai ? <AiSettingsCard key={location.id} location={location} canManage={canManage} onUpdated={upsertLocation} /> : null}
-                {location.flags.api && canManage ? <ApiKeysCard key={`api-${location.id}`} locationId={location.id} /> : null}
-                    </>
-                ) : null}
-                {group === 'plan' ? (
-                    <>
-                {canManage ? <PlanCard /> : null}
-                {canManage ? (
-                    <SettingsSection id="locales" title="Locales" description="Suma otro local con su propia carta, caja y equipo. Puedes copiar los precios de este.">
-                        <Link href="/panel/locales" className="rp-text-button">Ver y agregar locales</Link>
-                    </SettingsSection>
-                ) : null}
-                    </>
-                ) : null}
             </div>
-        </PanelSettingsShell>
+        </PanelMiNegocioShell>
     );
 }

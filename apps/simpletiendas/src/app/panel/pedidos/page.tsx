@@ -110,7 +110,7 @@ export default function SellerOrdersPage() {
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader
-                title="Ventas"
+                title="Pedidos"
                 actions={orders.length > 0 ? (
                     <button type="button" className="simple-chip" onClick={handleExportOrdersCsv}><IconDownload size={18} aria-hidden /> Descargar</button>
                 ) : undefined}

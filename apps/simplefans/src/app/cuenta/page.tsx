@@ -14,8 +14,12 @@ import {
     PanelAccountPersonalNotificationsConnected,
     PanelField,
     PanelSwitch,
+    PanelAccountHelp,
+    PanelAccountPlatforms,
+    PanelAccountShell,
     bindAccountProfileSection,
-    PanelSettingsShell,
+    pickAccountTabs,
+    type PanelAccountKey,
 } from '@simple/ui/panel';
 import { AccountThemePreferenceSection } from '@simple/ui/theme';
 import { resolveAccountAvatarUrl } from '@simple/utils';
@@ -31,7 +35,18 @@ import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
 import { StudioWalletPricing } from '@/components/studio-wallet-pricing';
 
-type CuentaTab = 'personal' | 'security' | 'notifications' | 'verification' | 'plan';
+type CuentaTab = Extract<PanelAccountKey, 'datos' | 'seguridad' | 'notificaciones' | 'apariencia' | 'verificacion' | 'plan' | 'plataformas' | 'ayuda'>;
+
+const CUENTA_HREFS: Record<CuentaTab, string> = {
+    datos: '/cuenta',
+    seguridad: '/cuenta?tab=security',
+    notificaciones: '/cuenta?tab=notifications',
+    apariencia: '/cuenta?tab=appearance',
+    verificacion: '/cuenta?tab=verification',
+    plan: '/cuenta?tab=plan',
+    plataformas: '/cuenta?tab=platforms',
+    ayuda: '/cuenta?tab=help',
+};
 
 type AccountSettings = {
     showAdultContent: boolean;
@@ -74,11 +89,8 @@ function formatKycDate(value?: string | null): string {
 }
 
 function resolveCuentaTab(raw: string | null): CuentaTab {
-    if (raw === 'security' || raw === 'seguridad') return 'security';
-    if (raw === 'notifications' || raw === 'notificaciones') return 'notifications';
-    if (raw === 'verification' || raw === 'verificacion') return 'verification';
-    if (raw === 'plan' || raw === 'pricing') return 'plan';
-    return 'personal';
+    if (raw === 'pricing') return 'plan';
+    return (Object.keys(CUENTA_HREFS) as CuentaTab[]).find((key) => key === raw || CUENTA_HREFS[key].endsWith(`tab=${raw}`)) ?? 'datos';
 }
 
 function CuentaContent() {
@@ -120,8 +132,7 @@ function CuentaContent() {
     const switchTab = useCallback((next: CuentaTab) => {
         setTab(next);
         if (typeof window !== 'undefined') {
-            const nextUrl = next === 'personal' ? '/cuenta' : `/cuenta?tab=${next}`;
-            window.history.replaceState(null, '', nextUrl);
+            window.history.replaceState(null, '', CUENTA_HREFS[next]);
         }
     }, []);
 
@@ -191,8 +202,8 @@ function CuentaContent() {
     const userAvatarUrl = resolveAccountAvatarUrl(user?.avatar);
 
     useEffect(() => {
-        if (!loading && !activeProfile && (tab === 'verification' || tab === 'plan')) {
-            switchTab('personal');
+        if (!loading && !activeProfile && (tab === 'verificacion' || tab === 'plan')) {
+            switchTab('datos');
         }
     }, [loading, activeProfile, tab, switchTab]);
 
@@ -349,22 +360,12 @@ function CuentaContent() {
         void loadOverview();
     }
 
-    const settingsGroups = [
-        { label: 'Tu cuenta', items: [
-            { key: 'personal', label: 'Datos personales', href: '/cuenta' },
-            { key: 'security', label: 'Seguridad', href: '/cuenta?tab=security' },
-            { key: 'notifications', label: 'Notificaciones', href: '/cuenta?tab=notifications' },
-        ] },
-        ...(activeProfile ? [{ label: 'Tu página', items: [
-            { key: 'verification', label: 'Verificación', href: '/cuenta?tab=verification' },
-            { key: 'plan', label: 'Plan', href: '/cuenta?tab=plan' },
-        ] }] : []),
-    ];
+    const accountTabs = pickAccountTabs(CUENTA_HREFS).filter((item) => activeProfile || (item.key !== 'verificacion' && item.key !== 'plan'));
 
     const boundAccountProps = bindAccountProfileSection({
         user,
         appLabel: 'SimpleFans',
-        activeSection: tab === 'security' ? 'security' : 'personal',
+        activeSection: tab === 'seguridad' ? 'security' : 'personal',
         roleLabel: activeProfile ? 'Creador SimpleFans' : 'Fan SimpleFans',
         refreshSession,
         logout,
@@ -399,31 +400,24 @@ function CuentaContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <PanelSettingsShell groups={settingsGroups} activeKey={tab} onSelect={(key) => switchTab(key as CuentaTab)}>
+            <PanelAccountShell tabs={accountTabs} activeKey={tab} onTabChange={(key) => switchTab(key as CuentaTab)}>
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
 
                 {loading && !overview ? <SimpleLoading /> : (
                     <>
-                        {activeProfile && (tab === 'verification' || tab === 'plan') && (overview?.profiles?.length ?? 0) > 1 ? (
+                        {activeProfile && (tab === 'verificacion' || tab === 'plan') && (overview?.profiles?.length ?? 0) > 1 ? (
                             <select aria-label="Página" value={selectedProfileId} onChange={(e) => void loadOverview(e.target.value)} className="form-select bg-(--surface)!">
                                 {overview.profiles.map((profile: any) => <option key={profile.id} value={profile.id}>{profile.displayName}</option>)}
                             </select>
                         ) : null}
 
-                        {tab === 'personal' ? (
+                        {tab === 'datos' ? (
                             <>
-                                <PanelAccountPersonalDataSection {...boundAccountProps} activeSection="personal" phoneMode="international" onEditEmail={() => switchTab('security')} personalDescription="Así apareces en tus mensajes, comentarios y compras." />
+                                <PanelAccountPersonalDataSection {...boundAccountProps} activeSection="personal" phoneMode="international" onEditEmail={() => switchTab('seguridad')} personalDescription="Así apareces en tus mensajes, comentarios y compras." />
                                 <section className="simple-card px-5 py-2">
-                                    <div className="simple-row justify-between">
-                                        <label htmlFor="fans-moneda" className="font-semibold">Ver precios en</label>
-                                        <select id="fans-moneda" value={currency} onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)} className="form-select w-auto! max-w-[60%]">
-                                            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
-                                        </select>
-                                    </div>
                                     {setting('showAdultContent', 'Contenido para mayores de 18', 'Aparece en Inicio y Explorar.')}
                                     {setting('showInRankings', 'Aparecer entre los mejores fans', 'Tu nombre se ve en las páginas de los creadores que apoyas.')}
                                 </section>
-                                <AccountThemePreferenceSection title="Apariencia" description="Cómo se ve Fans en este equipo." />
                                 {activeProfile ? (
                                     <section className="simple-card grid gap-4 p-5">
                                         <div><h2 className="type-section-title">Tu página de creador</h2><p className="mt-1 text-(--fg-muted)">Tiene su propia foto y su propio nombre.</p></div>
@@ -441,7 +435,24 @@ function CuentaContent() {
                             </>
                         ) : null}
 
-                        {tab === 'security' ? (
+                        {tab === 'apariencia' ? (
+                            <>
+                                <AccountThemePreferenceSection />
+                                <section className="simple-card px-5 py-2">
+                                    <div className="simple-row justify-between">
+                                        <label htmlFor="fans-moneda" className="font-semibold">Ver precios en</label>
+                                        <select id="fans-moneda" value={currency} onChange={(e) => setCurrency(e.target.value as FansCurrencyCode)} className="form-select w-auto! max-w-[60%]">
+                                            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+                                        </select>
+                                    </div>
+                                </section>
+                            </>
+                        ) : null}
+
+                        {tab === 'plataformas' ? <PanelAccountPlatforms current="fans" /> : null}
+                        {tab === 'ayuda' ? <PanelAccountHelp appLabel="SimpleFans" /> : null}
+
+                        {tab === 'seguridad' ? (
                             <>
                                 <PanelAccountPersonalDataSection {...boundAccountProps} activeSection="security" showEcosystemPlatforms={false} />
                                 <section className="simple-card flex flex-wrap items-center justify-between gap-4 p-5">
@@ -465,7 +476,7 @@ function CuentaContent() {
                             </>
                         ) : null}
 
-                        {tab === 'notifications' ? (
+                        {tab === 'notificaciones' ? (
                             <>
                                 <section className="simple-card px-5 py-2">
                                     {setting('notifyMessages', 'Mensajes', 'Cuando alguien te escribe.')}
@@ -477,7 +488,7 @@ function CuentaContent() {
                             </>
                         ) : null}
 
-                        {tab === 'verification' && activeProfile ? (
+                        {tab === 'verificacion' && activeProfile ? (
                             <>
                                 <section className="simple-card grid gap-3 p-5 lg:p-6">
                                     <h2 className="type-section-title">{isVerified ? 'Tu identidad está verificada' : lastVerification?.status === 'pending' ? 'Estamos revisando tus datos' : lastVerification?.status === 'rejected' ? 'Necesitamos que lo intentes otra vez' : 'Verifica quién eres'}</h2>
@@ -561,7 +572,7 @@ function CuentaContent() {
                         ) : <p className="text-(--fg-muted)">Solo el dueño de la página o quien lleva sus finanzas puede cambiar el plan.</p>) : null}
                     </>
                 )}
-            </PanelSettingsShell>
+            </PanelAccountShell>
 
             <CheckoutBottomSheet
                 target={checkoutTarget}

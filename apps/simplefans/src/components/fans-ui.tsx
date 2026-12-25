@@ -123,7 +123,7 @@ export function ActivitySkeleton() {
 }
 
 export function StudioSkeleton() {
-    return <Blocks label="Cargando el Estudio" className="grid gap-4 sm:grid-cols-2" block="h-36" count={4} />;
+    return <Blocks label="Cargando tu página" className="grid gap-4 sm:grid-cols-2" block="h-36" count={4} />;
 }
 
 export function CreatorProfileSkeleton() {

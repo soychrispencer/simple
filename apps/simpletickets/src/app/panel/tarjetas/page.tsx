@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { TicketGiftCardView } from '@simple/types';
 import { PanelButton, PanelCard, PanelPageHeader, PanelSectionTabs, useToast, PanelTextField, PanelSwitchRow } from '@simple/ui/panel';
 import { Empty, messageOf } from '@/components/panel/fields';
-import { salesTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp } from '@/lib/format';
 import { createGiftCard, fetchGiftCards, setGiftCardActive } from '@/lib/tickets-panel-api';
 
@@ -38,8 +38,8 @@ export default function GiftCardsPage() {
     }
     return (
         <div className="space-y-5">
-            <PanelPageHeader title="Tarjetas de regalo" description="Saldo para comprar en cualquiera de tus eventos." />
-            <PanelSectionTabs items={salesTabs} activeKey="tarjetas" />
+            <PanelPageHeader title="Finanzas" description="Saldo para comprar en cualquiera de tus eventos." />
+            <PanelSectionTabs items={financeTabs} activeKey="tarjetas" ariaLabel="Secciones de finanzas" />
             <PanelCard>
                 <form onSubmit={create} className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

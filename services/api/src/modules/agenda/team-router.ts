@@ -295,7 +295,7 @@ export function createAgendaTeamRouter({
             return c.json({
                 ok: false,
                 errorCode: 'business_plan_required',
-                error: 'Para activar agendas de tu equipo necesitas el plan Negocios. Contrátalo en Configuración > Plan y facturación.',
+                error: 'Para activar agendas de tu equipo necesitas el plan Negocios. Contrátalo en Configuración > Plan.',
             }, 402);
         }
 

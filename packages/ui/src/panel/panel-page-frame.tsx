@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { joinClasses } from '../shared/join-classes.js';
 
 const PANEL_PAGE_CLASS = 'container-app panel-page min-w-0';
-const PANEL_PAGE_PADDING_CLASS = 'py-4 lg:pt-0 lg:pb-8';
+/** Un shell con márgenes propios, puesto aquí dentro, no los suma dos veces. */
+const PANEL_PAGE_PADDING_CLASS = 'py-4 lg:pt-0 lg:pb-8 [&_.panel-page]:p-0!';
 const PANEL_NOTICES_CLASS = `${PANEL_PAGE_CLASS} pt-4 lg:pt-0`;
 
 export type PanelPageFrameProps = {

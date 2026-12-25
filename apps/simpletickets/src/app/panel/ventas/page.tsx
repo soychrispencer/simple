@@ -6,7 +6,7 @@ import { IconDownload } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
 import { PanelButton, PanelCard, PanelEmptyState, PanelScrollModal, PanelSectionTabs, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketSaleOrderDetail, TicketSalesResponse, TicketSalesStatusFilter } from '@simple/types';
-import { salesTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import {
     confirmOrganizerBankTransfer,
     fetchOrganizerSaleDetail,
@@ -106,8 +106,8 @@ export default function OrganizerSalesPage() {
     if (data && !loading && !q && status === 'all' && data.orders.length === 0) {
         return (
             <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-                <h1 className="type-page-title">Ventas</h1>
-                <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
+                <h1 className="type-page-title">Finanzas</h1>
+                <PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />
                 <PanelCard><PanelEmptyState title="Aún no tienes ventas" description="Cuando alguien compre una entrada, verás aquí quién fue y cuánto recibiste." action={<Link href="/panel/eventos" className="simple-chip simple-chip--soft">Ver mis eventos</Link>} /></PanelCard>
             </div>
         );
@@ -116,10 +116,10 @@ export default function OrganizerSalesPage() {
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
             <header className="panel-title-row flex items-center justify-between gap-3">
-                <h1 className="type-page-title">Ventas</h1>
+                <h1 className="type-page-title">Finanzas</h1>
                 <a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Planilla</a>
             </header>
-            <PanelSectionTabs items={salesTabs} activeKey="ordenes" />
+            <PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />
 
             {data ? (
                 <div className="grid gap-3 lg:grid-cols-3">

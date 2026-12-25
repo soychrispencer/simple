@@ -401,7 +401,7 @@ export function StudioPageEditor({
             />
 
             <section className="simple-card overflow-hidden">
-                <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => coverUploadRef.current?.openPicker()} aria-label={activeProfile.coverUrl ? 'Cambiar la portada' : 'Subir una portada'} {...dropProps('cover')} className={`grid h-40 w-full place-items-center overflow-hidden bg-(--bg-subtle) lg:h-64 ${dragOverKind === 'cover' ? 'opacity-60' : ''}`}>
+                <button type="button" disabled={Boolean(uploadingMediaKind)} onClick={() => coverUploadRef.current?.openPicker()} aria-label={activeProfile.coverUrl ? 'Cambiar la portada' : 'Subir una portada'} {...dropProps('cover')} className={`grid h-40 w-full place-items-center overflow-hidden bg-(--app-color) lg:h-64 ${dragOverKind === 'cover' ? 'opacity-60' : ''}`}>
                     {activeProfile.coverUrl ? <img src={activeProfile.coverUrl} alt="" className="size-full object-cover" /> : <BrandIcon appId="simplefans" size="xl" variant="ghost" />}
                 </button>
                 <div className="grid gap-5 p-5 lg:p-6">

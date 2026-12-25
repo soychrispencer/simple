@@ -36,7 +36,7 @@ export {
     type PanelCommandItem,
     type PanelCommandPaletteProps,
 } from './panel-command-palette';
-export { PanelSettingsGroups, PanelSettingsShell, type PanelSettingsGroup, type PanelSettingsShellProps } from './panel-settings-shell';
+export { PanelSettingsShell, type PanelSettingsShellProps } from './panel-settings-shell';
 export { PanelAccountSwitcher } from './account-switcher';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
@@ -93,7 +93,6 @@ export {
     AccountSubscriptionBillingModal,
     type AccountSubscriptionBillingModalProps,
 } from './account-subscription-billing-modal';
-export { MarketplaceAccountAppearancePage } from './account-appearance-page';
 export { PanelMarketplacePlanBanner, type PanelMarketplacePlanBannerProps } from './panel-marketplace-plan-banner';
 export { MarketplacePublishMessageNotice, type MarketplacePublishMessageNoticeProps } from './marketplace-listing-plan-limit-notice';
 export {
@@ -134,8 +133,6 @@ export { PanelAccountLocationContent, type PanelAccountLocationContentProps } fr
 export {
     PanelAccountPlatforms,
     PanelAccountHelp,
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
     ACCOUNT_PLATFORMS_PAGE,
     ACCOUNT_HELP_PAGE,
     SIMPLE_SUPPORT_WHATSAPP_URL,
@@ -144,10 +141,7 @@ export {
 } from './account-platforms';
 export {
     PanelAccountShell,
-    DEFAULT_ACCOUNT_SECTION_TABS,
     MARKETPLACE_ACCOUNT_SECTION_TABS,
-    MARKETPLACE_ACCOUNT_SAVED_TAB,
-    buildAccountSectionTabs,
     type PanelAccountShellProps,
 } from './account-shell';
 export {
@@ -209,7 +203,6 @@ export {
     BusinessOperationalAlertSettingRow,
     BusinessOperationalAlertsSubsection,
 } from './business-operational-alert-setting-row.js';
-export { createMarketplaceMiNegocioServiciosPage } from './marketplace-mi-negocio-servicios-page.js';
 export { createMarketplaceMiNegocioDireccionesPage } from './marketplace-mi-negocio-direcciones-page.js';
 export {
     BusinessPaymentMethodsEditor,
@@ -562,7 +555,6 @@ export { MarketplaceMyCatalogPublications } from './marketplace-my-catalog-publi
 export type { CatalogPublicationKind } from './marketplace-my-catalog-publications.js';
 export { MarketplacePublicProductsPage } from './marketplace-public-products-page.js';
 export { MarketplaceCatalogLocationFilters, type MarketplaceCatalogLocationFiltersProps } from './marketplace-catalog-location-filters.js';
-export { createMarketplaceMiNegocioProductosPage } from './marketplace-mi-negocio-productos-page.js';
 export { PublicProfileEditor, type PublicProfileEditorProps, type PublicProfileEditorSection, type PublicProfileVertical } from './public-profile-editor';
 export { OperatorProfileFields, type OperatorProfileFieldsProps } from './operator-profile-fields';
 export {
@@ -581,13 +573,10 @@ export {
 } from './subscription-manager';
 
 export {
-    PanelBottomNav,
     PanelPillNav,
     PanelSearchField,
     PanelSegmentedToggle,
     PanelStepNav,
-    type PanelBottomNavItem,
-    type PanelBottomNavProps,
     type PanelPillNavItem,
     type PanelPillNavProps,
     type PanelSearchFieldProps,
@@ -714,3 +703,24 @@ export {
     type PanelFigure, type PanelFigureLink, type PanelSignalCardProps,
 } from './panel-home.js';
 export { PanelNotificationBell, type PanelNotificationBellProps, type PanelNotificationItem } from './panel-notification-bell';
+export { PanelAccountPage, type PanelAccountPageProps } from './account-page';
+export { MarketplaceTeamPage } from './account-team-page';
+export {
+    buildAccountTabs,
+    buildBusinessTabs,
+    buildPanelNav,
+    createPanelMatcher,
+    panelSectionIcon,
+    panelSectionLabel,
+    pickAccountTabs,
+    withPanelAttention,
+    type PanelAccountKey,
+    type PanelAccountTab,
+    type PanelBusinessKey,
+    type PanelBusinessTab,
+    type PanelSectionId,
+    type PanelTreeEntry,
+    type PanelTreeItem,
+} from './panel-tree';
+export { PanelBottomNav, panelBarItem } from './panel-bottom-nav';
+export { panelNavCommands, panelTabCommands } from './panel-tree-commands';

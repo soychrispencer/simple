@@ -1,8 +1,7 @@
 import { BUSINESS_PAYMENT_METHODS_PAGE } from './finance-copy.js';
 
 export const BUSINESS_PAGE_DEFAULTS = {
-    title: 'Tu negocio',
-    ariaLabel: 'Secciones de tu negocio',
+    title: 'Mi negocio',
 } as const;
 
 /** Mensaje transversal: Simple es herramienta de suscripción, no intermediario de pagos ni comisiones. */
@@ -147,7 +146,7 @@ export const MARKETPLACE_PUBLIC_PROFILE_PAGE = {
 } as const;
 
 export const MARKETPLACE_MI_NEGOCIO_PRO_GATE = {
-    title: 'Tu negocio requiere plan Pro',
+    title: 'Mi negocio requiere plan Pro',
     description:
         'Tu perfil público, contacto, horarios y redes están disponibles con Pro o Negocios. Revisa los planes en Suscripción.',
     cta: 'Ver planes y suscripción',
@@ -412,7 +411,7 @@ export const SERENATAS_BUSINESS_DATOS_PAGE = {
 
 export const SERENATAS_BUSINESS_SERVICIOS_PAGE = {
     title: 'Mis servicios',
-    description: 'Administra servicios, packs y promociones. Aquí editas; el perfil se cambia en Configuración.',
+    description: 'Administra servicios, packs y promociones. Aquí editas; el perfil se cambia en Mi negocio.',
 } as const;
 
 export const SERENATAS_BUSINESS_HORARIOS_PAGE = {

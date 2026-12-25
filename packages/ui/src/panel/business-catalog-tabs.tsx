@@ -22,10 +22,9 @@ export const BUSINESS_CATALOG_TAB_LABELS_PUBLIC: Record<BusinessCatalogTabKey, s
     promotions: 'Ofertas',
 };
 
-export const AGENDA_BUSINESS_CATALOG_HREFS: Record<BusinessCatalogTabKey, string> = {
+export const AGENDA_BUSINESS_CATALOG_HREFS: Partial<Record<BusinessCatalogTabKey, string>> = {
     services: '/panel/mis-servicios',
     packs: '/panel/mis-servicios/packs',
-    promotions: '/panel/mis-servicios/promociones',
 };
 
 export type BusinessCatalogTabsProps = {

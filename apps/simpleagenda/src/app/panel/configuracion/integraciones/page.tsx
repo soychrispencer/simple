@@ -47,7 +47,7 @@ export default function ConfiguracionIntegracionesPage() {
                         href="/panel/cobros/como-te-pagan#mercadopago"
                         icon={<IconCreditCard size={18} />}
                         title="Mercado Pago"
-                        description="Cobra con tarjeta al reservar. Se conecta en Cobros › Cómo te pagan."
+                        description="Cobra con tarjeta al reservar. Se conecta en Mi negocio › Pagos."
                     />
                     <IntegrationLink
                         href="/panel/configuracion/avisos"

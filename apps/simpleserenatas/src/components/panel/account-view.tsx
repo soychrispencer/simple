@@ -436,7 +436,7 @@ export function ProfileView({
                         />
                         <p className="text-xs text-(--fg-muted)">
                             La comuna base aparece en el directorio de músicos. La cobertura del mariachi se configura en
-                            Configuración.
+                            Mi negocio.
                         </p>
                     </div>
 

@@ -13,7 +13,7 @@ import {
     PanelSwitchRow,
 } from '@simple/ui/panel';
 import { Empty, messageOf } from '@/components/panel/fields';
-import { salesTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
 import { fetchRefundRequests, resolveRefundRequest } from '@/lib/tickets-panel-api';
 
@@ -28,8 +28,8 @@ export default function RefundRequestsPage() {
     const closed = requests?.filter((r) => r.status === 'approved' || r.status === 'rejected') ?? [];
     return (
         <div className="space-y-5">
-            <PanelPageHeader title="Devoluciones" description="Lo que piden tus compradores desde su orden." />
-            <PanelSectionTabs items={salesTabs} activeKey="devoluciones" />
+            <PanelPageHeader title="Finanzas" description="Lo que piden tus compradores desde su orden." />
+            <PanelSectionTabs items={financeTabs} activeKey="devoluciones" ariaLabel="Secciones de finanzas" />
             {!requests ? <p className="text-sm text-(--fg-muted)">Cargando…</p> : null}
             {requests && !open.length ? <Empty>No hay solicitudes por responder.</Empty> : null}
             {open.map((r) => <OpenRequest key={r.id} request={r} onDone={load} />)}

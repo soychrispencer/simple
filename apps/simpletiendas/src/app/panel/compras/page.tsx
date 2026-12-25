@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { purchaseTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp, formatDay, orderStatusMeta } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -23,6 +24,7 @@ export default function BuyerOrdersPage() {
     return (
         <div className="grid gap-4">
             <PanelPageHeader title="Tus compras" />
+            <PanelSectionTabs items={purchaseTabs} activeKey="compras" ariaLabel="Secciones de tus compras" />
             {failed ? <PanelNotice tone="error">No pudimos cargar tus compras.</PanelNotice> : !orders ? <SimpleLoading /> : orders.length === 0 ? (
                 <PanelEmptyState title="Aún no compras nada" description="Aquí verás en qué va cada pedido." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} />
             ) : (

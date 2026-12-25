@@ -15,7 +15,7 @@ import {
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
 import { PanelEmptyState, ClpInput, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
-import { paymentsTabs } from '@/components/panel/panel-section-tabs';
+import { financeTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
     fetchAgendaProfile,
@@ -217,14 +217,14 @@ export default function PorCobrarPage() {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <header className="panel-title-row mb-5">
                 <h1 className="type-page-title">
-                    {loading || loadError ? 'Cobros' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}
+                    {loading || loadError ? 'Finanzas' : totalDue > 0 ? <>Te deben <span className="whitespace-nowrap">{formatClp(totalDue)}</span></> : 'Estás al día'}
                 </h1>
                 {!loading && actionable.length > 0 ? (
                     <p className="mt-2 text-(--fg-muted)">{actionable.length} {actionable.length === 1 ? 'cobro pendiente' : 'cobros pendientes'}</p>
                 ) : null}
             </header>
             <div className="mb-5">
-                <PanelSectionTabs items={paymentsTabs} activeKey="por-cobrar" ariaLabel="Secciones de cobros" />
+                <PanelSectionTabs items={financeTabs} activeKey="por-cobrar" ariaLabel="Secciones de finanzas" />
             </div>
 
             {loadError && (

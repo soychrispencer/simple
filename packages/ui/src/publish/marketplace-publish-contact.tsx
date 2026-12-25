@@ -113,12 +113,12 @@ export function MarketplacePublishContactSection({
             ) : source.kind === 'profile' ? (
                 <p className="text-sm text-(--fg-secondary)">
                     Se mostrará el teléfono de tu perfil público: <span className="font-medium text-(--fg)">{source.phone}</span>.{' '}
-                    <Link href="/panel/mi-negocio" className="font-medium text-(--accent-ink) underline">Cambiarlo en Configuración</Link>
+                    <Link href="/panel/mi-negocio" className="font-medium text-(--accent-ink) underline">Cambiarlo en Mi negocio</Link>
                 </p>
             ) : (
                 <PanelNotice tone="warning">
                     Tu empresa aún no tiene un teléfono visible.{' '}
-                    <Link href="/panel/mi-negocio" className="font-medium underline">Agrégalo en Configuración</Link>{' '}
+                    <Link href="/panel/mi-negocio" className="font-medium underline">Agrégalo en Mi negocio</Link>{' '}
                     y activa tu perfil público para que aparezca en tus avisos.
                 </PanelNotice>
             )}

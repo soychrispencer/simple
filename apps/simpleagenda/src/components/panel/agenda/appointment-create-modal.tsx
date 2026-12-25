@@ -310,15 +310,15 @@ export function AppointmentCreateModal({
                         {Number(form.price) > 0 && (
                             form.bookingPaymentMethod === 'mp' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Generaremos el botón de pago de Mercado Pago en el correo de la cita y quedará pendiente en Cobros.
+                                    Generaremos el botón de pago de Mercado Pago en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : form.bookingPaymentMethod === 'transfer' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Cobros.
+                                    Enviaremos tus datos de transferencia en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : form.bookingPaymentMethod === 'link' ? (
                                 <p className="text-xs agenda-panel-muted">
-                                    Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Cobros.
+                                    Enviaremos tu link de pago en el correo de la cita y quedará pendiente en Finanzas.
                                 </p>
                             ) : !hasTransfer && !hasMp ? (
                                 <p className="text-xs agenda-panel-muted">

@@ -9,6 +9,8 @@ export type AgendaTeamAccess = {
     isBusinessAccount: boolean;
     /** El plan Negocios está activo en esta cuenta. */
     hasBusinessPlan: boolean;
+    /** Trabaja en el equipo de otra persona. */
+    isAgent: boolean;
 };
 
 let cached: AgendaTeamAccess | null = null;
@@ -20,6 +22,7 @@ async function loadTeamAccess(): Promise<AgendaTeamAccess> {
         fetchSubscriptionCatalog().catch(() => null),
     ]);
     return {
+        isAgent: context?.account?.isPersonal === false && context.memberships.find((item) => item.isDefault)?.role === 'agent',
         isBusinessAccount: context?.account?.isPersonal === false,
         hasBusinessPlan: catalog?.currentSubscription?.planId === 'enterprise' && catalog.currentSubscription.status === 'active',
     };

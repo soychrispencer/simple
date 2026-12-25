@@ -50,7 +50,7 @@ import {
 } from '@/lib/agenda-page-draft';
 import { agendaCanPublish, agendaSetupChecks, buildAgendaSetupSteps } from '@/lib/business-setup';
 import { AgendaMiNegocioLoading, AgendaMiNegocioShell } from '@/components/panel/agenda-mi-negocio-shell';
-import { myPageTabs } from '@/components/panel/panel-section-tabs';
+import { myPageTabs, PanelSectionTabs } from '@/components/panel/panel-section-tabs';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { AgendaPageContentTab, blockForPreviewSection, type AgendaPageAi, type AgendaPageBlock } from './agenda-page-content-tab';
 import { AgendaPageDesignTab } from './agenda-page-design-tab';
@@ -124,7 +124,7 @@ export function AgendaPageEditorPage({ initialTab }: { initialTab: AgendaPageTab
 
     if (loadError) {
         return (
-            <AgendaMiNegocioShell activeKey={initialTab} tabs={myPageTabs} title="Mi página" description={description}>
+            <AgendaMiNegocioShell activeKey="apariencia" description={description}>
                 <PanelNotice tone="error">
                     {loadError}{' '}
                     <button type="button" className="font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
@@ -135,9 +135,7 @@ export function AgendaPageEditorPage({ initialTab }: { initialTab: AgendaPageTab
     if (!profile || !setup) {
         return (
             <AgendaMiNegocioLoading
-                activeKey={initialTab}
-                tabs={myPageTabs}
-                title="Mi página"
+                activeKey="apariencia"
                 description={description}
                 message="Cargando tu página…"
             />
@@ -528,7 +526,7 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
     }
 
     const aiBlockedReason = !profile.profession?.trim()
-        ? 'Elige tu rubro en Configuración › General para usar la IA.'
+        ? 'Elige tu rubro en Mi negocio › Datos del negocio para usar la IA.'
         : !draft.displayName.trim()
             ? 'Escribe tu nombre en la Portada para usar la IA.'
             : !checks.hasServices
@@ -675,10 +673,7 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
 
     return (
         <AgendaMiNegocioShell
-            activeKey={tab}
-            tabs={myPageTabs}
-            onTabChange={changeTab}
-            title="Mi página"
+            activeKey="apariencia"
             description={description}
             headerActions={publicUrl && profile.isPublished ? (
                 <a href={publicUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 border border-(--border) px-3 text-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium">
@@ -686,8 +681,10 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                 </a>
             ) : undefined}
         >
+            <PanelSectionTabs items={myPageTabs} activeKey={tab} onChange={changeTab} ariaLabel="Partes de tu página" />
+
             {/* Celular: editar o mirar */}
-            <div className="inline-flex gap-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-1 xl:hidden" role="group" aria-label="Modo">
+            <div className="inline-flex gap-1 rounded-xl border border-(--border) bg-(--bg-subtle) p-1 min-[90rem]:hidden" role="group" aria-label="Modo">
                 {([['edit', 'Editar', IconPencil], ['preview', 'Vista previa', IconEye]] as const).map(([key, label, Icon]) => (
                     <button
                         key={key}
@@ -701,8 +698,8 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
-                <div className={`min-w-0 space-y-5 ${mobilePane === 'preview' ? 'hidden xl:block' : ''}`}>
+            <div className="grid grid-cols-1 min-w-0 gap-6 min-[90rem]:grid-cols-[minmax(0,1fr)_400px] min-[90rem]:items-start">
+                <div className={`min-w-0 space-y-5 ${mobilePane === 'preview' ? 'hidden min-[90rem]:block' : ''}`}>
                     {tab === 'contenido' && wizardOpen ? (
                         <AgendaPageWizard
                             isPro={isPro}
@@ -719,7 +716,7 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                             draft={draft}
                             onDraftChange={changeDraft}
                             avatarSrc={resolveAppMediaUrl(draft.avatarUrl)}
-                            blockedReason={profile.profession?.trim() ? null : 'Elige tu rubro en Configuración › General para que la IA sepa qué escribir.'}
+                            blockedReason={profile.profession?.trim() ? null : 'Elige tu rubro en Mi negocio › Datos del negocio para que la IA sepa qué escribir.'}
                             onCreateService={createWizardService}
                             onSaveSchedule={saveWizardSchedule}
                             onGenerate={runWizard}
@@ -754,7 +751,7 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                             wizard={{
                                 // En Gratis el asistente se usa una vez; rehacer es Pro.
                                 available: isPro || !config.aiWizardUsedAt,
-                                blockedReason: profile.profession?.trim() ? null : 'Elige tu rubro en Configuración › General para usar la IA.',
+                                blockedReason: profile.profession?.trim() ? null : 'Elige tu rubro en Mi negocio › Datos del negocio para usar la IA.',
                                 open: () => { setWizardOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); },
                             }}
                             disabled={busy}
@@ -784,14 +781,14 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
                     {wizardActive ? null : publishBar}
                 </div>
 
-                <div className={`xl:sticky xl:top-24 ${mobilePane === 'edit' ? 'hidden xl:block' : ''}`}>
+                <div className={`min-[90rem]:sticky min-[90rem]:top-24 ${mobilePane === 'edit' ? 'hidden min-[90rem]:block' : ''}`}>
                     <AgendaPagePreviewFrame
                         src={livePreviewSrc}
                         frameRef={frameRef}
                         onOpenFull={() => void openFullPreview()}
                         openingFull={operation === 'preview'}
                     />
-                    {mobilePane === 'preview' && !wizardActive ? <div className="mt-4 xl:hidden">{publishBar}</div> : null}
+                    {mobilePane === 'preview' && !wizardActive ? <div className="mt-4 min-[90rem]:hidden">{publishBar}</div> : null}
                 </div>
             </div>
         </AgendaMiNegocioShell>

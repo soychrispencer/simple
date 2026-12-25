@@ -13,7 +13,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 </PanelConfirmProvider>
                 <AuthModal
                     allowRegister
-                    registerSubtitle="Gratis y en un minuto. Con la misma cuenta sigues a tus creadores o abres tu propio Estudio."
+                    registerSubtitle="Gratis y en un minuto. Con la misma cuenta sigues a tus creadores o abres tu propia página."
                     registerMinAge={18}
                     registerTerms={
                         <>

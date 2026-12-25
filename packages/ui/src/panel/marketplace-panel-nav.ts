@@ -1,47 +1,31 @@
 'use client';
 
-import type { ComponentType } from 'react';
-import {
-    IconHome,
-    IconChartBar,
-    IconListDetails,
-    IconSpeakerphone,
-    IconMessageCircle,
-    IconAddressBook,
-    IconSettings,
-} from '@tabler/icons-react';
 import { isMarketplaceLaunchMode } from '@simple/utils';
 import type { PanelAccountKind } from './business-setup';
-import { cleanPanelPath } from './resolve-active-nav';
+import { buildPanelNav, createPanelMatcher, type PanelSectionId, type PanelTreeItem } from './panel-tree';
 
 type MarketplacePanelVisibility = 'all' | 'professional_plus';
 
-export type MarketplacePanelNavItem = {
-    href: string;
-    label: string;
-    icon: ComponentType<{ size?: number; stroke?: number }>;
-    visibility?: MarketplacePanelVisibility;
-    badge?: string;
-    section?: string;
-    /** Va aparte, al final del menú. */
-    sectionHidden?: boolean;
-};
+export type MarketplacePanelNavItem = PanelTreeItem;
 
-const BUSINESS = 'Negocio';
+/** Menú de Autos y Propiedades. Nombres, íconos y orden vienen del árbol común (`panel-tree`). */
+const PANEL_NAV_ITEMS = buildPanelNav([
+    { id: 'inicio', href: '/panel' },
+    { id: 'publicaciones', href: '/panel/publicaciones' },
+    { id: 'clientes', href: '/panel/contactos' },
+    { id: 'mensajes', href: '/panel/mensajes' },
+    { id: 'promocion', href: '/panel/publicidad' },
+    { id: 'estadisticas', href: '/panel/estadisticas' },
+    { id: 'mi-negocio', href: '/panel/mi-negocio' },
+    { id: 'configuracion', href: '/panel/mi-cuenta' },
+]);
 
-/**
- * Menú de Autos y Propiedades, en el orden de todas las apps: inicio, trabajo diario, clientes, mensajes,
- * dinero, lo que ofreces, promoción, estadísticas y Configuración (tu negocio y tu cuenta).
- */
-const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
-    { href: '/panel', label: 'Inicio', icon: IconHome },
-    { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
-    { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
-    { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },
-    { href: '/panel/publicidad', label: 'Publicidad', icon: IconSpeakerphone, section: BUSINESS },
-    { href: '/panel/estadisticas', label: 'Estadísticas', icon: IconChartBar, visibility: 'professional_plus', section: BUSINESS },
-    { href: '/panel/mi-negocio', label: 'Configuración', icon: IconSettings, section: 'settings', sectionHidden: true },
-];
+/** Secciones que dependen del tipo de cuenta. */
+const VISIBILITY: Partial<Record<PanelSectionId, MarketplacePanelVisibility>> = { estadisticas: 'professional_plus' };
+
+/** Quien trabaja en un equipo atiende lo suyo; el negocio lo administra el dueño. */
+const AGENT_SECTIONS = new Set<PanelSectionId>(['inicio', 'publicaciones', 'clientes', 'mensajes', 'configuracion']);
+
 
 function canSee(
     itemVisibility: MarketplacePanelVisibility | undefined,
@@ -64,30 +48,17 @@ export function getMarketplacePanelNavItems(
     accountKind: PanelAccountKind | null = null,
 ): MarketplacePanelNavItem[] {
     const isCompanyAgent = !isPersonalAccount && accountRole === 'agent';
-    const agentWorkItems = new Set([
-        '/panel',
-        '/panel/publicaciones',
-        '/panel/contactos',
-        '/panel/mensajes',
-        '/panel/mi-negocio',
-    ]);
-    const visibleItems = isCompanyAgent
-        // Quien trabaja en un equipo configura solo su cuenta.
-        ? PANEL_NAV_ITEMS.filter((item) => agentWorkItems.has(item.href))
-            .map((item) => (item.href === '/panel/mi-negocio' ? { ...item, href: '/panel/mi-cuenta' } : item))
-        : PANEL_NAV_ITEMS;
+    const visibleItems = isCompanyAgent ? PANEL_NAV_ITEMS.filter((item) => AGENT_SECTIONS.has(item.id)) : PANEL_NAV_ITEMS;
 
     return visibleItems.filter((item) => canSee(
-        item.visibility,
+        VISIBILITY[item.id],
         accountRole,
         isPersonalAccount,
         accountKind,
     ));
 }
 
-export function isMarketplacePanelNavActive(pathname: string, href: string): boolean {
-    const path = cleanPanelPath(href);
-    if (path === '/panel') return pathname === '/panel';
-    if (path === '/panel/mi-cuenta' || path === '/panel/mi-negocio') return /^\/panel\/mi-(cuenta|negocio)(\/|$)/.test(pathname);
-    return pathname === path || pathname.startsWith(`${path}/`);
-}
+export const isMarketplacePanelNavActive = createPanelMatcher({
+    ...Object.fromEntries(PANEL_NAV_ITEMS.map((item) => [item.href, []])),
+    '/panel/mi-negocio': ['/panel/equipo'],
+});

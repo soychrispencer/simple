@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { PanelShell as SharedPanelShell } from '@simple/ui/panel';
+import { PanelShell as SharedPanelShell, withPanelAttention } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { NotificationBell } from '@/components/panel/notification-bell';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
-import { getPanelNavItems, isPanelNavActive, withSetupAttention } from '@/components/panel/panel-nav-config';
+import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
 import { buildAgendaCommandItems, createAgendaClientSearch } from '@/components/panel/agenda-command-palette';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -73,7 +73,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
     const navItems = useMemo(() => {
         const items = getPanelNavItems(vocab.Clients, accountRole, isPersonalAccount);
         if (setup.loading) return items;
-        return withSetupAttention(items, setup.steps.filter((step) => !step.complete).map((step) => step.href));
+        return withPanelAttention(items, setup.steps.filter((step) => !step.complete).map((step) => step.href), isPanelNavActive);
     }, [accountRole, isPersonalAccount, vocab.Clients, setup.loading, setup.steps]);
     const commandPalette = useMemo(() => ({
         items: buildAgendaCommandItems(navItems, vocab.Clients),

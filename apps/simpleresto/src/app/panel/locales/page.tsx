@@ -70,7 +70,7 @@ export default function BranchesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                title="Locales"
+                title="Estadísticas"
                 actions={can('location:manage') ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAdding(true)}><IconPlus size={18} stroke={2} /> Agregar local</PanelButton> : null}
             />
             {error ? <div className="mt-6"><PanelNotice tone="error">{error}</PanelNotice></div> : null}

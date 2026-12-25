@@ -1,41 +1,17 @@
 import type { TiendaProductCardView } from '@simple/types';
-import type { PanelCommandItem, PanelCommandPaletteProps } from '@simple/ui/panel';
 import {
-    tiendasAccountSectionTabs,
-    tiendasSettingsStoreTabs,
-} from '@/components/panel/panel-section-tabs';
-import type { TiendasPanelNavItem } from '@/components/panel/panel-nav-config';
+    panelNavCommands,
+    panelTabCommands,
+    type PanelCommandItem,
+    type PanelCommandPaletteProps,
+    type PanelTreeItem,
+} from '@simple/ui/panel';
+import { accountTabs, businessTabs, catalogTabs, promotionTabs, purchaseTabs } from '@/components/panel/panel-section-tabs';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
-const TAB_KEYWORDS: Record<string, string> = {
-    tienda: 'logo mercado pago transferencia rut envios despacho retiro',
-    planes: 'free pro negocios suscripcion 0 comision',
-    datos: 'perfil personal nombre foto correo',
-    ubicacion: 'direcciones comuna region despacho libreta',
-    notificaciones: 'alertas avisos correo precio stock',
-    preferencias: 'tema claro oscuro apariencia',
-    seguridad: 'contrasena clave sesiones',
-    plataformas: 'ecosistema simpletickets simpleagenda simpleautos simplepropiedades',
-    ayuda: 'soporte whatsapp correo contacto',
-};
-
-function tabItems(
-    group: string,
-    tabs: Array<{ key: string; label: string; href: string }>,
-    prefix: string,
-): PanelCommandItem[] {
-    return tabs.map((tab) => ({
-        id: `${prefix}-${tab.key}`,
-        label: `${prefix} › ${tab.label}`,
-        href: tab.href,
-        group,
-        keywords: TAB_KEYWORDS[tab.key],
-    }));
-}
-
-export function buildTiendasCommandItems(navItems: TiendasPanelNavItem[]): PanelCommandItem[] {
+export function buildTiendasCommandItems(navItems: PanelTreeItem[]): PanelCommandItem[] {
     return [
-        ...navItems.map((item) => ({ id: item.href, label: item.label, href: item.href, group: 'Ir a' })),
+        ...panelNavCommands(navItems),
         {
             id: 'publicar-producto',
             label: 'Publicar un producto',
@@ -50,8 +26,11 @@ export function buildTiendasCommandItems(navItems: TiendasPanelNavItem[]): Panel
             group: 'Acciones',
             keywords: 'csv importar migrar shopify mercadolibre',
         },
-        ...tabItems('Configuración', tiendasSettingsStoreTabs, 'Tu tienda'),
-        ...tabItems('Configuración', tiendasAccountSectionTabs, 'Tu cuenta'),
+        ...panelTabCommands('Catálogo', catalogTabs),
+        ...panelTabCommands('Promoción', promotionTabs),
+        ...panelTabCommands('Tus compras', purchaseTabs),
+        ...panelTabCommands('Mi negocio', businessTabs),
+        ...panelTabCommands('Configuración', accountTabs),
     ];
 }
 

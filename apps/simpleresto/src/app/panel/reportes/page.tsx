@@ -89,7 +89,7 @@ export default function ReportesPage() {
     if (!allowed) {
         return (
             <PanelPageFrame>
-                <RestoPageHeader title="Reportes" />
+                <RestoPageHeader title="Estadísticas" />
                 <PanelNotice tone="info" className="mt-6">Solo el dueño o un administrador puede ver las ventas del local.</PanelNotice>
             </PanelPageFrame>
         );
@@ -101,11 +101,11 @@ export default function ReportesPage() {
     return (
         <PanelPageFrame>
             <RestoPageHeader
-                title="Reportes"
+                title="Estadísticas"
                 description={view === 'products' ? 'Qué destacar, ajustar o retirar de tu carta.' : view === 'ask' ? 'Respuestas a partir de los datos de tu local.' : invalid ? 'Elige las fechas del reporte.' : <>Cómo le fue a tu local: {rangeLabel(range)}.</>}
             />
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div className="ro-segment" role="tablist" aria-label="Reportes">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div className="ro-segment" role="tablist" aria-label="Secciones de estadísticas">
                 {([['sales', 'Ventas'], ['products', 'Platos'], ...(activeLocation.flags.ai ? [['ask', 'Preguntar']] : [])] as Array<[typeof view, string]>).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>)}
             </div>
             {view === 'sales' ? <div className="w-full sm:w-44"><ModernSelect ariaLabel="Período" value={preset} options={PRESETS.map((item) => ({ value: item.key, label: item.label }))} onChange={(next) => {

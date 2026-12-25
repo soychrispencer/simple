@@ -1,69 +1,45 @@
 'use client';
 
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { ACCOUNT_APPEARANCE_PAGE, ACCOUNT_LOCATION_PAGE, ACCOUNT_SECURITY_PAGE } from './account-copy.js';
+import { ACCOUNT_HELP_PAGE, ACCOUNT_PLATFORMS_PAGE } from './account-platforms.js';
+import { buildAccountTabs } from './panel-tree.js';
 import type { PanelSectionTabItem } from './panel-section-tabs.js';
-import { PanelSettingsGroups, PanelSettingsShell } from './panel-settings-shell.js';
-import { ACCOUNT_HELP_TAB, ACCOUNT_PLATFORMS_TAB } from './account-platforms.js';
+import { PanelSettingsShell } from './panel-settings-shell.js';
 
-export const DEFAULT_ACCOUNT_SECTION_TABS: PanelSectionTabItem[] = [
-    { key: 'datos', label: 'Datos personales', href: '/panel/mi-cuenta' },
-    { key: 'seguridad', label: 'Seguridad', href: '/panel/mi-cuenta/seguridad' },
-    { key: 'notificaciones', label: 'Notificaciones', href: '/panel/mi-cuenta/notificaciones' },
-    { key: 'ubicacion', label: 'Ubicación', href: '/panel/mi-cuenta/ubicacion' },
-    { key: 'apariencia', label: 'Apariencia', href: '/panel/mi-cuenta/apariencia' },
-    { key: 'integraciones', label: 'Integraciones', href: '/panel/mi-cuenta/integraciones' },
-    { key: 'suscripcion', label: 'Suscripción', href: '/panel/mi-cuenta/suscripcion' },
-];
+/** Configuración en Autos y Propiedades. */
+export const MARKETPLACE_ACCOUNT_SECTION_TABS = buildAccountTabs({
+    ubicacion: '/panel/mi-cuenta/ubicacion',
+    guardados: '/panel/mi-cuenta/guardados',
+    integraciones: '/panel/mi-cuenta/integraciones',
+    plan: '/panel/mi-cuenta/suscripcion',
+});
 
-export const MARKETPLACE_ACCOUNT_SAVED_TAB: PanelSectionTabItem = {
-    key: 'guardados',
-    label: 'Guardados',
-    href: '/panel/mi-cuenta/guardados',
+/** Lo que se lee bajo el título de cada sección común; la app puede poner el suyo. */
+const DESCRIPTIONS: Partial<Record<string, string>> = {
+    datos: 'Tu nombre, foto y contacto. Son los mismos en todas las apps de Simple.',
+    seguridad: ACCOUNT_SECURITY_PAGE.description,
+    notificaciones: 'Cómo te avisamos de las novedades de tu cuenta.',
+    ubicacion: ACCOUNT_LOCATION_PAGE.description,
+    apariencia: ACCOUNT_APPEARANCE_PAGE.description,
+    plataformas: ACCOUNT_PLATFORMS_PAGE.description,
+    ayuda: ACCOUNT_HELP_PAGE.description,
 };
-
-/** Inserta pestañas extra antes de una pestaña existente. */
-export function buildAccountSectionTabs(
-    insertBefore: PanelSectionTabItem['key'],
-    extraTabs: PanelSectionTabItem[],
-): PanelSectionTabItem[] {
-    const index = DEFAULT_ACCOUNT_SECTION_TABS.findIndex((tab) => tab.key === insertBefore);
-    if (index < 0 || extraTabs.length === 0) {
-        return [...DEFAULT_ACCOUNT_SECTION_TABS];
-    }
-    return [
-        ...DEFAULT_ACCOUNT_SECTION_TABS.slice(0, index),
-        ...extraTabs,
-        ...DEFAULT_ACCOUNT_SECTION_TABS.slice(index),
-    ];
-}
-
-/** Secciones de Configuración en Autos y Propiedades. */
-export const MARKETPLACE_ACCOUNT_SECTION_TABS = [
-    ...buildAccountSectionTabs('integraciones', [MARKETPLACE_ACCOUNT_SAVED_TAB]),
-    ACCOUNT_PLATFORMS_TAB,
-    ACCOUNT_HELP_TAB,
-];
 
 export type PanelAccountShellProps = {
     activeKey: string;
-    tabs?: PanelSectionTabItem[];
-    description?: string;
+    tabs: PanelSectionTabItem[];
+    description?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
     /** Cambia de sección sin salir de la página. */
     onTabChange?: (key: string) => void;
 };
 
-/** Las secciones de tu cuenta dentro de Configuración. */
-export function PanelAccountShell({ activeKey, tabs = DEFAULT_ACCOUNT_SECTION_TABS, description, actions, children, onTabChange }: PanelAccountShellProps) {
-    const groups = useContext(PanelSettingsGroups) ?? [{ label: 'Tu cuenta', items: tabs }];
-    const select = onTabChange && ((key: string) => {
-        if (!tabs.some((tab) => tab.key === key)) return false;
-        onTabChange(key);
-        return true;
-    });
+/** Configuración: todo lo de tu cuenta, igual en todas las apps. */
+export function PanelAccountShell({ activeKey, tabs, description, actions, children, onTabChange }: PanelAccountShellProps) {
     return (
-        <PanelSettingsShell groups={groups} activeKey={activeKey} description={description} actions={actions} onSelect={select}>
+        <PanelSettingsShell title="Configuración" items={tabs} activeKey={activeKey} description={description ?? DESCRIPTIONS[activeKey]} actions={actions} onSelect={onTabChange}>
             {children}
         </PanelSettingsShell>
     );

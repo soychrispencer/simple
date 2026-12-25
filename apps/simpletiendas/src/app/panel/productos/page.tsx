@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconFileImport, IconPlus } from '@tabler/icons-react';
 import type { TiendaProductStatus } from '@simple/types';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { catalogTabs } from '@/components/panel/panel-section-tabs';
 import { todayKey } from '@simple/utils';
 import { CatalogImport } from '@/components/panel/catalog-import';
 import { SellerProductItem, type SellerProductRow } from '@/components/panel/seller-product-item';
@@ -111,6 +112,7 @@ export default function SellerProductsPage() {
                     </div>
                 )}
             />
+            <PanelSectionTabs items={catalogTabs} activeKey="productos" ariaLabel="Secciones del catálogo" />
 
             {notice ? <PanelNotice tone={noticeTone}>{notice}</PanelNotice> : null}
             {importOpen ? (

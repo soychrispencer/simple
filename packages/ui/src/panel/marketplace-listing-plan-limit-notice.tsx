@@ -24,7 +24,7 @@ export function MarketplacePublishMessageNotice({
                 </Link>
                 {' · '}
                 <Link href={miNegocioHref} className="font-medium underline text-(--accent-ink)">
-                    Configuración
+                    Mi negocio
                 </Link>
             </PanelNotice>
         );

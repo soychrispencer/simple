@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import type { TiendaPlanCatalogItem } from '@simple/types';
-import { PanelNotice } from '@simple/ui/panel';
-import { TiendasSettingsShell } from '@/components/panel/tiendas-settings-shell';
+import { PanelAccountShell, PanelNotice } from '@simple/ui/panel';
+import { accountTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -108,7 +108,7 @@ export default function PlanesPage() {
     };
 
     return (
-        <TiendasSettingsShell activeKey="planes" description={currentPlan ? `Tienes el plan ${currentPlan.name}. Ninguno cobra comisión por venta.` : undefined}>
+        <PanelAccountShell tabs={accountTabs} activeKey="plan" description={currentPlan ? `Tienes el plan ${currentPlan.name}. Ninguno cobra comisión por venta.` : undefined}>
             <div className="grid gap-4">
                 {notice ? <PanelNotice tone={noticeTone}>{notice}</PanelNotice> : null}
                 <div className="grid gap-4 lg:grid-cols-3">
@@ -134,6 +134,6 @@ export default function PlanesPage() {
                     })}
                 </div>
             </div>
-        </TiendasSettingsShell>
+        </PanelAccountShell>
     );
 }

@@ -4405,13 +4405,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
             return c.json({ ok: false, error: 'Método de pago no válido.' }, 400);
         }
         if (requestedPaymentMethod === 'mp' && !(profile.acceptsMp && profile.mpAccessToken)) {
-            return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+            return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Mi negocio → Pagos antes de elegir este método.' }, 400);
         }
         if (requestedPaymentMethod === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
-            return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+            return c.json({ ok: false, error: 'Configura tus datos de transferencia en Mi negocio → Pagos antes de elegir este método.' }, 400);
         }
         if (requestedPaymentMethod === 'link' && !(profile.acceptsPaymentLink && profile.paymentLinkUrl)) {
-            return c.json({ ok: false, error: 'Configura tu link de pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+            return c.json({ ok: false, error: 'Configura tu link de pago en Mi negocio → Pagos antes de elegir este método.' }, 400);
         }
         const creation = await withCurrentAgendaProfileWrite(user.id, profile, async (tx, current) => {
             if (isFreePlan(current)) {
@@ -4745,13 +4745,13 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
                 patch.bookingPaymentMethod = null;
             } else if (rawPm === 'mp' || rawPm === 'transfer' || rawPm === 'link' || rawPm === 'cash') {
                 if (rawPm === 'mp' && !(profile.acceptsMp && profile.mpAccessToken)) {
-                    return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                    return c.json({ ok: false, error: 'Conecta y activa Mercado Pago en Mi negocio → Pagos antes de elegir este método.' }, 400);
                 }
                 if (rawPm === 'transfer' && !(profile.acceptsTransfer && profile.bankTransferData)) {
-                    return c.json({ ok: false, error: 'Configura tus datos de transferencia en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                    return c.json({ ok: false, error: 'Configura tus datos de transferencia en Mi negocio → Pagos antes de elegir este método.' }, 400);
                 }
                 if (rawPm === 'link' && !(profile.acceptsPaymentLink && profile.paymentLinkUrl)) {
-                    return c.json({ ok: false, error: 'Configura tu link de pago en Cobros → Cómo te pagan antes de elegir este método.' }, 400);
+                    return c.json({ ok: false, error: 'Configura tu link de pago en Mi negocio → Pagos antes de elegir este método.' }, 400);
                 }
                 patch.bookingPaymentMethod = rawPm;
             } else {

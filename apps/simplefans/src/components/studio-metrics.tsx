@@ -30,6 +30,8 @@ type Props = {
     onGoToPosts: () => void;
     onGoToStore: (subTab?: 'catalog' | 'campaigns' | 'orders') => void;
     onGoToFinanzas?: () => void;
+    /** Dónde se elige cómo te pagan. */
+    paymentsHref: string;
     onNewPost?: () => void;
 };
 
@@ -50,6 +52,7 @@ export function StudioMetricsDashboard({
     onGoToPosts,
     onGoToStore,
     onGoToFinanzas,
+    paymentsHref,
     onNewPost,
 }: Props) {
     const [chartRange, setChartRange] = useState<'7d' | '30d'>('7d');
@@ -143,7 +146,7 @@ export function StudioMetricsDashboard({
                     || (profile?.acceptsTransfer && profile?.bankTransferData)
                     || (profile?.acceptsPaymentLink && profile?.paymentLinkUrl),
                 ),
-                onClick: canViewFinanzas ? onGoToFinanzas : undefined,
+                href: canViewFinanzas ? paymentsHref : undefined,
             },
             {
                 id: 'catalog',
@@ -174,7 +177,7 @@ export function StudioMetricsDashboard({
         canViewFinanzas,
         canViewStore,
         canEditContent,
-        onGoToFinanzas,
+        paymentsHref,
         onGoToStore,
         onNewPost,
         onGoToPosts,

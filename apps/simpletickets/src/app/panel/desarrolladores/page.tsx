@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconCopy, IconSend, IconTrash } from '@tabler/icons-react';
 import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
-import { PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelAccountShell, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketApiKeyView, TicketWebhookDeliveryView, TicketWebhookEndpointView } from '@simple/types';
-import { TicketsSettingsShell } from '@/components/panel/tickets-settings-shell';
+import { accountTabs } from '@/components/panel/panel-section-tabs';
 import {
     createDeveloperApiKey,
     createDeveloperWebhook,
@@ -132,7 +132,7 @@ export default function OrganizerDevelopersPage() {
 
     const copy = (value: string, done: string) => { void navigator.clipboard?.writeText(value); toast(done, 'success'); };
     return (
-        <TicketsSettingsShell activeKey="desarrolladores" description="Para conectar tus propios sistemas: consulta por API y avisos automáticos firmados.">
+        <PanelAccountShell tabs={accountTabs} activeKey="integraciones" description="Para conectar tus propios sistemas: consulta por API y avisos automáticos firmados.">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
                 {revealedKey ? <Secret title="Guarda esta llave ahora" detail="No volverá a mostrarse completa." value={revealedKey} onCopy={() => copy(revealedKey, 'Llave copiada')} /> : null}
                 {revealedSecret ? <Secret title="Clave para comprobar la firma" detail="Llega en X-SimpleTickets-Signature." value={revealedSecret} onCopy={() => copy(revealedSecret, 'Clave copiada')} /> : null}
@@ -206,7 +206,7 @@ export default function OrganizerDevelopersPage() {
                     </section>
                 ) : null}
             </div>
-        </TicketsSettingsShell>
+        </PanelAccountShell>
     );
 }
 

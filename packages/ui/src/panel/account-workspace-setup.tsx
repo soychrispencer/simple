@@ -230,7 +230,7 @@ export function AccountWorkspaceSetup({
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 border-(--border)">
-                <p className="text-xs text-(--fg-muted)">Lo puedes cambiar después desde Configuración.</p>
+                <p className="text-xs text-(--fg-muted)">Lo puedes cambiar después desde Mi negocio.</p>
                 <div className="flex items-center gap-2">
                     <PanelButton type="button" variant="ghost" onClick={onDismiss} disabled={saving}>
                         Ahora no
