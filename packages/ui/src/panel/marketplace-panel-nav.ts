@@ -2,7 +2,7 @@
 
 import type { ComponentType } from 'react';
 import {
-    IconLayoutDashboard,
+    IconHome,
     IconChartBar,
     IconListDetails,
     IconRocket,
@@ -29,7 +29,7 @@ const BUSINESS = 'Negocio';
 
 /** Menú del panel de Autos y Propiedades: mismo esqueleto que el resto de Simple. Mi cuenta se abre desde tu foto (y "Más" en el celular). */
 const PANEL_NAV_ITEMS: MarketplacePanelNavItem[] = [
-    { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
+    { href: '/panel', label: 'Inicio', icon: IconHome },
     { href: '/panel/publicaciones', label: 'Publicaciones', icon: IconListDetails },
     { href: '/panel/contactos', label: 'Contactos', icon: IconAddressBook },
     { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },

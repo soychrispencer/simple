@@ -435,7 +435,6 @@ export function FansShell({
                 collapsedStorageKey="simplefans:panel:collapsed"
                 accountHref={user ? '/cuenta' : null}
                 accountLabel="Tu cuenta"
-                commandPalette={null}
                 accountSlot={user ? undefined : guestAccountSlot}
                 mobileDrawerTitle="Menú"
                 showVerificationBanner={false}

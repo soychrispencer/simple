@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     IconInbox,
-    IconLayoutDashboard,
+    IconHome,
     IconSettings,
     IconSpeakerphone,
     IconUsers,
@@ -16,7 +16,7 @@ import { PanelPageFrame, PanelShell } from '@simple/ui/panel';
 import { logoutAdmin, type AdminSessionUser } from '@/lib/api';
 
 const ADMIN_NAV_BASE = [
-    { href: '/', label: 'Inicio', shortLabel: 'Inicio', icon: IconLayoutDashboard },
+    { href: '/', label: 'Inicio', shortLabel: 'Inicio', icon: IconHome },
     { href: '/cuentas', label: 'Cuentas', shortLabel: 'Cuentas', icon: IconUsers },
     { href: '/operacion', label: 'Operación', shortLabel: 'Operación', icon: IconInbox },
 ];

@@ -2,7 +2,7 @@
 
 import type { ComponentType } from 'react';
 import {
-    IconLayoutDashboard,
+    IconHome,
     IconUsersGroup,
     IconMusic,
     IconBell,
@@ -91,7 +91,7 @@ export function getPanelNavItems(
             id: 'home',
             href: panelSectionHref('home'),
             label: mode === 'client' ? 'Mi portal' : 'Inicio',
-            icon: IconLayoutDashboard,
+            icon: IconHome,
         },
     ];
 

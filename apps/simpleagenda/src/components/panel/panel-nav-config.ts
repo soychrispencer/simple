@@ -1,5 +1,5 @@
 import {
-    IconLayoutDashboard,
+    IconHome,
     IconCalendarEvent,
     IconUsers,
     IconMessageCircle,
@@ -32,7 +32,7 @@ const SETTINGS = 'settings';
  */
 function buildBaseItems(clientsLabel: string): PanelNavItem[] {
     return [
-        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
+        { href: '/panel', label: 'Inicio', icon: IconHome },
         { href: '/panel/agenda', label: 'Agenda', icon: IconCalendarEvent },
         { href: '/panel/clientes', label: clientsLabel, icon: IconUsers },
         { href: '/panel/mensajes', label: 'Mensajes', icon: IconMessageCircle },

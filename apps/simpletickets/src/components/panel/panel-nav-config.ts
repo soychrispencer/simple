@@ -1,6 +1,6 @@
 import {
     IconCalendarEvent,
-    IconLayoutDashboard,
+    IconHome,
     IconMail,
     IconQrcode,
     IconReceipt,
@@ -26,7 +26,7 @@ const SETTINGS = 'settings';
 
 export function getTicketsPanelNavItems(): TicketsPanelNavItem[] {
     return [
-        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
+        { href: '/panel', label: 'Inicio', icon: IconHome },
         { href: '/panel/eventos', label: 'Eventos', icon: IconCalendarEvent },
         { href: '/panel/ventas', label: 'Ventas', icon: IconReceipt },
         { href: '/panel/asistentes', label: 'Asistentes', icon: IconUsers },

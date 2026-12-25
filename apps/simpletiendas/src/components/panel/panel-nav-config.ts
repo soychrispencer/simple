@@ -2,7 +2,7 @@ import {
     IconChartBar,
     IconFolders,
     IconHeart,
-    IconLayoutDashboard,
+    IconHome,
     IconMessageQuestion,
     IconPackage,
     IconQrcode,
@@ -30,7 +30,7 @@ const SETTINGS = 'settings';
 
 export function getTiendasPanelNavItems(): TiendasPanelNavItem[] {
     return [
-        { href: '/panel', label: 'Inicio', icon: IconLayoutDashboard },
+        { href: '/panel', label: 'Inicio', icon: IconHome },
         { href: '/panel/productos', label: 'Catálogo', icon: IconPackage },
         { href: '/panel/pedidos', label: 'Ventas', icon: IconReceipt2 },
         { href: '/panel/preguntas', label: 'Preguntas', icon: IconMessageQuestion },
