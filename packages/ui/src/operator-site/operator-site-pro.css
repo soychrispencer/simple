@@ -138,10 +138,6 @@
     box-shadow: none;
 }
 
-.sp-btn:has(.sp-btn__circle) {
-    border-radius: var(--radius-action);
-}
-
 .sp-btn__circle {
     display: grid;
     place-items: center;
@@ -149,7 +145,7 @@
     height: 3rem;
     flex-shrink: 0;
     margin-left: auto;
-    border-radius: var(--radius-action-mark);
+    border-radius: 9999px;
     background: var(--app-color, var(--accent-contrast));
     color: var(--app-color-contrast, var(--accent));
 }

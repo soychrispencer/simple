@@ -44,7 +44,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
     ariaLabel: string;
 }) {
     return (
-        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-xl border p-1 gap-1 border-(--border)">
+        <div role="radiogroup" aria-label={ariaLabel} className="inline-flex rounded-full border p-1 gap-1 border-(--border)">
             {options.map((option) => {
                 const active = option.value === value;
                 return (
@@ -54,7 +54,7 @@ function Choice<T extends string>({ value, options, onChange, ariaLabel }: {
                         role="radio"
                         aria-checked={active}
                         onClick={() => onChange(option.value)}
-                        className={`rounded-button px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'bg-(--accent) text-(--accent-contrast)' : 'text-(--fg-secondary)'}`}
+                        className={`rounded-button px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'simple-picked' : 'text-(--fg-secondary)'}`}
                     >
                         {option.label}
                     </button>

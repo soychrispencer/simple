@@ -27,8 +27,8 @@
     --signal-hover: color-mix(in srgb, var(--app-color) 88%, #0b0b0c);
     --signal-contrast: var(--app-color-contrast);
 
-    /* Formas: tarjetas grandes, bloques, piezas chicas y controles (botones, campos, menú).
-       Filtros, etiquetas, personas y contadores van siempre redondos. */
+    /* Formas: lo que contiene (tarjetas, campos, menú) es semirredondo;
+       lo que se toca (botones, filtros, íconos) es redondo. */
     --radius-large: 2.25rem;
     --radius-block: 1.75rem;
     --radius-small: 1.25rem;
@@ -36,8 +36,7 @@
     --radius-card: var(--radius-small);
     --radius-panel: var(--radius-large);
     --radius-button: 9999px;
-    --radius-action: 9999px;
-    --radius-action-mark: 9999px;
+    --radius-field: 9999px;
     --radius-md: 0.625rem;
     --radius-lg: 0.875rem;
     --radius-xl: var(--radius-small);
@@ -357,7 +356,7 @@ body {
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        border-radius: var(--radius-action);
+        border-radius: 9999px;
         padding: 0.5rem 0.5rem 0.5rem 1.75rem;
         background: var(--accent);
         color: var(--accent-contrast);
@@ -382,7 +381,7 @@ body {
         flex-shrink: 0;
         align-items: center;
         justify-content: center;
-        border-radius: var(--radius-action-mark);
+        border-radius: 9999px;
         background: var(--app-color);
         color: var(--app-color-contrast);
         transition: transform var(--motion-change) var(--motion-ease);
@@ -444,6 +443,9 @@ body {
     }
 
     :is(.panel-card, .simple-card) .simple-chip:not([aria-pressed="true"], [aria-current="true"], [aria-selected="true"], .simple-chip--ink) { background: var(--bg-subtle); }
+
+    /* Opción elegida dentro de un grupo pequeño. */
+    .simple-picked { background: var(--filter-on, var(--accent)); color: var(--filter-on-text, var(--accent-contrast)); font-weight: 600; }
 
     /* Dos o tres dibujos para cambiar la vista: tarjetas o lista. */
     .simple-switcher {
@@ -1081,7 +1083,7 @@ body {
         position: absolute;
         inset: 0 0 auto;
         height: var(--pill-h, 0);
-        border-radius: var(--radius-button);
+        border-radius: var(--radius-field);
         background: var(--accent);
         opacity: 0;
         pointer-events: none;
@@ -1099,7 +1101,7 @@ body {
         flex-shrink: 0;
         align-items: center;
         gap: calc((var(--side-cell) - var(--side-icon)) / 2 + 0.5rem);
-        border-radius: var(--radius-button);
+        border-radius: var(--radius-field);
         padding-inline: calc((var(--side-cell) - var(--side-icon)) / 2) 1rem;
         color: var(--fg-secondary);
         font-size: 1rem;
@@ -1249,7 +1251,7 @@ body {
     .simple-side__currency:hover { background: var(--bg-muted); }
     .simple-side__currency svg { color: var(--fg-muted); }
 
-    .simple-side__select { width: 100%; min-height: 2.75rem; border-radius: var(--radius-button); padding-inline: 1rem; background: var(--bg-subtle); color: var(--fg); }
+    .simple-side__select { width: 100%; min-height: 2.75rem; border-radius: var(--radius-field); padding-inline: 1rem; background: var(--bg-subtle); color: var(--fg); }
 
     /* Avisos sin leer: el globo lleva el color de la app. */
     .simple-frame__tools .header-icon-chip > .simple-count { background: var(--app-color); color: var(--app-color-contrast); }
@@ -1815,7 +1817,7 @@ input[type="checkbox"]:not(:checked) {
         height: 4rem;
         align-items: center;
         gap: 0.75rem;
-        border-radius: var(--radius-button);
+        border-radius: var(--radius-field);
         padding: 0 0.375rem 0 1.25rem;
         background: var(--surface);
         color: var(--fg);

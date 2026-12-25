@@ -13,15 +13,12 @@
 
 /* Formas nuevas en prueba: si gustan, pasan a theme-simple.css para las diez apps. */
 :root {
-    --radius-large: 1.5rem;
-    --radius-block: 1.5rem;
-    --radius-small: 1rem;
-    --radius-2xl: 1rem;
-    --radius-lg: 0.75rem;
-    --radius: 0.75rem;
-    --radius-button: 0.75rem;
-    --radius-action: 1rem;
-    --radius-action-mark: 0.625rem;
+    --radius-large: 1.75rem;
+    --radius-block: 1.75rem;
+    --radius-small: 1.25rem;
+    --radius-2xl: 1.25rem;
+    --radius: 0.875rem;
+    --radius-field: 0.875rem;
     /* El negro queda para la acción principal: el filtro elegido va en gris. */
     --filter-on: color-mix(in srgb, var(--fg) 12%, var(--bg));
     --filter-on-text: var(--fg);
@@ -42,7 +39,7 @@
     height: auto;
     min-height: 3rem;
     padding: 0.5rem 0.875rem;
-    border-radius: var(--radius-button);
+    border-radius: var(--radius-field);
     font-size: 1rem;
     color: var(--fg);
     outline: none;
@@ -74,7 +71,7 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.5rem 0.875rem;
-    border-radius: var(--radius-button);
+    border-radius: var(--radius-field);
     font-size: 1rem;
     color: var(--fg);
     outline: none;

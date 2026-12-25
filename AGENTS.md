@@ -97,6 +97,6 @@ Cuando el blanco y negro no alcanza, el color ya está en el tema:
 - Estados de trabajo (cocina, mesas, caja): `--state-ok`, `--state-warn`, `--state-info`, con `-soft` para el fondo y `-mark` para puntos y bordes. El rojo es `--color-error`.
 - Otras marcas: `--brand-google`, `--brand-instagram`, `--brand-mercadopago`… Color de cada app cuando salen varias juntas: `--app-agenda`, `--app-autos`…
 - Lo que siempre va sobre blanco (un QR, una hoja, la muestra de un anuncio): clase `simple-light`.
-- Formas (en prueba en SimpleAgenda): botones, campos e íconos `rounded-button`; tarjetas grandes `--radius-block`, chicas `--radius-small`. Redondo solo para personas, contadores, etiquetas y filtros. `simple-chip` es filtro si lleva `aria-pressed` o `aria-selected`; si no, es botón. El botón con flecha usa `--radius-action`. El negro es de la acción principal: un filtro elegido va en `--filter-on`.
+- Formas (en prueba en SimpleAgenda): lo que se toca es redondo (`rounded-button`: botones, íconos, filtros); lo que contiene es semirredondo (tarjetas `--radius-block`, chicas `--radius-small`, campos y menú `--radius-field`). El negro es de la acción principal: un filtro elegido va en `--filter-on`.
 - Un color que viene de los datos: `style={{ '--swatch': color } as CSSProperties}` y la clase `bg-(--swatch)`.
 Si una regla está mal, se cambia la regla en `scripts/check-design.mjs`, con su prueba.

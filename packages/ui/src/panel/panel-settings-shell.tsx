@@ -69,7 +69,7 @@ export function PanelSettingsShell({ title, items, activeKey, description, actio
                                             scroll={false}
                                             onClick={onSelect ? (event) => { event.preventDefault(); onSelect(item.key); } : undefined}
                                             aria-current={active ? 'page' : undefined}
-                                            className={`flex h-10 items-center rounded-button px-4 text-sm transition-colors hover:bg-(--surface) ${active ? 'bg-(--surface) text-(--fg) font-semibold' : 'text-(--fg-secondary) font-medium'}`}
+                                            className={`flex h-10 items-center rounded-(--radius-field) px-4 text-sm transition-colors hover:bg-(--surface) ${active ? 'bg-(--surface) text-(--fg) font-semibold' : 'text-(--fg-secondary) font-medium'}`}
                                         >
                                             {item.label}
                                         </Link>

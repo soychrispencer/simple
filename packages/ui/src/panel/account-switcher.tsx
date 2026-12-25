@@ -126,7 +126,7 @@ export function PanelAccountSwitcher({
     return (
         <div className="container-app flex flex-col items-end gap-2 py-2">
             <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
-                <label className="flex max-w-full items-center gap-2 min-h-12 rounded-button border border-(--border) bg-(--surface) px-4">
+                <label className="flex max-w-full items-center gap-2 min-h-12 rounded-(--radius-field) border border-(--border) bg-(--surface) px-4">
                     <IconBuildingStore size={16} className="text-(--fg-muted)" aria-hidden="true" />
                     <span className="sr-only">Espacio activo</span>
                     {canSwitch ? (

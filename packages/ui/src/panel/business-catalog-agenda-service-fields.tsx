@@ -259,7 +259,7 @@ export function BusinessCatalogAgendaServiceFields({
                                 onChange('isPresential', value !== 'online');
                             }}
                             className={`h-9 rounded-full text-sm transition-colors ${modality === value
-                                ? 'bg-(--signal,var(--accent)) font-semibold text-[color:var(--signal-contrast,var(--accent-contrast))]'
+                                ? 'simple-picked'
                                 : 'text-fg-muted hover:text-fg'}`}
                         >
                             {label}

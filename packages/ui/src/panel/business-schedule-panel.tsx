@@ -172,7 +172,7 @@ function CompactDayRow({
                                     disabled={disabled}
                                     onClick={() => onModalityChange(value)}
                                     className={`h-7 rounded-full px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected
-                                        ? 'bg-(--signal,var(--accent)) font-semibold text-[color:var(--signal-contrast,var(--accent-contrast))]'
+                                        ? 'simple-picked'
                                         : 'text-fg-muted hover:text-fg'}`}
                                 >
                                     {label}
