@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback } from 'react';
-import PanelSectionHeader from '@/components/panel/panel-section-header';
 import BoostManager from '@/components/panel/boost-manager';
 import { fetchMyPanelListings } from '@simple/utils';
 import {
@@ -14,7 +13,7 @@ import {
   updateAdCampaignLifecycle,
 } from '@/lib/advertising';
 import { confirmCheckout, startAdvertisingCheckout } from '@/lib/payments';
-import { MarketplaceCampaignBuilder, MarketplacePublicidadShell } from '@simple/ui/panel';
+import { MarketplaceCampaignBuilder, MarketplacePublicidadShell, PanelPageHeader } from '@simple/ui/panel';
 import { getVerticalAdvertisingConfig, isMarketplacePaidPromotionEnabled } from '@simple/utils';
 
 const VERTICAL = 'propiedades' as const;
@@ -35,7 +34,7 @@ export default function PublicidadPage() {
     <MarketplacePublicidadShell
       vertical={VERTICAL}
       header={
-        <PanelSectionHeader
+        <PanelPageHeader
           title={config.copy.pageTitle}
           description={config.copy.pageDescription}
         />

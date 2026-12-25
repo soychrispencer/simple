@@ -24,14 +24,11 @@ import {
     IconPhoto,
     IconPill,
     IconFile,
-    IconUserCircle,
-    IconId,
     IconPlus,
     IconX,
     IconTag,
     IconPackage,
     IconEdit,
-    IconHistory,
     IconCertificate,
 } from '@tabler/icons-react';
 import { buildWhatsAppClickUrl, resolveClientWhatsAppPhone } from '@/lib/whatsapp-click';
@@ -66,13 +63,13 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { usePanelUndo } from '@simple/ui/panel';
+import { PanelPillNav, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { ClientConsentsPanel } from '@/components/panel/clients/client-consents-panel';
 import { ClientAccessLog } from '@/components/panel/clients/client-access-log';
 import { usePanelFormatters } from '@simple/auth';
-import { STATUS_COLORS, STATUS_LABELS } from '@/lib/appointment-status';
+import { STATUS_LABELS, STATUS_TONES } from '@/lib/appointment-status';
 
 const TIMELINE_LABELS: Record<string, string> = {
     'relationship.created': 'Alta en agenda',
@@ -546,39 +543,26 @@ export default function ClienteFichaPage() {
             </div>
 
             <div className={`mb-6 grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:gap-4 ${age !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
-                <StatCard label="Sesiones" value={String(completedAppts.length)} />
-                <StatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
-                <StatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
-                {age !== null && <StatCard label="Edad" value={`${age} años`} />}
+                <PanelStatCard label="Sesiones" value={String(completedAppts.length)} />
+                <PanelStatCard label="Total cobrado" value={totalPaid > 0 ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(totalPaid) : '$0'} />
+                <PanelStatCard label="Primera cita" value={sortedAppts.length > 0 ? fmt.dateLong(sortedAppts[0].startsAt) : '—'} />
+                {age !== null && <PanelStatCard label="Edad" value={`${age} años`} />}
             </div>
 
             {/* Tabs */}
-            <div
-                className="flex items-center gap-1 mb-5 overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0"
-                role="tablist"
-                aria-label={`Secciones del ${vocab.client}`}
-            >
-                {[
-                    { key: 'overview' as const, label: 'Resumen', icon: IconUserCircle },
-                    { key: 'history' as const, label: `Historial${appointments.length > 0 ? ` (${appointments.length})` : ''}`, icon: IconHistory },
-                    { key: 'notes' as const, label: `Notas${attachments.length > 0 ? ` · ${attachments.length} archivo${attachments.length === 1 ? '' : 's'}` : ''}`, icon: IconNotes },
-                    { key: 'data' as const, label: 'Datos', icon: IconId },
-                ].map(({ key, label, icon: Icon }) => {
-                    const isActive = activeTab === key;
-                    return (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => setActiveTab(key)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-button text-xs whitespace-nowrap transition-colors ${isActive ? 'bg-(--accent-soft) text-(--accent-ink) font-semibold' : 'bg-transparent text-(--fg-muted) font-medium'}`}
-                        >
-                            <Icon size={13} />
-                            {label}
-                        </button>
-                    );
-                })}
+            <div className="mb-5">
+                <PanelPillNav
+                    size="sm"
+                    ariaLabel={`Secciones del ${vocab.client}`}
+                    activeKey={activeTab}
+                    onChange={(key) => setActiveTab(key as typeof activeTab)}
+                    items={[
+                        { key: 'overview', label: 'Resumen' },
+                        { key: 'history', label: 'Historial', badge: appointments.length > 0 ? String(appointments.length) : undefined },
+                        { key: 'notes', label: 'Notas', badge: attachments.length > 0 ? String(attachments.length) : undefined },
+                        { key: 'data', label: 'Datos' },
+                    ]}
+                />
             </div>
 
             {/* Tab: Resumen */}
@@ -628,13 +612,12 @@ export default function ClienteFichaPage() {
                                     const expired = cp.expiresAt && new Date(cp.expiresAt) < new Date();
                                     const isMembership = cp.kind === 'membership';
                                     const renewLabel = cp.renewsAt ? new Date(cp.renewsAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }) : null;
-                                    const statusTone =
-                                        cp.status === 'cancelled' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Cancelada' } :
-                                        isMembership && cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Sin sesiones este mes' } :
-                                        cp.status === 'completed' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Completado' } :
-                                        cp.status === 'refunded' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Reembolsado' } :
-                                        expired || cp.status === 'expired' ? { bg: 'var(--bg-muted)', fg: 'var(--fg-muted)', label: 'Expirado' } :
-                                        { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Activo' };
+                                    const status =
+                                        cp.status === 'cancelled' ? 'Cancelada'
+                                            : cp.status === 'completed' ? (isMembership ? 'Sin sesiones este mes' : 'Completado')
+                                                : cp.status === 'refunded' ? 'Reembolsado'
+                                                    : expired || cp.status === 'expired' ? 'Expirado'
+                                                        : 'Activo';
                                     return (
                                         <div key={cp.id} className="flex items-center gap-3 p-3 rounded-xl border bg-(--bg) border-(--border)">
                                             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-(--accent-soft) text-(--accent-ink)">
@@ -643,9 +626,7 @@ export default function ClienteFichaPage() {
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="text-sm font-medium text-(--fg)">{cp.name}</p>
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={{ background: statusTone.bg, color: statusTone.fg }}>
-                                                        {statusTone.label}
-                                                    </span>
+                                                    <PanelStatusBadge label={status} tone={status === 'Activo' ? 'accent' : 'neutral'} />
                                                 </div>
                                                 <p className="text-xs mt-0.5 text-(--fg-muted)">
                                                     {isMembership ? 'Membresía · ' : null}
@@ -896,18 +877,14 @@ export default function ClienteFichaPage() {
                                 className="rounded-2xl border overflow-hidden bg-(--surface) border-(--border)"
                             >
                                 <div className="flex items-center gap-4 p-4">
-                                    <div
-                                        className="w-2 h-2 rounded-full shrink-0 mt-0.5"
-                                        style={{ background: STATUS_COLORS[appt.status] ?? 'var(--fg-muted)' }}
-                                    />
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-(--fg)">
-                                            {fmt.dateLong(appt.startsAt)} — {fmt.time(appt.startsAt)}
+                                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-(--fg)">
+                                            {fmt.dateLong(appt.startsAt)}, {fmt.time(appt.startsAt)}
+                                            <PanelStatusBadge label={STATUS_LABELS[appt.status] ?? appt.status} tone={STATUS_TONES[appt.status]} />
                                         </p>
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                                             <p className="text-xs text-(--fg-muted)">
-                                                {STATUS_LABELS[appt.status] ?? appt.status}
-                                                {appt.price ? ` · ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: appt.currency, minimumFractionDigits: 0 }).format(parseFloat(appt.price))}` : ''}
+                                                {appt.price ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: appt.currency, minimumFractionDigits: 0 }).format(parseFloat(appt.price)) : ''}
                                             </p>
                                             <span className="inline-flex items-center gap-1 text-xs text-(--fg-muted)">
                                                 {appt.modality === 'online'
@@ -1067,15 +1044,6 @@ export default function ClienteFichaPage() {
                 />
             )}
 
-        </div>
-    );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-2xl border p-4 bg-(--surface) border-(--border)">
-            <p className="text-2xl font-bold text-(--fg)">{value}</p>
-            <p className="text-xs mt-0.5 text-(--fg-muted)">{label}</p>
         </div>
     );
 }

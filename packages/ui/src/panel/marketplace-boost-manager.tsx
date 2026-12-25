@@ -30,6 +30,7 @@ import { ModernSelect } from '../modern-select.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelBlockHeader, PanelChoiceCard, PanelNotice, PanelStatusBadge } from './panel-primitives.js';
+import { PanelStatCard } from './panel-display.js';
 
 export type MarketplaceBoostManagerProps = {
     vertical: AdvertisingVertical;
@@ -316,28 +317,11 @@ export function MarketplaceBoostManager({
     return (
         <div className="space-y-6">
             <div className={`grid grid-cols-2 ${canManagePaidPromotion ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3`}>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Impulsos activos</p>
-                    <p className="text-xl font-semibold">{orders.filter((item) => item.status === 'active').length}</p>
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Gratis este mes</p>
-                    <p className="text-xl font-semibold">{formatFreeBoostQuotaLabel(freeBoostQuota)}</p>
-                    {freeBoostQuota.planName ? (
-                        <p className="type-caption mt-1 text-(--fg-muted)">Plan {freeBoostQuota.planName}</p>
-                    ) : null}
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Cupos {sectionMeta[section]?.label ?? 'sección'}</p>
-                    <p className="text-xl font-semibold">
-                        {sectionSlots ? `${sectionSlots.used}/${sectionSlots.max}` : '—'}
-                    </p>
-                </div>
+                <PanelStatCard label="Impulsos activos" value={orders.filter((item) => item.status === 'active').length} />
+                <PanelStatCard label="Gratis este mes" value={formatFreeBoostQuotaLabel(freeBoostQuota)} meta={freeBoostQuota.planName ? `Plan ${freeBoostQuota.planName}` : undefined} />
+                <PanelStatCard label={`Cupos ${sectionMeta[section]?.label ?? 'sección'}`} value={<>{sectionSlots ? `${sectionSlots.used}/${sectionSlots.max}` : '—'}</>} />
                 {canManagePaidPromotion ? (
-                    <div className="campaign-stat-tile">
-                        <p className="type-caption text-(--fg-muted)">Impulso de pago</p>
-                        <p className="text-xl font-semibold">{selectedPlan ? formatClCurrency(selectedPlan.price) : '—'}</p>
-                    </div>
+                    <PanelStatCard label="Impulso de pago" value={selectedPlan ? formatClCurrency(selectedPlan.price) : '—'} />
                 ) : null}
             </div>
 

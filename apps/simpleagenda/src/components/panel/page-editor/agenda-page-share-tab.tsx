@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { IconBrandGoogle, IconCheck, IconCode, IconCopy, IconEyeOff, IconLayoutGrid, IconPhoto, IconSearch, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconEyeOff, IconPhoto, IconSearch, IconTrash } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, PanelSwitch } from '@simple/ui/panel';
 import {
     normalizeGoogleReviewUrl,

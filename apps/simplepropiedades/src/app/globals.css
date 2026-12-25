@@ -25,17 +25,3 @@
 .prop-publish-card { border-color: var(--border); background: var(--surface); }
 .prop-publish-muted { color: var(--fg-muted); }
 .prop-publish-fg { color: var(--fg); }
-
-/* Simulador hipotecario */
-.mortgage-range-panel { background: var(--bg); border-color: var(--border); }
-.mortgage-badge-error { background: var(--color-error-subtle); color: var(--color-error); }
-
-/* Publicar — chips y controles */
-.prop-terms-box--error { border-color: var(--color-error-border); }
-.prop-live-preview {
-    overflow: hidden;
-    border-radius: var(--radius-card);
-    border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--border));
-    background: var(--surface);
-    box-shadow: var(--shadow-md);
-}

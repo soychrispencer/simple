@@ -183,15 +183,6 @@
 
 /* Las tarjetas de contenido se separan por superficie y elevación, no por un
    contorno constante. Los bordes se reservan para controles y divisores internos. */
-.agenda-surface-card {
-    border: 0;
-    background: var(--surface);
-    box-shadow: var(--agenda-shadow);
-}
-
-.agenda-surface-card--accent {
-    box-shadow: 0 12px 30px color-mix(in srgb, var(--agenda-green) 12%, transparent);
-}
 
 :is(.dark, [data-theme="dark"]) .agenda-surface-card--accent {
     box-shadow: 0 14px 32px color-mix(in srgb, var(--agenda-ink) 42%, transparent);
@@ -332,12 +323,6 @@
     transition: transform 0.15s ease;
 }
 
-.agenda-pain-icon {
-    border: 1px solid var(--border);
-    background: var(--bg-subtle);
-    color: var(--fg-muted);
-}
-
 .agenda-plan-featured {
     position: relative;
     --focus-ring: var(--agenda-lime);
@@ -398,12 +383,6 @@
     --agenda-primary-bg: var(--agenda-white);
     --agenda-primary-bg-hover: var(--agenda-paper);
     --agenda-primary-fg: var(--agenda-green);
-}
-
-.agenda-button--ink {
-    --agenda-primary-bg: var(--agenda-ink);
-    --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-ink) 86%, var(--agenda-white));
-    --agenda-primary-fg: var(--agenda-white);
 }
 
 /* La acción principal de la portada: el mismo botón que el panel. */
@@ -716,14 +695,6 @@
     min-width: 0;
     align-items: center;
     justify-content: center;
-}
-
-.agenda-hero__illustration {
-    display: block;
-    width: 100%;
-    max-width: 44rem;
-    height: auto;
-    object-fit: contain;
 }
 
 .agenda-hero__actions {
@@ -1132,26 +1103,6 @@
     line-height: 1.55;
 }
 
-.agenda-inline-link {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.8rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.27em;
-}
-
-.agenda-showcase-illustration {
-    display: block;
-    width: 100%;
-    max-width: 36rem;
-    height: auto;
-    margin-inline: auto;
-}
-
 .agenda-company {
     padding: clamp(1.15rem, 3vw, 1.75rem);
     border: 1px solid var(--border);
@@ -1209,12 +1160,6 @@
         min-height: 2.875rem;
         padding-inline: 1.05rem;
         font-size: 0.875rem;
-    }
-}
-
-@media (max-width: 939px) {
-    .agenda-hero__illustration {
-        max-width: 32rem;
     }
 }
 

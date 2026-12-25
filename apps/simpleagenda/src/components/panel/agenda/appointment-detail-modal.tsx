@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { IconCalendarEvent, IconMapPin, IconVideo } from '@tabler/icons-react';
+import { PanelStatusBadge } from '@simple/ui/panel';
 import { agendaNoShowSettlement } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -14,7 +15,7 @@ import {
     type AgendaProfile,
     type AgendaService,
 } from '@/lib/agenda-api';
-import { STATUS_COLORS, STATUS_LABELS } from '@/lib/appointment-status';
+import { STATUS_LABELS, STATUS_TONES } from '@/lib/appointment-status';
 import { fmtDateShort, fmtDateTz, formatClp } from '@/lib/format';
 import { meetingProviderLabel } from '@/lib/meeting-url';
 import { appointmentServiceName, capitalize, DEFAULT_TIMEZONE, isOpenAppointment, isValidEmail } from './agenda-helpers';
@@ -175,8 +176,6 @@ export function AppointmentDetailModal({
     const whatsapp = appointmentWhatsApp(appt, profile, vocab.client);
     const clientLabel = appt.clientName ?? appt.client?.firstName ?? 'Cita';
     const serviceLabel = appt.service?.name ?? null;
-    // El teal de "confirmada" casi no se ve en tema oscuro: en el chip usamos el color de marca.
-    const statusColor = appt.status === 'confirmed' ? 'var(--accent)' : (STATUS_COLORS[appt.status] ?? 'var(--agenda-status-confirmed)');
     const dateTitle = capitalize(profile ? fmtDateTz(appt.startsAt, profile.timezone) : fmtDateShort(new Date(appt.startsAt)));
     const priceLabel = appt.price ? formatClp(appt.price) : null;
     const modalityLabel = appt.modality === 'online'
@@ -208,13 +207,7 @@ export function AppointmentDetailModal({
                 {/* Quién */}
                 <div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-(--fg)"
-                            style={{ background: `color-mix(in srgb, ${statusColor} 16%, transparent)` }}
-                        >
-                            <span className="h-2 w-2 rounded-full" style={{ background: statusColor }} aria-hidden />
-                            {STATUS_LABELS[appt.status] ?? appt.status}
-                        </span>
+                        <PanelStatusBadge size="sm" label={STATUS_LABELS[appt.status] ?? appt.status} tone={STATUS_TONES[appt.status]} />
                         {appt.seriesId && (
                             <span className="agenda-panel-series-badge rounded-full px-2.5 py-1 text-xs font-medium">
                                 {appt.recurrenceFrequency === 'biweekly' ? 'Serie quincenal' : appt.recurrenceFrequency === 'monthly' ? 'Serie mensual' : 'Serie semanal'}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconChefHat, IconCopy, IconPlus, IconReceipt, IconShoppingCart } from '@tabler/icons-react';
 import { PanelButton, PanelNotice, SkeletonList, useToast } from '@simple/ui/panel';
-import { inventoryApi, type RestoInventory, type RestoProductCost, type RestoPurchase, type RestoShoppingList } from '@/lib/inventory-api';
+import { inventoryApi, type RestoInventory, type RestoProductCost, type RestoShoppingList } from '@/lib/inventory-api';
 import type { RestoLocation, RestoResult } from '@/lib/resto-api';
 import { formatQuantity } from '@/lib/units';
 import { PurchaseModal } from './purchase-modal';

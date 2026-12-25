@@ -717,7 +717,7 @@ export async function updatePrepCommand(tx: any, actor: RestoActor, context: Com
     for (const item of items) await tx.update(restoOrderItems).set({ prep: next.prep.get(item.id) }).where(eq(restoOrderItems.id, item.id));
 
     const events: DomainEventEnvelope[] = [];
-    let current = row;
+    let current: typeof row;
     if (next.status !== row.status && next.status !== 'received') {
         const definition = next.status === 'ready' ? orderReadyV1 : row.status === 'ready' ? orderRecalledV1 : orderAcceptedV1;
         const { updated, event } = await transitionOrderRow(tx, context, location, row, next.status, definition);

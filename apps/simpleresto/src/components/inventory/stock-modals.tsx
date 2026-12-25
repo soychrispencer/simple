@@ -5,7 +5,7 @@ import { FormError, PanelButton, PanelField, PanelNotice, PanelScrollModal, Skel
 import { FormSubmit } from '@/components/ui/form-submit';
 import { FieldControl } from '@/components/ui/field-control';
 import { inventoryApi, type RestoIngredient, type RestoStockMovement } from '@/lib/inventory-api';
-import { bestUnit, displayUnit, formatQuantity, parseQuantity, quantityText, unitsFor } from '@/lib/units';
+import { bestUnit, displayUnit, formatQuantity, parseQuantity, unitsFor } from '@/lib/units';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
 import { QuantityInput, type QuantityDraft } from './quantity-input';
 

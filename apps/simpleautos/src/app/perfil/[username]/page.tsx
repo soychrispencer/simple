@@ -1,7 +1,7 @@
 'use client';
 
+import VehicleListingCard from '@/components/listings/vehicle-listing-card';
 import { MarketplacePublicProfilePage, publicListingToCard } from '@simple/ui/marketplace';
-import VehicleListingCard, { type VehicleListingCardData } from '@/components/listings/vehicle-listing-card';
 import { fetchPublicProfile } from '@/lib/public-listings';
 
 export default function PublicProfilePage() {

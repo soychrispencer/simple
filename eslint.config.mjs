@@ -165,7 +165,7 @@ export default [
             'no-var': 'error',
             'object-shorthand': 'error',
             'no-console': ['warn', { allow: ['error', 'warn', 'info'] }],
-            'no-unused-vars': 'off',
+            'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^(_|Window$)' }],
             'no-undef': 'off',
             'no-empty': ['warn', { allowEmptyCatch: true }],
             'no-useless-escape': 'warn',

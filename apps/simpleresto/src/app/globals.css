@@ -542,10 +542,6 @@ a.rp-step:hover { background: var(--bg-muted); }
 }
 
 .ro-table:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.ro-table[data-state='new_order'] {
-    border-color: var(--accent);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 70%);
-}
 .ro-table[data-state='occupied'] { background: color-mix(in srgb, var(--fg) 4%, var(--surface)); }
 .ro-table-name {  font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
 .ro-table-state {
@@ -562,7 +558,6 @@ a.rp-step:hover { background: var(--bg-muted); }
     background: var(--bg-subtle);
     color: var(--fg-muted);
 }
-.ro-table-state[data-state='new_order'] { background: var(--accent); color: var(--accent-contrast); }
 .ro-table-state[data-state='occupied'] { background: var(--fg); color: var(--bg); }
 
 /* QR */
@@ -1198,8 +1193,7 @@ button.form-input { line-height: 1.4; }
 /* ── Color de Resto: solo en lo que espera a alguien ── */
 .ro-table[data-state='new_order'], .rk-ticket[data-status='received'], .ro-card[data-status='received'],
 .rk-held > div[data-next='true'], .rp-setup-hero { background: var(--app-color); color: var(--app-color-contrast); }
-.ro-table[data-state='new_order'] :is(.text-fg-muted, .text-fg-secondary), .rk-ticket[data-status='received'] :is(.text-fg-muted, .text-fg-secondary),
-.ro-card[data-status='received'] :is(.text-fg-muted, .text-fg-secondary), .rp-setup-hero :is(.text-fg-muted, .text-fg-secondary) { color: inherit; }
+:is(.ro-table[data-state='new_order'], .rk-ticket[data-status='received'], .ro-card[data-status='received'], .rp-setup-hero) :is(.text-fg, .text-fg-muted, .text-fg-secondary) { color: inherit; }
 .rw-unread, .ro-pulse, .rn-dot, .ro-call, .rm-monogram, .rp-onboarding-mark, .rm-track-icon { background: var(--app-color); color: var(--app-color-contrast); }
 .ro-table-state[data-state='new_order'], .ro-card[data-status='received'] .ro-status, .rk-ticket[data-status='received'] .rk-time:not([data-pace='late']) { background: #0b0b0c; color: #ffffff; }
 /* Lo elegido, en negro: igual que las pestañas de las demás apps. */

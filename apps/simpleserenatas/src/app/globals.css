@@ -99,32 +99,14 @@
     color: var(--fg-muted);
 }
 
-.panel-text-secondary {
-    color: var(--fg-secondary);
-}
-
 .panel-text-fg {
     color: var(--fg);
 }
 
 /* Auth — overlays y superficies tokenizados (sin rgba hardcoded) */
 
-.auth-title {
-    color: var(--fg);
-}
-
 .auth-text-muted {
     color: var(--fg-muted);
-}
-
-.auth-icon-muted {
-    background: var(--bg-muted);
-    color: var(--fg-muted);
-}
-
-.auth-icon-error {
-    background: color-mix(in oklab, var(--danger) 14%, transparent);
-    color: var(--danger);
 }
 
 /* Panel sheet — bottom sheet móvil / modal desktop */

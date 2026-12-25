@@ -104,17 +104,6 @@
 
 /* Una cita en el calendario. */
 
-.vertical-hero-texture::before {
-    background: repeating-linear-gradient(
-        180deg,
-        color-mix(in oklab, var(--accent) 4%, transparent) 0,
-        color-mix(in oklab, var(--accent) 4%, transparent) 1px,
-        transparent 1px,
-        transparent 28px
-    );
-    mask-image: linear-gradient(180deg, #000 0%, transparent 90%);
-}
-
 .booking-surface { border-color: var(--border); background: var(--surface); }
 .booking-subtle { border-color: var(--border); background: var(--bg-subtle); }
 .booking-fg { color: var(--fg); }
@@ -125,8 +114,6 @@
 .booking-btn-primary { background: var(--accent); color: var(--accent-contrast); }
 .booking-btn-primary:hover { opacity: 0.88; }
 .booking-modal { background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-lg); }
-.booking-btn-outline { border-color: var(--border); color: var(--fg-muted);  }
-.booking-btn-outline:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
 .booking-btn-secondary { border-color: var(--border); color: var(--fg-secondary);  }
 .booking-btn-secondary:hover { background: var(--bg-subtle); }
 .booking-error { color: var(--color-error); }
@@ -141,7 +128,6 @@
 /* Panel cobros (pagos) */
 .agenda-pagos-title { color: var(--fg); }
 .agenda-pagos-muted { color: var(--fg-muted); }
-.agenda-pagos-secondary { color: var(--fg-secondary); }
 .agenda-pagos-surface { border-color: transparent; background: var(--surface); }
 .agenda-pagos-btn-outline { border-color: var(--border); color: var(--fg-secondary); }
 .agenda-pagos-tab { border-color: var(--border); background: var(--surface); color: var(--fg-secondary); }
@@ -149,28 +135,17 @@
 .agenda-pagos-stat-accent { color: var(--accent-ink); }
 .agenda-pagos-stat-warning { color: var(--color-warning); }
 .agenda-pagos-stat-fg { color: var(--fg); }
-.agenda-pagos-overdue { background: var(--color-error-subtle); color: var(--color-error); }
-.agenda-pagos-chart-track { background: var(--border); }
-.agenda-pagos-chart-bar { background: var(--signal); }
-.agenda-pagos-chart-bar--muted { background: var(--accent-soft); border: 1px solid var(--accent-border, var(--border)); }
 
 /* Panel agenda (calendario) */
 /* El "+" de "Nueva cita" hereda el color del texto del botón: antes se forzaba a lima
    y desaparecía sobre el botón lima. */
 
-.agenda-panel-quick-action :is(a, button):focus-visible {
-    outline: 2px solid var(--fg);
-    outline-offset: 2px;
-}
-
 .agenda-panel-fg { color: var(--fg); }
 .agenda-panel-muted { color: var(--fg-muted); }
-.agenda-panel-secondary { color: var(--fg-secondary); }
 .agenda-panel-accent { color: var(--accent-ink); }
 .agenda-panel-border { border-color: var(--border); }
 .agenda-panel-surface { border-color: transparent; background: var(--surface); }
 .agenda-panel-accent-soft { border-color: var(--accent-border); background: var(--accent-soft); color: var(--fg); }
-.agenda-panel-accent-dot { background: var(--signal); }
 /* Botones armados a mano: mismos colores y radio que PanelButton (sin CSS por página). */
 .agenda-panel-btn-accent,
 .agenda-pagos-btn-accent {
@@ -186,66 +161,15 @@
 /* Sobre una tarjeta blanca el botón secundario va en gris. */
 :is(.agenda-panel-surface, .agenda-home-surface, .agenda-pagos-surface, .simple-card, .modal-panel, .panel-card) .agenda-panel-btn-outline { background: var(--bg-muted); }
 .agenda-panel-btn-muted { border-color: var(--border); color: var(--fg-muted); border-radius: var(--radius-button); }
-.agenda-panel-view-toggle { border-color: var(--border); }
-.agenda-panel-view-btn { background: transparent; color: var(--fg-muted); }
-.agenda-panel-view-btn--active { background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); }
-.agenda-panel-search-btn { border-color: var(--border); background: transparent; color: var(--fg-muted); }
-.agenda-panel-search-btn--active { border-color: var(--panel-tab-active-border); background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); }
-.agenda-panel-chip { border-color: var(--border); background: transparent; color: var(--fg-secondary); }
-.agenda-panel-chip--active { border-color: var(--panel-tab-active-border); background: var(--panel-tab-active-bg); color: var(--panel-tab-active-color); font-weight: 600; }
-.agenda-panel-card { border-color: var(--border); }
-.agenda-panel-card-surface { border-color: transparent; background: var(--surface); }
-.agenda-panel-today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 6%, var(--surface)); }
-.agenda-panel-hour { color: var(--fg-muted); }
-.agenda-panel-hour-row { border-top: 1px solid var(--border); }
-.agenda-panel-now-dot { border: 1px solid var(--brand-green); background: var(--signal); }
-.agenda-panel-now-line { background: var(--signal); }
-.agenda-panel-subtle { background: var(--bg-subtle); color: var(--fg-muted); }
 .agenda-panel-series-badge { background: var(--accent-soft); color: var(--accent-ink); }
-.agenda-panel-meet-link { border-color: var(--accent-ink); color: var(--accent-ink); }
-.agenda-panel-danger-banner { border: 1px solid var(--color-error-border); background: var(--color-error-bg); color: var(--color-error); }
-.agenda-panel-danger-soft { background: var(--color-error-bg); border: 1px solid var(--color-error-border); }
-.agenda-panel-danger-btn { background: var(--color-error); color: var(--bg); }
-.agenda-panel-danger-outline { border-color: var(--border); color: var(--color-error); }
-.agenda-panel-status-complete { background: var(--color-info); color: var(--bg); }
-.agenda-panel-status-secondary { background: var(--bg-subtle); color: var(--fg-secondary); border: 1px solid var(--border); }
-.agenda-panel-whatsapp { background: var(--brand-whatsapp); color: var(--agenda-ink); }
-.agenda-panel-group { background: var(--brand-green); color: var(--agenda-white); }
 .agenda-panel-popover { border-color: var(--border); background: var(--surface); box-shadow: var(--shadow-md); }
-.agenda-panel-note-btn { border-color: var(--border); color: var(--fg-secondary); }
-.agenda-panel-note-btn--saved { border-color: var(--border); color: var(--accent-ink); }
-.agenda-panel-input { border: 1px solid var(--border); color: var(--fg); }
-.agenda-panel-input-danger { border: 1px solid var(--color-error); color: var(--color-error); }
-.agenda-panel-error { color: var(--color-error); }
-.agenda-panel-day--today { border-color: var(--border); background: color-mix(in srgb, var(--signal) 6%, var(--surface)); }
-.agenda-panel-day--default { border-color: var(--border); background: transparent; }
-.agenda-panel-avatar { background: var(--accent-subtle); color: var(--accent-ink); }
-.agenda-panel-delete-icon { background: var(--color-error-subtle); color: var(--color-error); }
-.agenda-panel-delete-btn { background: var(--color-error-subtle); color: var(--color-error); border-color: var(--color-error-border); }
-.agenda-panel-tag-chip { border-color: var(--border); color: var(--fg-muted); }
-.agenda-panel-whatsapp-icon { color: var(--brand-whatsapp); }
 
 /* Panel home (dashboard) */
 .agenda-home-fg { color: var(--fg); }
 .agenda-home-muted { color: var(--fg-muted); }
 .agenda-home-accent { color: var(--accent-ink); }
-.agenda-home-surface { border-color: transparent; background: var(--surface); }
-.agenda-home-border-top { border-top: 1px solid var(--border); }
 .agenda-home-progress-track { background: var(--border); }
 .agenda-home-progress-fill { background: var(--signal); }
-.agenda-home-trend-up { background: var(--accent-soft); color: var(--accent-ink); }
-.agenda-home-trend-down { background: var(--color-error-subtle); color: var(--color-error); }
-.agenda-home-trend-neutral { background: var(--bg-subtle); color: var(--fg-muted); }
-.agenda-home-step-icon--done { background: var(--accent); color: var(--accent-contrast); }
-.agenda-home-step-icon--pending { background: var(--accent-soft); color: var(--accent-ink); }
-.agenda-home-step-title--done { color: var(--fg); text-decoration: line-through; opacity: 0.5; }
-.agenda-home-step-title--pending { color: var(--fg); }
-.agenda-home-step-desc--done { color: var(--fg-muted); opacity: 0.5; }
-.agenda-home-step-desc--pending { color: var(--fg-muted); }
-.agenda-home-warning-banner { border-color: var(--color-warning-border); background: var(--color-warning-bg); }
-.agenda-home-warning-icon { background: var(--color-warning-subtle); color: var(--color-warning-text); }
-.agenda-home-warning-chevron { color: var(--color-warning-text); }
-.agenda-home-chart-overflow { overflow: visible; }
 .booking-required { color: var(--accent-ink); }
 .booking-day { background: transparent; color: var(--fg); cursor: pointer; font-weight: 400; opacity: 1;  border-radius: 0.75rem; }
 .booking-day:hover:not(.booking-day--disabled):not(.booking-day--selected) { background: var(--bg-subtle); }

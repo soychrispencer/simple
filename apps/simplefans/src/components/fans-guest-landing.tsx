@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconMoon, IconPlus, IconShieldCheck, IconSun, IconUserPlus, IconWallet } from '@tabler/icons-react';
+import { IconPlus, IconShieldCheck, IconUserPlus, IconWallet } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { SimpleAction } from '@simple/ui/layout';

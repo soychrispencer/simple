@@ -26,7 +26,6 @@ import { PanelField, PanelIconButton } from './panel-display.js';
 import {
     PANEL_DROPDOWN_POPOVER_CLASS,
 } from '../shared/select-options.js';
-import { FLOATING_POPOVER_Z_INDEX } from '../floating-portal.js';
 import {
     BUSINESS_PUBLIC_CONTACT_SECTION,
     BUSINESS_PUBLIC_WHATSAPP_LINKED_HINT,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconArrowDownRight, IconArrowUpRight, IconChartBar, IconClock, IconListDetails, IconReceipt, IconWallet } from '@tabler/icons-react';
+import { IconArrowDownRight, IconArrowUpRight, IconChartBar } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonCard } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';

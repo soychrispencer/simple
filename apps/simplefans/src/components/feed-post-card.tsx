@@ -10,7 +10,6 @@ import {
     IconChevronLeft,
     IconChevronRight,
     IconCoin,
-    IconDots,
     IconHeart,
     IconHeartFilled,
     IconLock,
@@ -272,7 +271,6 @@ export function FeedPostCard({
 
     const price = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, displayCurrency), displayCurrency);
     const plansHref = `/creador/${post.creator.handle}?ver=planes`;
-    const isVideoPost = post.postType === 'reel' || post.postType === 'video';
     const contents = (() => {
         const count = (type: string) => mediaList.filter((item) => item.mediaType === type).length;
         const seconds = mediaList.reduce((total, item) => total + (item.mediaType === 'video' ? Math.max(0, item.durationSeconds ?? 0) : 0), 0);

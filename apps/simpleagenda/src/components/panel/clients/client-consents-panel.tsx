@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { PanelStatusBadge } from '@simple/ui/panel';
 import {
     IconBrandWhatsapp,
     IconCheck,
@@ -180,11 +181,7 @@ export function ClientConsentsPanel({
                 <ul className="flex flex-col gap-2">
                     {consents.map((consent) => {
                         const expanded = expandedId === consent.id;
-                        const tone = consent.status === 'signed'
-                            ? { color: 'var(--accent-ink)', background: 'var(--accent-soft)' }
-                            : consent.status === 'pending'
-                                ? { color: 'var(--color-warning, #b45309)', background: 'var(--color-warning-bg, #fef3c7)' }
-                                : { color: 'var(--fg-muted)', background: 'var(--bg-subtle)' };
+                        const tone = consent.status === 'signed' ? 'success' : consent.status === 'pending' ? 'warning' : 'neutral';
                         return (
                             <li key={consent.id} className="rounded-xl border border-(--border)">
                                 <button
@@ -201,9 +198,7 @@ export function ClientConsentsPanel({
                                                 : `Creado ${fmt.dateTimeShort(consent.createdAt)}`}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold" style={tone}>
-                                        {STATUS_LABEL[consent.status]}
-                                    </span>
+                                    <PanelStatusBadge label={STATUS_LABEL[consent.status]} tone={tone} />
                                     <IconChevronDown size={14} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''} text-(--fg-muted)`} />
                                 </button>
                                 {expanded && (

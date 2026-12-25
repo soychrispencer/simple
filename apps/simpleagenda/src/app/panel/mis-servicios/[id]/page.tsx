@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { use } from 'react';
 import {
     IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
-import { ClpInput, PanelCard, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
-import { PanelButton, PanelField, PanelNotice, PanelEmptyState, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
+import { ClpInput, PanelCard, PanelPillNav, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
+import { PanelButton, PanelField, PanelNotice, PanelEmptyState, PanelStatusBadge, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
 import { formatClpInput, isAgendaGroupService } from '@simple/utils';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -65,11 +65,11 @@ const statusLabel: Record<AgendaGroupAttendeeStatus, string> = {
     cancelled: 'Cancelado',
 };
 
-const statusTone: Record<AgendaGroupAttendeeStatus, { bg: string; color: string }> = {
-    registered: { bg: 'var(--accent-soft)', color: 'var(--accent-ink)' },
-    attended: { bg: 'var(--color-success-subtle)', color: 'var(--color-success)' },
-    no_show: { bg: 'var(--color-warning-subtle)', color: 'var(--color-warning)' },
-    cancelled: { bg: 'var(--bg-muted)', color: 'var(--fg-muted)' },
+const statusTone: Record<AgendaGroupAttendeeStatus, 'accent' | 'success' | 'warning' | 'neutral'> = {
+    registered: 'accent',
+    attended: 'success',
+    no_show: 'warning',
+    cancelled: 'neutral',
 };
 
 const paymentLabel: Record<string, string> = {
@@ -91,10 +91,10 @@ const sessionStatusLabel: Record<AgendaGroupSessionStatus, string> = {
     cancelled: 'Cancelada',
 };
 
-const sessionStatusTone: Record<AgendaGroupSessionStatus, { bg: string; color: string }> = {
-    scheduled: { bg: 'var(--accent-soft)', color: 'var(--accent-ink)' },
-    completed: { bg: 'var(--color-success-subtle)', color: 'var(--color-success)' },
-    cancelled: { bg: 'var(--color-error-bg)', color: 'var(--color-error)' },
+const sessionStatusTone: Record<AgendaGroupSessionStatus, 'accent' | 'success' | 'danger'> = {
+    scheduled: 'accent',
+    completed: 'success',
+    cancelled: 'danger',
 };
 
 export default function GroupServiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -302,7 +302,6 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
     }
 
     const sessionStatus = service.sessionStatus ?? 'scheduled';
-    const statusTone_ = sessionStatusTone[sessionStatus];
 
     return (
         <AgendaMisServiciosShell
@@ -337,9 +336,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={statusTone_}>
-                                {sessionStatusLabel[sessionStatus]}
-                            </span>
+                            <PanelStatusBadge label={sessionStatusLabel[sessionStatus]} tone={sessionStatusTone[sessionStatus]} />
                         </div>
                         <div className="flex items-center gap-3 flex-wrap text-xs mb-1 text-(--fg-muted)">
                             <span className="flex items-center gap-1">
@@ -402,25 +399,18 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             </PanelCard>
 
             {sessions.length > 1 ? (
-                <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Fechas de la sesión">
-                    {sessions.map((item) => {
-                        const active = item === session;
-                        const count = item.bookings.length + attendees.filter((a) => a.status !== 'cancelled' && sameMoment(a.sessionStartsAt ?? service.startsAt, item.startsAt)).length;
-                        return (
-                            <button
-                                key={item.startsAt}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setSelectedStart(item.startsAt)}
-                                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${active
-                                    ? 'border-transparent bg-(--accent) font-semibold text-(--accent-contrast)'
-                                    : `border-border hover:border-(--fg-muted)/50 ${item.past ? 'text-fg-muted' : ''}`}`}
-                            >
-                                {formatChip(item.startsAt)} · {count}/{service.capacity ?? 0}
-                            </button>
-                        );
-                    })}
+                <div className="mb-4">
+                    <PanelPillNav
+                        size="sm"
+                        ariaLabel="Fechas de la sesión"
+                        activeKey={session?.startsAt ?? ''}
+                        onChange={setSelectedStart}
+                        items={sessions.map((item) => ({
+                            key: item.startsAt,
+                            label: formatChip(item.startsAt),
+                            badge: `${item.bookings.length + attendees.filter((a) => a.status !== 'cancelled' && sameMoment(a.sessionStartsAt ?? service.startsAt, item.startsAt)).length}/${service.capacity ?? 0}`,
+                        }))}
+                    />
                 </div>
             ) : null}
 
@@ -465,7 +455,6 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             )) : (
                 <div className="flex flex-col gap-2">
                     {sessionAttendees.map((a) => {
-                        const tone = statusTone[a.status];
                         return (
                             <PanelCard key={a.id} size="sm">
                                 <div className="flex items-start gap-3">
@@ -475,9 +464,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-sm font-semibold text-(--fg)">{a.clientName}</span>
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium" style={tone}>
-                                                {statusLabel[a.status]}
-                                            </span>
+                                            <PanelStatusBadge label={statusLabel[a.status]} tone={statusTone[a.status]} />
                                         </div>
                                         <div className="flex items-center gap-3 flex-wrap text-xs mt-0.5 text-(--fg-muted)">
                                             {a.clientEmail && (

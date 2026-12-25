@@ -3,7 +3,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
-    IconCalendar,
     IconClock,
     IconChevronLeft,
     IconChevronRight,

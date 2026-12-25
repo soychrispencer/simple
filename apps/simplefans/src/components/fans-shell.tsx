@@ -274,9 +274,6 @@ export function FansShell({
         return pathname.startsWith(href);
     };
 
-    // Misma lógica que el evento global (recarga el perfil si aún no lo tenemos).
-    const handleTriggerPublish = () => openPublishModal();
-
     const userName = user?.name?.trim() || 'Visitante';
     const roleLabel = !user ? 'Visitante' : activeCreator ? 'Creador' : 'Fan';
     const showBecomeCreator = !user || (creatorOverview !== null && !activeCreator);

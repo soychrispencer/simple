@@ -6,11 +6,11 @@ export const STATUS_LABELS: Record<string, string> = {
     no_show: 'No asistió',
 };
 
-export const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--agenda-status-pending)',
-    confirmed: 'var(--agenda-status-confirmed)',
-    completed: 'var(--agenda-status-completed)',
-    cancelled: 'var(--agenda-status-cancelled)',
-    no_show: 'var(--agenda-status-noshow)',
+export const STATUS_TONES: Record<string, 'neutral' | 'accent' | 'danger'> = {
+    pending: 'neutral',
+    confirmed: 'accent',
+    completed: 'neutral',
+    cancelled: 'danger',
+    no_show: 'neutral',
 };
 

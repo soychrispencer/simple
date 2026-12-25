@@ -37,7 +37,7 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, PanelSectionTabs, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelChoiceCard, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -54,11 +54,11 @@ const STATUS_LABELS: Record<string, string> = {
     waived: 'Condonado',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-    pending: 'var(--color-warning)',
-    paid: 'var(--accent-ink)',
-    refunded: 'var(--color-info)',
-    waived: 'var(--fg-muted)',
+const STATUS_TONES: Record<string, 'neutral' | 'warning' | 'success' | 'info'> = {
+    pending: 'warning',
+    paid: 'success',
+    refunded: 'info',
+    waived: 'neutral',
 };
 
 type Period = 'month' | '30d' | '90d' | 'all';
@@ -476,29 +476,10 @@ export default function PagadosPage() {
             <div className={`grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 ${isPro ? '' : 'hidden'}`}>
                 {loading ? null : (
                     <>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-accent">{formatClp(totalInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobrado · {PERIOD_LABELS[period].toLowerCase()}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-warning">{formatClp(totalPendingAmount)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">
-                                Pendientes
-                                {overdueIds.size > 0 && (
-                                    <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-medium agenda-pagos-overdue">
-                                        <IconAlertTriangle size={9} /> {overdueIds.size} atrasados
-                                    </span>
-                                )}
-                            </p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{paidInPeriod.length}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Cobros realizados</p>
-                        </div>
-                        <div className="p-4 rounded-2xl border agenda-pagos-surface">
-                            <p className="text-xl sm:text-2xl font-bold tracking-tight agenda-pagos-stat-fg">{formatClp(avgInPeriod)}</p>
-                            <p className="text-xs mt-0.5 agenda-pagos-muted">Promedio por cobro</p>
-                        </div>
+                        <PanelStatCard label={`Cobrado, ${PERIOD_LABELS[period].toLowerCase()}`} value={formatClp(totalInPeriod)} />
+                        <PanelStatCard label="Por cobrar" value={formatClp(totalPendingAmount)} meta={overdueIds.size > 0 ? `${overdueIds.size} atrasados` : undefined} />
+                        <PanelStatCard label="Cobros realizados" value={paidInPeriod.length} />
+                        <PanelStatCard label="Promedio por cobro" value={formatClp(avgInPeriod)} />
                     </>
                 )}
             </div>
@@ -630,8 +611,7 @@ export default function PagadosPage() {
                             className={`flex items-center gap-4 p-4 bg-(--surface) ${i < arr.length - 1 ? 'border-b border-b-(--border)' : 'border-b-0'}`}
                         >
                             <div
-                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                                style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 10%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
+                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-secondary)"
                             >
                                 {payment.method === 'cash' ? <IconCash size={16} /> : <IconBuildingBank size={16} />}
                             </div>
@@ -641,12 +621,7 @@ export default function PagadosPage() {
                                     <p className="text-sm font-semibold text-(--fg)">
                                         {formatClp(payment.amount)}
                                     </p>
-                                    <span
-                                        className="px-2 py-0.5 rounded-full text-xs font-medium"
-                                        style={{ background: `color-mix(in srgb, ${STATUS_COLORS[payment.status] ?? 'var(--border)'} 12%, transparent)`, color: STATUS_COLORS[payment.status] ?? 'var(--fg-muted)' }}
-                                    >
-                                        {STATUS_LABELS[payment.status] ?? payment.status}
-                                    </span>
+                                    <PanelStatusBadge label={STATUS_LABELS[payment.status] ?? payment.status} tone={STATUS_TONES[payment.status]} />
                                     {overdueIds.has(payment.id) && (
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-(--color-error-subtle) text-(--color-error)">
                                             <IconAlertTriangle size={10} />
@@ -869,14 +844,14 @@ export default function PagadosPage() {
                                 <label className="text-xs font-medium text-(--fg-muted)">Estado</label>
                                 <div className="flex gap-2">
                                     {(['pending', 'paid'] as const).map((s) => (
-                                        <button
+                                        <PanelChoiceCard
                                             key={s}
+                                            selected={form.status === s}
                                             onClick={() => setForm((p) => ({ ...p, status: s }))}
-                                            className={`flex-1 py-2 rounded-xl border text-sm transition-colors ${form.status === s ? 'font-semibold' : 'font-normal'}`}
-                                            style={{ borderColor: form.status === s ? STATUS_COLORS[s] : 'var(--border)', color: form.status === s ? STATUS_COLORS[s] : 'var(--fg-secondary)' }}
+                                            className="flex-1 py-2 text-center text-sm"
                                         >
                                             {STATUS_LABELS[s]}
-                                        </button>
+                                        </PanelChoiceCard>
                                     ))}
                                 </div>
                             </div>

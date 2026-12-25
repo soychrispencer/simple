@@ -204,14 +204,6 @@
     --text-3xl: clamp(2rem, 1.15rem + 2.4vw, 3rem);
 }
 
-/* Contenedor que cambia --accent (p. ej. un perfil con color propio): recalcula los tonos derivados. */
-.accent-scope {
-    --accent-ink: color-mix(in oklab, var(--accent) 84%, #000000);
-    --accent-subtle: color-mix(in srgb, var(--accent) 12%, transparent);
-    --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
-    --accent-border: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
 /* ── Dark ─────────────────────────────────────────────────────────────────── */
 .dark,
 [data-theme="dark"] {
@@ -272,14 +264,6 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.46);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.56);
     --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.65);
-}
-
-.dark .accent-scope,
-[data-theme="dark"] .accent-scope {
-    --accent-ink: color-mix(in oklab, var(--accent) 68%, #ffffff);
-    --accent-subtle: color-mix(in srgb, var(--accent) 18%, transparent);
-    --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
-    --accent-border: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */
@@ -1250,9 +1234,7 @@ select:not(.appearance-none):not([multiple]):not([size]) {
     color: var(--fg-muted);
 }
 
-.form-input-error,
-.form-select-error,
-.form-textarea-error {
+.form-input-error {
     border-color: var(--color-error) !important;
     box-shadow: inset 0 0 0 1px var(--color-error) !important;
 }
@@ -1478,24 +1460,6 @@ button:disabled,
     background-color: color-mix(in srgb, var(--bg) 92%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-}
-
-.vertical-hero-texture {
-    position: relative;
-    isolation: isolate;
-}
-
-.vertical-hero-texture::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.vertical-hero-texture > * {
-    position: relative;
-    z-index: 1;
 }
 
 .panel-page {
@@ -1809,12 +1773,6 @@ button:disabled,
     height: 4px;
     border-radius: 9999px;
     background: var(--accent-ink, var(--accent));
-}
-
-.marketplace-search-hero {
-    border-color: var(--border);
-    background: var(--surface);
-    box-shadow: var(--shadow-lg);
 }
 
 .simple-nav-progress {
@@ -2167,33 +2125,6 @@ button:disabled,
 }
 
 /* ── Feed Reel / Descubre (CTA principal de tarjeta) ── */
-.marketplace-reel-cta {
-    flex: 1;
-    min-width: 0;
-    padding: 0.625rem 1rem;
-    border-radius: var(--radius-button);
-    background: var(--button-primary-bg);
-    color: var(--accent-contrast);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    border: 1px solid transparent;
-    box-shadow: none;
-    transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.marketplace-reel-cta:hover {
-    background: color-mix(in srgb, var(--button-primary-bg) 88%, #000);
-}
-
-.marketplace-reel-cta:active {
-    transform: scale(0.98);
-}
-
-.marketplace-reel-cta:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
 
 .marketplace-reel-toast {
     background: var(--accent);
@@ -2478,21 +2409,6 @@ button:disabled,
 .marketplace-reel-card--grid .marketplace-reel-card__menu-btn {
     color: #fff;
     filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
-}
-
-.marketplace-reel-card--grid .marketplace-reel-cta {
-    flex: 1;
-    border-radius: 9999px;
-    padding: 0.55rem 0.85rem;
-    background: rgb(255 255 255 / 0.94);
-    color: #111;
-    font-size: 0.75rem;
-    font-weight: 700;
-    box-shadow: 0 6px 16px rgb(0 0 0 / 0.2);
-}
-
-.marketplace-reel-card--grid .marketplace-reel-cta:hover {
-    background: #fff;
 }
 
 .marketplace-reel-card__avatar {

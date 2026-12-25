@@ -48,6 +48,7 @@ import {
     PanelNotice,
     PanelStatusBadge,
 } from './panel-primitives.js';
+import { PanelStatCard } from './panel-display.js';
 
 type Duration = 7 | 15 | 30;
 type Step = 0 | 1 | 2;
@@ -797,27 +798,11 @@ export function MarketplaceCampaignBuilder({
     return (
         <>
             <div className={`grid grid-cols-2 ${paidPromotionsEnabled ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-3 mb-6`}>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Vigentes</p>
-                    <p className="text-xl font-semibold">
-                        {counters.totalNotEnded}/{MAX_CAMPAIGNS_TOTAL}
-                    </p>
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Hero activas</p>
-                    <p className="text-xl font-semibold">
-                        {counters.activeHero}/{MAX_ACTIVE_HERO_CAMPAIGNS}
-                    </p>
-                </div>
-                <div className="campaign-stat-tile">
-                    <p className="type-caption text-(--fg-muted)">Programadas</p>
-                    <p className="text-xl font-semibold">{counters.scheduled}</p>
-                </div>
+                <PanelStatCard label="Vigentes" value={<>{counters.totalNotEnded}/{MAX_CAMPAIGNS_TOTAL}</>} />
+                <PanelStatCard label="En portada" value={<>{counters.activeHero}/{MAX_ACTIVE_HERO_CAMPAIGNS}</>} />
+                <PanelStatCard label="Programadas" value={counters.scheduled} />
                 {paidPromotionsEnabled ? (
-                    <div className="campaign-stat-tile">
-                        <p className="type-caption text-(--fg-muted)">Costo referencial</p>
-                        <p className="text-xl font-semibold">${selected.price[duration].toLocaleString('es-CL')}</p>
-                    </div>
+                    <PanelStatCard label="Costo referencial" value={<>${selected.price[duration].toLocaleString('es-CL')}</>} />
                 ) : null}
             </div>
 

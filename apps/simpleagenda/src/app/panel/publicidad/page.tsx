@@ -27,7 +27,9 @@ import {
     PanelField,
     PanelNotice,
     PanelPageHeader,
+    PanelPillNav,
     PanelSelect,
+    PanelStatusBadge,
 } from '@simple/ui/panel';
 import { confirmCheckout } from '@/lib/payments';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
@@ -91,11 +93,11 @@ const STATUS_LABEL: Record<MetaAdCampaignStatus, string> = {
 const REPEATABLE: MetaAdCampaignStatus[] = ['completed', 'rejected', 'failed', 'cancelled', 'active', 'paused'];
 
 /** Color del estado: verde mostrándose, ámbar en pausa o en espera, rojo con problemas. */
-function statusColor(status: MetaAdCampaignStatus): string {
-    if (status === 'active') return '#16a34a';
-    if (status === 'rejected' || status === 'failed') return '#dc2626';
-    if (status === 'completed' || status === 'cancelled') return 'var(--fg-muted)';
-    return '#d97706';
+function statusTone(status: MetaAdCampaignStatus): 'success' | 'danger' | 'neutral' | 'warning' {
+    if (status === 'active') return 'success';
+    if (status === 'rejected' || status === 'failed') return 'danger';
+    if (status === 'completed' || status === 'cancelled') return 'neutral';
+    return 'warning';
 }
 
 const sameChannels = (a: AdChannel[], b: AdChannel[]) => a.length === b.length && a.every((channel) => b.includes(channel));
@@ -291,14 +293,8 @@ function ExampleResults() {
 }
 
 function StatusPill({ campaign }: { campaign: MetaAdCampaignView }) {
-    const color = statusColor(campaign.status);
     const label = campaign.waitingGoogleAccount && campaign.status === 'paid' ? 'Preparando tu cuenta' : STATUS_LABEL[campaign.status] ?? campaign.status;
-    return (
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium border-border text-fg">
-            <span className={campaign.status === 'active' ? 'size-2 animate-pulse rounded-full' : 'size-2 rounded-full'} style={{ background: color }} />
-            {label}
-        </span>
-    );
+    return <PanelStatusBadge size="sm" label={label} tone={statusTone(campaign.status)} />;
 }
 
 function ChannelIcons({ channels, size = 16 }: { channels: AdChannel[]; size?: number }) {
@@ -1417,23 +1413,16 @@ function PublicidadPage() {
                 <PanelNotice tone="warning">Para promocionarte, primero publica tu página en <Link href="/panel/mi-pagina" className="underline">Mi página</Link>.</PanelNotice>
             ) : null}
             {hasHistory && !creating ? (
-                <div role="tablist" className="flex gap-6 border-b border-border">
-                    {([['campaigns', 'Campañas'], ['billing', 'Saldo y pagos']] as const).map(([id, label]) => (
-                        <button
-                            key={id}
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === id}
-                            onClick={() => setTab(id)}
-                            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm font-semibold ${tab === id ? 'border-fg text-fg' : 'border-transparent text-fg-muted'}`}
-                        >
-                            {label}
-                            {id === 'billing' && overview.creditBalanceClp > 0 ? (
-                                <span className="rounded-full px-2 py-0.5 text-xs tabular-nums bg-bg-subtle text-(--color-success,#16a34a)">{formatClp(overview.creditBalanceClp)}</span>
-                            ) : null}
-                        </button>
-                    ))}
-                </div>
+                <PanelPillNav
+                    size="sm"
+                    ariaLabel="Secciones de publicidad"
+                    activeKey={tab}
+                    onChange={(key) => setTab(key as typeof tab)}
+                    items={[
+                        { key: 'campaigns', label: 'Campañas' },
+                        { key: 'billing', label: 'Saldo y pagos', badge: overview.creditBalanceClp > 0 ? formatClp(overview.creditBalanceClp) : undefined },
+                    ]}
+                />
             ) : null}
 
             {creating ? wizard : hasHistory && tab === 'billing' ? (

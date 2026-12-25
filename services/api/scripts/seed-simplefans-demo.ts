@@ -39,7 +39,6 @@ import {
     fansPostMedia,
     fansPosts,
     fansPromoLinks,
-    fansSubscriptions,
     fansTiers,
     fansTipMenuItems,
     fansVaultItems,

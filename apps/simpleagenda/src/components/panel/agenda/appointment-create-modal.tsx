@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { IconLoader2 } from '@tabler/icons-react';
 import { ModernDateInput, ModernTimeSelect } from '@simple/ui';
 import { ClpInput } from '@simple/ui/panel';
 import { parseDateTimeInTimezone } from '@simple/utils';

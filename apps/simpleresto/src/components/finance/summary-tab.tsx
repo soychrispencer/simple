@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { IconArrowDownRight, IconArrowUpRight, IconReceipt, IconScale, IconWallet } from '@tabler/icons-react';
+import { IconArrowDownRight, IconArrowUpRight } from '@tabler/icons-react';
 import { PanelNotice } from '@simple/ui/panel';
 import { RankedBars } from '@/components/reports/ranked-bars';
 import { StatTile } from '@/components/ui/stat-tile';

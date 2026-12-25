@@ -16,7 +16,7 @@ import { UberDirectError, type UberDirectDelivery, type UberDirectGateway, type 
 import type { UberDirectNotification } from '../../uber-direct/webhook-handler.js';
 import { orderClosedV1, orderServedV1 } from '../ordering/events.js';
 import { canTransition, isFinalStatus } from '../ordering/lifecycle.js';
-import { insertOrder, publicOrderView, PUBLIC_TOKEN_RE, type PublicCommandBase, type PublicOrderDto } from '../ordering/public.js';
+import { insertOrder, publicOrderView, type PublicCommandBase, type PublicOrderDto } from '../ordering/public.js';
 import type { PlaceDeliveryOrderInput } from '../ordering/schemas.js';
 import { orderView, transitionOrderRow, type OrderDto } from '../ordering/service.js';
 import { isRestoFeatureEnabled, parseLocationSettings } from '../shared/flags.js';

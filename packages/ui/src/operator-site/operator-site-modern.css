@@ -72,11 +72,6 @@
 
 /* ── Marquee (portafolio) ─────────────────────────────────────────────────── */
 
-@keyframes os-marquee-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
-}
-
 /* ── RESERVA — conversión con look agency ─────────────────────────────────── */
 
 .os-page[data-os-layout="booking"]::after {
@@ -135,16 +130,6 @@
 }
 
 /* ── PORTAFOLIO — parallax editorial + works ──────────────────────────────── */
-
-@keyframes os-hero-parallax-zoom {
-    from { transform: scale(1.1); }
-    to { transform: scale(1.18); }
-}
-
-@keyframes os-scroll-line {
-    0%, 100% { transform: scaleY(0.6); opacity: 0.5; }
-    50% { transform: scaleY(1); opacity: 1; }
-}
 
 .os-page[data-os-layout="portfolio"] .os-section__label {
     color: var(--fg-muted);

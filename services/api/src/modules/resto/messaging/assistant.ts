@@ -22,7 +22,7 @@ const MINUTE = 60_000;
 const DRAFT_MS = 30 * MINUTE;
 const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const STATUS: Record<RestoOrderStatus, string> = { received: 'recibido, por confirmar', preparing: 'en preparación', ready: 'listo', served: 'entregado', closed: 'entregado', cancelled: 'anulado' };
-const YES = /^(s[ií]+|ok|okay|dale|ya|claro|confirmo|confirmar|confirmado|perfecto|correcto|de acuerdo)[\s.!,👍]*(gracias|por favor)?[\s.!]*$/i;
+const YES = /^(s[ií]+|ok|okay|dale|ya|claro|confirmo|confirmar|confirmado|perfecto|correcto|de acuerdo)[\s.!,👍]*(gracias|por favor)?[\s.!]*$/iu;
 const START_BUTTONS: RestoChatButton[] = [{ id: 'menu', title: 'Ver la carta' }, { id: 'hours', title: 'Horario' }, { id: 'person', title: 'Hablar con alguien' }];
 
 export type Reply = { body: string; buttons?: RestoChatButton[]; draft?: RestoChatDraft | null; person?: 'requested' | 'assistant' };

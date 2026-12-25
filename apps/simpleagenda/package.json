@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack --port 3004",
+    "dev": "next dev --turbopack --port 3004",
     "dev:webpack": "next dev --webpack --port 3004",
     "dev:turbo": "next dev --turbopack --port 3004",
     "build": "next build",

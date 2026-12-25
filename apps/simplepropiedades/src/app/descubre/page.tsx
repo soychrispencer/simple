@@ -256,6 +256,7 @@ export default function FeedPage() {
 
     return (
         <div className="container-app py-4">
+            <h1 className="type-page-title mb-4">Descubre</h1>
             <div className="flex flex-wrap items-center gap-2 mb-4">
                 {FILTERS.map((filter) => (
                     <button

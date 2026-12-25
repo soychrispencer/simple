@@ -10,7 +10,6 @@ import {
 } from '@/lib/api';
 import { EMAIL_TEMPLATES } from './email-templates';
 import {
-    toDateInputValue,
     verticalLabel,
 } from './user-domain';
 
@@ -84,47 +83,4 @@ export function EmailUserDialog({ user, userIds, onClose, onCompleted }: DialogP
             </div>
         </PanelScrollModal>
     );
-}
-
-type SubscriptionFields = { plan: string; status: string; expiresAt: string; trialEndsAt: string };
-type SubscriptionForm = {
-    agenda: { plan: string; status: string; expiresAt: string; whatsappExtraCredits: string };
-    autos: { plan: string; status: string; expiresAt: string };
-    propiedades: { plan: string; status: string; expiresAt: string };
-    serenatas: { provider: SubscriptionFields; musician: SubscriptionFields };
-};
-
-function subscriptionFormFor(user: AdminUserSnapshot, accountId: string): SubscriptionForm {
-    const account = user.accounts.find((item) => item.id === accountId);
-    const subscriptions = account?.subscriptions ?? (user.accounts.length === 0 ? user.subscriptions : undefined);
-    const personalSubscriptions = user.accounts.find((item) => item.isPersonal)?.subscriptions;
-    const serenatasProviderSubscription = personalSubscriptions?.serenatasProvider
-        ?? user.subscriptions?.serenatasProvider
-        ?? personalSubscriptions?.serenatas
-        ?? user.subscriptions?.serenatas;
-    const serenatasMusicianSubscription = personalSubscriptions?.serenatasMusician
-        ?? user.subscriptions?.serenatasMusician;
-    const serenatasFields = (
-        subscription: typeof serenatasProviderSubscription,
-        trialEndsAt?: string | null,
-    ): SubscriptionFields => ({
-        plan: subscription?.planId ?? 'free',
-        status: subscription?.status ?? 'cancelled',
-        expiresAt: toDateInputValue(subscription?.expiresAt),
-        trialEndsAt: toDateInputValue(trialEndsAt),
-    });
-    return {
-        agenda: {
-            plan: subscriptions?.agenda?.plan === 'pro_plus' ? 'pro' : (subscriptions?.agenda?.plan ?? 'free'),
-            status: subscriptions?.agenda?.status ?? 'free',
-            expiresAt: toDateInputValue(subscriptions?.agenda?.expiresAt),
-            whatsappExtraCredits: String(user.agendaProfile?.whatsappExtraCredits ?? 0),
-        },
-        autos: { plan: subscriptions?.autos?.planId ?? 'free', status: subscriptions?.autos?.status ?? 'cancelled', expiresAt: toDateInputValue(subscriptions?.autos?.expiresAt) },
-        propiedades: { plan: subscriptions?.propiedades?.planId ?? 'free', status: subscriptions?.propiedades?.status ?? 'cancelled', expiresAt: toDateInputValue(subscriptions?.propiedades?.expiresAt) },
-        serenatas: {
-            provider: serenatasFields(serenatasProviderSubscription, user.serenatas?.trialEndsAt),
-            musician: serenatasFields(serenatasMusicianSubscription, user.serenatas?.musicianTrialEndsAt),
-        },
-    };
 }

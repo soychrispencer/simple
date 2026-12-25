@@ -22,11 +22,6 @@ describe.skipIf(!databaseUrl)('SimpleResto menú público (Postgres)', () => {
         await harness.client`UPDATE resto_locations SET settings = jsonb_set(settings, '{flags}', ${JSON.stringify(flags)}::jsonb, true) WHERE id = ${id}`;
     }
 
-    async function reloadLocation() {
-        const context = await json(await harness.request('GET', '/context', owner));
-        location = context.data.locations.find((item: any) => item.id === location.id);
-    }
-
     beforeAll(async () => {
         harness = await createRestoHarness(databaseUrl as string, RESTO_MIGRATIONS);
         owner = await harness.createUser('owner');

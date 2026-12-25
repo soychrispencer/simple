@@ -3,13 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-    IconChartBar,
     IconUsers,
     IconHeart,
-    IconAlertTriangle,
     IconRefresh,
     IconLoader2,
-    IconTrendingUp,
     IconMessage,
     IconArrowLeft,
 } from '@tabler/icons-react';
@@ -21,43 +18,13 @@ import {
     type NpsResponseRow,
 } from '@/lib/agenda-api';
 import { formatClp } from '@/lib/format';
+import { PanelStatCard } from '@simple/ui/panel';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelFormatters } from '@simple/auth';
 
 const MAX_BARS = 12;
 
 const percent = (n: number, digits = 0) => `${(n * 100).toLocaleString('es-CL', { maximumFractionDigits: digits })}%`;
-
-function StatCard({
-    label,
-    value,
-    hint,
-    icon: Icon,
-}: {
-    label: string;
-    value: string;
-    hint?: string;
-    icon: typeof IconChartBar;
-}) {
-    return (
-        <div
-            className="p-4 rounded-2xl border bg-(--surface) border-(--border)"
-        >
-            <div className="flex items-center justify-between mb-2">
-                <span className="text-xs uppercase tracking-wide text-(--fg-muted)">{label}</span>
-                <span
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center text-(--fg-muted) border-(--border)"
-                >
-                    <Icon size={14} stroke={1.8} />
-                </span>
-            </div>
-            <div className="text-xl font-semibold text-(--fg)">{value}</div>
-            {hint ? (
-                <div className="text-xs mt-1 text-(--fg-muted)">{hint}</div>
-            ) : null}
-        </div>
-    );
-}
 
 function SectionCard({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
     return (
@@ -141,7 +108,7 @@ export default function AnalyticsPage() {
 
     if (loading) {
         return (
-            <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+            <div className="container-app panel-page space-y-4 py-4 lg:py-8">
                 <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                     <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
                 </Link>
@@ -165,7 +132,7 @@ export default function AnalyticsPage() {
 
     if (!data) {
         return (
-            <div className="max-w-6xl mx-auto p-4 md:p-6">
+            <div className="container-app panel-page py-4 lg:py-8">
                 <div
                     className="rounded-2xl border p-8 text-center bg-(--surface) border-(--border)"
                 >
@@ -188,7 +155,7 @@ export default function AnalyticsPage() {
     const { byService, topClients, noShowRate, totalCompleted, totalNoShow, totalCancelled, nps: npsStats } = data;
 
     return (
-        <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-4">
+        <div className="container-app panel-page space-y-4 py-4 lg:py-8">
             <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
                 <IconArrowLeft size={15} aria-hidden /> Volver a Inicio
             </Link>
@@ -214,29 +181,25 @@ export default function AnalyticsPage() {
             </header>
 
             <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <StatCard
+                <PanelStatCard
                     label="Ingresos 12m"
                     value={formatClp(totalRevenue12m)}
-                    hint={avgRevenue > 0 ? `Promedio ${formatClp(avgRevenue)}/mes` : undefined}
-                    icon={IconTrendingUp}
+                    meta={avgRevenue > 0 ? `Promedio ${formatClp(avgRevenue)}/mes` : undefined}
                 />
-                <StatCard
+                <PanelStatCard
                     label="Citas completadas"
                     value={String(totalCompleted)}
-                    hint={totalCancelled > 0 ? `${totalCancelled} canceladas` : undefined}
-                    icon={IconChartBar}
+                    meta={totalCancelled > 0 ? `${totalCancelled} canceladas` : undefined}
                 />
-                <StatCard
+                <PanelStatCard
                     label="No asistencia"
                     value={percent(noShowRate, 1)}
-                    hint={totalNoShow > 0 ? `${totalNoShow} de ${totalCompleted + totalNoShow}` : 'Sin no-shows'}
-                    icon={IconAlertTriangle}
+                    meta={totalNoShow > 0 ? `${totalNoShow} de ${totalCompleted + totalNoShow}` : 'Todos asistieron'}
                 />
-                <StatCard
+                <PanelStatCard
                     label="NPS"
                     value={npsStats.score !== null ? String(npsStats.score) : '—'}
-                    hint={npsStats.count > 0 ? `${npsStats.count} respuesta${npsStats.count === 1 ? '' : 's'}` : 'Sin datos'}
-                    icon={IconHeart}
+                    meta={npsStats.count > 0 ? `${npsStats.count} respuesta${npsStats.count === 1 ? '' : 's'}` : 'Sin datos'}
                 />
             </section>
 
@@ -349,24 +312,9 @@ export default function AnalyticsPage() {
                 ) : (
                     <div className="space-y-4">
                         <div className="grid grid-cols-3 gap-3">
-                            <div
-                                className="p-3 rounded-xl border bg-(--accent-soft) border-(--border)"
-                            >
-                                <div className="text-xs text-(--fg-muted)">Promotores</div>
-                                <div className="text-lg font-semibold text-(--accent-ink)">{npsStats.promoters}</div>
-                            </div>
-                            <div
-                                className="p-3 rounded-xl border border-(--border)"
-                            >
-                                <div className="text-xs text-(--fg-muted)">Pasivos</div>
-                                <div className="text-lg font-semibold text-(--color-warning)">{npsStats.passives}</div>
-                            </div>
-                            <div
-                                className="p-3 rounded-xl border border-(--border)"
-                            >
-                                <div className="text-xs text-(--fg-muted)">Detractores</div>
-                                <div className="text-lg font-semibold text-(--color-error)">{npsStats.detractors}</div>
-                            </div>
+                            <PanelStatCard label="Promotores" value={npsStats.promoters} />
+                            <PanelStatCard label="Pasivos" value={npsStats.passives} />
+                            <PanelStatCard label="Detractores" value={npsStats.detractors} />
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-(--fg-muted)">

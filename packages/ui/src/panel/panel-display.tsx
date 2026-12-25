@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useId, useState, type MouseEventHandler, type ReactNode } from 'react';
+import React, { createContext, useContext, useId, type MouseEventHandler, type ReactNode } from 'react';
 import { IconRefresh, IconUser } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';

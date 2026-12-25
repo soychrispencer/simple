@@ -1,7 +1,7 @@
 'use client';
 
+import PropertyListingCard from '@/components/listings/property-listing-card';
 import { MarketplacePublicProfilePage, publicListingToCard } from '@simple/ui/marketplace';
-import PropertyListingCard, { type PropertyListingCardData } from '@/components/listings/property-listing-card';
 import { fetchPublicProfile } from '@/lib/public-listings';
 
 export default function PublicProfilePage() {
