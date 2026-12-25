@@ -65,7 +65,7 @@ export function PanelReviews({ reviews, empty, onReply, onDone, summary }: {
             <PanelHomeSide>
                 <section className="simple-card simple-card--signal p-5" aria-label="Promedio">
                     <p className="font-semibold">Promedio</p>
-                    <p className="mt-2 flex items-center gap-2 text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]">
+                    <p className="mt-2 flex items-center gap-2 text-[2.5rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[2.75rem]">
                         {(summary?.average ?? average(reviews)).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                         <IconStarFilled size={32} aria-hidden />
                     </p>

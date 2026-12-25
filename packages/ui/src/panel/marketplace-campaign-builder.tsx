@@ -1191,7 +1191,7 @@ export function MarketplaceCampaignBuilder({
                                 <IconCalendar size={14} />
                                 <input aria-label="Fecha de inicio"
                                     type="date"
-                                    className="form-input max-w-[220px] disabled:cursor-not-allowed"
+                                    className="form-input max-w-[13.75rem] disabled:cursor-not-allowed"
                                     value={startDate}
                                     onChange={(event) => setStartDate(event.target.value)}
                                     disabled={lockCommercialFields}

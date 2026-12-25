@@ -956,7 +956,7 @@ export default function ClienteFichaPage() {
                                 return (
                                     <li key={event.id} className="relative">
                                         <span
-                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-(--accent)"
+                                            className="absolute -left-[1.3125rem] top-1.5 h-2.5 w-2.5 rounded-full bg-(--accent)"
                                             aria-hidden
                                         />
                                         <p className="text-sm font-medium text-(--fg)">

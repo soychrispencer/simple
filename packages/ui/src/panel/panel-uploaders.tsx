@@ -809,7 +809,7 @@ export function PanelVideoUploader(props: PanelVideoUploaderProps) {
                         <div className="rounded-card border p-4 bg-(--bg-muted) border-(--border)">
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                                 <div className="shrink-0 rounded-card border p-1.5 shadow-sm bg-(--surface) w-29 border-(--border)">
-                                    <div className="relative w-[116px] overflow-hidden rounded-card border border-(--border)/80 bg-[#020617]">
+                                    <div className="relative w-[7.25rem] overflow-hidden rounded-card border border-(--border)/80 bg-[#020617]">
                                         <video
                                             src={asset.previewUrl}
                                             muted

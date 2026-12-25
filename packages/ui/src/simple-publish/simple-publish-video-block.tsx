@@ -82,7 +82,7 @@ export function SimplePublishVideoBlock({
                     <div className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-(--border) p-2.5">
                         <video
                             src={uploadPreviewUrl ?? undefined}
-                            className="h-20 w-[72px] rounded-xl bg-black object-cover"
+                            className="h-20 w-[4.5rem] rounded-xl bg-black object-cover"
                             muted
                             playsInline
                         />

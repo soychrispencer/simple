@@ -308,7 +308,7 @@ export function ProviderRepertoireView({ refresh }: { refresh: () => Promise<voi
                                                             >
                                                                 <div className="min-w-0">
                                                                     <p className="text-sm font-medium leading-none text-fg">{instrument}</p>
-                                                                    <p className="mt-1 max-w-[140px] truncate text-xs text-fg-muted">
+                                                                    <p className="mt-1 max-w-[8.75rem] truncate text-xs text-fg-muted">
                                                                         {existing ? existing.originalFilename || 'PDF guardado' : 'Sin partitura'}
                                                                     </p>
                                                                 </div>

@@ -7,7 +7,8 @@ import { appointmentDetail, dayTimeline, getWeekStart, minutesLabel, overlapColu
 import { PanelWeekStrip } from '@simple/ui/panel';
 import type { AgendaViewProps } from './use-agenda-calendar';
 
-const HOUR_HEIGHT = 80;
+/** Alto de una hora en rem, igual al de .agenda-timeline__hour. */
+const HOUR_HEIGHT = 5;
 /** Un bloqueo más largo que esto va de fondo; uno corto se pone al lado de las citas que topa. */
 const LONG_BLOCK_MINUTES = 6 * 60;
 
@@ -53,8 +54,8 @@ export function AgendaDayView({
         const start = Math.max(item.start, firstHour * 60);
         const { column, columns: total } = columns.get(item.id) ?? { column: 0, columns: 1 };
         return {
-            top: ((start - firstHour * 60) / 60) * HOUR_HEIGHT + 2,
-            height: ((Math.min(item.end, lastHour * 60) - start) / 60) * HOUR_HEIGHT - 4,
+            top: `calc(${((start - firstHour * 60) / 60) * HOUR_HEIGHT}rem + 2px)`,
+            height: `calc(${((Math.min(item.end, lastHour * 60) - start) / 60) * HOUR_HEIGHT}rem - 4px)`,
             left: `${(column / total) * 100}%`,
             width: `calc(${100 / total}% - ${column < total - 1 ? 6 : 0}px)`,
         };
@@ -76,7 +77,7 @@ export function AgendaDayView({
 
                     <div className="agenda-timeline__items">
                         {nowMinutes !== null ? (
-                            <div className="agenda-timeline__now" style={{ top: ((nowMinutes - firstHour * 60) / 60) * HOUR_HEIGHT }} role="img" aria-label="Hora actual" />
+                            <div className="agenda-timeline__now" style={{ top: `${((nowMinutes - firstHour * 60) / 60) * HOUR_HEIGHT}rem` }} role="img" aria-label="Hora actual" />
                         ) : null}
 
                         {freeTime ? (

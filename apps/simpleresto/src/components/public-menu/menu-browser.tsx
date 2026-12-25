@@ -221,7 +221,7 @@ function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct
                 </div>
             </div>
             {product.imageUrl ? (
-                <div className="rm-thumb relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-2xl sm:h-28 sm:w-28">
+                <div className="rm-thumb relative h-[6.5rem] w-[6.5rem] shrink-0 overflow-hidden rounded-2xl sm:h-28 sm:w-28">
                     {/* Fotos ya optimizadas a WebP por /api/media/upload. */}
                     <img src={product.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 </div>

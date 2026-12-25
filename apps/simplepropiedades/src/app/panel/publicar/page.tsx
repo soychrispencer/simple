@@ -387,7 +387,7 @@ function PropertyTypePicker({
                 }
             }}
             selected={value === item.value}
-            className="min-h-[52px] px-3"
+            className="min-h-[3.25rem] px-3"
         >
             <div className="flex items-center gap-2.5">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -406,7 +406,7 @@ function PropertyTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersMobile((current) => !current)}
                     selected={isOtherMobile}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -429,7 +429,7 @@ function PropertyTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersDesktop((current) => !current)}
                     selected={isOtherDesktop}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -1592,7 +1592,7 @@ function StepSetup(props: {
                         </SimplePublishField>
                         <SimplePublishField label="Descripción">
                             <textarea
-                                className="form-input resize-y min-h-[88px]"
+                                className="form-input resize-y min-h-[5.5rem]"
                                 rows={3}
                                 value={data.basic.description}
                                 onChange={(e) => setData((c) => ({
@@ -1884,7 +1884,7 @@ function PropertyExtendedAttributeFields(props: {
             <div className="space-y-4 pt-2">
                 <p className="text-xs font-medium prop-publish-muted">Notas comerciales</p>
                 <Field label="Condiciones especiales" hint="Ej: disponible para empresas, arriendo temporal o entrega inmediata.">
-                    <textarea className="form-input resize-y min-h-[88px]" rows={3} value={data.basic.specialConditions} onChange={(event) => setData((current) => ({ ...current, basic: { ...current.basic, specialConditions: event.target.value } }))} placeholder="Opcional" />
+                    <textarea className="form-input resize-y min-h-[5.5rem]" rows={3} value={data.basic.specialConditions} onChange={(event) => setData((current) => ({ ...current, basic: { ...current.basic, specialConditions: event.target.value } }))} placeholder="Opcional" />
                 </Field>
             </div>
         </div>
@@ -3249,7 +3249,7 @@ function StepAttributes(props: {
                             onToggle={() => toggle('extended')}
                         >
                             <Field label="Condiciones especiales">
-                                <textarea className="form-input resize-y min-h-[88px]" rows={3} value={data.basic.specialConditions} onChange={(event) => setData((current) => ({ ...current, basic: { ...current.basic, specialConditions: event.target.value } }))} placeholder="Opcional" />
+                                <textarea className="form-input resize-y min-h-[5.5rem]" rows={3} value={data.basic.specialConditions} onChange={(event) => setData((current) => ({ ...current, basic: { ...current.basic, specialConditions: event.target.value } }))} placeholder="Opcional" />
                             </Field>
                         </SimplePublishOptionalSection>
                     )}

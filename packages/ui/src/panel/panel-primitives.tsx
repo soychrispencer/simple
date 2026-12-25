@@ -122,8 +122,8 @@ export function PanelChoiceCard(props: PanelChoiceCardProps) {
 export function PanelSwitch(props: PanelSwitchProps) {
     const { checked, onChange, disabled = false, className, ariaLabel, size = 'md' } = props;
     const dimensions = size === 'sm'
-        ? { track: 'w-9 h-5', thumb: 'w-4 h-4', left: 2, right: 18 }
-        : { track: 'w-10 h-6', thumb: 'w-5 h-5', left: 2, right: 18 };
+        ? { track: 'w-9 h-5', thumb: 'w-4 h-4' }
+        : { track: 'w-10 h-6', thumb: 'w-5 h-5' };
     return (
         <button
             type="button"
@@ -138,8 +138,7 @@ export function PanelSwitch(props: PanelSwitchProps) {
                 className, checked ? 'bg-[color:var(--signal,var(--accent))]' : 'bg-(--bg-muted)')}
         >
             <span
-                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb, checked ? 'bg-[color:var(--signal-contrast,var(--accent-contrast,#fff))]' : 'bg-(--fg-muted)')}
-                style={{ left: checked ? dimensions.right : dimensions.left }}
+                className={joinClasses('absolute top-1/2 -translate-y-1/2 rounded-full transition-[left,background] duration-150', dimensions.thumb, checked ? 'left-[1.125rem]' : 'left-0.5', checked ? 'bg-[color:var(--signal-contrast,var(--accent-contrast,#fff))]' : 'bg-(--fg-muted)')}
             />
         </button>
     );

@@ -378,7 +378,7 @@ function VehicleTypePicker({
                 }
             }}
             selected={value === item.value}
-            className={options?.className ?? 'min-h-[52px] px-3'}
+            className={options?.className ?? 'min-h-[3.25rem] px-3'}
         >
             <div className="flex items-center gap-2.5">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -397,7 +397,7 @@ function VehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersMobile((current) => !current)}
                     selected={isOtherMobile}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -420,7 +420,7 @@ function VehicleTypePicker({
                 <PanelChoiceCard
                     onClick={() => setShowOthersDesktop((current) => !current)}
                     selected={isOtherDesktop}
-                    className="min-h-[52px] px-3"
+                    className="min-h-[3.25rem] px-3"
                 >
                     <div className="flex items-center gap-2.5">
                         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -1986,7 +1986,7 @@ function Step1PhotosAndIdentity({
                                 value={form.description}
                                 onChange={(e) => updateForm('description', e.target.value.slice(0, 1000))}
                                 placeholder="Opcional"
-                                className="form-input resize-y min-h-[88px]"
+                                className="form-input resize-y min-h-[5.5rem]"
                             />
                         </div>
                     </div>
@@ -2304,7 +2304,7 @@ function StepAutosDetails({
                                 key={count}
                                 onClick={() => updateForm('ownerCount', count)}
                                 selected={form.ownerCount === count}
-                                className="min-h-[44px] px-2 text-center"
+                                className="min-h-[2.75rem] px-2 text-center"
                             >
                                 <span className="text-sm font-medium">
                                     {count === '1' ? '1° dueño' : count === '2' ? '2° dueño' : '3° o más'}

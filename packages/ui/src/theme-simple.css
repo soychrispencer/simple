@@ -4,7 +4,8 @@
  * y definiendo su color en --app-color. Todo lo demás es igual en todas.
  *
  *   Color    blanco, negro y grises; --app-color solo en el ícono, la acción principal o un bloque.
- *   Letra    Geist en seis tamaños: 72, 44, 28, 20, 16 y 14.
+ *   Letra    Geist en seis tamaños: 58, 32, 25, 18, 14 y 13 en computador; un poco más en el celular.
+ *   Escala   todo se mide en rem: el tamaño general se cambia solo en html, aquí abajo.
  *   Curvas   36 en tarjetas grandes, 20 en las chicas y cápsula en lo que se toca.
  *   Tiempos  140 ms al tocar, 260 ms al cambiar y 420 ms al entrar, con una sola curva.
  */
@@ -201,7 +202,7 @@ body {
 }
 
 .type-hero-title {
-    font-size: clamp(2.75rem, 1.6rem + 5vw, 4.5rem);
+    font-size: clamp(2.5rem, 1.4rem + 4.4vw, 4rem);
     font-weight: 600;
     line-height: 0.96;
     letter-spacing: -0.055em;
@@ -209,7 +210,7 @@ body {
 
 .type-page-title,
 .type-public-title {
-    font-size: 2.75rem;
+    font-size: 2.25rem;
     font-weight: 600;
     line-height: 1.04;
     letter-spacing: -0.045em;
@@ -225,6 +226,15 @@ body {
 
 .type-page-subtitle {
     font-size: 1rem;
+}
+
+/* Tamaño general de las diez apps. Texto, botones, espacios y menú cambian juntos. */
+@media screen {
+    html { font-size: 93.75%; }
+}
+
+@media screen and (min-width: 1024px) {
+    html { font-size: 90%; }
 }
 
 /* En el celular la letra crece y se queda en los tamaños de la escala. */
@@ -1279,7 +1289,7 @@ body {
     }
 
     .simple-apps__title {
-        font-size: 2.75rem;
+        font-size: 2.25rem;
         font-weight: 600;
         line-height: 1.04;
         letter-spacing: -0.045em;
@@ -2178,11 +2188,11 @@ input[type="checkbox"]:not(:checked) {
     text-transform: none;
 }
 
-/* En computador hay espacio: ningún texto de lectura baja de 14 px. */
+/* En computador hay espacio: ningún texto de lectura baja de 13 px. */
 @media (min-width: 1024px) {
     :root {
-        --text-2xs: 0.75rem;
-        --text-xs: 0.875rem;
+        --text-2xs: 0.8125rem;
+        --text-xs: 0.90625rem;
     }
 }
 

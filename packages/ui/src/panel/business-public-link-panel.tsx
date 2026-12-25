@@ -443,7 +443,7 @@ export function BusinessPublicLinkPanel({ adapter, variant = 'default', showPubl
                                 variant="accent"
                                 onClick={() => void handleCopy()}
                                 disabled={!publicUrl}
-                                className="min-w-[140px] flex-1 justify-center"
+                                className="min-w-[8.75rem] flex-1 justify-center"
                             >
                                 {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
                                 {copied ? 'Copiado' : 'Copiar link'}

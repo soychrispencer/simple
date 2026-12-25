@@ -98,7 +98,7 @@ export function BusinessCatalogAgendaPreconsultFields({
                                         options: type === 'select' ? (field.options ?? []) : undefined,
                                     });
                                 }}
-                                className="min-w-[150px]"
+                                className="min-w-[9.375rem]"
                             >
                                 {AGENDA_PRECONSULT_FIELD_TYPES.map((type) => (
                                     <option key={type} value={type}>

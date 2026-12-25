@@ -289,7 +289,7 @@ export default function FeedPage() {
                             <article
                                 key={clip.id}
                                 data-clip-id={clip.id}
-                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[430px] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer border-(--border) bg-[#0a0a0a]`}
+                                className={`marketplace-reel-card marketplace-reel-card--grid relative mx-auto w-full max-w-[26.875rem] ${LISTING_SOCIAL_VERTICAL_ASPECT} rounded-card overflow-hidden border snap-start cursor-pointer border-(--border) bg-[#0a0a0a]`}
                                 onClick={() => router.push(clip.href)}
                             >
                                 <video

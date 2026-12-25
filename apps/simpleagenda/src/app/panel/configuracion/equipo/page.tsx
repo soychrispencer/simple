@@ -525,7 +525,7 @@ export default function EquipoAgendaPage() {
                                 </div>
                             ) : null}
                             <form onSubmit={(e) => void sendTeamInvite(e)} className="border-t border-(--border) pt-3 flex flex-wrap items-end gap-2">
-                                <label className="flex-1 min-w-[200px] text-xs font-medium text-fg-secondary">
+                                <label className="flex-1 min-w-[12.5rem] text-xs font-medium text-fg-secondary">
                                     Invitar por correo
                                     <input
                                         type="email"

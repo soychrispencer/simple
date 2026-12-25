@@ -232,7 +232,7 @@ export function TableDetailModal({
         >
             {/* En el teléfono los pedidos van primero; el QR queda debajo. */}
             <div className="grid gap-8 sm:grid-cols-[220px_minmax(0,1fr)]">
-                <aside className="order-last mx-auto grid w-full max-w-[220px] content-start gap-4 sm:order-first">
+                <aside className="order-last mx-auto grid w-full max-w-[13.75rem] content-start gap-4 sm:order-first">
                     <div className="ro-qr-card">
                         <TableQr value={url || current.publicToken} label={`Código QR de ${current.name}`} />
                         <p className="mt-3 text-center text-sm font-semibold">{current.name}</p>

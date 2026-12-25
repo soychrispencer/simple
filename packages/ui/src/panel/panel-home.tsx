@@ -84,7 +84,7 @@ export function PanelSignalCard({ title, value, detail, aside, text = false, act
                 <p className="font-semibold">{title}</p>
                 {aside ? <p className="shrink-0 text-sm">{aside}</p> : null}
             </div>
-            <p className={text ? 'type-section-title mt-4 line-clamp-2' : 'mt-2 truncate text-[2.75rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[3.5rem]'}>{value}</p>
+            <p className={text ? 'type-section-title mt-4 line-clamp-2' : 'mt-2 truncate text-[2.5rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[2.75rem]'}>{value}</p>
             {detail ? <p className={text ? 'mt-1 text-sm' : 'mt-3 text-sm'}>{detail}</p> : null}
             {!action ? null : action.href === undefined
                 ? <button type="button" onClick={action.onClick} className={buttonClass}>{label}</button>

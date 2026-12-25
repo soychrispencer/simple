@@ -252,7 +252,7 @@ export function OperatorSiteAppearanceEditor({
                     type="button"
                     onClick={() => handleSelectAccent('auto')}
                     aria-pressed={isAutoAccent}
-                    className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isAutoAccent
+                    className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isAutoAccent
                         ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
@@ -276,7 +276,7 @@ export function OperatorSiteAppearanceEditor({
                             type="button"
                             onClick={() => handleSelectAccent(palette.id)}
                             aria-pressed={active}
-                            className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${active
+                            className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${active
                                 ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                                 : 'border-(--border) hover:border-(--accent-border)'}`}
                         >
@@ -297,7 +297,7 @@ export function OperatorSiteAppearanceEditor({
                     type="button"
                     onClick={() => handleSelectAccent('custom')}
                     aria-pressed={isCustomAccent}
-                    className={`flex min-h-[84px] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isCustomAccent
+                    className={`flex min-h-[5.25rem] items-center gap-3 rounded-xl border p-3 text-left transition-all ${isCustomAccent
                         ? 'border-(--accent) ring-2 ring-(--accent-subtle)'
                         : 'border-(--border) hover:border-(--accent-border)'}`}
                 >
@@ -525,12 +525,12 @@ export function OperatorSiteAppearanceEditor({
                         </div>
                     </div>
                     <div className={`bg-(--bg-subtle) p-3 sm:p-5 ${previewDevice === 'mobile' ? 'flex justify-center' : ''}`}>
-                        <div className={`overflow-hidden rounded-xl border border-(--border) bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'}`}>
+                        <div className={`overflow-hidden rounded-xl border border-(--border) bg-white shadow-sm transition-[width] ${previewDevice === 'mobile' ? 'w-[24.375rem] max-w-full' : 'w-full'}`}>
                             <iframe
                                 key={`${selectedPreviewUrl}-${previewDevice}`}
                                 title={`Vista previa de ${previewName ?? 'la landing'} en ${previewDevice === 'mobile' ? 'celular' : 'computador'}`}
                                 src={selectedPreviewUrl}
-                                className="block h-[760px] w-full border-0 bg-white"
+                                className="block h-[47.5rem] w-full border-0 bg-white"
                                 loading="lazy"
                             />
                         </div>

@@ -58,7 +58,7 @@ export function SimuladorPropertyTypePicker({
                 if (options?.collapseOthers) setShowOthers(false);
             }}
             selected={value === item.value}
-            className="min-h-[64px] px-3.5 py-3"
+            className="min-h-[4rem] px-3.5 py-3"
         >
             <div className="flex items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full panel-publish-icon">
@@ -78,7 +78,7 @@ export function SimuladorPropertyTypePicker({
             <PanelChoiceCard
                 onClick={() => setShowOthers((current) => !current)}
                 selected={isOther || showOthers}
-                className="min-h-[56px] px-3.5 py-3"
+                className="min-h-[3.5rem] px-3.5 py-3"
             >
                 <div className="flex items-center gap-3">
                     <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full panel-publish-icon">

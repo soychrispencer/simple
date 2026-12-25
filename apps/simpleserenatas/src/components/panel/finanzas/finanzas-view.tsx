@@ -246,7 +246,7 @@ export function FinanzasView({
                         <PanelEmptyState title="Sin movimientos" description="No hay serenatas en este período." />
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[640px] text-left text-sm">
+                            <table className="w-full min-w-[40rem] text-left text-sm">
                                 <thead>
                                     <tr className="border-b text-xs border-(--border) text-(--fg-muted)">
                                         <th className="py-2 pr-3 font-medium">Fecha</th>

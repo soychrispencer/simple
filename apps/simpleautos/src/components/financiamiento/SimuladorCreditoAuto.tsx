@@ -849,7 +849,7 @@ export default function SimuladorCreditoAuto({
                             </div>
                         </>
                     ) : (
-                        <div className="marketplace-flow-section flex min-h-[220px] flex-col items-center justify-center gap-2 p-8 text-center">
+                        <div className="marketplace-flow-section flex min-h-[13.75rem] flex-col items-center justify-center gap-2 p-8 text-center">
                             <IconCalculator size={22} className="text-(--accent-ink)" />
                             <p className="text-sm font-medium text-(--fg)">
                                 Ingresa el precio del vehículo

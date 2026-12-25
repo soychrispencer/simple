@@ -165,7 +165,7 @@ export function PanelProfileBrandImages({
     );
 
     const marketplaceHero = (
-        <div className="relative aspect-video max-h-[220px] w-full overflow-hidden bg-(--bg-subtle) sm:max-h-[240px]">
+        <div className="relative aspect-video max-h-[13.75rem] w-full overflow-hidden bg-(--bg-subtle) sm:max-h-[15rem]">
             {resolvedCoverUrl ? (
                 <img
                     src={resolvedCoverUrl}

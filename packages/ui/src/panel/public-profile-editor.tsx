@@ -538,7 +538,7 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                             icon={<IconNotebook size={14} />}
                             hint={BUSINESS_DESCRIPTION_FIELD.hint}
                         >
-                            <textarea className="form-textarea min-h-[160px]" value={form.bio ?? ''} onChange={(event) => updateForm('bio', event.target.value)} placeholder={vertical === 'propiedades' ? BUSINESS_DESCRIPTION_FIELD.placeholderMarketplacePropiedades : BUSINESS_DESCRIPTION_FIELD.placeholderMarketplaceAutos} />
+                            <textarea className="form-textarea min-h-[10rem]" value={form.bio ?? ''} onChange={(event) => updateForm('bio', event.target.value)} placeholder={vertical === 'propiedades' ? BUSINESS_DESCRIPTION_FIELD.placeholderMarketplacePropiedades : BUSINESS_DESCRIPTION_FIELD.placeholderMarketplaceAutos} />
                         </PanelField>
                     </PanelCard>
     );
