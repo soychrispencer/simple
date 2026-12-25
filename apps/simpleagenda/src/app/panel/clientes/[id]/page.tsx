@@ -63,6 +63,7 @@ import {
     type AgendaTimelineEvent,
 } from '@/lib/agenda-api';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
+import { SimpleMenu } from '@simple/ui/layout';
 import { PanelPillNav, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { ClientEraseDialog, downloadClientData } from '@/components/panel/client-erase-dialog';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
@@ -419,7 +420,17 @@ export default function ClienteFichaPage() {
             <div className="mb-6">
                 <div>
                     <div>
-                        <h1 className="type-page-title break-words">{fullName}</h1>
+                        <div className="flex items-start justify-between gap-3">
+                            <h1 className="type-page-title min-w-0 break-words">{fullName}</h1>
+                            <SimpleMenu
+                                soft={false}
+                                label={`Más opciones de ${client.firstName}`}
+                                items={[
+                                    { label: exportingData ? 'Descargando…' : 'Descargar sus datos', icon: <IconDownload size={18} aria-hidden />, disabled: exportingData, onSelect: () => void handleExportData() },
+                                    { label: `Eliminar ${vocab.client}`, icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => setConfirmDelete(true) },
+                                ]}
+                            />
+                        </div>
                         {client.city && <p className="mt-1 text-(--fg-muted)">{client.city}</p>}
                         <div className="simple-scroll-row -mx-4 mt-5 px-4 lg:mx-0 lg:flex-wrap lg:px-0">
                             <Link href={`/panel/agenda?nueva=1&cliente=${client.id}`} className="simple-chip simple-chip--ink">
@@ -432,21 +443,8 @@ export default function ClienteFichaPage() {
                             ) : null}
                             {client.phone ? <a href={`tel:${client.phone}`} className="simple-chip"><IconPhone size={18} aria-hidden /> Llamar</a> : null}
                             {client.email ? <a href={`mailto:${client.email}`} className="simple-chip"><IconMail size={18} aria-hidden /> Correo</a> : null}
-                            <button type="button" onClick={handleEditClient} className="simple-round" aria-label={`Editar ${vocab.client}`} title={`Editar ${vocab.client}`}>
-                                <IconEdit size={20} aria-hidden />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void handleExportData()}
-                                disabled={exportingData}
-                                aria-label={`Descargar los datos del ${vocab.client}`}
-                                title={`Descargar los datos del ${vocab.client} (por si los pide)`}
-                                className="simple-round disabled:opacity-60"
-                            >
-                                {exportingData ? <IconLoader2 size={20} className="animate-spin" aria-hidden /> : <IconDownload size={20} aria-hidden />}
-                            </button>
-                            <button type="button" onClick={() => { setConfirmDelete(true); }} aria-label={`Eliminar ${vocab.client}`} title={`Eliminar ${vocab.client}`} className="simple-round text-(--color-error)">
-                                <IconTrash size={20} aria-hidden />
+                            <button type="button" onClick={handleEditClient} className="simple-chip">
+                                <IconEdit size={18} aria-hidden /> Editar
                             </button>
                         </div>
 
@@ -648,10 +646,10 @@ export default function ClienteFichaPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => void handleDeleteClientPack(cp.id)}
-                                                className="p-1.5 rounded-lg hover:bg-(--bg-muted)"
+                                                className="shrink-0 rounded-button px-2 py-1 text-xs font-medium hover:bg-(--bg-muted) text-(--fg-secondary)"
                                                 aria-label="Eliminar bono"
                                             >
-                                                <IconTrash size={14} className="text-(--fg-muted)" />
+                                                Eliminar
                                             </button>
                                         </div>
                                     );
@@ -832,24 +830,14 @@ export default function ClienteFichaPage() {
                                             {kindLabel}{sizeLabel ? ` · ${sizeLabel}` : ''} · {dateLabel}
                                         </p>
                                     </div>
-                                    <a
-                                        href={att.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        download={att.name}
-                                        aria-label="Descargar"
-                                        className="w-8 h-8 rounded-lg flex items-center justify-center border transition-colors hover:bg-(--bg-subtle) shrink-0 text-(--fg-muted) border-(--border)"
-                                    >
-                                        <IconDownload size={13} />
-                                    </a>
-                                    <button
-                                        onClick={() => void handleDeleteAttachment(att.id)}
+                                    <SimpleMenu
+                                        label={`Opciones de ${att.name}`}
                                         disabled={isDeleting}
-                                        aria-label="Eliminar"
-                                        className="w-8 h-8 rounded-button flex items-center justify-center border transition-colors hover:bg-error-subtle hover:border-error-border shrink-0 disabled:opacity-50 text-(--fg-muted) border-(--border)"
-                                    >
-                                        {isDeleting ? <IconLoader2 size={13} className="animate-spin" /> : <IconTrash size={13} />}
-                                    </button>
+                                        items={[
+                                            { label: 'Abrir o descargar', icon: <IconDownload size={18} aria-hidden />, href: att.url, external: true },
+                                            { label: 'Eliminar', icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => void handleDeleteAttachment(att.id) },
+                                        ]}
+                                    />
                                 </div>
                             );
                         })}

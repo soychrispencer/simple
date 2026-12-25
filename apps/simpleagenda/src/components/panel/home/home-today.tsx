@@ -79,11 +79,11 @@ export function HomeAppointmentRow({ appt, services, when, whenText, past = fals
                     href={buildWhatsAppClickUrl(phone, `Hola ${name.split(' ')[0]}, te escribo por tu cita ${whenText ? `del ${whenText}` : `de las ${when}`}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="simple-round simple-round--muted"
+                    className="simple-chip"
                     aria-label={`Escribir a ${name}, ${clientLabel}, por WhatsApp`}
                     title="Escribir por WhatsApp"
                 >
-                    <IconBrandWhatsapp size={20} aria-hidden />
+                    <IconBrandWhatsapp size={18} aria-hidden className="hidden sm:block" /> Escribir
                 </a>
             ) : null}
         </li>

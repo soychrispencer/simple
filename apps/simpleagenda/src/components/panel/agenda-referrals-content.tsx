@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { IconArrowLeft, IconPlus, IconLoader2, IconUserPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconPlus, IconLoader2, IconUserPlus } from '@tabler/icons-react';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import {
@@ -256,7 +256,7 @@ export function AgendaReferralsContent() {
                                             ariaLabel="Eliminar referido"
                                             onClick={() => handleDelete(r)}
                                         >
-                                            <IconTrash size={14} />
+                                            Eliminar
                                         </PanelButton>
                                     </div>
                                 </li>

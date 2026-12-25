@@ -219,7 +219,7 @@ export default function OrganizerPromotionsPage() {
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
             <header className="flex items-center justify-between gap-3">
                 <h1 className="type-page-title">Promociones</h1>
-                {!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /><span className="max-sm:sr-only">Crear</span></button> : null}
+                {!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null}
             </header>
             <SimpleTabs label="Promociones" value={tab} onChange={(next) => { setTab(next); setCreating(false); }} items={[{ id: 'coupons', label: 'Códigos', count: coupons.length }, { id: 'promoters', label: 'Promotores', count: promoters.length }]} />
 

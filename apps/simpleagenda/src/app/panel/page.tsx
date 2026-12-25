@@ -284,11 +284,11 @@ export default function PanelHomePage() {
                         <button
                             type="button"
                             onClick={() => void handleCopyPublicLink()}
-                            className={copiedLink ? 'simple-chip' : 'simple-round'}
+                            className="simple-chip"
                             aria-label={copiedLink ? 'Enlace copiado' : 'Copiar mi enlace de reservas'}
                             title="Copiar mi enlace de reservas"
                         >
-                            {copiedLink ? <><IconCheck size={20} aria-hidden /> Copiado</> : <IconLink size={20} aria-hidden />}
+                            {copiedLink ? <><IconCheck size={18} aria-hidden /> Copiado</> : <><IconLink size={18} aria-hidden /> Copiar mi enlace</>}
                         </button>
                     ) : null}
                     {/* En celular y tablet, «Nueva» está en la barra de abajo. */}

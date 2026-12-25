@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconCopy, IconDownload } from '@tabler/icons-react';
+import { IconDownload } from '@tabler/icons-react';
 import type { TicketEventView, TicketFunnelResponse } from '@simple/types';
 import { PanelCard, useToast, PanelStatCard, PanelSelectField } from '@simple/ui/panel';
 import { qrDataUrl } from '@/lib/dynamic-qr';
@@ -84,6 +84,6 @@ function ShareEvent({ event }: { event: TicketEventView }) {
 
 function CopyLine({ label, value, onCopy }: { label: string; value: string; onCopy: (value: string) => void }) {
     return (
-        <div><p className="mb-1.5 block text-sm text-(--fg-muted)">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="form-input min-w-0 font-mono" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="simple-round simple-round--muted" onClick={() => onCopy(value)}><IconCopy size={15} /></button></div></div>
+        <div><p className="mb-1.5 block text-sm text-(--fg-muted)">{label}</p><div className="flex gap-2"><input readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} className="form-input min-w-0 font-mono" /><button type="button" aria-label={`Copiar ${label.toLowerCase()}`} className="simple-chip simple-chip--soft" onClick={() => onCopy(value)}>Copiar</button></div></div>
     );
 }

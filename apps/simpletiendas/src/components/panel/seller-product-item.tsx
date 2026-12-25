@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { IconEdit, IconRocket } from '@tabler/icons-react';
 import type { TiendaProductCardView, TiendaProductStatus } from '@simple/types';
 import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
@@ -47,14 +46,14 @@ export function SellerProductItem({ item, canBoost, onPatch, onBoost }: {
                     Stock
                     <input type="number" min={0} inputMode="numeric" defaultValue={item.stock} onBlur={(event) => commit(event.target.value, item.stock, 'stock')} className="form-input h-11 w-full text-(--fg)" aria-label={`Stock de ${item.title}`} />
                 </label>
-                <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
+                <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
                     <span className="flex min-h-11 items-center gap-2 text-sm">
                         <PanelSwitch checked={active} onChange={(next) => onPatch({ status: next ? 'active' : 'paused' })} ariaLabel={`Publicar ${item.title}`} />
                         <span className="w-16">{active ? 'Publicado' : item.status === 'draft' ? 'Borrador' : 'Pausado'}</span>
                     </span>
                     <span className="flex gap-2">
-                        {canBoost && active && !item.isBoosted ? <button type="button" className="simple-round simple-round--muted" onClick={onBoost} aria-label={`Destacar ${item.title} por 7 días`}><IconRocket size={18} /></button> : null}
-                        <Link href={`/panel/publicar?edit=${encodeURIComponent(item.id)}`} className="simple-round simple-round--muted" aria-label={`Editar ${item.title}`}><IconEdit size={18} /></Link>
+                        {canBoost && active && !item.isBoosted ? <button type="button" className="simple-chip simple-chip--soft" onClick={onBoost} aria-label={`Destacar ${item.title} por 7 días`}>Destacar</button> : null}
+                        <Link href={`/panel/publicar?edit=${encodeURIComponent(item.id)}`} className="simple-chip simple-chip--soft" aria-label={`Editar ${item.title}`}>Editar</Link>
                     </span>
                 </div>
             </div>

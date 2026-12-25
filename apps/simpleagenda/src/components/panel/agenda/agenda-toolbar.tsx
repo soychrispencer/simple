@@ -41,12 +41,12 @@ export function AgendaToolbar({
                         <IconSearch size={20} aria-hidden />
                         {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
                     </button>
-                    <button type="button" onClick={onOpenWaitlist} aria-label={waitlistLabel} title="Lista de espera" className="simple-round">
-                        <IconHourglass size={20} aria-hidden />
-                        {waitlistCount > 0 ? <span className="simple-count">{waitlistCount}</span> : null}
+                    <button type="button" onClick={onOpenWaitlist} aria-label={waitlistLabel} className="simple-chip">
+                        <IconHourglass size={18} aria-hidden /> Lista de espera
+                        {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
                     </button>
-                    <Link href="/panel/configuracion/integraciones" aria-label="Conectar calendarios" title="Conectar calendarios" className="simple-round">
-                        <IconCalendarEvent size={20} aria-hidden />
+                    <Link href="/panel/configuracion/integraciones" className="simple-chip hidden xl:inline-flex">
+                        <IconCalendarEvent size={18} aria-hidden /> Conectar calendario
                     </Link>
                     {/* En tablet, «Nueva» está en la barra de abajo. */}
                     <button type="button" onClick={onCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">

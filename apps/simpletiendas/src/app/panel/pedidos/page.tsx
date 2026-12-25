@@ -112,7 +112,7 @@ export default function SellerOrdersPage() {
             <PanelPageHeader
                 title="Ventas"
                 actions={orders.length > 0 ? (
-                    <button type="button" className="simple-round" onClick={handleExportOrdersCsv} aria-label="Descargar planilla"><IconDownload size={20} /></button>
+                    <button type="button" className="simple-chip" onClick={handleExportOrdersCsv}><IconDownload size={18} aria-hidden /> Descargar</button>
                 ) : undefined}
             />
 

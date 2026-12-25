@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight, IconHourglass, IconSearch } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react';
 import { localDateKey } from '@simple/utils';
 import { addDays, capitalize, getWeekStart, type ViewMode } from './agenda-helpers';
 import { AgendaWeekStrip } from './agenda-week-strip';
@@ -38,9 +38,9 @@ export function AgendaMobileHeader({
             <div className="flex items-center justify-between gap-3">
                 <h1 className="type-page-title min-w-0">{title}</h1>
                 <div className="flex shrink-0 gap-2">
-                    <button type="button" onClick={onOpenWaitlist} className="simple-round" aria-label={`Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`}>
-                        <IconHourglass size={20} aria-hidden />
-                        {waitlistCount > 0 ? <span className="simple-count">{waitlistCount}</span> : null}
+                    <button type="button" onClick={onOpenWaitlist} className="simple-chip" aria-label={`Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`}>
+                        Espera
+                        {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
                     </button>
                     <button type="button" onClick={onToggleSearch} className="simple-round" aria-pressed={searchOpen} aria-label="Buscar y filtrar">
                         <IconSearch size={20} aria-hidden />

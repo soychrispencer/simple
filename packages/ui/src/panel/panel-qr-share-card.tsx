@@ -97,8 +97,8 @@ export function PanelQrShareCard({
             </a>
             <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" className="simple-chip simple-chip--ink" onClick={handlePrintPoster}><IconPrinter size={18} aria-hidden /> Imprimir cartel</button>
-                <button type="button" className="simple-round simple-round--muted" onClick={() => void handleCopy()} aria-label={copied ? 'Enlace copiado' : 'Copiar enlace'}>{copied ? <IconCheck size={20} /> : <IconCopy size={20} />}</button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer" className="simple-round simple-round--muted" aria-label="Compartir por WhatsApp"><IconBrandWhatsapp size={20} /></a>
+                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleCopy()}>{copied ? <><IconCheck size={18} aria-hidden /> Copiado</> : <><IconCopy size={18} aria-hidden /> Copiar enlace</>}</button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noreferrer" className="simple-chip simple-chip--soft"><IconBrandWhatsapp size={18} aria-hidden /> Enviar por WhatsApp</a>
             </div>
         </section>
     );

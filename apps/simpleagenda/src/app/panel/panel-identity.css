@@ -132,8 +132,8 @@
 
 .agenda-slot[data-short] .agenda-slot__actions { display: none; }
 
-@container (max-width: 24rem) {
-    .agenda-slot__actions .simple-round { display: none; }
+@container (max-width: 28rem) {
+    .agenda-slot__actions .simple-chip { display: none; }
 }
 
 @container (max-width: 15rem) {
@@ -161,7 +161,7 @@
 }
 
 .agenda-slot[data-current] .agenda-slot__detail { color: inherit; }
-.agenda-slot[data-current] .simple-round { background: #ffffff; color: #0b0b0c; }
+.agenda-slot[data-current] .simple-chip { background: #ffffff; color: #0b0b0c; }
 
 :is(.agenda-slot--group, .agenda-event--group) {
     background: var(--accent);
@@ -289,7 +289,7 @@
     .client-grid[data-paid] { grid-template-columns: minmax(11rem, 1.8fr) repeat(3, minmax(0, 1fr)) 3.5rem repeat(2, minmax(0, 0.8fr)); }
 
     .client-grid--head {
-        padding-right: 7.5rem;
+        padding-right: 3.75rem;
         border-bottom: 1px solid var(--border);
         padding-block: 0.75rem;
         color: var(--fg-muted);
@@ -316,4 +316,10 @@
 
     .client-grid > :is(:nth-child(2), :nth-child(5)),
     .client-grid[data-paid] > :nth-child(6) { display: none; }
+}
+
+/* «Escribir» ocupa lo mismo en toda la lista, aunque la persona no tenga teléfono. */
+@media (min-width: 1280px) {
+    .client-grid__write { width: 8rem; flex-shrink: 0; }
+    .client-grid--head { padding-right: 12.5rem; }
 }

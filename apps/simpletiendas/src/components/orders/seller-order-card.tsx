@@ -104,10 +104,10 @@ export function SellerOrderCard({ order, onAction, onCancel, onSaveDocument }: S
                 {toPrepare && !isShipping ? <NextStep busy={busy} onClick={() => run(() => onAction('mark_ready_pickup'))}>Lista para retirar</NextStep> : null}
                 {['shipped', 'ready_for_pickup'].includes(order.status) ? <NextStep busy={busy} onClick={() => run(() => onAction('mark_delivered'))}>Marcar como entregada</NextStep> : null}
                 {order.status === 'paid' ? <button type="button" className="simple-chip simple-chip--soft" disabled={busy} onClick={() => void run(() => onAction('mark_preparing'))}>En preparación</button> : null}
-                <span className="flex gap-2 sm:ml-auto">
-                    <button type="button" className="simple-round simple-round--muted" aria-pressed={panel === 'chat'} onClick={() => toggle('chat')} aria-label="Mensajes"><IconMessage size={20} /></button>
-                    <button type="button" className="simple-round simple-round--muted" aria-pressed={panel === 'document'} onClick={() => toggle('document')} aria-label={isInvoice ? 'Factura' : 'Boleta'}><IconFileInvoice size={20} /></button>
-                    <button type="button" className="simple-round simple-round--muted" onClick={() => openPrintableOrderDispatchLabel(order)} aria-label="Imprimir etiqueta"><IconPrinter size={20} /></button>
+                <span className="flex flex-wrap gap-2 sm:ml-auto">
+                    <button type="button" className="simple-chip simple-chip--soft" aria-pressed={panel === 'chat'} onClick={() => toggle('chat')}><IconMessage size={18} aria-hidden /> Mensajes</button>
+                    <button type="button" className="simple-chip simple-chip--soft" aria-pressed={panel === 'document'} onClick={() => toggle('document')}><IconFileInvoice size={18} aria-hidden /> {isInvoice ? 'Factura' : 'Boleta'}</button>
+                    <button type="button" className="simple-chip simple-chip--soft" aria-label="Imprimir etiqueta" onClick={() => openPrintableOrderDispatchLabel(order)}><IconPrinter size={18} aria-hidden /> Etiqueta</button>
                 </span>
             </div>
 

@@ -124,8 +124,8 @@ export function AgendaDayView({
                                     </button>
                                     <span className="agenda-slot__actions">
                                         {phone ? (
-                                            <a href={buildWhatsAppClickUrl(phone, `Hola ${name.split(' ')[0]}, te escribo por tu cita de las ${minutesLabel(item.start)}.`)} target="_blank" rel="noopener noreferrer" className="simple-round" aria-label={`Escribir a ${name} por WhatsApp`} title="Escribir por WhatsApp">
-                                                <IconBrandWhatsapp size={20} aria-hidden />
+                                            <a href={buildWhatsAppClickUrl(phone, `Hola ${name.split(' ')[0]}, te escribo por tu cita de las ${minutesLabel(item.start)}.`)} target="_blank" rel="noopener noreferrer" className="simple-chip" aria-label={`Escribir a ${name} por WhatsApp`} title="Escribir por WhatsApp">
+                                                <IconBrandWhatsapp size={18} aria-hidden /> Escribir
                                             </a>
                                         ) : null}
                                         {current ? <button type="button" className="agenda-slot__done" onClick={() => onAttended(appt)}>Asistió</button> : null}

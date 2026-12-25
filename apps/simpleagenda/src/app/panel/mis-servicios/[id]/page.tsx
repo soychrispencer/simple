@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { use } from 'react';
 import {
-    IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconUserCheck, IconUserX, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
+    IconUserPlus, IconLoader2, IconTrash, IconCheck, IconAlertCircle, IconUsersGroup, IconCalendarEvent, IconMapPin, IconVideo, IconUser, IconMail, IconPhone, IconCurrencyDollar, IconEdit, IconPlayerStop, IconCircleCheck, IconArrowBackUp, } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
 import { ClpInput, PanelCard, PanelPillNav, usePanelConfirm, usePanelUndo } from '@simple/ui/panel';
 import { PanelButton, PanelField, PanelNotice, PanelEmptyState, PanelStatusBadge, AGENDA_BUSINESS_SERVICIOS_PAGE } from '@simple/ui/panel';
 import type { AgendaGroupAttendeeStatus, AgendaGroupSessionStatus } from '@simple/utils';
@@ -457,7 +458,7 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                     {sessionAttendees.map((a) => {
                         return (
                             <PanelCard key={a.id} size="sm">
-                                <div className="flex items-start gap-3">
+                                <div className="flex items-start gap-3 max-sm:flex-wrap">
                                     <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-(--bg-muted) text-(--fg-muted)">
                                         <IconUser size={14} />
                                     </div>
@@ -484,61 +485,22 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
                                             )}
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                        {a.status === 'registered' && (
+                                    <div className="flex shrink-0 items-center gap-2 max-sm:basis-full">
+                                        {a.status === 'registered' ? (
                                             <>
-                                                <span title="Marcar como asistió">
-                                                    <PanelButton ariaLabel="Marcar como asistió"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => void handleChangeStatus(a, 'attended')}
-                                                        disabled={actionId === a.id}
-                                                    >
-                                                        <IconUserCheck size={14} className="text-(--color-success)" />
-                                                    </PanelButton>
-                                                </span>
-                                                <span title="Marcar como no asistió">
-                                                    <PanelButton ariaLabel="Marcar como no asistió"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => void handleChangeStatus(a, 'no_show')}
-                                                        disabled={actionId === a.id}
-                                                    >
-                                                        <IconUserX size={14} className="text-(--color-warning)" />
-                                                    </PanelButton>
-                                                </span>
+                                                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleChangeStatus(a, 'attended')} disabled={actionId === a.id}>Asistió</button>
+                                                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void handleChangeStatus(a, 'no_show')} disabled={actionId === a.id}>No vino</button>
                                             </>
-                                        )}
-                                        {(a.status === 'attended' || a.status === 'no_show') && (
-                                            <span title="Volver a inscrito">
-                                                <PanelButton ariaLabel="Volver a inscrito"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => void handleChangeStatus(a, 'registered')}
-                                                    disabled={actionId === a.id}
-                                                >
-                                                    <IconUser size={14} />
-                                                </PanelButton>
-                                            </span>
-                                        )}
-                                        <span title="Editar">
-                                            <PanelButton ariaLabel="Editar asistente"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => openEditAttendee(a)}
-                                                disabled={actionId === a.id}
-                                            >
-                                                <IconEdit size={14} />
-                                            </PanelButton>
-                                        </span>
-                                        <PanelButton ariaLabel="Eliminar asistente"
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => handleDelete(a.id)}
+                                        ) : null}
+                                        <SimpleMenu
+                                            label={`Más opciones de ${a.clientName}`}
                                             disabled={actionId === a.id}
-                                        >
-                                            {actionId === a.id ? <IconLoader2 size={14} className="animate-spin" /> : <IconTrash size={14} />}
-                                        </PanelButton>
+                                            items={[
+                                                (a.status === 'attended' || a.status === 'no_show') && { label: 'Volver a inscrito', icon: <IconUser size={18} aria-hidden />, onSelect: () => void handleChangeStatus(a, 'registered') },
+                                                { label: 'Editar', icon: <IconEdit size={18} aria-hidden />, onSelect: () => openEditAttendee(a) },
+                                                { label: 'Eliminar', icon: <IconTrash size={18} aria-hidden />, separated: true, onSelect: () => handleDelete(a.id) },
+                                            ]}
+                                        />
                                     </div>
                                 </div>
                             </PanelCard>

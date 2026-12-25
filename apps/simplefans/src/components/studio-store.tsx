@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { IconCopy, IconPlus, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconUpload } from '@tabler/icons-react';
 import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { MediaImage } from '@simple/ui/content';
 import { BrandIcon } from '@simple/ui/brand';
@@ -236,7 +236,7 @@ export function StudioStore({ overview, section, displayCurrency, onSectionChang
         <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
             <div className="flex items-center justify-between gap-4">
                 <h2 className="type-section-title">{title}</h2>
-                <button type="button" className="simple-round" aria-label={OFFERS[kind].create} onClick={() => openEditor(kind)}><IconPlus size={20} /></button>
+                <button type="button" className="simple-chip" aria-label={OFFERS[kind].create} onClick={() => openEditor(kind)}><IconPlus size={18} aria-hidden /> Agregar</button>
             </div>
             {items.length === 0 ? <p className="text-(--fg-muted)">{OFFERS[kind].empty}</p> : <ul className="simple-card px-5 py-2">{items.map((item) => <li key={item.id} className="simple-row">{row(item)}</li>)}</ul>}
         </section>
@@ -303,7 +303,7 @@ export function StudioStore({ overview, section, displayCurrency, onSectionChang
                         return (
                             <>
                                 {text(promo.code, `${promo.discountPct > 0 ? `${promo.discountPct}% menos` : 'Solo enlace'}${promo.sourceLabel ? `, ${promo.sourceLabel}` : ''}. ${campaignState(promo, used, limit)}`, `${Number(promo.clicksCount) || 0} visitas, ${used} ${used === 1 ? 'uso' : 'usos'}${limit ? ` de ${limit}` : ''}`)}
-                                <button type="button" className="simple-round simple-round--muted" aria-label={`Copiar el enlace de ${promo.code}`} onClick={() => void copy(`${window.location.origin}/creador/${profile.handle}?promo=${encodeURIComponent(promo.code)}`)}><IconCopy size={20} /></button>
+                                <button type="button" className="simple-chip simple-chip--soft" aria-label={`Copiar el enlace de ${promo.code}`} onClick={() => void copy(`${window.location.origin}/creador/${profile.handle}?promo=${encodeURIComponent(promo.code)}`)}>Copiar</button>
                                 {menu('promo', promo, promo.code)}
                             </>
                         );
@@ -314,7 +314,7 @@ export function StudioStore({ overview, section, displayCurrency, onSectionChang
                         return (
                             <>
                                 {text(pass.label || pass.code, `${pass.durationHours} horas gratis, código ${pass.code}. ${campaignState(pass, used, limit)}`, `${used} de ${limit} usadas`)}
-                                <button type="button" className="simple-round simple-round--muted" aria-label={`Copiar el enlace de ${pass.code}`} onClick={() => void copy(`${window.location.origin}/creador/${profile.handle}?pass=${encodeURIComponent(pass.code)}`)}><IconCopy size={20} /></button>
+                                <button type="button" className="simple-chip simple-chip--soft" aria-label={`Copiar el enlace de ${pass.code}`} onClick={() => void copy(`${window.location.origin}/creador/${profile.handle}?pass=${encodeURIComponent(pass.code)}`)}>Copiar</button>
                                 {menu('pass', pass, pass.code)}
                             </>
                         );

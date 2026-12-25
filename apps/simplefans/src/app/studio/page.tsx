@@ -347,9 +347,9 @@ function StudioContent() {
                                 <div className="min-w-0"><h1 className="type-section-title lg:text-[2.75rem]!">{activeProfile.displayName}</h1><p className="truncate text-(--fg-muted)">@{activeProfile.handle}</p></div>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                {canEditContent ? <button type="button" className="simple-chip simple-chip--ink" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : null}
+                                {canEditContent ? <button type="button" className="simple-chip simple-chip--ink hidden lg:inline-flex" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : null}
                                 <Link href={`/creador/${activeProfile.handle}`} className="simple-chip">Ver página</Link>
-                                <button type="button" className="simple-round" aria-label="Copiar el enlace de tu página" onClick={() => void copyPageLink()}><IconCopy size={20} /></button>
+                                <button type="button" className="simple-chip" onClick={() => void copyPageLink()}><IconCopy size={18} aria-hidden /> Copiar enlace</button>
                             </div>
                         </header>
 

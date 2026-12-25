@@ -5,13 +5,14 @@ import Link from 'next/link';
 import {
     IconAlertTriangle,
     IconArrowBackUp,
+    IconBan,
     IconBrandWhatsapp,
     IconCheck,
     IconLoader2,
     IconLock,
     IconMail,
 } from '@tabler/icons-react';
-import { SimpleLoading } from '@simple/ui/layout';
+import { SimpleLoading, SimpleMenu } from '@simple/ui/layout';
 import { PanelEmptyState, ClpInput, PanelSectionTabs } from '@simple/ui/panel';
 import { AgendaScrollModal } from '@/components/panel/agenda-scroll-modal';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
@@ -274,7 +275,7 @@ export default function PorCobrarPage() {
                                     </h2>
                                     <p className="text-xs mt-0.5 agenda-pagos-muted">{SECTION_COPY[kind].hint}</p>
                                 </div>
-                                <div className="simple-card overflow-hidden">
+                                <div className="simple-card">
                                     {sectionItems.map((item, index) => {
                                         const key = itemKey(item);
                                         const busy = busyKey === key;
@@ -328,13 +329,25 @@ export default function PorCobrarPage() {
                                                         type="button"
                                                         onClick={() => void waive(item)}
                                                         disabled={busy}
-                                                        className="simple-link shrink-0 px-2 text-(--fg-muted) disabled:opacity-60"
+                                                        className={`simple-link shrink-0 px-2 text-(--fg-muted) disabled:opacity-60 ${canSendEmail && reminder ? 'hidden sm:inline-flex' : ''}`}
                                                     >
                                                         No cobrar
                                                     </button>
                                                 ) : null}
+                                                {/* En el celular quedan a la vista solo los dos botones que más se usan. */}
+                                                {canSendEmail && reminder ? (
+                                                    <SimpleMenu
+                                                        className="sm:hidden"
+                                                        label={`Más opciones del cobro a ${item.clientName ?? vocab.client}`}
+                                                        disabled={busy || sendingEmail}
+                                                        items={[
+                                                            { label: 'Enviar por correo', icon: <IconMail size={18} aria-hidden />, onSelect: () => void sendEmailReminder(item) },
+                                                            Boolean(item.appointmentId) && kind !== 'manual' && { label: 'No cobrar', icon: <IconBan size={18} aria-hidden />, onSelect: () => void waive(item) },
+                                                        ]}
+                                                    />
+                                                ) : null}
                                                 {kind !== 'online' ? (
-                                                    <div className="flex w-full items-center gap-2 lg:w-auto">
+                                                    <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                                                         {canSendEmail ? (
                                                             <button
                                                                 type="button"
@@ -342,9 +355,9 @@ export default function PorCobrarPage() {
                                                                 disabled={sendingEmail}
                                                                 aria-label="Enviar cobro por correo"
                                                                 title={`Enviar cobro por correo a ${item.clientEmail}`}
-                                                                className="simple-round simple-round--muted disabled:opacity-60"
+                                                                className={`simple-chip simple-chip--soft disabled:opacity-60 ${reminder ? 'hidden sm:inline-flex' : ''}`}
                                                             >
-                                                                {sendingEmail ? <IconLoader2 size={20} className="animate-spin" aria-hidden /> : <IconMail size={20} aria-hidden />}
+                                                                {sendingEmail ? <IconLoader2 size={18} className="animate-spin" aria-hidden /> : <IconMail size={18} aria-hidden className="hidden sm:block" />} Correo
                                                             </button>
                                                         ) : null}
                                                         {reminder ? (
@@ -354,9 +367,9 @@ export default function PorCobrarPage() {
                                                                 rel="noopener noreferrer"
                                                                 aria-label="Recordar por WhatsApp"
                                                                 title="Recordar por WhatsApp"
-                                                                className="simple-round simple-round--muted disabled:opacity-60"
+                                                                className="simple-chip simple-chip--soft disabled:opacity-60"
                                                             >
-                                                                <IconBrandWhatsapp size={20} aria-hidden />
+                                                                <IconBrandWhatsapp size={18} aria-hidden className="hidden sm:block" /> Recordar
                                                             </a>
                                                         ) : null}
                                                         <button

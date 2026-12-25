@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { IconBrandWhatsapp, IconCalendarPlus, IconCheck, IconLoader2, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconCalendarPlus, IconCheck, IconLoader2, IconPlus } from '@tabler/icons-react';
 import {
     createWaitlistEntry,
     deleteWaitlistEntry,
@@ -368,9 +368,9 @@ export function AgendaWaitlistModal({
                                         type="button"
                                         onClick={() => remove(entry)}
                                         aria-label={`Quitar a ${entry.clientName} de la lista`}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-(--border) transition-colors hover:bg-error-subtle disabled:opacity-50 text-(--color-error)"
+                                        className="inline-flex h-9 items-center justify-center px-2.5 text-xs font-medium rounded-button border border-(--border) transition-colors hover:bg-error-subtle disabled:opacity-50 text-(--color-error)"
                                     >
-                                        <IconTrash size={13} aria-hidden />
+                                        Quitar
                                     </button>
                                 </div>
                             </div>

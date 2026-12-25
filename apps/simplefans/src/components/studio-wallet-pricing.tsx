@@ -388,7 +388,7 @@ export function StudioWalletPricing({
             <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
                 <div className="flex items-center justify-between gap-4">
                     <h2 className="type-section-title">Pagos recibidos</h2>
-                    {entries.length > 0 ? <button type="button" onClick={exportCsv} className="simple-round" aria-label="Descargar pagos"><IconDownload size={20} /></button> : null}
+                    {entries.length > 0 ? <button type="button" onClick={exportCsv} className="simple-chip"><IconDownload size={18} aria-hidden /> Descargar</button> : null}
                 </div>
                 {baseEntries.length === 0 ? <p className="text-(--fg-muted)">Aquí verás cada pago que te hagan.</p> : (
                     <>

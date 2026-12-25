@@ -88,8 +88,8 @@ export function KitchenTicket({
                         </button>
                     ) : (
                         <>
-                            <button type="button" className="rk-action rk-action-icon" onClick={onRecall} disabled={busy} aria-label={`Devolver el pedido ${order.number} a preparación`} title="Volver a preparación">
-                                <IconArrowBackUp size={22} stroke={1.8} aria-hidden />
+                            <button type="button" className="rk-action" onClick={onRecall} disabled={busy} aria-label={`Devolver el pedido ${order.number} a preparación`}>
+                                <IconArrowBackUp size={22} stroke={1.8} aria-hidden /> Devolver
                             </button>
                             {waiting ? <p className="flex flex-1 items-center justify-center text-base font-medium text-fg-secondary">Falta otra estación</p> : onServe
                                 ? <button type="button" className="rk-action" onClick={onServe} disabled={busy}>Entregado</button>

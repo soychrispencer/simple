@@ -104,10 +104,10 @@ export default function SellerProductsPage() {
                 title="Catálogo"
                 description={boostQuota && boostQuota.monthlyAllowance > 0 ? `Puedes destacar ${boostQuota.remaining} de ${boostQuota.monthlyAllowance} productos este mes.` : 'Cambia el precio o el stock aquí mismo.'}
                 actions={(
-                    <div className="flex items-center gap-2">
-                        {items.length > 0 ? <button type="button" className="simple-round" onClick={handleExportCsv} aria-label="Descargar planilla"><IconDownload size={20} /></button> : null}
-                        <button type="button" className="simple-round" aria-pressed={importOpen} onClick={() => setImportOpen((open) => !open)} aria-label="Traer productos desde una planilla"><IconFileImport size={20} /></button>
-                        <Link href="/panel/publicar" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Publicar</Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {items.length > 0 ? <button type="button" className="simple-chip" onClick={handleExportCsv}><IconDownload size={18} aria-hidden /> Descargar</button> : null}
+                        <button type="button" className="simple-chip" aria-pressed={importOpen} onClick={() => setImportOpen((open) => !open)}><IconFileImport size={18} aria-hidden /> Importar</button>
+                        <Link href="/panel/publicar" className="simple-chip simple-chip--ink hidden lg:inline-flex"><IconPlus size={18} aria-hidden /> Publicar</Link>
                     </div>
                 )}
             />
@@ -126,7 +126,7 @@ export default function SellerProductsPage() {
             ) : null}
 
             {loading && items.length === 0 ? <SimpleLoading /> : items.length === 0 ? (
-                <PanelEmptyState title="Tu catálogo está vacío" description="Publica el primero: con una foto y el precio basta." action={<Link href="/panel/publicar" className="simple-chip simple-chip--ink">Publicar un producto</Link>} />
+                <PanelEmptyState title="Tu catálogo está vacío" description="Publica el primero: con una foto y el precio basta." action={<Link href="/panel/publicar" className="simple-chip simple-chip--ink hidden lg:inline-flex">Publicar un producto</Link>} />
             ) : (
                 <ul className="grid gap-3">
                     {items.map((item) => (

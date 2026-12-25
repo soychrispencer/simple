@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NoEvents } from '@/components/panel/no-events';
-import { IconAlertTriangle, IconBolt, IconCamera, IconCameraOff, IconCameraRotate, IconCheck, IconPlus, IconVolume, IconVolumeOff, IconWifiOff, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCamera, IconCheck, IconVolume, IconVolumeOff, IconWifiOff, IconX } from '@tabler/icons-react';
 import type { TicketAttendeeView, TicketCheckinResult, TicketCheckinView, TicketEventView, TicketWalletView } from '@simple/types';
 import { PanelButton, PanelCard, useToast, PanelTextField, PanelSelectField } from '@simple/ui/panel';
 import { useDoor, type DoorScan } from '@/components/panel/door/use-door';
@@ -141,12 +141,12 @@ export default function DoorPage() {
                 <PanelCard className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex gap-2">{modes.length > 1 ? modes.map((m) => <button key={m.value} type="button" aria-pressed={mode === m.value} className="simple-chip simple-chip--soft" onClick={() => { setMode(m.value); setLast(null); setWallet(null); }}>{m.label}</button>) : null}</div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <button type="button" className="simple-round simple-round--muted" aria-label={sound ? 'Silenciar' : 'Activar sonido'} onClick={() => setSound(!sound)}>{sound ? <IconVolume size={22} /> : <IconVolumeOff size={22} />}</button>
                             {camera.active ? <>
-                                <button type="button" className="simple-round simple-round--muted" aria-label="Cambiar de cámara" onClick={() => void camera.start(camera.facing === 'environment' ? 'user' : 'environment')}><IconCameraRotate size={22} /></button>
-                                {camera.torch !== null ? <button type="button" className="simple-round simple-round--muted" aria-pressed={camera.torch} aria-label="Linterna" onClick={() => void camera.toggleTorch()}><IconBolt size={22} /></button> : null}
-                                <button type="button" className="simple-round simple-round--muted" aria-label="Apagar cámara" onClick={camera.stop}><IconCameraOff size={22} /></button>
+                                <button type="button" className="simple-chip simple-chip--soft" onClick={() => void camera.start(camera.facing === 'environment' ? 'user' : 'environment')}>Girar cámara</button>
+                                {camera.torch !== null ? <button type="button" className="simple-chip simple-chip--soft" aria-pressed={camera.torch} onClick={() => void camera.toggleTorch()}>Linterna</button> : null}
+                                <button type="button" className="simple-chip simple-chip--soft" onClick={camera.stop}>Apagar</button>
                             </> : null}
                         </div>
                     </div>
@@ -168,7 +168,7 @@ export default function DoorPage() {
                     <PanelCard className="space-y-3">
                         <PanelSelectField label="Evento" value={eventId} onChange={(v) => { setEventId(v); setLast(null); setWallet(null); setMode('in'); }} options={events.map((e) => ({ value: e.id, label: `${e.title}, ${formatShortDate(e.startsAt, e.timezone)}` }))} />
                         {doors?.length ? <PanelSelectField label="Puerta" value={doorId} onChange={setDoorId} options={doors.filter((d) => d.status === 'active').map((d) => ({ value: d.id, label: d.name }))} /> : null}
-                        <form onSubmit={addDoor} className="flex items-end gap-2"><PanelTextField className="flex-1" label="Agregar otra puerta" value={newDoor} onChange={setNewDoor} /><button type="submit" className="simple-round simple-round--muted" aria-label="Agregar puerta" disabled={newDoor.trim().length < 2}><IconPlus size={22} /></button></form>
+                        <form onSubmit={addDoor} className="flex items-end gap-2"><PanelTextField className="flex-1" label="Agregar otra puerta" value={newDoor} onChange={setNewDoor} /><button type="submit" className="simple-chip simple-chip--soft" aria-label="Agregar puerta" disabled={newDoor.trim().length < 2}>Agregar</button></form>
                         {door.copyAt ? <p className="mt-1 text-sm text-(--fg-muted)">Lista guardada en este teléfono: {formatShortDate(door.copyAt)}. {door.pending === 0 ? <button type="button" className="underline" onClick={() => void door.forget()}>Borrarla</button> : null}</p> : null}
                     </PanelCard>
                     {totals ? (

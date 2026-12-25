@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconCopy, IconPlus, IconX } from '@tabler/icons-react';
+import { IconPlus, IconX } from '@tabler/icons-react';
 import { FormError, PanelButton, PanelSwitch, useToast } from '@simple/ui/panel';
 import { SettingsSection } from '@/components/ui/settings-section';
 import { WEEKDAY_LABEL, WEEKDAYS } from '@/lib/opening-hours';
@@ -82,8 +82,8 @@ export function OpeningHoursCard({ location, canManage, onUpdated }: {
                     const dayPeriods = ofDay(day);
                     const label = WEEKDAY_LABEL[day];
                     return (
-                        <li key={day} className="flex flex-wrap items-start gap-x-4 gap-y-3 sm:flex-nowrap">
-                            <div className="flex h-11 w-36 shrink-0 items-center gap-3">
+                        <li key={day} className="flex flex-wrap items-start gap-x-3 gap-y-3 sm:flex-nowrap">
+                            <div className="flex h-11 w-32 shrink-0 items-center gap-3">
                                 <PanelSwitch checked={dayPeriods.length > 0} onChange={(open) => toggleDay(day, open)} disabled={disabled} ariaLabel={`Abierto el ${label.toLowerCase()}`} />
                                 <span className="text-sm font-medium">{label}</span>
                             </div>
@@ -96,9 +96,9 @@ export function OpeningHoursCard({ location, canManage, onUpdated }: {
                                         const nextDay = Boolean(period.opens && period.closes) && period.closes <= period.opens;
                                         return (
                                             <div key={index} className="flex flex-wrap items-center gap-2">
-                                                <input type="time" className="form-input h-11 w-28 tabular-nums" value={period.opens} disabled={disabled} onChange={(event) => change({ opens: event.target.value })} aria-label={`${label}: abre`} />
+                                                <input type="time" className="form-input h-11 w-26 tabular-nums" value={period.opens} disabled={disabled} onChange={(event) => change({ opens: event.target.value })} aria-label={`${label}: abre`} />
                                                 <span className="text-sm text-fg-muted">a</span>
-                                                <input type="time" className="form-input h-11 w-28 tabular-nums" value={period.closes} disabled={disabled} onChange={(event) => change({ closes: event.target.value })} aria-label={`${label}: cierra`} />
+                                                <input type="time" className="form-input h-11 w-26 tabular-nums" value={period.closes} disabled={disabled} onChange={(event) => change({ closes: event.target.value })} aria-label={`${label}: cierra`} />
                                                 {dayPeriods.length > 1 ? (
                                                     <button type="button" className="rp-icon-button" disabled={disabled} onClick={() => replaceDay(day, dayPeriods.filter((_, position) => position !== index))} aria-label={`Quitar turno del ${label.toLowerCase()}`}>
                                                         <IconX size={16} stroke={2} />
@@ -117,8 +117,8 @@ export function OpeningHoursCard({ location, canManage, onUpdated }: {
                                             <IconPlus size={16} stroke={2} />
                                         </button>
                                     ) : null}
-                                    <button type="button" className="rp-icon-button" disabled={disabled} onClick={() => copyToOpenDays(day)} aria-label={`Copiar el horario del ${label.toLowerCase()} a los demás días abiertos`} title="Copiar a los demás días abiertos">
-                                        <IconCopy size={16} stroke={1.8} />
+                                    <button type="button" className="simple-link px-2 text-sm" disabled={disabled} onClick={() => copyToOpenDays(day)} aria-label={`Copiar el horario del ${label.toLowerCase()} a los demás días abiertos`}>
+                                        Copiar a todos
                                     </button>
                                 </div>
                             ) : null}

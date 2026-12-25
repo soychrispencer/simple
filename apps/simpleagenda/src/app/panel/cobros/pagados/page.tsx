@@ -36,6 +36,7 @@ import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simpl
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { ClpInput, FinancePeriodFilter, PanelChoiceCard, PanelEmptyState, PanelSectionTabs, PanelStatCard, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { SimpleMenu } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { paymentsTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -410,10 +411,9 @@ export default function PagadosPage() {
                         <button
                             onClick={handleExportCsv}
                             aria-label="Descargar histórico en CSV"
-                            className="simple-round"
-                            title="Descargar histórico en CSV"
+                            className="simple-chip"
                         >
-                            <IconDownload size={20} aria-hidden />
+                            <IconDownload size={18} aria-hidden /> Descargar
                         </button>
                     )}
                     <button
@@ -582,7 +582,7 @@ export default function PagadosPage() {
                     description={`Cuando marques una cita como pagada (o te paguen por Mercado Pago), aparecerá aquí.${pending.length > 0 ? ' Revisa lo que tienes en Por cobrar.' : ''}`}
                 />
             ) : (
-                <div className="simple-card overflow-hidden">
+                <div className="simple-card">
                     {settledPayments.map((payment, i, arr) => (
                         <div
                             key={payment.id}
@@ -655,19 +655,6 @@ export default function PagadosPage() {
                                         Pagado
                                     </button>
                                 )}
-                                {payment.appointmentId && payment.status === 'paid' ? (
-                                    <a
-                                        href={`/comprobante/${encodeURIComponent(payment.appointmentId)}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Comprobante para reembolso"
-                                        title="Comprobante para reembolso (Isapre o seguro)"
-                                        className="simple-chip simple-chip--soft"
-                                    >
-                                        <IconReceipt size={18} aria-hidden />
-                                        Comprobante
-                                    </a>
-                                ) : null}
                                 {payment.status === 'paid' ? (
                                     <button
                                         type="button"
@@ -684,20 +671,17 @@ export default function PagadosPage() {
                                     type="button"
                                     aria-label="Editar cobro"
                                     onClick={() => handleOpenEdit(payment)}
-                                    className="simple-round simple-round--muted"
-                                    title="Editar cobro"
+                                    className="simple-chip simple-chip--soft"
                                 >
-                                    <IconEdit size={20} aria-hidden />
+                                    <IconEdit size={18} aria-hidden /> Editar
                                 </button>
-                                <button
-                                    type="button"
-                                    aria-label="Eliminar cobro"
-                                    onClick={() => handleDelete(payment)}
-                                    className="simple-round simple-round--muted"
-                                    title="Eliminar cobro"
-                                >
-                                    <IconTrash size={20} aria-hidden />
-                                </button>
+                                <SimpleMenu
+                                    label="Más opciones del cobro"
+                                    items={[
+                                        Boolean(payment.appointmentId) && payment.status === 'paid' && { label: 'Comprobante para reembolso', icon: <IconReceipt size={18} aria-hidden />, href: `/comprobante/${encodeURIComponent(payment.appointmentId ?? '')}`, external: true },
+                                        { label: 'Eliminar cobro', icon: <IconTrash size={18} aria-hidden />, separated: Boolean(payment.appointmentId) && payment.status === 'paid', onSelect: () => handleDelete(payment) },
+                                    ]}
+                                />
                             </div>
                         </div>
                     ))}

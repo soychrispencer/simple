@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconPlus, IconSearch, IconLoader2, IconDownload, IconEdit, IconTrash, IconAlertCircle, IconCheck, IconPhone, IconMail, IconBrandWhatsapp, IconTag, IconSparkles, IconUpload, IconCalendarPlus, IconId } from '@tabler/icons-react';
 import Link from 'next/link';
@@ -102,8 +102,6 @@ export default function ClientesPage() {
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [query, setQuery] = useState('');
-    const [searchOpen, setSearchOpen] = useState(false);
-    const searchRef = useRef<HTMLInputElement>(null);
     const [tags, setTags] = useState<AgendaClientTag[]>([]);
     const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
     const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => {
@@ -214,16 +212,6 @@ export default function ClientesPage() {
         setShowForm(true);
         setForm(emptyClientForm());
         setError('');
-    };
-
-    useEffect(() => {
-        if (searchOpen) searchRef.current?.focus();
-    }, [searchOpen]);
-
-    /** Al cerrar el buscador se borra lo escrito, para no dejar la lista filtrada sin que se note. */
-    const toggleSearch = () => {
-        if (searchOpen) setQuery('');
-        setSearchOpen(!searchOpen);
     };
 
     const openEdit = (c: AgendaClient) => {
@@ -338,9 +326,6 @@ export default function ClientesPage() {
                     {loading || clients.length === 0 ? vocab.Clients : `${clients.length.toLocaleString('es-CL')} ${clients.length === 1 ? vocab.client : vocab.clients}`}
                 </h1>
                 <div className="flex shrink-0 items-center gap-2">
-                    <button type="button" onClick={toggleSearch} className="simple-round lg:hidden" aria-pressed={searchOpen} aria-label={`Buscar ${vocab.clients}`}>
-                        <IconSearch size={20} aria-hidden />
-                    </button>
                     <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
                         <IconUpload size={18} aria-hidden /> Importar
                     </button>
@@ -349,8 +334,8 @@ export default function ClientesPage() {
                             <IconDownload size={18} aria-hidden /> Exportar
                         </button>
                     )}
-                    <button type="button" onClick={openCreate} className="simple-round lg:hidden" aria-label={vocab.newClient}>
-                        <IconPlus size={20} aria-hidden />
+                    <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink lg:hidden" aria-label={vocab.newClient}>
+                        Agregar
                     </button>
                     <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
                         <IconPlus size={18} aria-hidden /> {vocab.newClient}
@@ -360,10 +345,9 @@ export default function ClientesPage() {
 
             {/* En el celular el buscador se abre con la lupa. */}
             <div className="lg:mb-4 lg:flex lg:items-start lg:gap-3">
-            <div className={`relative mb-3 lg:mb-0 lg:w-80 lg:shrink-0 ${searchOpen ? '' : 'hidden lg:block'}`}>
+            <div className="relative mb-3 lg:mb-0 lg:w-80 lg:shrink-0">
                 <IconSearch size={18} className="absolute left-4 top-1/2 -translate-y-1/2 agenda-panel-muted" aria-hidden />
                 <input
-                    ref={searchRef}
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -507,13 +491,13 @@ export default function ClientesPage() {
                                         href={buildWhatsAppClickUrl(phone, reactivationPhone ? makeReactivationMessage(client, bookingUrl) : `Hola ${client.firstName}, te escribo desde mi agenda.`)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className={`simple-round simple-round--muted ${reactivationPhone ? '' : 'hidden lg:inline-flex'}`}
+                                        className={`simple-chip client-grid__write ${reactivationPhone ? '' : 'hidden xl:inline-flex'}`}
                                         aria-label={`Escribir a ${fullName(client)} por WhatsApp`}
                                         title="Escribir por WhatsApp"
                                     >
-                                        <IconBrandWhatsapp size={20} aria-hidden />
+                                        <IconBrandWhatsapp size={18} aria-hidden /> Escribir
                                     </a>
-                                ) : <span className="hidden w-12 lg:block" aria-hidden />}
+                                ) : <span className="client-grid__write hidden xl:block" aria-hidden />}
                                 {/* En el celular, lo demás está en la ficha. */}
                                 <div className="hidden shrink-0 lg:block">
                                     <ClientRowMenu
@@ -608,12 +592,14 @@ function ClientRowMenu({ client, clientLabel, onEdit, onDelete }: {
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const whatsappPhone = resolveClientWhatsAppPhone(client.whatsapp, client.phone);
     return (
         <SimpleMenu
             label={`Más opciones de ${client.firstName}`}
             items={[
                 { label: 'Ver ficha', icon: <IconId size={18} aria-hidden />, href: `/panel/clientes/${client.id}` },
                 { label: 'Agendar cita', icon: <IconCalendarPlus size={18} aria-hidden />, href: `/panel/agenda?nueva=1&cliente=${client.id}` },
+                Boolean(whatsappPhone) && { label: 'Escribir por WhatsApp', icon: <IconBrandWhatsapp size={18} aria-hidden />, href: buildWhatsAppClickUrl(whatsappPhone ?? '', `Hola ${client.firstName}, te escribo desde mi agenda.`), external: true },
                 Boolean(client.phone) && { label: 'Llamar', icon: <IconPhone size={18} aria-hidden />, href: `tel:${client.phone}` },
                 Boolean(client.email) && { label: 'Enviar correo', icon: <IconMail size={18} aria-hidden />, href: `mailto:${client.email}` },
                 { label: 'Editar datos', icon: <IconEdit size={18} aria-hidden />, onSelect: onEdit },

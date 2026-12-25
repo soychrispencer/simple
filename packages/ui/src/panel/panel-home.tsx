@@ -13,12 +13,13 @@ export function PanelHomeHeader({ title, description, actions }: { title: string
 
     return (
         <header>
-            <div className="panel-title-row flex items-start justify-between gap-4">
-                <div className="min-w-0">
+            {/* En el celular, los botones van debajo para no apretar el título. */}
+            <div className="panel-title-row flex items-start justify-between gap-x-4 max-sm:flex-wrap">
+                <div className="min-w-0 max-sm:basis-full">
                     <h1 className="type-page-title">{title}</h1>
                     {description ? <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{description}</p> : null}
                 </div>
-                {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+                {actions ? <div className="flex shrink-0 items-center gap-2 max-sm:*:mt-4">{actions}</div> : null}
             </div>
             {sectionTabs ? <div className="mt-5">{sectionTabs}</div> : null}
         </header>

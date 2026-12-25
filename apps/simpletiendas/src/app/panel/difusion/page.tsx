@@ -64,11 +64,11 @@ export default function SharePage() {
     };
 
     return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader title="Compartir" description="Un texto listo para tus redes y el QR de tu tienda." />
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_22rem] lg:items-start">
-                <section className="simple-card grid gap-4 p-5">
+                <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-4 p-5">
                     <PanelField label="Qué quieres mostrar">
                         <select value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value)} className="form-select">
                             <option value="">Toda mi tienda</option>
