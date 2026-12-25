@@ -7,7 +7,7 @@ export { releaseExpiredTicketReservations } from './inventory.js';
 export { applyVerifiedPaymentConfirmation, cancelTicketEventWithRefunds, handleMercadoPagoTicketsWebhook } from './checkout-and-payments.js';
 export { performAtomicTicketCheckin } from './checkin.js';
 export { calculateCouponDiscount, calculatePromoterCommission } from './promotions.js';
-export { buildCsvDocument, escapeCsvCell } from './reports.js';
+export { buildCsvDocument, escapeCsvCell } from '../../lib/csv.js';
 export { roleHasTicketCapability } from './staff.js';
 export { computeEffectiveTicketPlan, evaluateTicketPlanLimit } from './billing.js';
 export { generateSeatsFromSections } from './seatmaps-and-waitlist.js';

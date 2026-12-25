@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
     optimizeListingImageUrl,
-    resolveAccountAvatarUrl,
     resolveAppMediaUrl,
 } from './media-url.js';
 

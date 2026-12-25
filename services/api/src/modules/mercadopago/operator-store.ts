@@ -16,6 +16,12 @@ import {
     requireSocialIntegrationAccountId,
     SocialIntegrationAccessError,
 } from '../integrations/social-write-access.js';
+import {
+    deleteRestoMercadoPagoAccount,
+    getRestoMercadoPagoAccount,
+    restoAccountHasLocation,
+    saveRestoMercadoPagoAccount,
+} from '../resto/settlement/mercadopago-account.js';
 import type { MercadoPagoOperatorVertical } from './oauth-state.js';
 import type { MercadoPagoOperatorTokens } from './operator-oauth.js';
 
@@ -168,6 +174,7 @@ export async function userHasMercadoPagoOperatorTarget(
         const profile = await resolveFansProfileForOperator(userId, accountId);
         return Boolean(profile);
     }
+    if (vertical === 'resto') return accountId ? restoAccountHasLocation(db, accountId) : false;
     if (vertical === 'tiendas') {
         const store = await resolveDefaultTiendaStore(accountId);
         return Boolean(store);
@@ -213,6 +220,10 @@ export async function getMercadoPagoOperatorStatus(
         };
     }
 
+    if (vertical === 'resto') {
+        const row = accountId ? await getRestoMercadoPagoAccount(db, accountId) : null;
+        return { connected: Boolean(row), userId: row?.mpUserId ?? null };
+    }
     if (vertical === 'tiendas') {
         const store = await resolveDefaultTiendaStore(accountId);
         return {
@@ -333,6 +344,14 @@ export async function saveMercadoPagoOperatorTokens(
         return;
     }
 
+    if (vertical === 'resto') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await saveRestoMercadoPagoAccount(tx, workspaceId, userId, tokens);
+        });
+        return;
+    }
     if (vertical === 'tiendas') {
         const workspaceId = requireSocialIntegrationAccountId(accountId);
         const expiresAt = tokens.expiresInSeconds
@@ -456,6 +475,14 @@ export async function disconnectMercadoPagoOperator(
         return;
     }
 
+    if (vertical === 'resto') {
+        const workspaceId = requireSocialIntegrationAccountId(accountId);
+        await db.transaction(async (tx: any) => {
+            await lockSocialIntegrationWriteAccess(tx, { userId, accountId: workspaceId });
+            await deleteRestoMercadoPagoAccount(tx, workspaceId);
+        });
+        return;
+    }
     if (vertical === 'tiendas') {
         const workspaceId = requireSocialIntegrationAccountId(accountId);
         await db.transaction(async (tx: any) => {

@@ -7,6 +7,7 @@ const APP_IDS: SimpleAppId[] = [
     'simpleautos',
     'simplepropiedades',
     'simplefans',
+    'simpleresto',
     'simpletiendas',
     'simpleadmin',
     'simpleplataforma',

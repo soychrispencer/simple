@@ -1,11 +1,11 @@
 /** Verticals con período de lanzamiento (sin cobro de suscripción). */
-export type PlatformLaunchVertical = 'autos' | 'propiedades' | 'agenda' | 'serenatas';
+export type PlatformLaunchVertical = 'autos' | 'propiedades' | 'agenda' | 'serenatas' | 'resto';
 
 /** @deprecated Usa PlatformLaunchVertical */
 export type MarketplaceLaunchVertical = 'autos' | 'propiedades';
 
 /**
- * Modo lanzamiento global (autos / propiedades / serenatas).
+ * Modo lanzamiento global (autos / propiedades / serenatas / resto).
  * Desactivar con `MARKETPLACE_LAUNCH_MODE=false` (o `NEXT_PUBLIC_MARKETPLACE_LAUNCH_MODE=false`).
  *
  * Agenda **no** usa este flag por defecto: el registro inicia en Gratis y
@@ -27,14 +27,15 @@ export function isPlatformLaunchVertical(vertical: string): vertical is Platform
     return vertical === 'autos'
         || vertical === 'propiedades'
         || vertical === 'agenda'
-        || vertical === 'serenatas';
+        || vertical === 'serenatas'
+        || vertical === 'resto';
 }
 
 /**
  * ¿La vertical está en lanzamiento sin cobro?
  * - agenda: cobro activo por defecto; la prueba Pro opcional dura 14 días
  *   y solo comienza cuando el negocio la activa.
- * - resto: MARKETPLACE_LAUNCH_MODE (default true)
+ * - las demás: MARKETPLACE_LAUNCH_MODE (default true)
  */
 export function isPlatformLaunchActive(vertical: string): boolean {
     if (!isPlatformLaunchVertical(vertical)) return false;
@@ -61,4 +62,5 @@ export const PLATFORM_LAUNCH_APP_LABELS: Record<PlatformLaunchVertical, string> 
     propiedades: 'Simple Propiedades',
     agenda: 'Simple Agenda',
     serenatas: 'Simple Serenatas',
+    resto: 'SimpleResto',
 };

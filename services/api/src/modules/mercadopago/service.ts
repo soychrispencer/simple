@@ -5,7 +5,9 @@ import crypto from 'node:crypto';
 const MERCADO_PAGO_API_BASE = 'https://api.mercadopago.com';
 
 type MercadoPagoRequestOptions = {
-    method: 'GET' | 'POST' | 'PUT';
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
     body?: unknown;
     idempotencyKey?: string;
     accessToken?: string;
@@ -77,7 +79,15 @@ function extractErrorMessage(payload: unknown, status: number): string {
     return `Mercado Pago respondió con estado ${status}.`;
 }
 
-async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOptions): Promise<T> {
+/** Respuesta de error de Mercado Pago, con su código para decidir qué hacer. */
+export class MercadoPagoApiError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message);
+        this.name = 'MercadoPagoApiError';
+    }
+}
+
+export async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOptions): Promise<T> {
     const token = options.accessToken ?? getAccessToken();
     if (!token) {
         throw new Error('Mercado Pago no está configurado. Falta MERCADO_PAGO_ACCESS_TOKEN.');
@@ -87,16 +97,18 @@ async function requestMercadoPago<T>(path: string, options: MercadoPagoRequestOp
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         ...(options.idempotencyKey ? { 'X-Idempotency-Key': options.idempotencyKey } : {}),
+        ...options.headers,
     };
     const response = await fetchExternal(`${MERCADO_PAGO_API_BASE}${path}`, {
         method: options.method,
         headers,
         body: options.body == null ? undefined : JSON.stringify(options.body),
+        signal: options.signal,
     });
 
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-        throw Object.assign(new Error(extractErrorMessage(payload, response.status)), { status: response.status });
+        throw new MercadoPagoApiError(extractErrorMessage(payload, response.status), response.status);
     }
 
     return payload as T;
@@ -136,7 +148,8 @@ export async function createCheckoutPreference(input: {
     description?: string;
     amount: number;
     currencyId: string;
-    payerEmail: string;
+    /** Opcional: quien paga puede ser anónimo (p. ej. la cuenta de una mesa). */
+    payerEmail?: string;
     payerName?: string;
     backUrls: {
         success: string;
@@ -147,8 +160,11 @@ export async function createCheckoutPreference(input: {
     accessToken?: string; // professional's / organizer's own MP token
     /** URL que Mercado Pago notifica cuando cambia el estado del pago (IPN). Debe ser HTTPS en producción. */
     notificationUrl?: string;
-    expiresAt?: Date;
     signal?: AbortSignal;
+    /** El enlace deja de aceptar pagos en este momento. */
+    expiresAt?: Date;
+    /** Volver solo al sitio tras pagar. Mercado Pago lo rechaza si la URL no es HTTPS. */
+    autoReturn?: boolean;
 }): Promise<{ id: string; initPoint: string | null; sandboxInitPoint: string | null }> {
     const idempotencyKey = input.externalReference;
     const headers: HeadersInit = input.accessToken
@@ -169,12 +185,9 @@ export async function createCheckoutPreference(input: {
                     unit_price: input.amount,
                 },
             ],
-            payer: {
-                email: input.payerEmail,
-                name: input.payerName,
-            },
+            ...(input.payerEmail ? { payer: { email: input.payerEmail, name: input.payerName } } : {}),
             back_urls: input.backUrls,
-            auto_return: 'approved',
+            ...(input.autoReturn === false ? {} : { auto_return: 'approved' }),
             external_reference: input.externalReference,
             metadata: input.metadata ?? {},
             ...(input.notificationUrl ? { notification_url: input.notificationUrl } : {}),
@@ -215,6 +228,15 @@ export async function searchPaymentsByExternalReference(
         { method: 'GET', accessToken },
     );
     return Array.isArray(payload.results) ? payload.results : [];
+}
+
+/** Vence un enlace de pago ya creado para que nadie más pueda pagarlo. */
+export async function expireCheckoutPreference(preferenceId: string, options?: { accessToken?: string }): Promise<void> {
+    await requestMercadoPago(`/checkout/preferences/${encodeURIComponent(preferenceId)}`, {
+        method: 'PUT',
+        accessToken: options?.accessToken,
+        body: { expires: true, expiration_date_to: new Date().toISOString() },
+    });
 }
 
 /** Solo en local: Mercado Pago de prueba exige que pague la cuenta compradora de prueba. */

@@ -10,12 +10,18 @@ export type PlatformCapability =
     | 'booking'
     | 'payments'
     | 'availability'
-    | 'portal';
+    | 'portal'
+    | 'menu'
+    | 'orders'
+    | 'pos'
+    | 'kitchen'
+    | 'tables'
+    | 'delivery';
 
 /** Tipo de publicación (UI: “¿Qué quieres publicar?”). */
 export type PublishType = 'sale' | 'rent' | 'auction' | 'project' | 'service' | 'product';
 
-export type VerticalId = 'autos' | 'propiedades' | 'agenda' | 'serenatas';
+export type VerticalId = 'autos' | 'propiedades' | 'agenda' | 'serenatas' | 'resto';
 
 export type VerticalConfig = {
     id: VerticalId;
