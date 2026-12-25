@@ -942,18 +942,18 @@ body {
     /* ── Computador: el menú es una tarjeta más, flotando a la izquierda ────── */
     @media (min-width: 1024px) {
         .simple-frame {
-            --side: 15.75rem;
+            --side: 16.5rem;
             --edge: 0.75rem;
             padding: var(--edge) var(--edge) var(--edge) calc(var(--edge) + var(--side));
             min-height: 100dvh;
             transition: padding var(--motion-change) var(--motion-ease);
         }
 
-        .simple-frame[data-collapsed] { --side: calc(var(--side-cell) + 1.5rem); }
+        .simple-frame[data-collapsed] { --side: calc(var(--side-cell) + 2rem); }
     }
 
     /*
-     * Una sola medida (--side-cell) para el logo, los avisos, la foto y el hueco de cada ícono:
+     * Una sola medida (--side-cell) para el logo, la foto y el hueco de cada ícono:
      * todos comparten el mismo eje y no se mueven al achicar el menú.
      */
     .simple-frame { --side-cell: 2.5rem; }
@@ -965,9 +965,9 @@ body {
         display: none;
         width: var(--side);
         flex-direction: column;
-        gap: 1rem;
+        gap: 1.75rem;
         border-radius: var(--radius-large);
-        padding: 0.75rem;
+        padding: 1rem;
         background: var(--surface);
         color: var(--fg);
         transition: width var(--motion-change) var(--motion-ease);
@@ -1001,7 +1001,7 @@ body {
         min-height: 0;
         flex: 1;
         flex-direction: column;
-        gap: 0.125rem;
+        gap: 0.25rem;
         overflow: hidden auto;
         scrollbar-width: none;
         mask-image: linear-gradient(180deg, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
@@ -1042,9 +1042,26 @@ body {
     }
 
     .simple-side__item > svg { flex-shrink: 0; }
-    .simple-side__item[data-group] { margin-top: 0.875rem; }
+    .simple-side__item[data-group] { margin-top: 1.5rem; }
     .simple-side__pinned .simple-side__item[data-group]:first-child { margin-top: 0; }
     .simple-side .simple-side__item { min-height: var(--side-cell); }
+
+    /* El buscador es un campo aparte, no una sección más. */
+    .simple-side__search { background: var(--bg-subtle); color: var(--fg-muted); }
+    .simple-side .simple-side__search:hover { background: var(--bg-muted); }
+
+    .simple-side__toggle {
+        display: grid;
+        width: var(--side-cell);
+        height: var(--side-cell);
+        flex-shrink: 0;
+        place-items: center;
+        border-radius: 9999px;
+        color: var(--fg-muted);
+        transition: color var(--motion-touch) var(--motion-ease), background-color var(--motion-touch) var(--motion-ease);
+    }
+
+    .simple-side__toggle:hover { background: var(--bg-subtle); color: var(--fg); }
 
     .simple-side__item[aria-current="page"] {
         background: var(--accent);
@@ -1064,20 +1081,47 @@ body {
         gap: 0.75rem;
     }
 
-    /* Pantallas bajas: filas más compactas para que entre toda la lista. */
-    @media (max-height: 820px) {
+    /* Pantallas bajas: primero cede el aire entre filas y después el alto, para que entre toda la lista. */
+    @media (max-height: 860px) {
+        .simple-side { gap: 1.5rem; }
+        .simple-side__nav { gap: 0.125rem; }
+        .simple-side__item[data-group] { margin-top: 1.125rem; }
+    }
+
+    /* Achicado, el botón de agrandar ocupa una fila más. */
+    @media (min-height: 801px) and (max-height: 860px) {
+        [data-collapsed] > .simple-side { gap: 1.125rem; }
+    }
+
+    @media (max-height: 800px) {
         .simple-frame { --side-cell: 2.25rem; }
-        .simple-side { gap: 0.75rem; }
+        .simple-side { gap: 1.25rem; }
         .simple-side__foot { gap: 0.5rem; }
-        .simple-side__item[data-group] { margin-top: 0.5rem; }
     }
 
     @media (max-height: 700px) {
         .simple-frame { --side-cell: 2rem; }
-        .simple-side { gap: 0.5rem; }
+        .simple-side { gap: 0.75rem; padding-block: 0.75rem; }
         .simple-side__nav { gap: 0; }
         .simple-side .simple-side__item { font-size: 0.9375rem; }
         .simple-side__item[data-group] { margin-top: 0.375rem; }
+    }
+
+    /* Avisos: arriba a la derecha del contenido, a la altura del título. */
+    .simple-frame__bell { display: none; }
+
+    @media (min-width: 1024px) {
+        .simple-frame__bell {
+            position: absolute;
+            top: 0.625rem;
+            right: 2rem;
+            z-index: 30;
+            display: block;
+        }
+
+        .simple-frame__bell .header-icon-chip { width: 2.75rem; height: 2.75rem; background: var(--surface); }
+        .simple-frame__bell .header-icon-chip:hover { background: var(--bg-muted); }
+        .simple-frame[data-bell] .panel-title-row { padding-right: 3.25rem; }
     }
 
     .simple-side__muted { color: var(--fg-muted); }
@@ -1153,7 +1197,7 @@ body {
     .simple-side__select { width: 100%; min-height: 2.75rem; border-radius: 9999px; padding-inline: 1rem; background: var(--bg-subtle); color: var(--fg); }
 
     /* Avisos sin leer: el globo lleva el color de la app. */
-    .simple-side .header-icon-chip > .simple-count { background: var(--app-color); color: var(--app-color-contrast); }
+    .simple-frame__bell .header-icon-chip > .simple-count { background: var(--app-color); color: var(--app-color-contrast); }
 
     .simple-side__account {
         display: flex;
@@ -1197,12 +1241,6 @@ body {
         background: var(--surface);
         color: var(--fg);
         box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
-    }
-
-    /* En el menú de computador se abre hacia el contenido. */
-    .simple-side .simple-notifications {
-        right: auto;
-        left: 0;
     }
 
     .simple-apps {
@@ -1931,14 +1969,6 @@ input[type="checkbox"]:not(:checked) {
     color: var(--fg);
 }
 
-.simple-side .header-icon-chip {
-    width: var(--side-cell);
-    height: var(--side-cell);
-    flex-shrink: 0;
-    background: var(--bg-subtle);
-    color: var(--fg);
-}
-
 .header-icon-chip:hover {
     border-color: transparent;
     background: var(--bg-muted);
@@ -2103,11 +2133,6 @@ body:has(.panel-content-frame) {
 }
 
 select { text-overflow: ellipsis; }
-
-/* La campana del menú lateral abre su lista hacia el contenido. */
-@media (min-width: 1024px) {
-    .simple-side .header-popover { left: 0; right: auto; color: var(--fg); }
-}
 
 .header-nav-link { font-weight: 500; }
 .marketplace-header .panel-button--secondary { border-color: transparent; }

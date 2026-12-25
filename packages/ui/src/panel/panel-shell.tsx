@@ -48,7 +48,7 @@ export type PanelShellProps = {
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
-    /** Marco de computador con el menú a la izquierda. */
+    /** Marco de computador: el menú a la izquierda y los avisos arriba a la derecha del contenido. */
     frame: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
 };
 
@@ -159,7 +159,7 @@ export function PanelShell({
     const avatar = <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />;
 
     return (
-        <div className={`flex min-h-[calc(100vh-64px)] w-full ${showChrome ? 'simple-frame' : ''}`} data-collapsed={collapsed || undefined}>
+        <div className={`flex min-h-[calc(100vh-64px)] w-full ${showChrome ? 'simple-frame' : ''}`} data-collapsed={collapsed || undefined} data-bell={frame.notificationSlot ? '' : undefined}>
             {showChrome ? (
                 <PanelFrameSidebar
                     appId={frame.appId}
@@ -173,7 +173,6 @@ export function PanelShell({
                     accountHref={accountHref}
                     accountLabel={accountLabel}
                     onSearch={commandPalette ? openPanelCommandPalette : undefined}
-                    notificationSlot={frame.notificationSlot}
                     siteHref={footerHref}
                     siteLabel={footerLabel}
                     onLogout={frame.onLogout}
@@ -226,7 +225,8 @@ export function PanelShell({
                 </div>
             ) : null}
 
-            <section className="min-w-0 flex-1 overflow-x-clip">
+            <section className="relative min-w-0 flex-1 overflow-x-clip">
+                {showChrome && frame.notificationSlot ? <div className="simple-frame__bell">{frame.notificationSlot}</div> : null}
                 {showVerificationBanner && !isVerified ? (
                     <div
                         className="flex items-center justify-between border-b px-4 py-3 bg-(--color-warning-subtle) border-[rgba(217,119,6,0.3)]"

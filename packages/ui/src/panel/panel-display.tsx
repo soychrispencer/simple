@@ -252,7 +252,7 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                     Configuración
                 </a>
             ) : null}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="panel-title-row flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                     {onRefresh ? (
                         <div className="flex items-center justify-between gap-3">

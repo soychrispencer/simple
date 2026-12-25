@@ -51,7 +51,7 @@ const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuent
 /** Estructura del panel de Autos y Propiedades: menú según tu rol, barra inferior y selector de cuenta. */
 export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogout, children }: {
     vertical: 'autos' | 'propiedades';
-    /** Campana de avisos del menú lateral. */
+    /** Campana de avisos, arriba a la derecha. */
     notificationSlot?: ReactNode;
     onLogout: () => void;
     user: { id: string; name?: string | null; avatar?: string | null; status?: string } | null | undefined;

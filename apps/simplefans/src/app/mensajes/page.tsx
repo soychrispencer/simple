@@ -591,7 +591,7 @@ function MessagesContent() {
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
-                <div className={`flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
+                <div className={`panel-title-row flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
                     <h1 className="type-page-title">Mensajes</h1>
                     {canManageBroadcast && studioProfile ? (
                         <div className="flex flex-wrap gap-2">

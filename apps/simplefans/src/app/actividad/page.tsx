@@ -160,7 +160,7 @@ function ActividadContent() {
                     <GuestAccessCard title="Mi actividad" description="Entra para ver tus suscripciones, lo que guardaste y lo que has comprado." onCtaClick={() => openAuth('login')} />
                 ) : (
                     <>
-                        <h1 className="type-page-title">Mi actividad</h1>
+                        <h1 className="panel-title-row type-page-title">Mi actividad</h1>
                         {loading ? <ActivitySkeleton /> : empty ? (
                             <div className="grid justify-items-start gap-3">
                                 <p className="text-lg text-(--fg-muted)">Aquí verás tus suscripciones, lo que guardes y lo que compres.</p>

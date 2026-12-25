@@ -13,7 +13,7 @@ export function PanelHomeHeader({ title, description, actions }: { title: string
 
     return (
         <header>
-            <div className="flex items-start justify-between gap-4">
+            <div className="panel-title-row flex items-start justify-between gap-4">
                 <div className="min-w-0">
                     <h1 className="type-page-title">{title}</h1>
                     {description ? <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{description}</p> : null}

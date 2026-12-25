@@ -49,7 +49,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
     if (loading) {
         return (
             <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-                <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
+                <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
                         <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                         <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
@@ -65,7 +65,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
     if (!analytics) {
         return (
             <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-                <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
+                <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                     <div className="min-w-0">
                         <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                         <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>
@@ -107,7 +107,7 @@ export function MarketplaceFinanceView({ vertical }: { vertical: 'autos' | 'prop
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <div className="flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
+            <div className="panel-title-row flex items-start justify-between gap-3 mb-5 lg:mb-6 flex-wrap">
                 <div className="min-w-0">
                     <h1 className="type-page-title text-(--fg)">{copy.title}</h1>
                     <p className="text-sm mt-0.5 text-(--fg-muted)">{copy.description}</p>

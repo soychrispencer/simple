@@ -23,8 +23,6 @@ type PanelFrameSidebarProps = {
     accountHref?: string | null;
     accountLabel?: string;
     onSearch?: () => void;
-    /** Botón de avisos, junto al nombre de la app. */
-    notificationSlot?: ReactNode;
     siteHref?: string | null;
     siteLabel?: string;
     onLogout?: () => void;
@@ -38,7 +36,7 @@ type PanelFrameSidebarProps = {
 
 /** Menú de computador: una tarjeta más, flotando a la izquierda como la barra de abajo en el celular. */
 export function PanelFrameSidebar({
-    appId, navItems, activeHref, avatar, userName, roleLabel, collapsed, onToggleCollapsed, accountHref, accountLabel, onSearch, notificationSlot, siteHref, siteLabel, onLogout, accountSlot, tools, context,
+    appId, navItems, activeHref, avatar, userName, roleLabel, collapsed, onToggleCollapsed, accountHref, accountLabel, onSearch, siteHref, siteLabel, onLogout, accountSlot, tools, context,
 }: PanelFrameSidebarProps) {
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
@@ -91,41 +89,39 @@ export function PanelFrameSidebar({
                     <BrandLogo appId={appId} size="lg" wordmark="app" className="header-app-logo" />
                     <IconChevronDown size={16} className="simple-side__muted simple-side__label shrink-0" aria-hidden />
                 </button>
-                {notificationSlot}
+                <button
+                    type="button"
+                    onClick={() => { setTip(null); setAccountOpen(false); onToggleCollapsed(); }}
+                    className="simple-side__toggle"
+                    aria-label={toggleLabel}
+                    aria-expanded={!collapsed}
+                    title={collapsed ? undefined : toggleLabel}
+                    data-tip={toggleLabel}
+                >
+                    <ToggleIcon size={20} stroke={1.8} aria-hidden />
+                </button>
             </div>
             {switcherOpen ? <AppSwitcher currentAppId={appId} onClose={() => setSwitcherOpen(false)} /> : null}
 
+            {onSearch ? (
+                <button type="button" onClick={onSearch} className="simple-side__item simple-side__search" aria-label="Buscar" data-tip="Buscar, Ctrl K">
+                    <IconSearch size={20} stroke={1.8} aria-hidden />
+                    <span className="simple-side__label flex-1 text-left">Buscar</span>
+                    <kbd className="simple-side__muted simple-side__label font-sans text-xs">Ctrl K</kbd>
+                </button>
+            ) : null}
+
             <nav ref={navRef} className="simple-side__nav" aria-label="Secciones">
                 <i className="simple-side__pill" aria-hidden />
-                {onSearch ? (
-                    <button type="button" onClick={onSearch} className="simple-side__item" aria-label="Buscar" data-tip="Buscar, Ctrl K">
-                        <IconSearch size={20} stroke={1.8} aria-hidden />
-                        <span className="simple-side__label flex-1 text-left">Buscar</span>
-                        <kbd className="simple-side__muted simple-side__label font-sans text-xs">Ctrl K</kbd>
-                    </button>
-                ) : null}
                 <PanelNavItems items={mainItems} activeHref={activeHref} />
             </nav>
 
             <div className="simple-side__foot">
-                <div className="simple-side__pinned">
-                    {pinnedItems.length > 0 ? (
-                        <nav aria-label="Ajustes">
-                            <PanelNavItems items={pinnedItems} activeHref={activeHref} />
-                        </nav>
-                    ) : null}
-                    <button
-                        type="button"
-                        onClick={() => { setTip(null); setAccountOpen(false); onToggleCollapsed(); }}
-                        className="simple-side__item"
-                        aria-label={toggleLabel}
-                        aria-expanded={!collapsed}
-                        data-tip={toggleLabel}
-                    >
-                        <ToggleIcon size={20} stroke={1.8} aria-hidden />
-                        <span className="simple-side__label">{toggleLabel}</span>
-                    </button>
-                </div>
+                {pinnedItems.length > 0 ? (
+                    <nav className="simple-side__pinned" aria-label="Ajustes">
+                        <PanelNavItems items={pinnedItems} activeHref={activeHref} />
+                    </nav>
+                ) : null}
                 {!collapsed ? context : null}
                 {guest && !collapsed ? (
                     <>

@@ -341,7 +341,7 @@ function StudioContent() {
                     </div>
                 ) : (
                     <>
-                        <header className="flex flex-wrap items-center justify-between gap-4">
+                        <header className="panel-title-row flex flex-wrap items-center justify-between gap-4 lg:items-start">
                             <div className="flex min-w-0 items-center gap-4">
                                 <CreatorAvatar src={activeProfile.avatarUrl} name={activeProfile.displayName} size="lg" />
                                 <div className="min-w-0"><h1 className="type-section-title lg:text-[2.75rem]!">{activeProfile.displayName}</h1><p className="truncate text-(--fg-muted)">@{activeProfile.handle}</p></div>

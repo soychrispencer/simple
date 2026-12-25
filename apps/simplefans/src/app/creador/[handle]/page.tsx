@@ -428,7 +428,7 @@ function CreatorProfileContent() {
 
                         <aside className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                             <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:sticky lg:top-8">
-                                <header className="flex items-start justify-between gap-3">
+                                <header className="panel-title-row flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <h1 className="text-[1.75rem] leading-[1.12] font-semibold tracking-tight text-pretty">{creator.displayName}</h1>

@@ -333,7 +333,7 @@ export default function ClientesPage() {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <div className="mb-5 flex items-center justify-between gap-3 lg:mb-6">
+            <div className="panel-title-row mb-5 flex items-center justify-between gap-3 lg:mb-6">
                 <h1 className="type-page-title min-w-0">
                     {loading || clients.length === 0 ? vocab.Clients : `${clients.length.toLocaleString('es-CL')} ${clients.length === 1 ? vocab.client : vocab.clients}`}
                 </h1>

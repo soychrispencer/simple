@@ -34,7 +34,7 @@ export function AgendaToolbar({
     const waitlistLabel = `Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`;
     return (
         <header className="mb-5 hidden sm:block">
-            <div className="flex items-start justify-between gap-4">
+            <div className="panel-title-row flex items-start justify-between gap-4">
                 <h1 className="type-page-title min-w-0">{title}</h1>
                 <div className="flex shrink-0 items-center gap-2">
                     <button type="button" onClick={onToggleSearch} aria-pressed={searchOpen} aria-label="Buscar y filtrar" title="Buscar y filtrar" className="simple-round">

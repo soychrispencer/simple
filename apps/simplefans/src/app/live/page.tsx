@@ -691,7 +691,7 @@ function LiveCoStreamContent() {
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="container-app simple-enter grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
-                <div className="flex items-center justify-between gap-4">
+                <div className="panel-title-row flex items-center justify-between gap-4">
                     <h1 className="type-page-title">En vivo</h1>
                     {studioProfiles.length > 0 && !isHost ? <button type="button" onClick={openHostForm} className="simple-chip simple-chip--ink"><IconVideo size={18} aria-hidden /> Transmitir</button> : null}
                 </div>
