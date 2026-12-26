@@ -18,8 +18,6 @@ import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import { SerenataRoleSwitcher } from '@/components/panel/serenata-role-switcher';
 
-const STORAGE_COLLAPSED = 'simpleserenatas:panel:collapsed';
-
 export function PanelShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const { user, accountUser, mode, activeRole, profiles, solicitudesPendingCount } = useSerenata();
@@ -54,7 +52,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
             navItems={navItems}
             user={{ name: userName, role: accountTypeLabel, avatar: accountUser?.avatar || user?.avatar }}
             roleLabel={accountTypeLabel}
-            collapsedStorageKey={STORAGE_COLLAPSED}
             footerHref="/mariachis"
             footerLabel="Explorar mariachis"
             accountHref={panelSectionHref('profile')}

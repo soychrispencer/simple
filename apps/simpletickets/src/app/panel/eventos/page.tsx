@@ -6,8 +6,8 @@ import { IconCopy, IconExternalLink, IconPlayerPause, IconPlayerPlay, IconPlus, 
 import type { TicketEventView } from '@simple/types';
 import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
-import { SimpleAction, SimpleLoading, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
-import { useToast, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleAction, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
+import { useToast, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { messageOf } from '@/components/panel/fields';
 import { duplicateOrganizerEvent, fetchOrganizerEvents, updateOrganizerEvent } from '@/lib/tickets-api';
 import { eventStatusLabel, formatClp, formatShortDate } from '@/lib/format';
@@ -48,7 +48,7 @@ export default function OrganizerEventsPage() {
         }
     }
 
-    if (!events) return <SimpleLoading label="Cargando tus eventos" />;
+    if (!events) return <PanelPageLoading label="Cargando tus eventos" />;
     const count = (key: View) => events.filter((event) => viewOf(event) === key).length;
     const shown = events
         .filter((event) => viewOf(event) === view)

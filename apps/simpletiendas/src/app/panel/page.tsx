@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto } from '@tabler/icons-react';
-import { SimpleLoading, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
+import { SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelPageLoading } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
@@ -21,7 +21,7 @@ export default function SellerHomePage() {
         });
     }, []);
 
-    if (loading) return <SimpleLoading />;
+    if (loading) return <PanelPageLoading />;
     if (!data) return <p className="simple-notice simple-notice--error">No pudimos cargar tu tienda. Recarga la página en un momento.</p>;
 
     const { store, metrics, lowStockProducts } = data;

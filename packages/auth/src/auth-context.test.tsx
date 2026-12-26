@@ -21,7 +21,7 @@ function mockServer(later: () => Response) {
 }
 
 describe('sesión que se cierra sola', () => {
-    afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+    afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.sessionStorage.clear(); });
 
     it('avisa cuando el servidor ya no reconoce la sesión', async () => {
         mockServer(() => json({ ok: true, user: null }));
@@ -37,6 +37,41 @@ describe('sesión que se cierra sola', () => {
         await screen.findByText('Ana');
         await window.fetch('/api/agenda/clients');
         await waitFor(() => expect(checks()).toBe(2));
+        expect(screen.getByText('Ana')).toBeTruthy();
+    });
+});
+
+describe('sesión recordada al recargar', () => {
+    const remember = () => window.sessionStorage.setItem('simple:tab:session', JSON.stringify({ id: '1', name: 'Ana' }));
+    const open = (answer: () => Response | Promise<Response>) => {
+        remember();
+        const server = vi.fn(async () => answer());
+        vi.stubGlobal('fetch', server);
+        render(<AuthProvider appId="simpleagenda"><Session /></AuthProvider>);
+        return server;
+    };
+    afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.sessionStorage.clear(); });
+
+    it('muestra a la persona sin esperar al servidor', () => {
+        open(() => new Promise<Response>(() => undefined));
+        expect(screen.getByText('Ana')).toBeTruthy();
+    });
+
+    it('si la sesión ya no existe, la cierra y olvida lo recordado', async () => {
+        open(() => json({ ok: true, user: null }));
+        await screen.findByText('sesión cerrada');
+        expect(window.sessionStorage.length).toBe(0);
+    });
+
+    it('si entró otra persona, muestra a la nueva', async () => {
+        open(() => json({ ok: true, user: { id: '2', name: 'Beto' } }));
+        await screen.findByText('Beto');
+    });
+
+    it('un corte del servidor no cierra la sesión', async () => {
+        const server = open(() => json({ ok: false }, 503));
+        await waitFor(() => expect(server).toHaveBeenCalled());
+        await new Promise((done) => setTimeout(done, 20));
         expect(screen.getByText('Ana')).toBeTruthy();
     });
 });

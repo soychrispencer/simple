@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from 'react';
 import type { SimpleAppId } from '@simple/config';
 import { BrandLogo } from '@simple/ui/brand';
-import { PanelButton } from '@simple/ui/panel';
+import { PanelButton, PanelLoadingFrame } from '@simple/ui/panel';
 import { useAuth } from './auth-context';
 import { EmailVerificationGate } from './email-verification-gate';
 
@@ -55,27 +55,7 @@ const ACCESS_COPY: Partial<Record<SimpleAppId, { title: string; description: str
 export function PanelAuthGuard({ children, appLabel, brandAppId, allowAnonymous = false, allowUnverifiedSuperadmin = false }: PanelAuthGuardProps) {
     const { isLoggedIn, sessionEnded, authLoading, openAuth, user, logout, refreshSession } = useAuth();
 
-    if (authLoading) {
-        return (
-            <div
-                className="container-app flex min-h-[70vh] items-center justify-center py-20"
-                role="status"
-                aria-live="polite"
-            >
-                <div className="flex flex-col items-center text-center">
-                    <BrandLogo appId={brandAppId} size="md" className="mb-6" />
-                    <span
-                        aria-hidden="true"
-                        className="h-5 w-5 animate-spin rounded-full border-2 border-(--border) border-t-(--accent)"
-                    />
-                    <p className="mt-4 text-sm text-(--fg-muted)">
-                        Preparando tu espacio…
-                    </p>
-                    <span className="sr-only">Verificando tu sesión.</span>
-                </div>
-            </div>
-        );
-    }
+    if (authLoading) return <PanelLoadingFrame appId={brandAppId} />;
 
     if (!isLoggedIn) {
         if (allowAnonymous) return <Fragment>{children}</Fragment>;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchCurrentAccountContext } from '@simple/utils';
+import { fetchCurrentAccountContext, readTabMemory, writeTabMemory } from '@simple/utils';
 import {
     fetchAccountWorkspace,
     fetchVerticalOnboarding,
@@ -14,9 +14,9 @@ import {
     type WorkspaceVertical,
 } from '@simple/utils';
 import { announceMarketplaceWorkspaceReady } from './use-marketplace-workspace-navigation.js';
-import { BrandLogo } from '../brand/index.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
+import { PanelLoadingFrame } from './panel-loading-frame';
 import { PanelShellNotice } from './panel-shell';
 import { PostRegistrationRoleWizard } from './post-registration-role-wizard.js';
 
@@ -59,7 +59,9 @@ export function PostRegistrationRoleWizardGate({
     onSerenatasRoleSelected?: (role: 'client' | 'musician' | 'owner') => boolean;
 }) {
     const router = useRouter();
-    const [mode, setMode] = useState<Mode>(enabled ? 'loading' : 'normal');
+    // Quien ya respondió entra directo: la comprobación sigue por detrás.
+    const memoryKey = `onboarding:${vertical}`;
+    const [mode, setMode] = useState<Mode>(() => enabled ? readTabMemory<'normal' | 'deferred'>(memoryKey) ?? 'loading' : 'normal');
     const [wizardState, setWizardState] = useState<VerticalOnboardingState | null>(null);
     const [workspaceState, setWorkspaceState] = useState<AccountWorkspaceState | null>(null);
     const [accountId, setAccountId] = useState('');
@@ -68,8 +70,12 @@ export function PostRegistrationRoleWizardGate({
     const [bannerError, setBannerError] = useState<string | null>(null);
     const [resumingWizard, setResumingWizard] = useState(false);
 
+    useEffect(() => {
+        if (enabled && (mode === 'normal' || mode === 'deferred')) writeTabMemory(memoryKey, mode);
+    }, [enabled, memoryKey, mode]);
+
     const load = useCallback(async () => {
-        setMode('loading');
+        const enterAnyway = () => setMode((current) => current === 'loading' ? 'normal' : current);
         setBannerError(null);
         try {
             const accountContext = vertical === 'serenatas' ? null : await fetchCurrentAccountContext();
@@ -79,7 +85,7 @@ export function PostRegistrationRoleWizardGate({
             ]);
             if (!nextWizard || (vertical !== 'serenatas' && !accountContext)) {
                 // Si no se pudo comprobar, se entra igual al panel; se vuelve a revisar en la próxima carga.
-                setMode('normal');
+                enterAnyway();
                 return;
             }
             setWizardState(nextWizard);
@@ -105,7 +111,7 @@ export function PostRegistrationRoleWizardGate({
                 setMode('wizard');
             }
         } catch {
-            setMode('normal');
+            enterAnyway();
         }
     }, [vertical]);
 
@@ -191,15 +197,7 @@ export function PostRegistrationRoleWizardGate({
 
     if (!enabled || mode === 'normal') return <>{children}</>;
 
-    if (mode === 'loading') {
-        return (
-            <div className="flex min-h-[60vh] flex-col items-center justify-center text-center" role="status" aria-live="polite">
-                <BrandLogo appId={`simple${vertical}` as 'simplepropiedades' | 'simpleautos' | 'simpleagenda' | 'simpleserenatas'} size="sm" className="mb-5" />
-                <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-(--border) border-t-(--accent) motion-reduce:animate-none" />
-                <p className="mt-4 text-sm text-(--fg-muted)">Preparando tu espacio…</p>
-            </div>
-        );
-    }
+    if (mode === 'loading') return <PanelLoadingFrame appId={`simple${vertical}`} />;
 
     if (mode === 'deferred') {
         return (
@@ -210,7 +208,7 @@ export function PostRegistrationRoleWizardGate({
                             <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Así ves primero lo que más usas.</p>
                             {bannerError ? <p role="alert" className="mt-2 text-sm text-(--danger)">{bannerError}</p> : null}
                         </div>
-                        <PanelButton type="button" variant="secondary" loading={resumingWizard} onClick={() => void resumeWizard()}>Responder</PanelButton>
+                        <PanelButton type="button" variant="secondary" loading={resumingWizard} disabled={!wizardState} onClick={() => void resumeWizard()}>Responder</PanelButton>
                     </PanelCard>
             )}>
                 {children}

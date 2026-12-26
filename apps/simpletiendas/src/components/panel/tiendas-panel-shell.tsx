@@ -21,8 +21,6 @@ import {
 } from '@/components/panel/tiendas-command-palette';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
-const STORAGE_COLLAPSED = 'simpletiendas:panel:collapsed';
-
 export function TiendasPanelShell({ children }: { children: ReactNode }) {
     const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
@@ -113,7 +111,6 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
                 avatar: storeMeta?.logoUrl ?? user?.avatar ?? undefined,
             }}
             roleLabel={roleLabel}
-            collapsedStorageKey={STORAGE_COLLAPSED}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
             footerHref="/explorar"

@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { IconPencil, IconPhoto, IconRefresh } from '@tabler/icons-react';
 import { fetchAccountPublicProfile, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, type MessageThread, type PanelListing } from '@simple/utils';
-import { SimpleAction, SimpleListCard, SimpleLoading, SimpleTaskList, type SimpleTask } from '../layout/index.js';
+import { SimpleAction, SimpleListCard, SimpleTaskList, type SimpleTask } from '../layout/index.js';
+import { PanelPageLoading } from '../panel/panel-loading-frame';
 import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, type PanelSignalCardProps } from '../panel/panel-home.js';
 
 const STATUS_DETAIL: Partial<Record<PanelListing['status'], string>> = {
@@ -53,7 +54,7 @@ export function MarketplacePanelHome({ vertical, items, loading, action, emptyTi
     children?: ReactNode;
 }) {
     const { waiting, publicPage } = useInterest(vertical);
-    if (loading || waiting === null) return <SimpleLoading />;
+    if (loading || waiting === null) return <PanelPageLoading />;
 
     const statsHref = agent ? LISTINGS_HREF : '/panel/estadisticas';
     const total = (key: 'views' | 'favs' | 'leads') => items.reduce((sum, item) => sum + item[key], 0);

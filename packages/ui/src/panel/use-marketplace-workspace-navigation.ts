@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { fetchAccountWorkspace, fetchCurrentAccountContext } from '@simple/utils';
+import { fetchAccountWorkspace, fetchCurrentAccountContext, readTabMemory, writeTabMemory } from '@simple/utils';
 
 const WORKSPACE_READY_EVENT = 'simple:marketplace-workspace-ready';
 
@@ -16,7 +16,8 @@ export function useMarketplaceWorkspaceNavigation(
     dismissedStorageKeyPrefix: string,
     userId?: string,
 ): boolean {
-    const [state, setState] = useState<{ userId: string | null; ready: boolean }>({ userId: null, ready: false });
+    const memoryKey = `workspace-ready:${vertical}`;
+    const [state, setState] = useState<{ userId: string | null; ready: boolean }>(() => ({ userId: userId ?? null, ready: Boolean(userId && readTabMemory<string>(memoryKey) === userId) }));
     const readinessWasUpdated = useRef(false);
 
     useEffect(() => {
@@ -27,7 +28,7 @@ export function useMarketplaceWorkspaceNavigation(
         }
         let cancelled = false;
         readinessWasUpdated.current = false;
-        setState({ userId, ready: false });
+        setState({ userId, ready: readTabMemory<string>(memoryKey) === userId });
         const handleReady = () => {
             readinessWasUpdated.current = true;
             setState({ userId, ready: true });
@@ -65,7 +66,11 @@ export function useMarketplaceWorkspaceNavigation(
             cancelled = true;
             window.removeEventListener(WORKSPACE_READY_EVENT, handleReady);
         };
-    }, [dismissedStorageKeyPrefix, vertical, userId]);
+    }, [dismissedStorageKeyPrefix, memoryKey, vertical, userId]);
+
+    useEffect(() => {
+        writeTabMemory(memoryKey, state.ready ? state.userId : null);
+    }, [memoryKey, state]);
 
     return state.userId === (userId ?? null) && Boolean(userId) ? state.ready : false;
 }

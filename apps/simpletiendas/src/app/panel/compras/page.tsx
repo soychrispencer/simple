@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconChevronRight } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { SimpleLoading } from '@simple/ui/layout';
-import { PanelAccountShell, PanelCard, PanelEmptyState, PanelNotice } from '@simple/ui/panel';
+import { PanelAccountShell, PanelCard, PanelEmptyState, PanelNotice, PanelPageLoading } from '@simple/ui/panel';
 import { accountTabs } from '@/components/panel/panel-section-tabs';
 import { formatClp, formatDay, orderStatusMeta } from '@/lib/format';
 import { tiendasFetch } from '@/lib/tiendas-api';
@@ -23,7 +22,7 @@ export default function BuyerOrdersPage() {
 
     return (
         <PanelAccountShell tabs={accountTabs} activeKey="compras" description="Lo que pediste en otras tiendas y en qué va.">
-            {failed ? <PanelNotice tone="error">No pudimos cargar tus compras.</PanelNotice> : !orders ? <SimpleLoading /> : orders.length === 0 ? (
+            {failed ? <PanelNotice tone="error">No pudimos cargar tus compras.</PanelNotice> : !orders ? <PanelPageLoading title={false} /> : orders.length === 0 ? (
                 <PanelCard><PanelEmptyState title="Aún no compras nada" description="Aquí verás en qué va cada pedido." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} /></PanelCard>
             ) : (
                 <ul className="simple-card px-5 py-2">

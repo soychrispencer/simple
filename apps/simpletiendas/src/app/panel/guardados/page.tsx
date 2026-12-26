@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TiendaProductCardView } from '@simple/types';
-import { SimpleLoading } from '@simple/ui/layout';
-import { PanelAccountShell, PanelCard, PanelEmptyState, PanelNotice } from '@simple/ui/panel';
+import { PanelAccountShell, PanelCard, PanelEmptyState, PanelNotice, PanelPageLoading } from '@simple/ui/panel';
 import { accountTabs } from '@/components/panel/panel-section-tabs';
 import { ProductCard } from '@/components/public/product-card';
 import { formatClp } from '@/lib/format';
@@ -27,7 +26,7 @@ export default function SavedProductsPage() {
 
     return (
         <PanelAccountShell tabs={accountTabs} activeKey="guardados" description="Te avisamos si bajan de precio o vuelve el stock.">
-            {failed ? <PanelNotice tone="error">No pudimos cargar tus guardados.</PanelNotice> : !items ? <SimpleLoading /> : items.length === 0 ? (
+            {failed ? <PanelNotice tone="error">No pudimos cargar tus guardados.</PanelNotice> : !items ? <PanelPageLoading title={false} /> : items.length === 0 ? (
                 <PanelCard><PanelEmptyState title="Aún no guardas nada" description="Toca el corazón de un producto para encontrarlo aquí." action={<Link href="/explorar" className="simple-chip simple-chip--ink">Ver productos</Link>} /></PanelCard>
             ) : (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

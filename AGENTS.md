@@ -29,7 +29,7 @@ mismo diseño, mismo orden, mismas piezas. Lo que cambia es el oficio y un color
 | Filtros, períodos y pestañas | `SimpleTabs`, `PanelSearchField` |
 | Menú de acciones | `SimpleMenu` |
 | Ventanas y confirmaciones | `PanelScrollModal`, `usePanelConfirm`, `usePanelUndo` |
-| Avisos, vacío y carga | `PanelNotice`, `PanelEmptyState`, `SimpleLoading` |
+| Avisos, vacío y carga | `PanelNotice`, `PanelEmptyState`; una página que carga, `PanelPageLoading`; algo chico, `SimpleLoading` |
 | Formularios | `PanelTextField`, `PanelAreaField`, `PanelSelectField`, `PanelSwitchRow` |
 | Mi negocio y Configuración | `PanelBusinessShell`, `PanelAccountShell` |
 | Botones y tarjetas | clases `simple-chip`, `simple-action`, `simple-round`, `simple-card`, `simple-tag` |
