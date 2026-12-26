@@ -37,7 +37,7 @@ export {
     type PanelCommandPaletteProps,
 } from './panel-command-palette';
 export { PanelSettingsShell, type PanelSettingsShellProps } from './panel-settings-shell';
-export { PanelAccountSwitcher } from './account-switcher';
+export { useAccountSpaces } from './account-spaces';
 export { PanelPageFrame, type PanelPageFrameProps } from './panel-page-frame.js';
 export { PanelSectionPage, type PanelSectionPageProps } from './panel-section-page.js';
 export { useEscapeClose } from './use-escape-close';

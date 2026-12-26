@@ -30,7 +30,7 @@ type InviteState = {
 } | null;
 
 function roleLabel(role: string, vertical: AccountTeamVertical): string {
-    if (role === 'owner') return 'Dueño del espacio';
+    if (role === 'owner') return 'Dueño del negocio';
     if (role === 'admin') return 'Administrador';
     return AGENT_LABEL[vertical];
 }
@@ -230,7 +230,7 @@ export function AccountTeamManager({ vertical, embedded = false, invitationToken
         if (result.account?.id) {
             const switched = await switchCurrentAccount(result.account.id);
             if (switched.ok) window.location.href = '/panel';
-            else setError('La invitación se aceptó, pero no pudimos activar el espacio. Entra al panel y selecciónalo desde el selector de espacios.');
+            else setError('La invitación se aceptó, pero no pudimos activar el espacio. Entra al panel y elígelo en el menú de tu cuenta.');
             return;
         }
         replaceRoute('/panel/equipo');

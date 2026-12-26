@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { PanelPageFrame, PanelShell as SharedPanelShell, withPanelAttention } from '@simple/ui/panel';
-import { fetchCurrentAccountContext } from '@simple/utils';
+import { PanelPageFrame, PanelShell as SharedPanelShell, useAccountSpaces, withPanelAttention } from '@simple/ui/panel';
+import type { AccountMembership, SimpleAccount } from '@simple/utils';
 import {
     getTicketsPanelNavItems,
     isTicketsPanelNavActive,
@@ -23,18 +23,12 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
     const [accountName, setAccountName] = useState<string | null>(null);
     const [isPersonal, setIsPersonal] = useState(true);
 
-    useEffect(() => {
-        if (!user?.id) return;
-        let cancelled = false;
-        void fetchCurrentAccountContext().then((ctx) => {
-            if (cancelled || !ctx) return;
-            const activeMembership = ctx.memberships.find((m) => m.isDefault);
-            setAccountRole(activeMembership?.role ?? null);
-            setAccountName(ctx.account?.name ?? null);
-            setIsPersonal(ctx.account?.isPersonal ?? true);
-        }).catch(() => {});
-        return () => { cancelled = true; };
-    }, [user?.id]);
+    const handleAccountContext = useCallback((ctx: { account: SimpleAccount | null; memberships: AccountMembership[] }) => {
+        setAccountRole(ctx.memberships.find((m) => m.isDefault)?.role ?? null);
+        setAccountName(ctx.account?.name ?? null);
+        setIsPersonal(ctx.account?.isPersonal ?? true);
+    }, []);
+    const spaces = useAccountSpaces(user?.id, handleAccountContext);
 
     const setup = useTicketsSetup(Boolean(user?.id));
     const navItems = useMemo(() => {
@@ -82,7 +76,7 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
             footerHref="/"
             footerLabel="Ver eventos"
             bottomNav={<TicketsPanelBottomNav />}
-            frame={{ appId: 'simpletickets', onLogout: () => void logout() }}
+            frame={{ appId: 'simpletickets', onLogout: () => void logout(), context: spaces }}
             commandPalette={commandPalette}
             isVerified={!user || user.status === 'verified'}
         >

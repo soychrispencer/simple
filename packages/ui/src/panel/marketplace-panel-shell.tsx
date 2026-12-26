@@ -4,7 +4,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { IconPlus } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
-import { PanelAccountSwitcher } from './account-switcher';
+import { useAccountSpaces } from './account-spaces';
 import { getMarketplacePanelNavItems, isMarketplacePanelNavActive } from './marketplace-panel-nav';
 import { PanelBottomNav } from './panel-bottom-nav';
 import { PanelShell } from './panel-shell';
@@ -73,6 +73,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             isPersonal: context.account?.isPersonal ?? true,
         });
     }, [setAccountContext, user?.id]);
+    const spaces = useAccountSpaces(user?.id, handleAccountContext);
 
     const navItems = useMemo(() => {
         const items = getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden }));
@@ -87,7 +88,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     const roleLabel = isPersonalAccount
         ? 'Cuenta personal'
         : accountRole === 'owner'
-            ? 'Dueño del espacio'
+            ? 'Dueño del negocio'
             : accountRole === 'admin'
                 ? 'Administrador'
                 : accountRole === 'agent'
@@ -103,12 +104,11 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             footerLabel="Volver al sitio"
             accountHref="/panel/mi-cuenta"
             mobileDrawerTitle="Menú"
-            frame={{ appId, notificationSlot, onLogout }}
+            frame={{ appId, notificationSlot, onLogout, context: spaces }}
             bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <MarketplacePanelBottomNav workspaceReady={workspaceSetupReady} />}
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}
         >
-            <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
             {children}
         </PanelShell>
     );

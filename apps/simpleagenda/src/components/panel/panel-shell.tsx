@@ -86,7 +86,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
     const roleLabel = isPersonalAccount
         ? 'Personal'
         : accountRole === 'owner'
-            ? 'Dueño del espacio'
+            ? 'Dueño del negocio'
             : accountRole === 'admin'
                 ? 'Administrador'
                 : accountRole === 'agent'
