@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { joinClasses } from '../shared/join-classes.js';
 import { PanelPageHeader } from './panel-display.js';
+import { panelSectionSlotRef } from './panel-section-action.js';
+import { PanelSectionBar } from './panel-section-bar.js';
 import type { PanelSectionTabItem } from './panel-section-tabs.js';
 
 export type PanelSettingsShellProps = {
@@ -32,7 +34,7 @@ export function PanelSettingsShell({ title, items, activeKey, description, actio
 
     return (
         <div className={joinClasses('container-app panel-page py-4 lg:pt-0 lg:pb-8 min-w-0', className)}>
-            <PanelPageHeader title={title} actions={actions} />
+            <PanelPageHeader title={title} description={hasList ? undefined : description} actions={hasList ? undefined : actions} />
 
             <div className={joinClasses('grid grid-cols-1 min-w-0 gap-6 lg:gap-8', hasList && 'lg:grid-cols-[200px_minmax(0,1fr)]')}>
                 {hasList ? (
@@ -81,12 +83,16 @@ export function PanelSettingsShell({ title, items, activeKey, description, actio
                 ) : null}
 
                 <section className="min-w-0 space-y-6">
-                    {hasList && activeItem ? (
-                        <div className="lg:pt-2">
-                            <h2 className="text-lg font-semibold text-(--fg)">{activeItem.label}</h2>
-                            {description ? <p className="mt-1 text-sm text-(--fg-muted)">{description}</p> : null}
-                        </div>
-                    ) : description ? <p className="text-(--fg-muted)">{description}</p> : null}
+                    {hasList ? (
+                        <PanelSectionBar actions={actions} actionsRef={panelSectionSlotRef}>
+                            {activeItem ? (
+                                <div>
+                                    <h2 className="text-lg font-semibold text-(--fg)">{activeItem.label}</h2>
+                                    {description ? <p className="mt-1 text-sm text-(--fg-muted)">{description}</p> : null}
+                                </div>
+                            ) : null}
+                        </PanelSectionBar>
+                    ) : null}
                     {children}
                 </section>
             </div>

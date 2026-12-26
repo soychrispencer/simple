@@ -11,8 +11,8 @@ function setSlot(next: HTMLElement | null) {
     listeners.forEach((listener) => listener());
 }
 
-/** Lugar de las acciones en la fila del título. La usa `PanelPageHeader`. */
-export function panelTitleSlotRef(node: HTMLElement | null) {
+/** Lugar de los botones en la fila de la sección. Si hay dos en la página, vale el de más abajo. */
+export function panelSectionSlotRef(node: HTMLElement | null) {
     if (!node) return;
     setSlot(node);
     return () => {
@@ -27,8 +27,8 @@ function subscribe(listener: () => void) {
     };
 }
 
-/** El botón de crear va siempre arriba a la derecha, junto al título, aunque lo maneje una lista de más abajo. */
-export function PanelTitleAction({ children }: { children: ReactNode }) {
+/** El botón de la sección va siempre en su fila, bajo el título, aunque lo maneje una lista de más abajo. */
+export function PanelSectionAction({ children }: { children: ReactNode }) {
     const target = useSyncExternalStore(subscribe, () => slot, () => null);
     return target ? createPortal(children, target) : null;
 }

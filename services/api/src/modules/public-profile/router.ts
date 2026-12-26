@@ -14,7 +14,8 @@ import {
     businessPaymentMethodsFromRecord,
     getBusinessPaymentMethodsSaveError,
 } from '@simple/utils';
-import type { MarketplaceOperatorAnalytics } from './operator-analytics.js';
+import { isInsightPeriod } from '@simple/utils';
+import { listingInsights } from '../listings/insights.js';
 import type { MarketplaceSubscriptionEntitlements } from '@simple/utils';
 import { mountOperatorServicesRoutes, type OperatorServicesDeps } from './operator-services.js';
 import { mountOperatorProductsRoutes, type OperatorProductsDeps } from './operator-products.js';
@@ -66,11 +67,6 @@ export interface AccountRouterDeps {
     isPersonalAccountForUser?: (userId: string, accountId: string) => boolean;
     refreshAddressBookCacheForUser?: (userId: string) => Promise<void>;
     randomUUID: () => string;
-    buildMarketplaceOperatorAnalytics?: (
-        userId: string,
-        vertical: ReturnType<AccountRouterDeps['parseVertical']>,
-        accountId?: string | null,
-    ) => MarketplaceOperatorAnalytics;
     operatorServices?: Omit<OperatorServicesDeps, 'authUser' | 'parseVertical'>;
     operatorProducts?: Omit<OperatorProductsDeps, 'authUser' | 'parseVertical'>;
 }
@@ -106,7 +102,6 @@ export function createAccountRouter(deps: AccountRouterDeps) {
         upsertPublicProfileCache,
         mapPublicProfileRow,
         refreshAddressBookCacheForUser,
-        buildMarketplaceOperatorAnalytics: buildOperatorAnalytics,
         operatorServices,
         operatorProducts,
     } = deps;
@@ -208,7 +203,7 @@ export function createAccountRouter(deps: AccountRouterDeps) {
         return c.json(await buildCurrentAccountPublicProfileResponse(user, vertical, accountId));
     });
 
-    app.get('/public-profile/analytics', async (c) => {
+    app.get('/public-profile/insights', async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         if (!await canManageActiveAccountProfile(user.id)) {
@@ -219,22 +214,21 @@ export function createAccountRouter(deps: AccountRouterDeps) {
         if (vertical !== 'autos' && vertical !== 'propiedades') {
             return c.json({ ok: false, error: 'Vertical no soportada' }, 400);
         }
+        const period = c.req.query('period') ?? 'month';
+        if (!isInsightPeriod(period)) return c.json({ ok: false, error: 'Elige un período de la lista.' }, 400);
         const accountId = await getCurrentAccountId(user.id);
         const entitlements = await deps.getMarketplaceEntitlements(user, vertical, accountId);
-        if (!entitlements?.capabilities.analytics) {
+        // Los números del mes son de todos; elegir otro período y ver el detalle es parte del plan.
+        const detailed = Boolean(entitlements?.capabilities.analytics);
+        if (!detailed && period !== 'month') {
             return c.json({
                 ok: false,
                 error: 'Las estadísticas detalladas están incluidas en los planes profesionales.',
             }, 403);
         }
-        if (!buildOperatorAnalytics) {
-            return c.json({ ok: false, error: 'Analytics no disponible' }, 503);
-        }
-
-        return c.json({
-            ok: true,
-            analytics: buildOperatorAnalytics(user.id, vertical, accountId),
-        });
+        const isPersonal = Boolean(accountId && deps.isPersonalAccountForUser?.(user.id, accountId));
+        const insights = await listingInsights({ vertical, userId: user.id, accountId, isPersonal }, period);
+        return c.json({ ok: true, insights: detailed ? insights : { ...insights, lists: { visited: [], contacted: [], saved: [] } } });
     });
 
     app.get('/public-profile/slug-check', async (c) => {

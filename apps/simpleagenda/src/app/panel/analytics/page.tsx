@@ -1,30 +1,31 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IconStarFilled } from '@tabler/icons-react';
 import {
-    fetchAgendaAnalytics,
+    fetchAgendaInsights,
     fetchNpsResponses,
     toggleNpsReviewVisibility,
-    type AnalyticsData,
+    type AgendaInsights,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
 import { formatClp } from '@/lib/format';
-import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
-import { PanelBarsCard, PanelButton, PanelCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
+import { countOf } from '@simple/utils';
+import { SimpleListCard } from '@simple/ui/layout';
+import { PanelColumnsCard, PanelInsightsPage, PanelInsightsView, PanelRankCard } from '@simple/ui/panel';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { usePanelFormatters } from '@simple/auth';
 
-const MAX_BARS = 12;
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
+const topOf = <T extends { count: number }>(rows: T[]): T | undefined => rows.reduce<T | undefined>((top, row) => (row.count > (top?.count ?? 0) ? row : top), undefined);
+const visits = ['cita', 'citas'] as const;
+const noMovement = ({ totals }: AgendaInsights) => totals.revenue + totals.attended + totals.noShows + totals.cancelled === 0;
 const starsOf = (row: NpsResponseRow) => row.ratingStars ?? Math.max(1, Math.min(5, Math.round((row.score ?? 10) / 2)));
 
 export default function AnalyticsPage() {
     const vocab = useAgendaVocab();
     const fmt = usePanelFormatters();
-    const [data, setData] = useState<AnalyticsData | null>(null);
     const [nps, setNps] = useState<NpsResponseRow[]>([]);
-    const [loading, setLoading] = useState(true);
     const [togglingReviewId, setTogglingReviewId] = useState<string | null>(null);
 
     const toggleReview = async (row: NpsResponseRow) => {
@@ -37,78 +38,69 @@ export default function AnalyticsPage() {
         }
     };
 
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [analytics, npsRows] = await Promise.all([fetchAgendaAnalytics(), fetchNpsResponses()]);
-            setData(analytics);
-            setNps(npsRows);
-        } catch {
-            // Queda lo que ya se veía; sin nada, se ofrece reintentar.
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    useEffect(() => { void fetchNpsResponses().then(setNps, () => undefined); }, []);
 
-    useEffect(() => { void load(); }, [load]);
-
-    const monthly = useMemo(() => (data?.monthly ?? []).slice(-MAX_BARS), [data?.monthly]);
     const comments = useMemo(() => nps.filter((row) => (row.comment ?? '').trim() && row.submittedAt).slice(0, 5), [nps]);
-    const earned = monthly.reduce((sum, row) => sum + row.revenue, 0);
-    const monthsWithIncome = monthly.filter((row) => row.revenue > 0).length;
-
-    const body = () => {
-        if (!data) {
-            return loading ? <div className="flex justify-center py-16"><SimpleLoading label="Cargando tus estadísticas" /></div> : (
-                <PanelCard><PanelEmptyState title="No pudimos cargar tus estadísticas" description="Revisa tu conexión e inténtalo de nuevo." action={<PanelButton variant="secondary" onClick={() => void load()}>Reintentar</PanelButton>} /></PanelCard>
-            );
-        }
-        const { byService, topClients, totalCompleted, totalNoShow, totalCancelled, nps: opinions } = data;
-        if (earned === 0 && totalCompleted + totalNoShow + totalCancelled === 0 && opinions.count === 0) {
-            return <PanelCard><PanelEmptyState title="Aún no hay nada que medir" description="Con tu primera cita atendida verás aquí cuánto ganas y qué te piden más." /></PanelCard>;
-        }
-        return (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-                <PanelNumbers
-                    signal={earned === 0 ? { title: 'Citas atendidas', value: totalCompleted, detail: 'En 12 meses, aún sin cobros anotados' } : { title: 'Ganaste en 12 meses', value: formatClp(earned), detail: monthsWithIncome > 1 ? `${formatClp(Math.round(earned / monthsWithIncome))} al mes en promedio` : plural(totalCompleted, 'cita atendida', 'citas atendidas') }}
-                    rows={[
-                        ...(earned > 0 ? [{ label: 'Citas atendidas', value: totalCompleted }] : []),
-                        ...(totalNoShow > 0 ? [{ label: 'No llegaron', value: totalNoShow }] : []),
-                        ...(totalCancelled > 0 ? [{ label: 'Canceladas', value: totalCancelled }] : []),
-                        ...(opinions.avg !== null ? [{ label: `Nota en ${plural(opinions.count, 'respuesta', 'respuestas')}`, value: `${opinions.avg.toLocaleString('es-CL', { maximumFractionDigits: 1 })} de 10` }] : []),
-                    ]}
-                />
-                {monthsWithIncome > 1 ? <PanelMonthsCard title="Lo que ganaste por mes" empty="Aún no hay cobros registrados." months={monthly.map((row) => ({ key: row.month, label: row.label, amount: row.revenue, text: formatClp(row.revenue) }))} /> : null}
-                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
-                    <PanelBarsCard title="Lo que más te piden" empty="Aparece con tus primeras citas." items={byService.map((row) => ({ key: row.serviceId ?? row.serviceName, label: row.serviceName, hint: plural(row.count, 'cita', 'citas'), value: formatClp(row.revenue), amount: row.count }))} />
-                    <PanelBarsCard title={`${vocab.Clients} que más vienen`} empty="Aparecen cuando alguien vuelve." items={topClients.map((row, index) => ({ key: `${row.clientId ?? row.clientName}-${index}`, label: row.clientName, value: plural(row.count, 'cita', 'citas'), amount: row.count }))} />
-                </div>
-                {comments.length > 0 ? (
-                    <SimpleListCard title="Lo que dicen de ti">
-                        {comments.map((row) => (
-                            <li key={row.id} className="simple-row items-start">
-                                <span className="flex w-10 shrink-0 items-center gap-1 font-semibold tabular-nums" aria-label={`${starsOf(row)} de 5`}><IconStarFilled size={16} aria-hidden /> {starsOf(row)}</span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block">{row.comment}</span>
-                                    <span className="block text-sm text-(--fg-muted)">{[row.clientName ?? 'Anónimo', row.submittedAt ? fmt.dateMedium(row.submittedAt) : null, row.publicConsent ? null : 'prefiere que no se publique'].filter(Boolean).join(', ')}</span>
-                                </span>
-                                {row.publicConsent ? (
-                                    <button type="button" className="simple-chip simple-chip--soft shrink-0" disabled={togglingReviewId === row.id} onClick={() => void toggleReview(row)}>
-                                        {row.isPublic ? 'Quitar de mi página' : 'Mostrar en mi página'}
-                                    </button>
-                                ) : null}
-                            </li>
-                        ))}
-                    </SimpleListCard>
-                ) : null}
-            </div>
-        );
-    };
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <PanelPageHeader title="Estadísticas" />
-            {body()}
+            <PanelInsightsPage load={fetchAgendaInsights} isEmpty={noMovement} empty="Cuando atiendas o cobres una cita verás aquí cuánto ganas, quién viene y qué te piden más.">
+                {(data, busy) => {
+                    const { totals } = data;
+                    const busiestDay = topOf(data.weekdays);
+                    const busiestHour = topOf(data.hours);
+                    const visitsText = (count: number) => countOf(count, ...visits);
+                    return (
+                        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                            <PanelInsightsView
+                                data={data}
+                                busy={busy}
+                                action={(lead) => (lead === 'revenue' ? { label: 'Ver mis cobros', href: '/panel/cobros/pagados' } : undefined)}
+                                metrics={[
+                                    { key: 'revenue', label: 'Ganado', title: 'Ganaste', money: formatClp, lead: true },
+                                    { key: 'attended', label: 'Citas atendidas', unit: visits, lead: true },
+                                    { key: 'newPeople', label: `${vocab.Clients} nuevos` },
+                                    { key: 'returning', label: 'Volvieron', detail: totals.people > 0 ? `De ${countOf(totals.people, 'persona', 'personas')}` : null },
+                                    { key: 'averagePrice', label: 'Promedio por cita', money: formatClp, dashAtZero: true },
+                                    { key: 'noShows', label: 'No llegaron', detail: totals.noShows > 0 ? `${Math.round((totals.noShows / (totals.attended + totals.noShows)) * 100)}% de las citas` : null },
+                                    { key: 'cancelled', label: 'Canceladas' },
+                                ]}
+                            >
+                                <PanelRankCard title={totals.revenue > 0 ? 'Los servicios que más dejan' : 'Lo que más te piden'} unit={visits} money={formatClp} items={data.services.map((row) => ({ key: row.id ?? row.name, label: row.name, count: row.count, amount: row.revenue }))} />
+                                <PanelRankCard title={`${vocab.Clients} que más vienen`} unit={visits} items={data.clients.map((row) => ({ key: row.key, label: row.name, count: row.count, amount: 0 }))} />
+                                <PanelColumnsCard
+                                    title="Tus días con más citas"
+                                    empty="Aparecen con tus primeras citas."
+                                    items={data.weekdays.map((row) => ({ key: String(row.weekday), label: DAYS[row.weekday - 1]!.slice(0, 3), name: `los ${DAYS[row.weekday - 1]}`, amount: row.count, text: visitsText(row.count), strong: row === busiestDay }))}
+                                />
+                                <PanelColumnsCard
+                                    title="Tus horas con más citas"
+                                    empty="Aparecen con tus primeras citas."
+                                    items={data.hours.map((row) => ({ key: String(row.hour), label: String(row.hour), name: `entre las ${row.hour}:00 y las ${row.hour + 1}:00`, amount: row.count, text: visitsText(row.count), strong: row === busiestHour }))}
+                                />
+                            </PanelInsightsView>
+                            {comments.length > 0 ? (
+                                <SimpleListCard title={data.rating.average === null ? 'Lo que dicen de ti' : `Lo que dicen de ti: ${data.rating.average.toLocaleString('es-CL')} de 10`}>
+                                    {comments.map((row) => (
+                                        <li key={row.id} className="simple-row items-start">
+                                            <span className="flex w-10 shrink-0 items-center gap-1 font-semibold tabular-nums" aria-label={`${starsOf(row)} de 5`}><IconStarFilled size={16} aria-hidden /> {starsOf(row)}</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block">{row.comment}</span>
+                                                <span className="block text-sm text-(--fg-muted)">{[row.clientName ?? 'Anónimo', row.submittedAt ? fmt.dateMedium(row.submittedAt) : null, row.publicConsent ? null : 'prefiere que no se publique'].filter(Boolean).join(', ')}</span>
+                                            </span>
+                                            {row.publicConsent ? (
+                                                <button type="button" className="simple-chip simple-chip--soft shrink-0" disabled={togglingReviewId === row.id} onClick={() => void toggleReview(row)}>
+                                                    {row.isPublic ? 'Quitar de mi página' : 'Mostrar en mi página'}
+                                                </button>
+                                            ) : null}
+                                    </li>
+                                ))}
+                            </SimpleListCard>
+                            ) : null}
+                        </div>
+                    );
+                }}
+            </PanelInsightsPage>
         </div>
     );
 }

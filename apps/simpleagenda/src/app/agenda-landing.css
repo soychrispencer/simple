@@ -482,10 +482,6 @@
         --agenda-shadow: 0 0.875rem 2.125rem color-mix(in srgb, var(--agenda-ink) 6%, transparent);
     }
 
-    .agenda-landing .container-app {
-        padding-inline: clamp(1.25rem, 5.5vw, 1.5rem);
-    }
-
     .agenda-landing h1.agenda-display {
         font-size: clamp(2rem, 8.6vw, 2.375rem);
         letter-spacing: -0.045em;

@@ -57,7 +57,7 @@ export default function OrganizerEventsPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <PanelPageHeader className="mb-0! lg:mb-0!" title="Eventos" actions={<Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Crear evento</Link>} />
+            <PanelPageHeader className="mb-0! lg:mb-0!" title="Eventos" filters={events.length ? <SimpleTabs label="Eventos" value={view} onChange={setView} items={[{ id: 'next', label: 'Próximos', count: count('next') }, { id: 'draft', label: 'Borradores', count: count('draft') }, { id: 'past', label: 'Anteriores', count: count('past') }]} /> : undefined} actions={<Link href="/panel/eventos/nuevo" className="simple-chip simple-chip--ink lg:hidden"><IconPlus size={18} aria-hidden /> Crear evento</Link>} />
             {events.length === 0 ? (
                 <div className="simple-card grid gap-5 p-6 lg:max-w-xl">
                     <div>
@@ -68,7 +68,6 @@ export default function OrganizerEventsPage() {
                 </div>
             ) : (
                 <>
-                    <SimpleTabs label="Eventos" value={view} onChange={setView} items={[{ id: 'next', label: 'Próximos', count: count('next') }, { id: 'draft', label: 'Borradores', count: count('draft') }, { id: 'past', label: 'Anteriores', count: count('past') }]} />
                     {shown.length === 0 ? <p className="simple-card p-6 text-(--fg-muted)">No hay eventos aquí.</p> : (
                         <ul className="simple-card px-5 py-2">
                             {shown.map((event) => {

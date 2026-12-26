@@ -676,8 +676,8 @@ function AgendaPageEditor({ initialProfile, setup: initialSetup, initialTab, des
             activeKey="apariencia"
             description={description}
             headerActions={publicUrl && profile.isPublished ? (
-                <a href={publicUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 border border-(--border) px-3 text-fg hover:bg-(--bg-subtle) agenda-panel-btn-outline justify-center h-10 rounded-button text-sm font-medium">
-                    <IconEye size={15} aria-hidden /> Ver mi página
+                <a href={publicUrl} target="_blank" rel="noopener" className="simple-chip">
+                    <IconEye size={18} aria-hidden /> Ver mi página
                 </a>
             ) : undefined}
         >

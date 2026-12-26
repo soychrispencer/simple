@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { IconCalendarEvent, IconHourglass, IconPlus, IconRepeat, IconSearch } from '@tabler/icons-react';
-import { SimpleDateNav } from '@simple/ui/layout';
+import { IconCalendarEvent, IconHourglass, IconRepeat, IconSearch, IconX } from '@tabler/icons-react';
+import { SimpleDateNav, SimpleMenu } from '@simple/ui/layout';
 import { PanelPageHeader } from '@simple/ui/panel';
 import type { ViewMode } from './agenda-helpers';
 
@@ -19,7 +18,6 @@ type AgendaToolbarProps = {
     searchOpen: boolean;
     filtersActive: boolean;
     onViewChange: (view: ViewMode) => void;
-    onCreate: () => void;
     onOpenWaitlist: () => void;
     onToggleSearch: () => void;
     onToggleSeries: () => void;
@@ -31,52 +29,43 @@ type AgendaToolbarProps = {
 /** Encabezado de Agenda desde tablet; el celular usa AgendaMobileHeader. */
 export function AgendaToolbar({
     title, view, waitlistCount, seriesCount, onlySeries, searchOpen, filtersActive,
-    onViewChange, onCreate, onOpenWaitlist, onToggleSearch, onToggleSeries, onToday, onPrevious, onNext,
+    onViewChange, onOpenWaitlist, onToggleSearch, onToggleSeries, onToday, onPrevious, onNext,
 }: AgendaToolbarProps) {
     const waitlistLabel = `Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`;
     return (
-        <header className="mb-5 hidden sm:block">
-            <PanelPageHeader
-                className="mb-0! lg:mb-0!"
-                title={title}
-                actions={(
-                    <>
-                    <button type="button" onClick={onToggleSearch} aria-pressed={searchOpen} aria-label="Buscar y filtrar" title="Buscar y filtrar" className="simple-round simple-round--quiet">
-                        <IconSearch size={20} aria-hidden />
-                        {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
-                    </button>
-                    <Link href="/panel/configuracion/integraciones" className="simple-chip hidden xl:inline-flex">
-                        <IconCalendarEvent size={18} aria-hidden /> Conectar calendario
-                    </Link>
-                    {/* En tablet, «Nueva» está en la barra de abajo. */}
-                    <button type="button" onClick={onCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
-                        <IconPlus size={18} aria-hidden /> Nueva cita
-                    </button>
-                    </>
-                )}
-            />
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex gap-2">
+        <PanelPageHeader
+            className="hidden sm:block"
+            title={title}
+            filters={(
+                <>
                     <div className="simple-group" role="group" aria-label="Vista">
-                    {VIEWS.map(({ key, label }) => (
-                        <button key={key} type="button" aria-pressed={view === key} onClick={() => onViewChange(key)} className="simple-chip">{label}</button>
-                    ))}
+                        {VIEWS.map(({ key, label }) => (
+                            <button key={key} type="button" aria-pressed={view === key} onClick={() => onViewChange(key)} className="simple-chip">{label}</button>
+                        ))}
                     </div>
-                    {seriesCount > 0 ? (
-                        <button type="button" onClick={onToggleSeries} aria-pressed={onlySeries} title={onlySeries ? 'Mostrar todas' : 'Ver solo las que se repiten'} className="simple-chip">
-                            <IconRepeat size={18} aria-hidden /> Se repiten
-                        </button>
-                    ) : null}
-                </div>
-                <div className="flex gap-2">
+                    {/* Lo que se elige en «Más opciones» queda a la vista mientras está puesto. */}
+                    {onlySeries ? <button type="button" onClick={onToggleSeries} aria-pressed className="simple-chip" aria-label="Mostrar todas las citas">Se repiten <IconX size={16} aria-hidden /></button> : null}
+                    {filtersActive && !searchOpen ? <button type="button" onClick={onToggleSearch} aria-pressed className="simple-chip"><IconSearch size={18} aria-hidden /> Con filtros</button> : null}
+                </>
+            )}
+            actions={(
+                <>
                     <button type="button" onClick={onOpenWaitlist} aria-label={waitlistLabel} className="simple-chip">
                         <IconHourglass size={18} aria-hidden /> Lista de espera
                         {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
                     </button>
                     <SimpleDateNav onPrevious={onPrevious} onToday={onToday} onNext={onNext} />
-                </div>
-            </div>
-        </header>
+                    <SimpleMenu
+                        label="Más opciones de la agenda"
+                        soft={false}
+                        items={[
+                            { label: searchOpen ? 'Cerrar la búsqueda' : 'Buscar y filtrar', icon: <IconSearch size={18} aria-hidden />, onSelect: onToggleSearch },
+                            seriesCount > 0 && !onlySeries && { label: 'Ver solo las que se repiten', icon: <IconRepeat size={18} aria-hidden />, onSelect: onToggleSeries },
+                            { label: 'Conectar calendario', icon: <IconCalendarEvent size={18} aria-hidden />, href: '/panel/configuracion/integraciones' },
+                        ]}
+                    />
+                </>
+            )}
+        />
     );
 }

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { IconDownload, IconFileImport, IconPlus } from '@tabler/icons-react';
+import { IconDownload, IconFileImport } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
 import type { TiendaProductStatus } from '@simple/types';
 import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs, PanelPageLoading } from '@simple/ui/panel';
 import { catalogTabs } from '@/components/panel/panel-section-tabs';
@@ -103,15 +104,18 @@ export default function SellerProductsPage() {
             <PanelPageHeader
                 title="Catálogo"
                 description={boostQuota && boostQuota.monthlyAllowance > 0 ? `Puedes destacar ${boostQuota.remaining} de ${boostQuota.monthlyAllowance} productos este mes.` : 'Cambia el precio o el stock aquí mismo.'}
+                filters={<PanelSectionTabs items={catalogTabs} activeKey="productos" ariaLabel="Secciones del catálogo" />}
                 actions={(
-                    <div className="flex flex-wrap items-center gap-2">
-                        {items.length > 0 ? <button type="button" className="simple-chip" onClick={handleExportCsv}><IconDownload size={18} aria-hidden /> Descargar</button> : null}
-                        <button type="button" className="simple-chip" aria-pressed={importOpen} onClick={() => setImportOpen((open) => !open)}><IconFileImport size={18} aria-hidden /> Importar</button>
-                        <Link href="/panel/publicar" className="simple-chip simple-chip--ink hidden lg:inline-flex"><IconPlus size={18} aria-hidden /> Publicar</Link>
-                    </div>
+                    <SimpleMenu
+                        label="Más opciones del catálogo"
+                        soft={false}
+                        items={[
+                            { label: 'Importar productos', icon: <IconFileImport size={18} aria-hidden />, onSelect: () => setImportOpen(true) },
+                            items.length > 0 && { label: 'Descargar catálogo', icon: <IconDownload size={18} aria-hidden />, onSelect: handleExportCsv },
+                        ]}
+                    />
                 )}
             />
-            <PanelSectionTabs items={catalogTabs} activeKey="productos" ariaLabel="Secciones del catálogo" />
 
             {notice ? <PanelNotice tone={noticeTone}>{notice}</PanelNotice> : null}
             {importOpen ? (

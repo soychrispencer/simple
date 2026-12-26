@@ -180,8 +180,8 @@ export default function CajaPage() {
             actions={shift && canShift ? (
                 <>
                     <LiveIndicator />
-                    <button type="button" className="rp-ghost-link" onClick={() => setMoving(true)}><IconArrowsExchange size={16} stroke={1.8} /> Mover efectivo</button>
-                    <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setClosing(true)}>Cerrar caja</PanelButton>
+                    <button type="button" className="simple-chip" onClick={() => setMoving(true)}><IconArrowsExchange size={18} aria-hidden /> Mover efectivo</button>
+                    <button type="button" className="simple-chip" onClick={() => setClosing(true)}>Cerrar caja</button>
                 </>
             ) : <LiveIndicator />}
         />

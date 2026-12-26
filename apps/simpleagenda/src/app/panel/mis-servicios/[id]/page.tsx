@@ -310,14 +310,9 @@ export default function GroupServiceDetailPage({ params }: { params: Promise<{ i
             description={session ? `${formatChip(session.startsAt)} · ${taken}/${service.capacity ?? 0} inscritos` : 'Sin fechas próximas'}
             subsectionBack={{ href: '/panel/mis-servicios', label: AGENDA_BUSINESS_SERVICIOS_PAGE.title }}
             headerActions={
-                <PanelButton
-                    variant="accent"
-                    size="sm"
-                    onClick={openNew}
-                    disabled={!session || capacityFull || sessionStatus !== 'scheduled'}
-                >
-                    <IconUserPlus size={14} /> Agregar
-                </PanelButton>
+                <button type="button" className="simple-chip" onClick={openNew} disabled={!session || capacityFull || sessionStatus !== 'scheduled'}>
+                    <IconUserPlus size={18} aria-hidden /> Agregar
+                </button>
             }
         >
             {flash && (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { IconCheck, IconMapPin, IconPencil, IconPlus } from '@tabler/icons-react';
+import { IconCheck, IconMapPin, IconPencil } from '@tabler/icons-react';
 import Link from 'next/link';
 import { SimpleDateNav, SimpleLoading, SimpleTabs, SimpleTaskList } from '@simple/ui/layout';
 import { PanelFiguresCard, PanelPageHeader, PanelStatusBadge, PanelWeekStrip } from '@simple/ui/panel';
@@ -103,15 +103,9 @@ export function AgendaView({ view, onViewChange, ownerFeaturesEnabled: isOwner, 
         <div>
             <PanelPageHeader
                 title={title}
-                actions={isOwner ? (
-                    <button type="button" onClick={() => setCreating(true)} className="simple-chip simple-chip--ink"><IconPlus size={18} aria-hidden /> Nueva serenata</button>
-                ) : null}
+                filters={isOwner ? <SimpleTabs label="Cómo ver el día" items={VIEWS} value={view} onChange={onViewChange} /> : null}
+                actions={<SimpleDateNav unit="Semana" onPrevious={() => setDate(shift(date, -7))} onToday={() => setDate(today)} onNext={() => setDate(shift(date, 7))} />}
             />
-
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                {isOwner ? <SimpleTabs label="Cómo ver el día" items={VIEWS} value={view} onChange={onViewChange} /> : <span />}
-                <SimpleDateNav unit="Semana" onPrevious={() => setDate(shift(date, -7))} onToday={() => setDate(today)} onNext={() => setDate(shift(date, 7))} />
-            </div>
 
             <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 ${view === 'day' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
                 <section className="simple-card min-w-0 p-5" aria-label={title}>

@@ -64,9 +64,9 @@ export default function StoreFinancePage() {
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader
                 title="Finanzas"
+                filters={<SimpleTabs filter bleed={false} label="Período" items={PERIODS} value={period} onChange={setPeriod} />}
                 actions={data.payments.length ? <a href={financeExportUrl(data.period)} download className="simple-chip"><IconDownload size={18} aria-hidden /> Exportar</a> : undefined}
             />
-            <SimpleTabs filter bleed={false} label="Período" items={PERIODS} value={period} onChange={setPeriod} />
 
             <PanelNumbers
                 signal={{ title: shown.signal, value: formatClp(data.receivedClp), detail: data.ordersCount ? `En ${ordersLabel(data.ordersCount)}` : undefined }}

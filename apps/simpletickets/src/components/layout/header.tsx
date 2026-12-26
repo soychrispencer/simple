@@ -18,7 +18,6 @@ export function Header() {
     return (
         <MarketplaceHeader
             brandAppId="simpletickets"
-            appSwitcher
             desktopNavigationAt="lg"
             publicLinks={PUBLIC_LINKS}
             getPanelNavItems={getItems}

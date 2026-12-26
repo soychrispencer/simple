@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { IconBell, IconCalendarHeart, IconCheck, IconClock, IconId, IconMap, IconMapPin, IconMusic, IconPhoto, IconReceipt2, IconUsersGroup, type Icon } from '@tabler/icons-react';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelStart } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelMonthCard, PanelSignalCard, PanelStart } from '@simple/ui/panel';
 import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
 import { ClientShelf } from './home-client-shelf';
 import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
@@ -15,6 +15,7 @@ import type { AppMode } from '@/lib/app-mode';
 import { panelSectionHref } from '@/lib/panel-routes';
 import { publicMariachiPath } from '@/lib/public-mariachi-routes';
 import { eventDateYmd, isUpcomingScheduled, needsClosure, resolveSerenataBusinessTimezone } from '@/lib/serenata-dates';
+import { serenataInsights } from '@/lib/serenata-insights';
 import { isOwnerHomePendingMetric } from '@/lib/serenata-pending';
 import type { Invitation, Profiles, Serenata } from '@/lib/serenatas-api';
 import { MusicianAvailabilityToggle } from './musician-availability-toggle';
@@ -68,10 +69,6 @@ export function HomeView(props: HomeViewProps) {
     const [next, ...later] = scheduled;
     const toClose = isOwner ? props.ownerClosureSerenatas : props.serenatas.filter((item) => needsClosure(item, timezone));
     const listSection: Section = isClient ? 'serenatas' : 'agenda';
-    const secondStat = isOwner
-        ? { value: props.ownerSerenatas.filter(isOwnerHomePendingMetric).length, label: 'Pendientes', section: 'solicitudes' as Section }
-        : { value: props.serenatas.filter((item) => item.status === 'completed').length, label: 'Realizadas', section: listSection };
-
     const when = (item: Serenata) => [
         eventDateYmd(item.eventDate) === today ? 'Hoy' : fmt.formatDate(item.eventDate),
         item.eventTime?.slice(0, 5),
@@ -113,9 +110,7 @@ export function HomeView(props: HomeViewProps) {
     }
 
     // Misma cuenta que Estadísticas: lo ya realizado.
-    const monthEarned = props.ownerWorkSerenatas
-        .filter((item) => item.status === 'completed' && eventDateYmd(item.eventDate)?.slice(0, 7) === today.slice(0, 7))
-        .reduce((sum, item) => sum + (item.price ?? 0), 0);
+    const month = isOwner ? serenataInsights([...new Map([...props.ownerSerenatas, ...props.ownerWorkSerenatas].map((item) => [item.id, item])).values()], 'month', timezone) : null;
     const hasSerenatas = (isOwner ? [...props.ownerSerenatas, ...props.ownerWorkSerenatas] : props.serenatas).length > 0;
     const headline = todayCount > 0
         ? `Hoy tienes ${plural(todayCount, 'serenata', 'serenatas')}`
@@ -127,8 +122,8 @@ export function HomeView(props: HomeViewProps) {
             title={headline}
             description={fmtTodayLabel(timezone)}
             actions={isOwner
-                ? <PanelHomeAction mobile label="Nueva serenata" onClick={() => props.setSection('agenda', { action: 'create' })} />
-                : isClient && props.openClientRequest ? <PanelHomeAction mobile label="Pedir serenata" onClick={props.openClientRequest} /> : null}
+                ? <PanelHomeAction label="Nueva serenata" onClick={() => props.setSection('agenda', { action: 'create' })} />
+                : isClient && props.openClientRequest ? <PanelHomeAction label="Pedir serenata" onClick={props.openClientRequest} /> : null}
         >
 
             <PanelHomeMain>
@@ -193,16 +188,28 @@ export function HomeView(props: HomeViewProps) {
             </PanelHomeMain>
 
             {hasSerenatas ? <PanelHomeSide>
-                <PanelFiguresCard
-                    title="Tus serenatas"
-                    link={isOwner ? { href: panelSectionHref('estadisticas'), label: 'Estadísticas' } : undefined}
-                    links={isOwner && mariachi?.slug && mariachi.status === 'active' ? [{ href: publicMariachiPath(mariachi.slug), title: 'Ver mi página', detail: mariachi.name }] : []}
-                    figures={[
-                        ...(isOwner && monthEarned > 0 ? [{ href: panelSectionHref('finanzas'), label: 'Ganado este mes', value: money(monthEarned) }] : []),
-                        { href: panelSectionHref(listSection), label: 'Por venir', value: scheduled.length },
-                        { href: panelSectionHref(secondStat.section), label: secondStat.label, value: secondStat.value },
-                    ]}
-                />
+                {month ? (
+                    <PanelMonthCard
+                        month={month}
+                        statsHref={panelSectionHref('estadisticas')}
+                        metrics={[
+                            { key: 'earned', label: 'Ganado', money, lead: true, href: panelSectionHref('finanzas') },
+                            { key: 'completed', label: 'Realizadas', unit: ['serenata', 'serenatas'], lead: true, href: panelSectionHref('agenda') },
+                            { key: 'average', label: 'Promedio por serenata', money, dashAtZero: true },
+                            { key: 'fromApp', label: 'Llegaron por Simple', href: panelSectionHref('solicitudes') },
+                            { key: 'rating', label: 'Nota de tus clientes', money: (value) => `${value.toLocaleString('es-CL')} de 5`, dashAtZero: true },
+                        ]}
+                        links={mariachi?.slug && mariachi.status === 'active' ? [{ href: publicMariachiPath(mariachi.slug), title: 'Ver mi página', detail: mariachi.name }] : []}
+                    />
+                ) : (
+                    <PanelFiguresCard
+                        title="Tus serenatas"
+                        figures={[
+                            { href: panelSectionHref(listSection), label: 'Por venir', value: scheduled.length },
+                            { href: panelSectionHref(listSection), label: 'Realizadas', value: props.serenatas.filter((item) => item.status === 'completed').length },
+                        ]}
+                    />
+                )}
             </PanelHomeSide> : (
                 <PanelHomeSide>
                     <PanelFiguresCard

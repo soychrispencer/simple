@@ -15,8 +15,7 @@ import {
     type FansCreatorSummary,
     type FansFeedPost,
     type FansLiveRoom,
-    type FansUpsellTier,
-} from '@/lib/fans-api';
+    type FansUpsellTier } from '@/lib/fans-api';
 import { CATEGORIES, type FansCategory } from '@/lib/categories';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
@@ -25,7 +24,7 @@ import { useCreatorToday } from '@/lib/creator-today';
 import { ExploreCreatorCard, type ExploreCreator } from '@/components/explore-creator-card';
 import { FansGuestLanding } from '@/components/fans-guest-landing';
 import { SimpleListCard, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
-import { PanelHomeAction, PanelHomeHeader, useEscapeClose } from '@simple/ui/panel';
+import { PanelHomeHeader, useEscapeClose } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, FeedSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
@@ -369,13 +368,10 @@ export function FansHome({ guest, initialCreators }: Props) {
             <div className="container-app max-lg:hidden">
                 <PanelHomeHeader
                     title={today && today.pending.length > 0 ? `Tienes ${today.pending.length} ${today.pending.length === 1 ? 'pendiente' : 'pendientes'}` : 'Lo nuevo de hoy'}
-                    actions={creatorQuick
-                        ? <PanelHomeAction label="Publicar" onClick={() => openPublishModal({ profileId: creatorQuick.id })} />
-                        : <PanelHomeAction label="Crear mi página" href="/studio" />}
                 />
             </div>
-            <div className={`container-app py-4 lg:pt-6 lg:pb-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
-                <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+            <div className={`container-app py-4 lg:pt-6 lg:pb-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,44rem)_minmax(20rem,1fr)]' : ''}`}>
+                <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 xl:max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-5">
                     <h1 className="sr-only lg:hidden">Inicio</h1>
 
                     {today && today.pending.length > 0 ? <div className="xl:hidden"><CreatorPending today={today} /></div> : null}
@@ -518,7 +514,7 @@ export function FansHome({ guest, initialCreators }: Props) {
                 </div>
 
                 {viewMode === 'cards' ? (
-                    <aside className="sticky top-8 hidden gap-4 pt-16 xl:grid">
+                    <aside className="sticky top-8 hidden gap-4 xl:grid">
                         {today ? <><CreatorPending today={today} /><CreatorMonth today={today} currency={currency} /></> : null}
                         {liveRooms.length > 0 ? (
                             <section className="simple-card simple-card--signal p-5">

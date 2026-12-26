@@ -5,8 +5,8 @@ import { IconRefresh, IconUser } from '@tabler/icons-react';
 import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';
 import { PanelHelpTip } from './panel-help-tip.js';
-import { panelTitleSlotRef } from './panel-title-action.js';
-import { PanelTitleActions } from './panel-title-actions.js';
+import { panelSectionSlotRef } from './panel-section-action.js';
+import { PanelSectionBar } from './panel-section-bar.js';
 
 export type PanelSummaryRowProps = {
     label: string;
@@ -76,6 +76,9 @@ export type PanelPageHeaderProps = {
     refreshing?: boolean;
     title: string;
     description?: ReactNode;
+    /** Pestañas, buscador o filtros de la sección: a la izquierda de su fila, bajo el título. */
+    filters?: ReactNode;
+    /** Botones propios de la sección: a la derecha de esa misma fila. Van en blanco; el negro es el de la app. */
     actions?: ReactNode;
     backHref?: string;
     /** A dónde vuelve `backHref`. */
@@ -239,13 +242,20 @@ export function usePanelHeaderTabs(): ReactNode {
     return useContext(PanelHeaderTabsContext);
 }
 
+/** Título de una página. Arriba queda solo el título; lo propio de la sección va en la fila de abajo. */
 export function PanelPageHeader(props: PanelPageHeaderProps) {
     const sectionTabs = usePanelHeaderTabs();
-    const heading = props.size === 'bar' ? 'text-base font-semibold' : props.size === 'public' ? 'type-public-title' : props.as === 'h2' ? 'type-section-title' : 'type-page-title';
-    const { title, description, actions, backHref, backLabel = 'Configuración', className, as: Heading = 'h1', onRefresh, refreshing = false } = props;
+    const { title, description, filters, actions, backHref, backLabel = 'Configuración', className, as: Heading = 'h1', size, onRefresh, refreshing = false } = props;
+    const heading = size === 'bar' ? 'text-base font-semibold' : size === 'public' ? 'type-public-title' : Heading === 'h2' ? 'type-section-title' : 'type-page-title';
+    const isPage = Heading === 'h1' && size !== 'bar';
+    const tabs = isPage ? sectionTabs : null;
+    const main = filters ?? tabs;
+
+    const titleNode = <Heading className={`${heading} text-(--fg)`}>{title}</Heading>;
+    const text = description ? <p className="text-sm break-words text-(--fg-muted)">{description}</p> : null;
 
     return (
-        <div className={joinClasses('mb-5 lg:mb-6', className)}>
+        <div className={joinClasses('mb-5', className)}>
             {backHref ? (
                 <a
                     href={backHref}
@@ -255,30 +265,25 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                     {backLabel}
                 </a>
             ) : null}
-            {/* En el celular las acciones quedan junto al título si caben; si no, bajan. */}
-            <div className="panel-title-row flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:items-start">
-                <div className={joinClasses('min-w-0 max-w-full sm:flex-1', onRefresh && 'w-full sm:w-auto')}>
-                    {onRefresh ? (
-                        <div className="flex items-center justify-between gap-3">
-                            <Heading className={`${heading} text-(--fg)`}>
-                                {title}
-                            </Heading>
-                            <button type="button" className="simple-round shrink-0" aria-label="Actualizar" disabled={refreshing} onClick={onRefresh}>
-                                <IconRefresh size={22} aria-hidden className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
-                            </button>
-                        </div>
-                    ) : <Heading className={`${heading} text-(--fg)`}>
-                        {title}
-                    </Heading>}
-                    {description ? (
-                        <p className="mt-2 text-sm break-words text-(--fg-muted)">
-                            {description}
-                        </p>
-                    ) : null}
-                </div>
-                <PanelTitleActions slotRef={Heading === 'h1' ? panelTitleSlotRef : undefined} className="flex max-w-full min-w-0 flex-wrap items-center gap-2 whitespace-nowrap empty:hidden sm:justify-end lg:flex-nowrap">{actions}</PanelTitleActions>
-            </div>
-            {sectionTabs && Heading === 'h1' ? <div className="mt-5 lg:mt-6">{sectionTabs}</div> : null}
+            {isPage ? (
+                <>
+                    <div className="panel-title-row">
+                        {onRefresh ? (
+                            <div className="flex items-center justify-between gap-3 lg:justify-start">
+                                {titleNode}
+                                <button type="button" className="simple-round shrink-0" aria-label="Actualizar" disabled={refreshing} onClick={onRefresh}>
+                                    <IconRefresh size={22} aria-hidden className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
+                                </button>
+                            </div>
+                        ) : titleNode}
+                        {main && text ? <div className="mt-2">{text}</div> : null}
+                    </div>
+                    {filters && tabs ? <div className="mt-5">{tabs}</div> : null}
+                    <PanelSectionBar className={main || !text ? 'mt-5' : 'mt-2'} actions={actions} actionsRef={panelSectionSlotRef}>{main ?? text}</PanelSectionBar>
+                </>
+            ) : (
+                <PanelSectionBar actions={actions}><div>{titleNode}{text ? <div className="mt-2">{text}</div> : null}</div></PanelSectionBar>
+            )}
         </div>
     );
 }

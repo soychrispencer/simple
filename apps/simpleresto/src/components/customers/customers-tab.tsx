@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { IconDownload, IconPlus } from '@tabler/icons-react';
-import { SimpleTabs } from '@simple/ui/layout';
-import { FormError, PanelButton, PanelNotice, PanelPeopleList, PanelScrollModal, PanelSearchField, PanelTitleAction, SkeletonCard, SkeletonList, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
+import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
+import { FormError, PanelButton, PanelNotice, PanelPeopleList, PanelScrollModal, PanelSearchField, PanelSectionAction, SkeletonCard, SkeletonList, usePanelConfirm, useToast, PanelCard, PanelEmptyState } from '@simple/ui/panel';
 import { customersApi, type CustomerSort, type RestoCustomer, type RestoCustomerDetail } from '@/lib/customers-api';
 import type { RestoLocation } from '@/lib/resto-api';
 import { useIdempotentKey } from '@/lib/use-idempotent-key';
@@ -37,10 +37,10 @@ export function CustomersTab({ location, money }: Props) {
     const { loyalty } = location.settings;
     return (
         <div className="mt-4 grid grid-cols-1 gap-4">
-            <PanelTitleAction>
-                <a href={customersApi.exportUrl(location.id)} className="simple-chip" title="Solo quienes aceptaron promociones"><IconDownload size={18} aria-hidden /> Exportar</a>
-                <PanelButton variant="primary" className="h-11 px-5" onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Nuevo cliente</PanelButton>
-            </PanelTitleAction>
+            <PanelSectionAction>
+                <button type="button" className="simple-chip" onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Nuevo cliente</button>
+                <SimpleMenu label="Más opciones de clientes" soft={false} items={[{ label: 'Exportar a quienes aceptaron promociones', icon: <IconDownload size={18} aria-hidden />, href: customersApi.exportUrl(location.id), download: true }]} />
+            </PanelSectionAction>
             <div className="flex flex-wrap items-center gap-3">
                 <PanelSearchField className="w-full sm:w-80" label="Buscar clientes" placeholder="Nombre o teléfono" value={query} onChange={setQuery} />
                 <SimpleTabs filter bleed={false} label="Ordenar clientes" items={SORTS} value={sort} onChange={setSort} />

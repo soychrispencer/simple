@@ -29,7 +29,6 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'product' | 'p
         <>
             <MarketplaceHeader
                 brandAppId="simpletiendas"
-                appSwitcher
                 desktopNavigationAt="lg"
                 publicLinks={PUBLIC_LINKS}
                 getPanelNavItems={getItems}

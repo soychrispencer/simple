@@ -120,6 +120,7 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
             bottomNav={<TiendasPanelBottomNav pendingOrders={storeMeta?.pendingActionCount} />}
             frame={{
                 appId: 'simpletiendas',
+                primary: { label: 'Publicar', href: '/panel/publicar' },
                 notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTiendasNotifications} />,
                 onLogout: () => void logout(),
                 context: spaces,

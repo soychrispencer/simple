@@ -353,7 +353,6 @@ export default function AgendaPage() {
                 searchOpen={searchOpen}
                 filtersActive={filtersActive}
                 onViewChange={changeView}
-                onCreate={() => setCreateRequest({})}
                 onOpenWaitlist={() => openWaitlist(null)}
                 onToggleSearch={() => setSearchOpen((open) => !open)}
                 onToggleSeries={() => setOnlySeries((only) => !only)}

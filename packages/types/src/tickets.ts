@@ -906,59 +906,6 @@ export type TicketCouponPreviewResponse = {
     description?: string | null;
 };
 
-export type TicketReportsResponse = {
-    ok: true;
-    rangeDays: number;
-    eventId: string | null;
-    summary: {
-        grossRevenue: number;
-        providerFees: number;
-        netRevenue: number;
-        refundedAmount: number;
-        paidOrders: number;
-        totalTicketsSold: number;
-        admittedTickets: number;
-        attendanceRate: number;
-        discountTotal: number;
-    };
-    byDay: Array<{
-        date: string;
-        orders: number;
-        tickets: number;
-        grossRevenue: number;
-        netRevenue: number;
-    }>;
-    byTicketType: Array<{
-        ticketTypeId: string;
-        eventId: string;
-        eventTitle: string;
-        name: string;
-        kind: TicketTypeKind;
-        price: number;
-        sold: number;
-        quota: number | null;
-        revenue: number;
-    }>;
-    byCoupon: Array<{
-        couponId: string;
-        code: string;
-        discountType: TicketCouponDiscountType;
-        discountValue: number;
-        orders: number;
-        discountTotal: number;
-        revenueGenerated: number;
-    }>;
-    byPromoter?: Array<{
-        promoterId: string;
-        name: string;
-        code: string;
-        orders: number;
-        ticketsSold: number;
-        revenueGenerated: number;
-        estimatedCommission: number;
-    }>;
-};
-
 export type TicketPromoterCommissionType = 'percent' | 'fixed';
 
 export type TicketPromoterView = {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import {
     IconArchive,
     IconClockDollar,
@@ -270,17 +269,12 @@ export default function MenuPage() {
                 title="Carta"
                 actions={(
                     <>
-                        {publicMenuOn ? (
-                            <Link href={`/${activeLocation.slug}`} target="_blank" rel="noopener noreferrer" className="rp-ghost-link">
-                                <IconExternalLink size={16} stroke={1.8} /> Ver menú público
-                            </Link>
-                        ) : null}
-                        {canEdit && !isEmpty ? <RowMenu label="Más opciones de la carta" items={[{ label: 'Precios por horario', icon: <IconClockDollar size={16} stroke={1.8} />, onSelect: () => setAssist('prices') }, ...(aiReady ? [{ label: 'Agregar desde una foto', icon: <IconSparkles size={16} stroke={1.8} />, onSelect: () => setAssist('import') }] : []), ...(aiReady && activeLocation.settings.menuLanguages.length ? [{ label: 'Traducir lo que falta', icon: <IconLanguage size={16} stroke={1.8} />, onSelect: () => setAssist('translate') }] : [])]} /> : null}
                         {canEdit && !isEmpty ? (
-                            <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditor({ product: null, categoryId: null })}>
-                                <IconPlus size={18} /> Nuevo producto
-                            </PanelButton>
+                            <button type="button" className="simple-chip" onClick={() => setEditor({ product: null, categoryId: null })}>
+                                <IconPlus size={18} aria-hidden /> Nuevo producto
+                            </button>
                         ) : null}
+                        {canEdit && !isEmpty ? <RowMenu label="Más opciones de la carta" items={[...(publicMenuOn ? [{ label: 'Ver menú público', icon: <IconExternalLink size={16} stroke={1.8} />, onSelect: () => window.open(`/${activeLocation.slug}`, '_blank', 'noopener') }] : []), { label: 'Precios por horario', icon: <IconClockDollar size={16} stroke={1.8} />, onSelect: () => setAssist('prices') }, ...(aiReady ? [{ label: 'Agregar desde una foto', icon: <IconSparkles size={16} stroke={1.8} />, onSelect: () => setAssist('import') }] : []), ...(aiReady && activeLocation.settings.menuLanguages.length ? [{ label: 'Traducir lo que falta', icon: <IconLanguage size={16} stroke={1.8} />, onSelect: () => setAssist('translate') }] : [])]} /> : null}
                     </>
                 )}
             />

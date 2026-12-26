@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { IconArrowDownRight, IconArrowUpRight } from '@tabler/icons-react';
 import { PanelSignalCard, type PanelSignalCardProps } from './panel-home.js';
 
 export type PanelNumberRow = { label: ReactNode; value: ReactNode };
@@ -62,37 +63,86 @@ export function PanelBarsCard({ title, detail, empty, children, ...bars }: { tit
     );
 }
 
-export type PanelMonth = { key: string; label: string; amount: number; /** El monto escrito. */ text: string };
+export type PanelColumn = {
+    key: string;
+    /** Lo que va debajo de la columna. */
+    label: string;
+    /** Cómo se nombra al señalarla: «del 8 al 14». Sin esto, se usa `label`. */
+    name?: string;
+    amount: number;
+    /** El valor escrito. */
+    text: string;
+    /** La que se destaca en negro. Si ninguna la lleva, es la última. */
+    strong?: boolean;
+};
 
-/** Meses en columnas. El último, que sigue en curso, va en negro. */
-export function PanelMonthsCard({ title, months, empty }: { title: string; months: PanelMonth[]; empty: string }) {
-    const max = Math.max(0, ...months.map((month) => month.amount));
+/** Columnas de un solo color. Al pasar o tocar una se lee su valor; `compact` deja solo el dibujo, para una tarjeta con otros números. */
+export function PanelColumns({ items, compact = false }: { items: PanelColumn[]; compact?: boolean }) {
+    const [active, setActive] = useState<string | null>(null);
+    const max = Math.max(1, ...items.map((item) => item.amount));
+    const strongKey = (items.find((item) => item.strong) ?? items.at(-1))?.key;
+    const read = items.find((item) => item.key === (active ?? strongKey));
+    return (
+        <div>
+            {compact || !read ? null : (
+                <p className="mb-4 flex flex-wrap items-baseline gap-x-2" aria-hidden>
+                    <span className="text-lg font-semibold tabular-nums">{read.text}</span>
+                    <span className="text-sm text-(--fg-muted)">{read.name ?? read.label}</span>
+                </p>
+            )}
+            <ol className="flex" onPointerLeave={() => setActive(null)}>
+                {items.map((item) => {
+                    const height = item.amount > 0 ? Math.max(6, (item.amount / max) * 100) : 2;
+                    return (
+                        <li
+                            key={item.key}
+                            className="min-w-0 flex-1"
+                            title={compact ? `${item.name ?? item.label}: ${item.text}` : undefined}
+                            onPointerEnter={() => setActive(item.key)}
+                            onClick={() => setActive(item.key)}
+                        >
+                            <span className="sr-only">{`${item.name ?? item.label}: ${item.text}`}</span>
+                            <svg className={`mx-auto block w-2/3 max-w-14 ${compact ? 'h-14' : 'h-32'}`} aria-hidden>
+                                <rect
+                                    width="100%"
+                                    y={`${100 - height}%`}
+                                    height={`${height}%`}
+                                    rx={compact ? 5 : 6}
+                                    className={`transition-opacity ${active && active !== item.key ? 'opacity-50' : ''} ${item.amount === 0 ? 'fill-(--bg-muted)' : item.key === strongKey ? 'fill-(--fg)' : 'fill-(--app-color,var(--fg-muted))'}`}
+                                />
+                            </svg>
+                            <span className={`block truncate text-center text-(--fg-muted) first-letter:uppercase ${compact ? 'mt-1.5 text-xs' : 'mt-2 text-sm'}`} aria-hidden>{item.label}</span>
+                        </li>
+                    );
+                })}
+            </ol>
+        </div>
+    );
+}
+
+/** Una tarjeta con su título y sus columnas. */
+export function PanelColumnsCard({ title, detail, items, empty, children }: { title: string; detail?: ReactNode; items: PanelColumn[]; empty: string; children?: ReactNode }) {
+    const blank = items.every((item) => item.amount === 0);
     return (
         <section className="simple-card min-w-0 p-5">
             <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-            {max === 0 ? <p className="mt-4 text-(--fg-muted)">{empty}</p> : (
-                <ol className="mt-5 flex gap-2">
-                    {months.map((month, index) => {
-                        const height = month.amount > 0 ? Math.max(6, (month.amount / max) * 100) : 2;
-                        return (
-                            <li key={month.key} className="max-w-20 min-w-0 flex-1" title={`${month.label}: ${month.text}`}>
-                                <span className="sr-only">{month.text} en </span>
-                                <svg className="block h-32 w-full" aria-hidden>
-                                    <rect
-                                        x="0"
-                                        width="100%"
-                                        y={`${100 - height}%`}
-                                        height={`${height}%`}
-                                        rx="8"
-                                        className={month.amount === 0 ? 'fill-(--bg-muted)' : index === months.length - 1 ? 'fill-(--fg)' : 'fill-(--signal,var(--fg-muted))'}
-                                    />
-                                </svg>
-                                <span className="mt-2 block truncate text-center text-sm text-(--fg-muted) first-letter:uppercase">{month.label}</span>
-                            </li>
-                        );
-                    })}
-                </ol>
-            )}
+            {detail && !blank ? <p className="mt-1 text-sm text-(--fg-muted)">{detail}</p> : null}
+            <div className="mt-4">{blank ? <p className="text-(--fg-muted)">{empty}</p> : <PanelColumns items={items} />}</div>
+            {blank ? null : children}
         </section>
+    );
+}
+
+/** Cómo va un número frente al período anterior. En montos dice el porcentaje; en cantidades, la diferencia. Sin nada con qué comparar, no sale. */
+export function PanelTrend({ current, previous, than, count = false }: { current: number; previous: number; /** «que en noviembre»; se omite si la tarjeta ya lo dice. */ than?: string; count?: boolean }) {
+    if (previous === 0 && (current === 0 || !count)) return null;
+    const change = count ? current - previous : Math.round(((current - previous) / previous) * 100);
+    if (change === 0) return <>{than ? `Igual ${than}` : 'Igual que antes'}</>;
+    const Arrow = change > 0 ? IconArrowUpRight : IconArrowDownRight;
+    return (
+        <span className="inline-flex items-start gap-1">
+            <Arrow size={16} className="mt-px shrink-0" aria-hidden />
+            <span>{`${!count && change >= 200 ? `${Math.round(current / previous)} veces` : `${Math.abs(change).toLocaleString('es-CL')}${count ? '' : '%'}`} ${change > 0 ? 'más' : 'menos'}${than ? ` ${than}` : ''}`}</span>
+        </span>
     );
 }

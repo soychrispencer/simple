@@ -93,7 +93,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             footerLabel="Volver al sitio"
             accountHref="/panel/mi-cuenta"
             mobileDrawerTitle="Menú"
-            frame={{ appId, notificationSlot, onLogout, context: spaces }}
+            frame={{ appId, primary: { label: 'Publicar', href: PRIMARY_HREF }, notificationSlot, onLogout, context: spaces }}
             bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <MarketplacePanelBottomNav />}
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}

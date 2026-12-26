@@ -14,13 +14,14 @@ import {
     markNotificationReadAndRefresh,
     panelAccountTypeLabel,
 } from '@/components/panel/panel-nav-config';
+import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
 import { panelSectionHref, sectionFromPanelPath } from '@/lib/panel-routes';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
 import { SerenataRoleSwitcher } from '@/components/panel/serenata-role-switcher';
 
 export function PanelShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
-    const { user, accountUser, mode, activeRole, profiles, solicitudesPendingCount } = useSerenata();
+    const { user, accountUser, mode, ownerFeaturesEnabled, activeRole, profiles, solicitudesPendingCount } = useSerenata();
     const logout = useLogoutAndGoHome();
     const section = sectionFromPanelPath(pathname);
 
@@ -58,6 +59,8 @@ export function PanelShell({ children }: { children: ReactNode }) {
             bottomNav={<PanelBottomNav />}
             frame={{
                 appId: 'simpleserenatas',
+                primary: mode === 'client' ? { label: 'Pedir serenata', href: CLIENT_MARKETPLACE_HREF }
+                    : ownerFeaturesEnabled ? { label: 'Nueva serenata', href: `${panelSectionHref('agenda')}?action=create` } : null,
                 notificationSlot: (
                     <MarketplaceNotificationBell
                         fetchPanelNotifications={fetchAllPanelNotifications}

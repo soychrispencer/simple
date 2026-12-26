@@ -134,6 +134,7 @@ import { parseUberDirectNotification, verifyUberDirectSignature } from '../uber-
 import { restoPayments } from '../../db/schema/resto.js';
 import { verifyMercadoPagoWebhookSignature } from '../mercadopago/service.js';
 import { getRestoPlan, type LoadRestoSubscription } from './billing/service.js';
+import { getMonthInsights } from './reports/month.js';
 import { getSalesReport, localDate, reportRangeSchema } from './reports/service.js';
 import { subscribeLocationEvents } from './reactions/realtime.js';
 import { registerInventoryRoutes } from './inventory/routes.js';
@@ -824,6 +825,12 @@ export function createRestoRouter(deps: RestoRouterDeps) {
         const range = parseBody(reportRangeSchema, { from: c.req.query('from') ?? today, to: c.req.query('to') ?? today });
         c.header('Cache-Control', 'no-store');
         return c.json({ ok: true, data: await getSalesReport(deps.db, actor, location, range) });
+    });
+
+    app.get('/locations/:locationId/reports/month', async (c) => {
+        const { actor, location } = await readSettlement(c);
+        c.header('Cache-Control', 'no-store');
+        return c.json({ ok: true, data: await getMonthInsights(deps.db, actor, location) });
     });
 
     app.get('/locations/:locationId/shifts', async (c) => {

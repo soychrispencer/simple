@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconArrowLeft, IconPrinter } from '@tabler/icons-react';
-import { PanelButton, PanelPageFrame, SkeletonList } from '@simple/ui/panel';
+import { PanelPageFrame, SkeletonList } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
 import { useResto } from '@/components/resto-context';
 import { TableQr, tableOrderUrl } from '@/components/tables/table-qr';
@@ -26,9 +26,9 @@ export default function ImprimirQrPage() {
                     title="Imprimir QR"
                     description="Una tarjeta por mesa. Imprime en papel grueso o plastifícalas; el QR funciona mientras no generes uno nuevo."
                     actions={(
-                        <PanelButton variant="primary" className="h-11 px-5" onClick={() => window.print()} disabled={!origin || live.tables.length === 0}>
+                        <button type="button" className="simple-chip" onClick={() => window.print()} disabled={!origin || live.tables.length === 0}>
                             <IconPrinter size={18} /> Imprimir
-                        </PanelButton>
+                        </button>
                     )}
                 />
             </div>

@@ -28,8 +28,7 @@ export default function RefundRequestsPage() {
     const closed = requests?.filter((r) => r.status === 'approved' || r.status === 'rejected') ?? [];
     return (
         <div className="space-y-5">
-            <PanelPageHeader title="Finanzas" description="Lo que piden tus compradores desde su orden." />
-            <PanelSectionTabs items={financeTabs} activeKey="devoluciones" ariaLabel="Secciones de finanzas" />
+            <PanelPageHeader title="Finanzas" description="Lo que piden tus compradores desde su orden." filters={<PanelSectionTabs items={financeTabs} activeKey="devoluciones" ariaLabel="Secciones de finanzas" />} />
             {!requests ? <p className="text-sm text-(--fg-muted)">Cargando…</p> : null}
             {requests && !open.length ? <Empty>No hay solicitudes por responder.</Empty> : null}
             {open.map((r) => <OpenRequest key={r.id} request={r} onDone={load} />)}

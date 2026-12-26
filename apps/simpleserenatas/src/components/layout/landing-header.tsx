@@ -22,7 +22,6 @@ export function LandingHeader() {
     return (
         <MarketplaceHeader
             brandAppId="simpleserenatas"
-            appSwitcher
             desktopNavigationAt="lg"
             publicLinks={serenatasPublicNavLinks}
             getPanelNavItems={() => []}

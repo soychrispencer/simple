@@ -12,6 +12,8 @@ export type SimpleMenuItem = {
     href?: string;
     /** Abre el enlace en otra pestaña. */
     external?: boolean;
+    /** El enlace baja un archivo. */
+    download?: boolean;
     disabled?: boolean;
     /** Empieza un grupo nuevo. */
     separated?: boolean;
@@ -68,9 +70,9 @@ export function SimpleMenu({ items, label, title, disabled, soft = true, classNa
                             if (!item) return null;
                             const props = { role: 'menuitem', className: joinClasses('simple-menu__item', item.separated && 'simple-menu__item--separated') };
                             const content = <>{item.icon}<span>{item.label}</span></>;
-                            if (item.href?.startsWith('/') && !item.external) return <Link key={index} {...props} href={item.href} onClick={close}>{content}</Link>;
+                            if (item.href?.startsWith('/') && !item.external && !item.download) return <Link key={index} {...props} href={item.href} onClick={close}>{content}</Link>;
                             return item.href
-                                ? <a key={index} {...props} href={item.href} {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : null)} onClick={close}>{content}</a>
+                                ? <a key={index} {...props} href={item.href} download={item.download} {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : null)} onClick={close}>{content}</a>
                                 : <button key={index} {...props} type="button" disabled={item.disabled} onClick={() => { close(); item.onSelect?.(); }}>{content}</button>;
                         })}
                     </div>

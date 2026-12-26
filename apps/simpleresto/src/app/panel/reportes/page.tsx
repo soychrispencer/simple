@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconArrowDownRight, IconArrowUpRight } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { PanelBars, PanelButton, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageFrame, SkeletonCard } from '@simple/ui/panel';
+import { PanelBars, PanelButton, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageFrame, PanelTrend, SkeletonCard } from '@simple/ui/panel';
 import { useOptionalLiveOrders } from '@/components/live-orders-context';
 import { AskView } from '@/components/reports/ask-view';
 import { ProductAdviceView } from '@/components/reports/product-advice';
@@ -205,13 +204,5 @@ function ReportBody({ report }: { report: RestoSalesReport }) {
 function Delta({ report: { sales, previous, range } }: { report: RestoSalesReport }) {
     const reference = range.days === 1 ? (previous.partial ? 'ayer a esta hora' : 'el día anterior') : `los ${range.days} días previos`;
     if (previous.totalMinor === 0) return <>Sin ventas {range.days === 1 ? '' : 'en '}{reference}</>;
-    const change = Math.round(((sales.totalMinor - previous.totalMinor) / previous.totalMinor) * 100);
-    if (change === 0) return <>Igual que {reference}</>;
-    const Icon = change > 0 ? IconArrowUpRight : IconArrowDownRight;
-    return (
-        <>
-            <span className="rr-delta" data-direction={change > 0 ? 'up' : 'down'}><Icon size={13} stroke={2.4} aria-hidden />{Math.abs(change)}% {change > 0 ? 'más' : 'menos'}</span>{' '}
-            que {reference}
-        </>
-    );
+    return <PanelTrend current={sales.totalMinor} previous={previous.totalMinor} than={`que ${reference}`} />;
 }

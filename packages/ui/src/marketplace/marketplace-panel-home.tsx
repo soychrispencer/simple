@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconPackage, IconPencil, IconPhoto, IconPlus, IconRefresh, IconUserCircle } from '@tabler/icons-react';
-import { createPublicListingsClient, fetchAccountPublicProfile, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, selectRecentPublicListings, syncSavedListingsFromApi, type MessageThread, type PanelListing } from '@simple/utils';
+import { createPublicListingsClient, fetchAccountPublicProfile, fetchListingInsights, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, selectRecentPublicListings, syncSavedListingsFromApi, type ListingInsights, type MessageThread, type PanelListing } from '@simple/utils';
 import { MediaImage } from '../content/media-image.js';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '../layout/index.js';
 import { PanelPageLoading } from '../panel/panel-loading-frame';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, type PanelFigureLink, type PanelShelfItem, type PanelSignalCardProps } from '../panel/panel-home.js';
+import { PanelFiguresCard, PanelHome, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, type PanelFigureLink, type PanelShelfItem, type PanelSignalCardProps } from '../panel/panel-home.js';
+import { PanelMonthCard } from '../panel/panel-insights.js';
 
 const STATUS_DETAIL: Partial<Record<PanelListing['status'], string>> = {
     paused: 'pausada',
@@ -37,6 +38,18 @@ function useInterest(vertical: PanelListing['vertical']) {
         return () => { active = false; };
     }, [vertical]);
     return { waiting, publicPage };
+}
+
+/** Cómo va el mes. Quien trabaja para un equipo no ve las estadísticas del negocio. */
+function useMonth(vertical: PanelListing['vertical'], enabled: boolean) {
+    const [month, setMonth] = useState<ListingInsights | null>(null);
+    useEffect(() => {
+        if (!enabled || (vertical !== 'autos' && vertical !== 'propiedades')) return;
+        let active = true;
+        void fetchListingInsights(vertical, 'month').then((next) => { if (active) setMonth(next); }, () => undefined);
+        return () => { active = false; };
+    }, [vertical, enabled]);
+    return month;
 }
 
 /** Lo que la persona guardó; si aún no guarda nada, lo recién publicado. */
@@ -86,9 +99,9 @@ export function MarketplacePanelHome({ vertical, items, loading, action, start, 
     const { waiting, publicPage } = useInterest(vertical);
     const starting = items.length === 0;
     const shelf = useDiscover(vertical, !loading && Boolean(explore?.length), starting, explore?.[0]?.href ?? '/');
+    const month = useMonth(vertical, !loading && !agent && !starting);
     if (loading || waiting === null) return <PanelPageLoading />;
 
-    const statsHref = agent ? LISTINGS_HREF : '/panel/estadisticas';
     const total = (key: 'views' | 'favs' | 'leads') => items.reduce((sum, item) => sum + item[key], 0);
     const views = total('views');
     const active = items.filter((item) => item.status === 'active').length;
@@ -141,7 +154,6 @@ export function MarketplacePanelHome({ vertical, items, loading, action, start, 
         <PanelHome
             title={title}
             description={fmtTodayLabel(normalizeTimezone(null))}
-            actions={<PanelHomeAction href={action.href} label="Publicar" />}
         >
 
             <PanelHomeMain>
@@ -176,15 +188,27 @@ export function MarketplacePanelHome({ vertical, items, loading, action, start, 
                         {explore?.length ? <PanelFiguresCard title="Buscar" figures={[]} links={explore} /> : null}
                         {ownLinks.length > 0 ? <PanelFiguresCard title={explore?.length ? 'Tu página' : 'Tu negocio'} figures={[]} links={ownLinks} /> : null}
                     </>
+                ) : !agent ? (
+                    <PanelMonthCard
+                        month={month}
+                        statsHref="/panel/estadisticas"
+                        metrics={[
+                            { key: 'visits', label: 'Visitas', unit: ['visita', 'visitas'], lead: true, href: '/panel/estadisticas' },
+                            { key: 'contacts', label: 'Interesados', unit: ['interesado', 'interesados'], lead: true, href: '/panel/contactos' },
+                            { key: 'saved', label: 'Veces guardados' },
+                            { key: 'contactRate', label: 'De las visitas te escribe', money: (value) => `${value}%`, dashAtZero: true },
+                            { key: 'followers', label: 'Seguidores nuevos' },
+                        ]}
+                        links={ownLinks}
+                    />
                 ) : (
                     <PanelFiguresCard
                         title="Tus avisos"
-                        link={agent ? undefined : { href: statsHref, label: 'Estadísticas' }}
                         figures={[
                             { href: LISTINGS_HREF, label: 'Activos', value: active.toLocaleString('es-CL') },
-                            { href: statsHref, label: 'Visitas', value: views.toLocaleString('es-CL') },
+                            { href: LISTINGS_HREF, label: 'Visitas', value: views.toLocaleString('es-CL') },
                             { href: '/panel/contactos', label: 'Interesados', value: total('leads').toLocaleString('es-CL') },
-                            { href: statsHref, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
+                            { href: LISTINGS_HREF, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
                         ]}
                         links={ownLinks}
                     />

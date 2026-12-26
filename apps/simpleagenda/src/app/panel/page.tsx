@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconLink,
-} from '@tabler/icons-react';
+    IconCalendarCheck, IconBuildingBank, IconStar, IconCheck, IconCash, IconChevronRight, IconLink } from '@tabler/icons-react';
 import Link from 'next/link';
 import {
     fetchAgendaAppointments,
@@ -29,7 +28,7 @@ import { SimpleListCard, SimpleTaskList } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelFiguresCard, PanelHomeAction, PanelHomeHeader, PanelSignalCard, PanelStart, usePanelUndo, PanelPageLoading } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHomeHeader, PanelSignalCard, PanelStart, usePanelUndo, PanelPageLoading } from '@simple/ui/panel';
 import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
@@ -280,7 +279,6 @@ export default function PanelHomePage() {
             <PanelHomeHeader
                 title={headline}
                 description={dateLabel}
-                actions={<PanelHomeAction href="/panel/agenda?nueva=1" label="Nueva cita" />}
             />
 
             {loadError && (

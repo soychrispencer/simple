@@ -79,8 +79,8 @@ export function AdminConversationsDashboard() {
                 description="A quién contactaste y quién espera respuesta."
                 actions={(
                     <>
-                        <PanelButton variant="secondary" onClick={() => setShowCapture(true)}><IconPlus size={16} /> Registrar respuesta</PanelButton>
-                        <PanelButton onClick={() => setShowOutbound(true)}><IconSend size={16} /> Registrar envío</PanelButton>
+                        <button type="button" className="simple-chip" onClick={() => setShowCapture(true)}><IconPlus size={18} aria-hidden /> Registrar respuesta</button>
+                        <button type="button" className="simple-chip" onClick={() => setShowOutbound(true)}><IconSend size={18} aria-hidden /> Registrar envío</button>
                     </>
                 )}
             />

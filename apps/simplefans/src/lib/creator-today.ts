@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { fansAccess } from '@/lib/studio-sections';
-import type { FansCurrencyCode } from '@/lib/fans-api';
+import type { FansCurrencyCode, FansInsights } from '@/lib/fans-api';
 
 export type CreatorTodayItem = { kind: 'setup' | 'payments' | 'orders'; title: string; detail: string; action: string; href: string };
 export type CreatorToday = {
     pending: CreatorTodayItem[];
     /** Solo para quien puede ver el dinero. */
-    monthSales: { amount: number; currency: FansCurrencyCode } | null;
+    month: { data: FansInsights; currency: FansCurrencyCode } | null;
     subscribers: number;
 };
 
@@ -33,7 +33,7 @@ export function creatorToday(overview: any): CreatorToday | null {
             ...(orders > 0 && can.sell ? [{ kind: 'orders' as const, title: count(orders, 'pedido por entregar', 'pedidos por entregar'), detail: 'Encargos de tus fans', action: 'Ver', href: '/studio?tab=growth&section=orders' }] : []),
             ...setup,
         ],
-        monthSales: can.money && overview.analytics ? { amount: overview.analytics.monthNet ?? 0, currency: profile.currency ?? 'USD' } : null,
+        month: can.money && overview.analytics?.month ? { data: overview.analytics.month, currency: profile.currency ?? 'USD' } : null,
         subscribers: overview.analytics?.activeSubscribers ?? 0,
     };
 }

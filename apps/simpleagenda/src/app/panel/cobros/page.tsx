@@ -234,10 +234,8 @@ export default function PorCobrarPage() {
             <PanelPageHeader
                 title={loading || loadError ? 'Finanzas' : totalDue > 0 ? `Te deben ${formatClp(totalDue)}` : 'Estás al día'}
                 description={loading ? undefined : summary}
+                filters={<PanelSectionTabs items={financeTabs} activeKey="por-cobrar" ariaLabel="Secciones de finanzas" />}
             />
-            <div className="mb-5">
-                <PanelSectionTabs items={financeTabs} activeKey="por-cobrar" ariaLabel="Secciones de finanzas" />
-            </div>
 
             {loadError && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">

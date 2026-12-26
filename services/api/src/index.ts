@@ -289,7 +289,6 @@ import {
 import { createPublicProfilePresentation } from './modules/public-profile/presentation.js';
 import { fetchPublishedOperatorCatalog, getPublicOperatorServiceById, searchPublicOperatorCatalog } from './modules/public-profile/operator-services.js';
 import { fetchPublishedOperatorProducts, getPublicOperatorProductById, searchPublicOperatorProducts } from './modules/public-profile/operator-products.js';
-import { buildMarketplaceOperatorAnalytics } from './modules/public-profile/operator-analytics.js';
 import { isMarketplaceVertical } from './modules/public-profile/marketplace-plan-limits.js';
 import {
     mapPublicProfileRow,
@@ -2671,22 +2670,6 @@ app.route('/api/account', createAccountRouter({
     },
     refreshAddressBookCacheForUser,
     randomUUID,
-    buildMarketplaceOperatorAnalytics: (userId, vertical, accountId) => buildMarketplaceOperatorAnalytics(userId, vertical, {
-        listingsById,
-        listingIdsByUser,
-        getAccountScopeForUser: (id, accountIdOverride) => {
-            const accountId = accountIdOverride === undefined
-                ? getPrimaryAccountIdForUserSync(id)
-                : accountIdOverride;
-            return {
-                accountId,
-                isPersonal: Boolean(accountId && accountsById.get(accountId)?.isPersonal),
-            };
-        },
-        getPublicProfileRecord,
-        countFollowers,
-        getDefaultDisplayName: (id) => usersById.get(id)?.name ?? 'Tu cuenta',
-    }, accountId),
     operatorServices: {
         canManageActiveAccountProfile,
         getAccountMembershipFromDb,
@@ -3134,6 +3117,7 @@ app.route('/api', createSocialRouter({
 }));
 
 app.route('/api/public', createPublicRouter({
+    authUser,
     parseVertical,
     asString,
     asObject,

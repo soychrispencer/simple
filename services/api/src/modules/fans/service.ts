@@ -1,4 +1,4 @@
-import { monthStart, addDaysToKey, todayKey, dateKey } from '@simple/utils';
+import { fansInsights, isCreatorIncome } from './insights.js';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import type { DrizzleDb } from '../../db/index.js';
@@ -1488,8 +1488,7 @@ export async function getCreatorWalletSummary(db: DrizzleDb, profileId: string) 
     let directEntriesCount = 0;
 
     for (const e of entries) {
-        if (e.entryType === 'saas_plan' || e.entryType === 'capacity_pack' || e.entryType === 'featured_boost') continue;
-        if (e.status === 'refunded' || e.status === 'chargeback') continue;
+        if (!isCreatorIncome(e)) continue;
         directEntriesCount += 1;
         grossTotal += e.grossAmount;
         simpleFeesTotal += e.simpleFeeAmount;
@@ -1748,45 +1747,7 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
             sql`coalesce((${fansCheckoutOrders.metadataJson}->>'isPlatformOrder')::boolean, false) = false`,
         )),
     ]);
-    const currentMonthStart = monthStart(now);
-    let monthNet = 0;
-
-    const byType = { subscription: 0, ppv: 0, tip: 0, custom_request: 0 };
-    const dailyMap = new Map<string, { dateIso: string; dayLabel: string; gross: number; net: number }>();
-    const dailyMap30d = new Map<string, { dateIso: string; dayLabel: string; gross: number; net: number }>();
-
-    for (let i = 29; i >= 0; i -= 1) {
-        const dateIso = addDaysToKey(todayKey(), -i);
-        const label30 = `${dateIso.slice(8)}/${dateIso.slice(5, 7)}`;
-        dailyMap30d.set(dateIso, { dateIso, dayLabel: label30, gross: 0, net: 0 });
-        if (i <= 6) {
-            const dayLabel = new Date(`${dateIso}T12:00:00Z`).toLocaleDateString('es-CL', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-            dailyMap.set(dateIso, { dateIso, dayLabel, gross: 0, net: 0 });
-        }
-    }
-
-    for (const e of entries) {
-        if (e.entryType === 'saas_plan' || e.entryType === 'capacity_pack' || e.entryType === 'featured_boost') continue;
-        if (e.status === 'refunded' || e.status === 'chargeback') continue;
-        if (e.entryType === 'subscription') byType.subscription += e.netAmount;
-        else if (e.entryType === 'ppv_post' || e.entryType === 'ppv_dm' || e.entryType === 'collection') byType.ppv += e.netAmount;
-        else if (e.entryType === 'tip' || e.entryType === 'tip_menu') byType.tip += e.netAmount;
-        else if (e.entryType === 'custom_request') byType.custom_request += e.netAmount;
-        if (e.createdAt >= currentMonthStart) monthNet += e.netAmount;
-
-        const key = dateKey(e.createdAt);
-        const bucket = dailyMap.get(key);
-        if (bucket) {
-            bucket.gross += e.grossAmount;
-            bucket.net += e.netAmount;
-        }
-        const bucket30 = dailyMap30d.get(key);
-        if (bucket30) {
-            bucket30.gross += e.grossAmount;
-            bucket30.net += e.netAmount;
-        }
-    }
-
+    const month = fansInsights(entries, subs, 'month', now);
     const activeSubs = subs.filter((s) => s.status === 'active' && s.expiresAt > now);
     const autoRenewCount = activeSubs.filter((s) => s.autoRenew).length;
     const renewalRatePct = activeSubs.length > 0 ? Math.round((autoRenewCount / activeSubs.length) * 100) : 100;
@@ -1806,12 +1767,10 @@ export async function getCreatorAnalyticsSummary(db: DrizzleDb, profileId: strin
         }));
 
     return {
-        byType,
-        dailySeries: Array.from(dailyMap.values()),
-        dailySeries30d: Array.from(dailyMap30d.values()),
         activeSubscribers: activeSubs.length,
-        monthNet,
-        newSubscribersThisMonth: subs.filter((s) => s.startedAt >= currentMonthStart).length,
+        month,
+        monthNet: month.totals.earned,
+        newSubscribersThisMonth: month.totals.newSubscribers,
         pendingManualPayments: Number(pendingProofRow?.count ?? 0),
         renewalRatePct,
         topPosts,
@@ -2020,8 +1979,7 @@ export async function getStudioConsolidatedSummary(db: DrizzleDb, userId: string
     const grossByProfile = new Map<string, number>();
     for (const e of ledgerRows) {
         if (!e.creatorProfileId) continue;
-        if (e.entryType === 'saas_plan' || e.entryType === 'capacity_pack' || e.entryType === 'featured_boost') continue;
-        if (e.status === 'refunded' || e.status === 'chargeback') continue;
+        if (!isCreatorIncome(e)) continue;
         grossByProfile.set(e.creatorProfileId, (grossByProfile.get(e.creatorProfileId) ?? 0) + e.grossAmount);
     }
 

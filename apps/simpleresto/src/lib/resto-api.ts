@@ -7,6 +7,7 @@
  * - El backend es la autoridad: el cliente nunca calcula precios ni totales.
  */
 
+import type { BusinessInsights } from '@simple/utils';
 import type { RestoFeedbackSettings, RestoLoyalty, RestoReservationSettings } from './customers-api';
 import type { RestoWhatsappSettings } from './messaging-api';
 
@@ -724,9 +725,12 @@ export type RestoSalesReport = {
 
 export const restoReportsApi = {
     /** Sin fechas, el reporte es de hoy en la zona horaria del local. */
+    month: (locationId: string) => request<RestoMonth>('GET', `${loc(locationId)}/reports/month`),
     sales: (locationId: string, range?: { from: string; to: string }) =>
         request<RestoSalesReport>('GET', `${loc(locationId)}/reports/sales${range ? `?from=${range.from}&to=${range.to}` : ''}`),
 };
+
+export type RestoMonth = BusinessInsights<'sales' | 'payments' | 'average' | 'units' | 'tips', never>;
 
 export type RestoPlan = {
     plan: { id: string; name: string; description: string; priceMonthly: number; currency: string; features: string[] };

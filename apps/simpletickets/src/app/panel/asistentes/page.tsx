@@ -69,20 +69,20 @@ export default function OrganizerAttendeesPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <PanelPageHeader className="mb-0! lg:mb-0!" title={q || status !== 'all' ? 'Asistentes' : countTitle(attendees.length, 'asistente', 'asistentes')} actions={selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a> : null} />
-            <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)_12rem]">
-                <PanelSearchField label="Buscar asistentes" value={q} onChange={setQ} placeholder="Nombre, correo o código" />
-                <select aria-label="Evento" className="form-select" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
-                    {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
-                </select>
-                <select aria-label="Estado" className="form-select" value={status} onChange={(e) => setStatus(e.target.value as TicketAttendeeStatus)}>
-                    <option value="all">Todos</option>
-                    <option value="pending">Por entrar</option>
-                    <option value="admitted">Ya entraron</option>
-                    <option value="void">Anuladas</option>
-                </select>
-            </div>
-
+            <PanelPageHeader className="mb-0! lg:mb-0!" title={q || status !== 'all' ? 'Asistentes' : countTitle(attendees.length, 'asistente', 'asistentes')} filters={(
+                <div className="grid w-full gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_11rem]">
+                    <PanelSearchField label="Buscar asistentes" value={q} onChange={setQ} placeholder="Nombre, correo o código" />
+                    <select aria-label="Evento" className="form-select" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
+                        {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
+                    </select>
+                    <select aria-label="Estado" className="form-select" value={status} onChange={(e) => setStatus(e.target.value as TicketAttendeeStatus)}>
+                        <option value="all">Todos</option>
+                        <option value="pending">Por entrar</option>
+                        <option value="admitted">Ya entraron</option>
+                        <option value="void">Anuladas</option>
+                    </select>
+                </div>
+            )} actions={selectedEventId ? <a href={getAttendeesExportCsvUrl(selectedEventId, { q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a> : null} />
             {loading && !attendees.length ? <SimpleLoading label="Cargando asistentes" /> : attendees.length === 0 ? (
                 <PanelCard><PanelEmptyState title={q || status !== 'all' ? 'Sin resultados' : 'Aún no hay nadie'} description={q || status !== 'all' ? 'Nadie coincide con la búsqueda.' : 'Quienes compren su entrada aparecerán aquí.'} /></PanelCard>
             ) : (

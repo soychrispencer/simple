@@ -1,5 +1,6 @@
 'use client';
 
+import { trackItemView } from '@simple/utils';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -61,6 +62,7 @@ export function ProductDetailPage({ initial }: { initial: TiendaProductDetailVie
             const loaded = res.data.product;
             setProduct(loaded);
             recordRecentlyViewed(loaded);
+            trackItemView('tiendas', loaded.id);
             trackViewItem({
                 id: loaded.id,
                 name: loaded.title,

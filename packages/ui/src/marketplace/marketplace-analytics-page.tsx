@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-    fetchMarketplaceOperatorAnalytics,
+    fetchListingInsights,
     fetchSubscriptionCatalog,
-    type MarketplaceOperatorAnalytics,
+    type InsightPeriod,
+    type ListingInsights,
     type SubscriptionCatalogResponse,
 } from '@simple/utils';
-import { MarketplaceOperatorAnalyticsView, PanelButton, PanelButtonLink, PanelCard, PanelEmptyState, PanelPageHeader } from '../panel/index.js';
+import { PanelButton, PanelButtonLink, PanelCard, PanelInsightsPage, PanelInsightsView, PanelPageHeader, PanelRankCard } from '../panel/index.js';
+
+const noMovement = ({ active, totals }: ListingInsights) => active === 0 && totals.visits + totals.contacts + totals.saved === 0;
 
 /** Estadísticas del panel: explica qué falta cuando el plan o el rol no las incluyen. */
 export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
@@ -16,7 +19,7 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
     /** Cómo se llama a los interesados: «contactos», «consultas». */
     contactsLabel: string;
 }) {
-    const [analytics, setAnalytics] = useState<MarketplaceOperatorAnalytics | null>(null);
+    const load = useCallback((period: InsightPeriod) => fetchListingInsights(vertical, period), [vertical]);
     const [catalog, setCatalog] = useState<SubscriptionCatalogResponse | null>(null);
     const [catalogUnavailable, setCatalogUnavailable] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -32,18 +35,6 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                     return;
                 }
                 setCatalog(subscriptionCatalog);
-
-                if (
-                    subscriptionCatalog.entitlements?.capabilities.analytics === true
-                    && subscriptionCatalog.accountContext?.role !== 'agent'
-                ) {
-                    try {
-                        const data = await fetchMarketplaceOperatorAnalytics(vertical);
-                        if (!cancelled) setAnalytics(data);
-                    } catch {
-                        if (!cancelled) setAnalytics(null);
-                    }
-                }
             } catch {
                 if (!cancelled) setCatalogUnavailable(true);
             } finally {
@@ -61,9 +52,7 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
 
     return (
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
-            <PanelPageHeader
-                title="Estadísticas"
-            />
+            {loading || !analyticsEnabled ? <PanelPageHeader title="Estadísticas" /> : null}
 
             {!loading && catalogUnavailable ? (
                 <PanelCard size="md" className="space-y-4">
@@ -103,19 +92,32 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                         </PanelButton>
                     </Link>
                 </PanelCard>
-            ) : analytics && analytics.summary.totalListings === 0 && analytics.summary.views === 0 ? (
-                <PanelCard>
-                    <PanelEmptyState
-                        title="Aún no hay nada que medir"
-                        description="Publica tu primer aviso y aquí verás cuántos lo visitan y te escriben."
-                        action={<PanelButtonLink variant="primary" href="/panel/publicar">Publicar</PanelButtonLink>}
-                    />
-                </PanelCard>
-            ) : (
-                <MarketplaceOperatorAnalyticsView
-                    analytics={analytics}
-                    loading={loading}
-                />
+            ) : loading ? null : (
+                <PanelInsightsPage
+                    load={load}
+                    isEmpty={noMovement}
+                    empty="Publica tu primer aviso y aquí verás cuántos lo visitan y te escriben."
+                    emptyAction={<PanelButtonLink variant="primary" href="/panel/publicar">Publicar</PanelButtonLink>}
+                >
+                    {(data, busy) => (
+                        <PanelInsightsView
+                            data={data}
+                            busy={busy}
+                            action={() => ({ label: 'Conseguir más visitas', href: '/panel/publicidad' })}
+                            metrics={[
+                                { key: 'visits', label: 'Visitas', title: 'Te visitaron', unit: ['visita', 'visitas'], lead: true },
+                                { key: 'contacts', label: 'Interesados', unit: ['interesado', 'interesados'], lead: true },
+                                { key: 'contactRate', label: 'De las visitas te escribe', money: (value) => `${value}%`, dashAtZero: true, detail: null },
+                                { key: 'saved', label: 'Veces guardados', unit: ['vez', 'veces'], lead: true },
+                                { key: 'followers', label: 'Seguidores nuevos' },
+                            ]}
+                        >
+                            <PanelRankCard title="Los más visitados" unit={['visita', 'visitas']} items={data.lists.visited} />
+                            <PanelRankCard title="Por los que más te escriben" unit={['interesado', 'interesados']} items={data.lists.contacted} />
+                            <PanelRankCard title="Los más guardados" unit={['vez', 'veces']} items={data.lists.saved} />
+                        </PanelInsightsView>
+                    )}
+                </PanelInsightsPage>
             )}
         </div>
     );

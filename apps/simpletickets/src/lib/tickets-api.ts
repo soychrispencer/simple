@@ -1,3 +1,4 @@
+import type { BusinessInsights, InsightPeriod } from '@simple/utils';
 import type {
     AssignTicketStaffInput,
     CancelTicketEventInput,
@@ -26,7 +27,6 @@ import type {
     TicketOrganizerView,
     TicketPromoterView,
     TicketPublicEventsResponse,
-    TicketReportsResponse,
     TicketSaleOrderDetail,
     TicketSalesQuery,
     TicketSalesResponse,
@@ -123,6 +123,8 @@ export type OrganizerOverviewResponse = {
     payment: { connected: boolean; mpUserId?: string | null };
     runtime: { blockers: string[]; readyForPaidSales: boolean };
     summary: TicketSalesResponse['summary'];
+    /** Solo para quien puede ver el dinero. */
+    month: TicketInsights | null;
 };
 
 export async function fetchTicketsOverview(): Promise<OrganizerOverviewResponse> {
@@ -317,12 +319,11 @@ export async function deleteOrganizerCoupon(couponId: string): Promise<void> {
     });
 }
 
-export async function fetchTicketReports(params?: { eventId?: string | null; rangeDays?: number }): Promise<TicketReportsResponse> {
-    const sp = new URLSearchParams();
-    if (params?.eventId) sp.set('eventId', params.eventId);
-    if (params?.rangeDays) sp.set('rangeDays', String(params.rangeDays));
-    const qs = sp.toString();
-    return apiFetch<TicketReportsResponse>(`/api/tickets/reports${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+export type TicketInsights = BusinessInsights<'received' | 'tickets' | 'orders' | 'averageOrder' | 'newBuyers' | 'visits', 'events' | 'types' | 'sources' | 'promoters' | 'coupons'>;
+
+export async function fetchTicketInsights(period: InsightPeriod, eventId: string | null): Promise<TicketInsights> {
+    const res = await apiFetch<{ insights: TicketInsights }>(`/api/tickets/insights?period=${period}${eventId ? `&eventId=${encodeURIComponent(eventId)}` : ''}`, { cache: 'no-store' });
+    return res.insights;
 }
 
 export async function fetchTicketStaff(): Promise<TicketStaffMemberView[]> {

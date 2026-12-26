@@ -512,24 +512,14 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
                     : kindTab === 'services'
                         ? 'Lo que haces por tus clientes, con packs y promociones'
                         : 'Lo que vendes además de tus avisos'}
-                actions={kindTab !== 'listings' || !noListings ? (
-                    <PanelButtonLink variant="primary" size="sm" href={kindTab === 'services' ? '/panel/publicar?op=service' : kindTab === 'products' ? '/panel/publicar?op=product' : '/panel/publicar'} className="h-11 px-5">
-                        <IconPlus size={18} /> Publicar
-                    </PanelButtonLink>
-                ) : undefined}
-            />
-
-            <div className="mb-5 flex flex-wrap items-center gap-3">
-                <SimpleTabs
-                    label="Qué publicaciones ver"
-                    items={KIND_TABS}
-                    value={kindTab}
-                    onChange={setKindTab}
-                    className="mr-auto max-w-full"
-                />
-                {kindTab === 'listings' && !noListings ? (
-                    <div className="flex w-full items-center gap-2 sm:w-auto">
-                        <div className="min-w-0 flex-1 sm:w-64">
+                filters={<SimpleTabs label="Qué publicaciones ver" items={KIND_TABS} value={kindTab} onChange={setKindTab} className="max-w-full" />}
+                actions={kindTab === 'services' ? (
+                    <a href="/panel/publicar?op=service" className="simple-chip"><IconPlus size={18} aria-hidden /> Publicar servicio</a>
+                ) : kindTab === 'products' ? (
+                    <a href="/panel/publicar?op=product" className="simple-chip"><IconPlus size={18} aria-hidden /> Publicar producto</a>
+                ) : noListings ? null : (
+                    <>
+                        <div className="w-56">
                             <ModernSelect value={filter} onChange={(value) => setFilter(value as typeof filter)} options={filters.map((item) => ({ value: item.id, label: `${item.label}, ${item.count}` }))} ariaLabel="Filtrar publicaciones" />
                         </div>
                         <PanelSegmentedToggle
@@ -541,9 +531,9 @@ export function MarketplaceMyListingsPage({ vertical, auth, getTags, teamAssignm
                             onChange={(key) => setViewMode(key as 'horizontal' | 'vertical')}
                             iconOnly
                         />
-                    </div>
-                ) : null}
-            </div>
+                    </>
+                )}
+            />
 
             {kindTab === 'services' || kindTab === 'products' ? (
                 <MarketplaceMyCatalogPublications

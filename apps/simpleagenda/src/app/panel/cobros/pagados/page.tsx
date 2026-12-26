@@ -35,7 +35,7 @@ import {
 import { MERCADO_PAGO_FEE_LABELS, mercadoPagoFeeEstimate, dateKey } from '@simple/utils';
 import { formatClp, fmtDateMedium as fmtDate } from '@/lib/format';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelMonthsCard, PanelNumbers, PanelPageHeader, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
+import { ClpInput, PanelBarsCard, PanelChoiceCard, PanelEmptyState, PanelColumnsCard, PanelNumbers, PanelPageHeader, PanelSectionTabs, PanelStatusBadge, usePanelUndo } from '@simple/ui/panel';
 import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { ProfessionalRutNotice } from '@/components/panel/payments/professional-rut-notice';
 import { financeTabs } from '@/components/panel/panel-section-tabs';
@@ -401,6 +401,7 @@ export default function PagadosPage() {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
                 title="Finanzas"
+                filters={<PanelSectionTabs items={financeTabs} activeKey="pagados" ariaLabel="Secciones de finanzas" />}
                 actions={(
                     <>
                         {isPro && payments.length > 0 && (
@@ -415,7 +416,7 @@ export default function PagadosPage() {
                         <button
                             onClick={() => setShowCreate(true)}
                             aria-label="Registrar cobro"
-                            className="simple-chip simple-chip--ink"
+                            className="simple-chip"
                         >
                             <IconPlus size={18} aria-hidden />
                             Registrar cobro
@@ -423,9 +424,6 @@ export default function PagadosPage() {
                     </>
                 )}
             />
-            <div className="mb-5">
-                <PanelSectionTabs items={financeTabs} activeKey="pagados" ariaLabel="Secciones de finanzas" />
-            </div>
 
             {loadError && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error-border bg-error-subtle px-4 py-3 text-sm text-error">
@@ -467,7 +465,7 @@ export default function PagadosPage() {
                     {payments.some((p) => p.status === 'paid') ? (
                         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-3">
                             <div className="min-w-0 lg:col-span-2">
-                                <PanelMonthsCard title="Últimos 6 meses" empty="Aún no hay cobros." months={monthlySeries.buckets.map((bucket, index) => ({ key: `${index}`, label: bucket.label, amount: bucket.total, text: formatClp(bucket.total) }))} />
+                                <PanelColumnsCard title="Últimos 6 meses" empty="Aún no hay cobros." items={monthlySeries.buckets.map((bucket, index) => ({ key: `${index}`, label: bucket.label, amount: bucket.total, text: formatClp(bucket.total) }))} />
                             </div>
                             <PanelBarsCard title="Cómo te pagan" empty="Sin cobros en este período." of={100} items={methodBreakdown.map((method) => ({ key: method.key, label: method.label, value: `${method.pct}%`, amount: method.pct }))} />
                         </div>

@@ -1,4 +1,5 @@
 import { API_BASE } from '@simple/config';
+import type { BusinessInsights, InsightPeriod } from '@simple/utils';
 import type {
     TiendaCategoryView,
     TiendaCollectionView,
@@ -148,9 +149,15 @@ export async function createTiendaOrderRequest(payload: {
     });
 }
 
+export type TiendaInsights = BusinessInsights<'revenue' | 'orders' | 'units' | 'averageOrder' | 'newBuyers' | 'visits', 'products' | 'visited' | 'methods' | 'places'>;
+
+export const fetchTiendaInsights = async (period: InsightPeriod) =>
+    (await tiendasFetch<{ insights: TiendaInsights }>(`/api/tiendas/panel/insights?period=${period}`)).data?.insights ?? null;
+
 export type SellerOverviewResponse = {
     store: TiendaStoreSummaryView;
     plan: TiendaPlanCatalogItem;
+    month: TiendaInsights;
     metrics: {
         activeProducts: number;
         maxActiveProducts: number | null;
@@ -165,15 +172,6 @@ export type SellerOverviewResponse = {
         platformCommissionSavedClp: number;
     };
     lowStockProducts: Array<{ id: string; title: string; stock: number; slug: string }>;
-    topProducts?: Array<{
-        id: string;
-        slug: string;
-        title: string;
-        priceClp: number;
-        stock: number;
-        viewsCount: number;
-        salesCount: number;
-    }>;
 };
 
 export type TiendaCustomerSort = 'recent' | 'spent' | 'orders';
