@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconListDetails, IconMapPin, IconReceipt2, IconWorld, type Icon } from '@tabler/icons-react';
 import { SimpleTaskList } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelPageFrame, PanelSignalCard } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelPageFrame, PanelSignalCard, PanelStart } from '@simple/ui/panel';
 import { useNowBoard, type RestoTodo } from '@/components/home/now-board';
 import { DayCard } from '@/components/home/day-card';
 import { useResto } from '@/components/resto-context';
@@ -97,6 +97,12 @@ function RestoHome({ location }: { location: RestoLocation }) {
         ? waiting === 1 ? 'Tienes 1 pendiente' : `Tienes ${waiting} pendientes`
         : nextStep ? 'Deja listo tu local' : 'Todo al día';
 
+    const alsoLinks = [
+        ...(flags.ordering ? [{ href: '/panel/mesas', title: 'Ordenar tus mesas', detail: 'El salón y el código de cada mesa' }] : []),
+        ...(flags.team ? [{ href: '/panel/equipo', title: 'Sumar a tu equipo', detail: 'Garzones, cocina y caja' }] : []),
+        { href: settingsHref('datos'), title: 'Horario y datos', detail: location.name },
+    ];
+
     return (
         <PanelPageFrame>
             <PanelHome title={title} description={todayLabel(location.timezone)} actions={flags.ordering && flags.pos && catalogEnabled ? <PanelHomeAction href="/panel/vender" label="Nueva venta" /> : null}>
@@ -108,7 +114,7 @@ function RestoHome({ location }: { location: RestoLocation }) {
                     ) : board ? (
                         <PanelSignalCard text title="Ahora" value="Nada por atender" detail="Aquí aparece lo que necesite a alguien" action={{ href: '/panel/pedidos', label: 'Ver pedidos' }} />
                     ) : null}
-                    {settingUp ? <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} /> : null}
+                    {settingUp ? <PanelStart title="Para empezar a vender" steps={steps} signal={!first} /> : null}
                     <SimpleTaskList LinkComponent={Link} title="Pendientes" tasks={others} />
                     {seesSales && !settingUp ? <DayCard location={location} /> : null}
                 </PanelHomeMain>
@@ -120,6 +126,8 @@ function RestoHome({ location }: { location: RestoLocation }) {
                             figures={board.figures}
                             links={publicMenuOn ? [{ href: `/${location.slug}`, title: 'Ver mi menú público', detail: location.name }] : []}
                         />
+                    ) : settingUp && alsoLinks.length > 0 ? (
+                        <PanelFiguresCard title="También puedes" figures={[]} links={alsoLinks} />
                     ) : null}
                 </PanelHomeSide>
             </PanelHome>

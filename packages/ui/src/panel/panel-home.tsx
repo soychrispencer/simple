@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { IconArrowRight, IconPlus, type Icon } from '@tabler/icons-react';
+import { IconArrowRight, IconPhoto, IconPlus, type Icon } from '@tabler/icons-react';
+import { MediaImage } from '../content/media-image.js';
+import { SimpleTaskList, type SimpleTask } from '../layout/simple-tasks.js';
 import { usePanelHeaderTabs } from './panel-display.js';
 
 type Target = { href: string; onClick?: never } | { href?: never; onClick: () => void };
@@ -91,6 +93,63 @@ export function PanelSignalCard({ title, value, detail, aside, text = false, act
                 : action.external
                     ? <a href={action.href} target="_blank" rel="noopener noreferrer" className={buttonClass}>{label}</a>
                     : <Link href={action.href} className={buttonClass}>{label}</Link>}
+        </section>
+    );
+}
+
+/** Los primeros pasos de quien recién llega: el que sigue va en el bloque de color y los demás quedan a la vista, con su marca al terminar. */
+export function PanelStart({ title, steps, signal = true }: {
+    /** Para qué sirven los pasos: «Para empezar a vender». */
+    title: string;
+    /** `action` es lo que dice el botón cuando el paso es el que sigue. */
+    steps: SimpleTask[];
+    /** Sin bloque de color cuando la pantalla ya tiene otro. */
+    signal?: boolean;
+}) {
+    const next = signal ? steps.find((step) => !step.done && step.href) : undefined;
+    return (
+        <>
+            {next?.href ? (
+                <PanelSignalCard
+                    text
+                    title={`Paso ${steps.indexOf(next) + 1} de ${steps.length}`}
+                    value={next.title}
+                    detail={next.detail}
+                    action={{ href: next.href, label: next.action ?? 'Empezar' }}
+                />
+            ) : null}
+            <SimpleTaskList title={title} tasks={steps.filter((step) => step !== next).map((step) => ({ ...step, action: undefined }))} LinkComponent={Link} />
+        </>
+    );
+}
+
+export type PanelShelfItem = { id: string; href: string; title: string; detail?: string; price?: string; image?: string | null };
+
+/** Una fila de fotos para descubrir o retomar: lo que guardaste, lo recién publicado. Ocupa todo el ancho del inicio. */
+export function PanelHomeShelf({ title, seeAll, items }: { title: string; seeAll: { href: string; label: string }; items: PanelShelfItem[] }) {
+    if (items.length === 0) return null;
+    return (
+        <section className="mt-4 grid min-w-0 gap-4 lg:col-span-3" aria-label={title}>
+            <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                <Link href={seeAll.href} className="shrink-0 text-sm text-(--fg-muted)">{seeAll.label}</Link>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {items.slice(0, 4).map((item) => (
+                    <li key={item.id} className="grid min-w-0">
+                        <Link href={item.href} className="simple-listing">
+                            <span className="simple-listing__media">
+                                {item.image ? <MediaImage src={item.image} alt="" className="size-full object-cover" loading="lazy" /> : <span className="simple-listing__empty"><IconPhoto size={24} aria-hidden /></span>}
+                            </span>
+                            <span className="simple-listing__body">
+                                <span className="simple-listing__title">{item.title}</span>
+                                {item.detail ? <span className="simple-listing__detail truncate">{item.detail}</span> : null}
+                                {item.price ? <span className="simple-listing__price mt-auto pt-1">{item.price}</span> : null}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

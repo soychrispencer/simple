@@ -3,11 +3,43 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto } from '@tabler/icons-react';
+import type { TiendaProductCardView } from '@simple/types';
 import { SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelPageLoading } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, PanelStart, PanelPageLoading, type PanelShelfItem } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { formatClp } from '@/lib/format';
-import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
+import { tiendasFetch, type SellerOverviewResponse, type TiendasHomeResponse } from '@/lib/tiendas-api';
+
+const toShelf = (products: TiendaProductCardView[]): PanelShelfItem[] => products.map((product) => ({
+    id: product.id,
+    href: `/producto/${product.slug}`,
+    title: product.title,
+    detail: product.store.displayName,
+    price: formatClp(product.priceClp),
+    image: product.primaryImageUrl,
+}));
+
+/** Mientras la tienda está vacía, el inicio también sirve para comprar: lo guardado o lo recién llegado. */
+function BuyerShelf({ ownStoreId }: { ownStoreId: string }) {
+    const [shelf, setShelf] = useState<{ title: string; seeAll: { href: string; label: string }; items: PanelShelfItem[] } | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        void (async () => {
+            const saved = await tiendasFetch<{ items: TiendaProductCardView[] }>('/api/tiendas/favorites');
+            if (saved.data?.items.length) {
+                if (active) setShelf({ title: 'Tus guardados', seeAll: { href: '/panel/guardados', label: 'Ver todos' }, items: toShelf(saved.data.items) });
+                return;
+            }
+            const home = await tiendasFetch<TiendasHomeResponse>('/api/public/tiendas/home');
+            const latest = home.data?.latestProducts.filter((product) => product.store.id !== ownStoreId) ?? [];
+            if (active) setShelf({ title: 'Recién llegados', seeAll: { href: '/explorar', label: 'Ver más' }, items: toShelf(latest) });
+        })();
+        return () => { active = false; };
+    }, [ownStoreId]);
+
+    return shelf ? <PanelHomeShelf {...shelf} /> : null;
+}
 
 /** Inicio del panel: qué hay que atender, cuánto se ha vendido y qué falta para vender. */
 export default function SellerHomePage() {
@@ -31,9 +63,9 @@ export default function SellerHomePage() {
     const orders = metrics.pendingActionCount;
 
     const steps: SimpleTask[] = [
-        { icon: IconPhoto, title: 'Ponle cara a tu tienda', detail: 'Logo, portada y envíos', href: '/panel/mi-tienda', done: Boolean(store.logoUrl) },
-        { icon: IconCreditCard, title: 'Elige cómo cobras', detail: 'Mercado Pago, transferencia o al retirar', href: '/panel/mi-tienda?s=pagos', done: hasPayments },
-        { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', done: hasProducts },
+        { icon: IconPhoto, title: 'Ponle cara a tu tienda', detail: 'Logo, portada y envíos', href: '/panel/mi-tienda', action: 'Completar mi tienda', done: Boolean(store.logoUrl) },
+        { icon: IconCreditCard, title: 'Elige cómo cobras', detail: 'Mercado Pago, transferencia o al retirar', href: '/panel/mi-tienda?s=pagos', action: 'Elegir cómo cobro', done: hasPayments },
+        { icon: IconPackage, title: 'Sube tu primer producto', detail: 'Con una foto y el precio basta', href: '/panel/publicar', action: 'Subir un producto', done: hasProducts },
     ];
     const pending = ([
         questions > 0 ? { icon: IconMessageQuestion, title: questions === 1 ? '1 pregunta sin responder' : `${questions} preguntas sin responder`, detail: 'Responder rápido ayuda a vender', href: '/panel/preguntas', action: 'Responder' } : null,
@@ -50,7 +82,7 @@ export default function SellerHomePage() {
 
             <PanelHomeMain>
                 {settingUp ? (
-                    <SimpleTaskList LinkComponent={Link} title="Para empezar a vender" tasks={steps} />
+                    <PanelStart title="Para empezar a vender" steps={steps} />
                 ) : orders > 0 ? (
                     <PanelSignalCard
                         title="Por atender"
@@ -82,7 +114,18 @@ export default function SellerHomePage() {
                     ]}
                     links={[{ href: `/tienda/${store.slug}`, title: 'Ver mi tienda', detail: store.displayName }]}
                 />
+                {settingUp ? (
+                    <PanelFiguresCard
+                        title="Comprar"
+                        figures={[]}
+                        links={[
+                            { href: '/explorar', title: 'Ver productos', detail: 'De todas las tiendas' },
+                            { href: '/panel/compras', title: 'Mis compras', detail: 'En qué va cada pedido' },
+                        ]}
+                    />
+                ) : null}
             </PanelHomeSide>
+            {hasProducts ? null : <BuyerShelf ownStoreId={store.id} />}
         </PanelHome>
     );
 }

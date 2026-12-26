@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelPageLoading } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelStart, PanelPageLoading } from '@simple/ui/panel';
 import { fmtTodayLabel } from '@simple/utils';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
@@ -34,9 +34,9 @@ export default function TicketsHomePage() {
     const isToday = Boolean(next && Date.parse(next.startsAt) - now < DAY);
 
     const steps: SimpleTask[] = [
-        { icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'El dinero de tus entradas llega directo a tu cuenta', href: '/panel/configuracion?s=pagos', done: payment.connected || Boolean(organizer.acceptsBankTransfer) },
-        { icon: IconCalendarEvent, title: 'Crea tu evento', detail: 'Escríbelo o sube el afiche', href: '/panel/eventos/nuevo', done: data.events.length > 0 },
-        { icon: IconPencil, title: 'Publícalo', detail: drafts[0] ? `${drafts[0].title} está en borrador` : 'Queda en la cartelera y listo para compartir', href: drafts[0] ? `/panel/eventos/${encodeURIComponent(drafts[0].id)}` : '/panel/eventos/nuevo' },
+        { icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'El dinero de tus entradas llega directo a tu cuenta', href: '/panel/configuracion?s=pagos', action: 'Conectar', done: payment.connected || Boolean(organizer.acceptsBankTransfer) },
+        { icon: IconCalendarEvent, title: 'Crea tu evento', detail: 'Escríbelo o sube el afiche', href: '/panel/eventos/nuevo', action: 'Crear mi evento', done: data.events.length > 0 },
+        { icon: IconPencil, title: 'Publícalo', detail: drafts[0] ? `${drafts[0].title} está en borrador` : 'Queda en la cartelera y listo para compartir', href: drafts[0] ? `/panel/eventos/${encodeURIComponent(drafts[0].id)}` : '/panel/eventos/nuevo', action: 'Publicarlo' },
     ];
     const pending: SimpleTask[] = settingUp ? [] : [
         ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion?s=pagos', action: 'Conectar' }] : []),
@@ -52,7 +52,7 @@ export default function TicketsHomePage() {
         >
 
             <PanelHomeMain>
-                {settingUp ? <SimpleTaskList title="Para empezar a vender" tasks={steps} LinkComponent={Link} /> : null}
+                {settingUp ? <PanelStart title="Para empezar a vender" steps={steps} signal={!next} /> : null}
                 {next ? (
                     <PanelSignalCard
                         title={next.title}
@@ -98,6 +98,17 @@ export default function TicketsHomePage() {
                         ...(organizer.slug ? [{ href: `/organizador/${encodeURIComponent(organizer.slug)}`, title: 'Ver mi página', detail: `${organizer.displayName}, ${plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}` }] : []),
                     ]}
                 />
+                {settingUp ? (
+                    <PanelFiguresCard
+                        title="También puedes"
+                        figures={[]}
+                        links={[
+                            { href: '/', title: 'Ver la cartelera', detail: 'Los eventos que ya están a la venta' },
+                            { href: '/mis-entradas', title: 'Mis entradas', detail: 'Las que compraste para ti' },
+                            { href: '/panel/equipo', title: 'Sumar a tu equipo', detail: 'Para vender y recibir en la puerta' },
+                        ]}
+                    />
+                ) : null}
             </PanelHomeSide>
         </PanelHome>
     );
