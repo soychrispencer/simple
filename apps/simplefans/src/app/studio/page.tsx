@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { IconCopy, IconPlus } from '@tabler/icons-react';
+import { IconCopy } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
 import { SimpleAction } from '@simple/ui/layout';
 import { PanelField, PanelMiNegocioShell, PanelPageFrame, PanelPageHeader, panelSectionLabel, type PanelBusinessKey, type PanelSectionId } from '@simple/ui/panel';
@@ -421,11 +421,7 @@ function StudioContent() {
                             </PanelMiNegocioShell>
                         ) : (
                             <>
-                                <PanelPageHeader
-                                    className="mb-0! lg:mb-0!"
-                                    title={panelSectionLabel(SECTION_OF[tab])}
-                                    actions={tab === 'posts' && canEditContent ? <button type="button" className="simple-chip simple-chip--ink" onClick={() => openPublishModal({ profileId: activeProfile.id })}><IconPlus size={18} aria-hidden /> Publicar</button> : tab === 'metrics' ? pageLinks : null}
-                                />
+                                {tab === 'metrics' ? null : <PanelPageHeader className="mb-0! lg:mb-0!" title={panelSectionLabel(SECTION_OF[tab])} />}
                                 {banners}
                                 {!allowed[tab] ? <p className="text-(--fg-muted)">Tu rol en esta página no incluye esta sección.</p> : null}
                             </>
@@ -434,8 +430,8 @@ function StudioContent() {
                         {tab === 'metrics' ? (
                             <StudioMetricsDashboard
                                 profile={activeProfile}
-                                analytics={overview.analytics ?? null}
-                                wallet={overview.wallet ?? null}
+                                activeSubscribers={overview.analytics?.activeSubscribers ?? (overview.tiers ?? []).reduce((sum: number, tier: any) => sum + Number(tier.subscribersCount ?? 0), 0)}
+                                actions={pageLinks}
                                 posts={overview.posts ?? []}
                                 tiers={overview.tiers ?? []}
                                 collections={overview.collections ?? []}
@@ -449,7 +445,6 @@ function StudioContent() {
                                 onGoToStore={(section) => {
                                     switchTab('growth', section);
                                 }}
-                                onGoToFinanzas={() => switchTab('payouts')}
                             />
                         ) : null}
 

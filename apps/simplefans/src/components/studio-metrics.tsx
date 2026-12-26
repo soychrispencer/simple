@@ -1,232 +1,123 @@
 'use client';
 
-import { PanelFiguresCard, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
+import { useCallback, type ReactNode } from 'react';
+import { PanelFiguresCard, PanelInsightsPage, PanelInsightsView, PanelPageHeader, PanelRankCard } from '@simple/ui/panel';
 import { SimpleListCard } from '@simple/ui/layout';
-import { useMemo, useState } from 'react';
-import {
-    convertFansAmount,
-    formatFansMoney,
-    type FansAnalyticsSummary,
-    type FansCurrencyCode,
-} from '@/lib/fans-api';
+import { apiFetch, countOf, type InsightPeriod } from '@simple/utils';
+import { creatorMetrics } from '@/components/creator-today-card';
+import { convertFansAmount, formatFansMoney, type FansCurrencyCode, type FansInsights } from '@/lib/fans-api';
 
 type Props = {
     profile: any;
-    analytics: FansAnalyticsSummary | null;
-    wallet: {
-        grossTotal: number;
-        competitorFeeSaved?: number;
-        directEntriesCount: number;
-    } | null;
+    activeSubscribers: number;
     posts: any[];
     tiers: any[];
     collections: any[];
     promoLinks: any[];
     vipPasses: any[];
     displayCurrency: FansCurrencyCode;
-    canEditContent?: boolean;
-    canViewStore?: boolean;
-    canViewFinanzas?: boolean;
+    canEditContent: boolean;
+    canViewStore: boolean;
+    canViewFinanzas: boolean;
+    /** Los enlaces a su página, bajo el título. */
+    actions?: ReactNode;
     onGoToPosts: () => void;
     onGoToStore: (subTab?: 'catalog' | 'campaigns' | 'orders') => void;
-    onGoToFinanzas?: () => void;
 };
 
-export function StudioMetricsDashboard({
-    profile,
-    analytics,
-    wallet,
-    posts = [],
-    tiers = [],
-    collections = [],
-    promoLinks = [],
-    vipPasses = [],
-    displayCurrency,
-    canEditContent = true,
-    canViewStore = true,
-    canViewFinanzas = true,
-    onGoToPosts,
-    onGoToStore,
-    onGoToFinanzas,
-}: Props) {
-    const [chartRange, setChartRange] = useState<'7d' | '30d'>('7d');
-    const baseCurrency = ((profile?.currency as FansCurrencyCode) || 'USD');
-    const money = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, displayCurrency), displayCurrency);
-    const fmt = (amount: number) => money(amount, baseCurrency);
+const total = (rows: any[], valueOf: (row: any) => unknown) => rows.reduce((sum: number, row) => sum + Number(valueOf(row) ?? 0), 0);
+const always = () => false;
 
-    const postMetrics = useMemo(() => {
-        let totalViews = 0;
-        let totalLikes = 0;
-        let totalComments = 0;
-        let totalUnlocks = 0;
-        let ppvViews = 0;
-        let postsRevenue = 0;
+/** Estadísticas del creador. Los montos son para quien puede ver el dinero; lo demás lo ve todo su equipo. */
+export function StudioMetricsDashboard(props: Props) {
+    const { profile, actions, canViewFinanzas, displayCurrency } = props;
+    const load = useCallback(async (period: InsightPeriod) => (
+        (await apiFetch<{ insights?: FansInsights }>(`/api/fans/studio/insights?profileId=${profile.id}&period=${period}`)).data?.insights ?? null
+    ), [profile.id]);
 
-        for (const p of posts) {
-            const views = Number(p.viewsCount ?? 0);
-            const likes = Number(p.likesCount ?? 0);
-            const comments = Number(p.commentsCount ?? 0);
-            const unlocks = Number(p.unlocksCount ?? 0);
-            const rev = typeof p.revenueAmount === 'number'
-                ? p.revenueAmount
-                : (p.visibility === 'ppv' ? unlocks * Number(p.ppvPriceAmount ?? 0) : 0) + Number(p.goalRaisedAmount ?? 0);
-
-            totalViews += views;
-            totalLikes += likes;
-            totalComments += comments;
-            totalUnlocks += unlocks;
-            postsRevenue += rev;
-            if (p.visibility === 'ppv') ppvViews += views;
-        }
-
-        const avgPpvConvPct = ppvViews > 0 ? Math.min(100, Math.round((totalUnlocks / ppvViews) * 1000) / 10) : null;
-        const topPosts = [...posts]
-            .sort((a, b) => {
-                const revA = Number(a.revenueAmount ?? 0);
-                const revB = Number(b.revenueAmount ?? 0);
-                if (revB !== revA) return revB - revA;
-                return Number(b.viewsCount ?? 0) - Number(a.viewsCount ?? 0);
-            })
-            .slice(0, 4);
-
-        return {
-            totalViews,
-            totalLikes,
-            totalComments,
-            totalUnlocks,
-            postsRevenue,
-            avgPpvConvPct,
-            topPosts,
-        };
-    }, [posts]);
-
-    const storeMetrics = useMemo(() => {
-        const promoClicks = promoLinks.reduce((s, p) => s + Number(p.clicksCount ?? 0), 0);
-        const promoUses = promoLinks.reduce((s, p) => s + Number(p.conversionsCount ?? 0), 0);
-        const promoConvPct = promoClicks > 0 ? Math.min(100, Math.round((promoUses / promoClicks) * 1000) / 10) : null;
-        const vipRedemptions = vipPasses.reduce((s, v) => s + Number(v.redemptionsCount ?? 0), 0);
-        const packSales = collections.reduce((s, c) => s + Number(c.salesCount ?? 0), 0);
-        const packRevenue = collections.reduce((s, c) => s + Number(c.revenueAmount ?? ((c.salesCount ?? 0) * c.priceAmount)), 0);
-        const tierSubscribers = tiers.reduce((s, t) => s + Number(t.subscribersCount ?? 0), 0);
-
-        return {
-            promoClicks,
-            promoUses,
-            promoConvPct,
-            vipRedemptions,
-            packSales,
-            packRevenue,
-            tierSubscribers,
-        };
-    }, [promoLinks, vipPasses, collections, tiers]);
-
-    const activeSubscribers = analytics?.activeSubscribers ?? storeMetrics.tierSubscribers;
-    const totalGross = wallet?.grossTotal ?? ((analytics?.byType?.subscription ?? 0) + (analytics?.byType?.ppv ?? 0) + (analytics?.byType?.tip ?? 0));
-
-    const chartSeries = chartRange === '30d' && analytics?.dailySeries30d?.length
-        ? analytics.dailySeries30d
-        : (analytics?.dailySeries ?? []);
-
-    const monthLabel = new Date().toLocaleDateString('es-CL', { month: 'long' });
-    const maxGross = Math.max(1, ...chartSeries.map((day) => day.gross));
-    const chartTotal = chartSeries.reduce((sum, day) => sum + day.gross, 0);
-    const campaignRows = [
-        { label: 'Visitas desde tus enlaces', value: storeMetrics.promoClicks },
-        { label: 'Compras con tus códigos', value: storeMetrics.promoUses },
-        { label: 'Pases usados', value: storeMetrics.vipRedemptions },
-        { label: 'Packs vendidos', value: storeMetrics.packSales },
-    ].filter((row) => row.value > 0);
-
-    const hasSales = [...(analytics?.dailySeries30d ?? []), ...(analytics?.dailySeries ?? [])].some((day) => day.gross > 0);
-    const sales = analytics && canViewFinanzas ? fmt(analytics.monthNet ?? 0) : null;
-
+    if (!canViewFinanzas) {
+        return (
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+                <PanelPageHeader className="mb-0! lg:mb-0!" title="Estadísticas" actions={actions} />
+                <PageNumbers {...props} />
+            </div>
+        );
+    }
     return (
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 lg:items-start">
-            <PanelHomeMain>
-                {sales ? <PanelSignalCard title={`Ventas de ${monthLabel}`} value={sales} detail={`Llevas ${fmt(totalGross)} en total`} action={onGoToFinanzas ? { onClick: onGoToFinanzas, label: 'Ver mis pagos' } : undefined} /> : null}
-
-                {analytics && canViewFinanzas && hasSales ? (
-                    <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className="text-xl font-semibold tracking-tight">Ventas por día</h2>
-                            <div className="flex gap-2">
-                                {([['7d', '7 días'], ['30d', '30 días']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setChartRange(id)} aria-pressed={chartRange === id} className="simple-chip simple-chip--soft">{label}</button>)}
-                            </div>
-                        </div>
-                        {chartTotal > 0 ? (
-                            <div className="grid gap-2">
-                                <svg viewBox={`0 0 ${chartSeries.length} 100`} preserveAspectRatio="none" className="h-36 w-full overflow-visible" role="img" aria-label={`Vendiste ${fmt(chartTotal)} en ${chartRange === '7d' ? '7' : '30'} días`}>
-                                    {chartSeries.map((day, index) => (
-                                        <line key={day.dateIso} x1={index + 0.5} x2={index + 0.5} y1={94} y2={94 - Math.round((day.gross / maxGross) * 86)} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeWidth={chartRange === '7d' ? 14 : 6} className={day.gross > 0 ? 'stroke-(--fg)' : 'stroke-(--bg-muted)'}>
-                                            <title>{`${day.dayLabel}: ${fmt(day.gross)}`}</title>
-                                        </line>
-                                    ))}
-                                </svg>
-                                <div className="flex justify-between text-sm text-(--fg-muted)">
-                                    {chartRange === '7d' ? chartSeries.map((day) => <span key={day.dateIso} className="flex-1 text-center capitalize">{day.dayLabel}</span>) : <><span>{chartSeries[0]?.dayLabel}</span><span>{chartSeries.at(-1)?.dayLabel}</span></>}
-                                </div>
-                            </div>
-                        ) : <p className="text-(--fg-muted)">No hubo ventas en estos días.</p>}
-                        {analytics.byType.subscription + analytics.byType.ppv + analytics.byType.tip > 0 ? (
-                            <dl className="border-t border-(--border)">
-                                <div className="simple-row justify-between"><dt>Suscripciones</dt><dd className="font-semibold">{fmt(analytics.byType.subscription)}</dd></div>
-                                <div className="simple-row justify-between"><dt>Contenido suelto</dt><dd className="font-semibold">{fmt(analytics.byType.ppv)}</dd></div>
-                                <div className="simple-row justify-between"><dt>Propinas</dt><dd className="font-semibold">{fmt(analytics.byType.tip)}</dd></div>
-                            </dl>
-                        ) : null}
-                    </section>
-                ) : null}
-
-                {postMetrics.topPosts.length > 0 ? (
-                    <SimpleListCard title="Lo que mejor funciona" seeAll={canEditContent ? { label: 'Ver todo', onClick: onGoToPosts } : undefined}>
-                            {postMetrics.topPosts.map((post) => {
-                                const revenue = Number(post.revenueAmount ?? 0);
-                                const unlocks = Number(post.unlocksCount ?? 0);
-                                return (
-                                    <li key={post.id} className="simple-row justify-between">
-                                        <span className="min-w-0"><span className="simple-row__title">{post.caption || 'Sin texto'}</span><span className="block text-sm text-(--fg-muted)">{plural(Number(post.viewsCount ?? 0), 'vista', 'vistas')}, {Number(post.likesCount ?? 0).toLocaleString('es-CL')} me gusta{post.visibility === 'ppv' ? `, ${plural(unlocks, 'compra', 'compras')}` : ''}</span></span>
-                                        {revenue > 0 ? <span className="simple-row__end font-semibold">{fmt(revenue)}</span> : null}
-                                    </li>
-                                );
-                            })}
-                    </SimpleListCard>
-                ) : null}
-
-                {tiers.length > 0 ? (
-                    <SimpleListCard title="Suscripciones" seeAll={canViewStore ? { label: 'Ver todo', onClick: () => onGoToStore('catalog') } : undefined}>
-                            {tiers.map((tier) => {
-                                const revenue = Number(tier.revenueAmount ?? ((tier.subscribersCount ?? 0) * tier.priceAmount));
-                                return (
-                                    <li key={tier.id} className="simple-row justify-between">
-                                        <span className="min-w-0"><span className="simple-row__title">{tier.name}</span><span className="block text-sm text-(--fg-muted)">{plural(tier.subscribersCount ?? 0, 'suscriptor', 'suscriptores')}{tier.isActive === false ? ', en pausa' : ''}</span></span>
-                                        <span className="simple-row__end font-semibold">{money(revenue, (tier.currency || baseCurrency) as FansCurrencyCode)}</span>
-                                    </li>
-                                );
-                            })}
-                    </SimpleListCard>
-                ) : null}
-            </PanelHomeMain>
-
-            <PanelHomeSide>
-                <PanelFiguresCard
-                    title="Tu página"
-                    figures={[
-                        { label: activeSubscribers === 1 ? 'Suscriptor' : 'Suscriptores', value: activeSubscribers.toLocaleString('es-CL') },
-                        { label: 'Nuevos este mes', value: (analytics?.newSubscribersThisMonth ?? 0).toLocaleString('es-CL') },
-                        { label: postMetrics.totalViews === 1 ? 'Vista' : 'Vistas', value: postMetrics.totalViews.toLocaleString('es-CL') },
-                        { label: 'Me gusta', value: postMetrics.totalLikes.toLocaleString('es-CL') },
-                    ]}
-                />
-                {campaignRows.length > 0 && canViewStore ? (
-                    <SimpleListCard title="Tus campañas" seeAll={{ label: 'Ver todo', onClick: () => onGoToStore('campaigns') }}>
-                        {campaignRows.map((row) => <li key={row.label} className="simple-row justify-between"><span>{row.label}</span><span className="font-semibold">{row.value}</span></li>)}
-                    </SimpleListCard>
-                ) : null}
-            </PanelHomeSide>
-        </div>
+        <PanelInsightsPage load={load} isEmpty={always} empty="" actions={actions}>
+            {(data, busy) => {
+                const metrics = creatorMetrics((profile.currency as FansCurrencyCode) || 'USD', displayCurrency);
+                return (
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+                        <PanelInsightsView data={data} busy={busy} metrics={metrics} action={(lead) => (lead === 'earned' ? { label: 'Ver mis pagos', href: '/studio?tab=payouts' } : undefined)}>
+                            <PanelRankCard title="Lo que más te deja" unit={['venta', 'ventas']} money={metrics[0]!.money} items={data.lists.kinds} />
+                        </PanelInsightsView>
+                        <PageNumbers {...props} />
+                    </div>
+                );
+            }}
+        </PanelInsightsPage>
     );
 }
 
-function plural(count: number, one: string, many: string) {
-    return `${count.toLocaleString('es-CL')} ${count === 1 ? one : many}`;
+/** Lo acumulado de la página: publicaciones, suscripciones y campañas. No cambia con el período. */
+function PageNumbers({ profile, activeSubscribers, posts, tiers, collections, promoLinks, vipPasses, displayCurrency, canEditContent, canViewStore, onGoToPosts, onGoToStore }: Props) {
+    const money = (amount: number, from: FansCurrencyCode) => formatFansMoney(convertFansAmount(amount, from, displayCurrency), displayCurrency);
+    const currency = (profile.currency as FansCurrencyCode) || 'USD';
+    const topPosts = [...posts]
+        .sort((a, b) => Number(b.revenueAmount ?? 0) - Number(a.revenueAmount ?? 0) || Number(b.viewsCount ?? 0) - Number(a.viewsCount ?? 0))
+        .slice(0, 4);
+    const campaigns = [
+        { label: 'Visitas desde tus enlaces', value: total(promoLinks, (row) => row.clicksCount) },
+        { label: 'Compras con tus códigos', value: total(promoLinks, (row) => row.conversionsCount) },
+        { label: 'Pases usados', value: total(vipPasses, (row) => row.redemptionsCount) },
+        { label: 'Packs vendidos', value: total(collections, (row) => row.salesCount) },
+    ].filter((row) => row.value > 0);
+
+    return (
+        <>
+            <PanelFiguresCard
+                wide
+                title="Tu página"
+                detail="Desde que la abriste"
+                figures={[
+                    { label: activeSubscribers === 1 ? 'Suscriptor' : 'Suscriptores', value: activeSubscribers.toLocaleString('es-CL') },
+                    { label: 'Publicaciones', value: posts.length.toLocaleString('es-CL') },
+                    { label: 'Vistas', value: total(posts, (post) => post.viewsCount).toLocaleString('es-CL') },
+                    { label: 'Me gusta', value: total(posts, (post) => post.likesCount).toLocaleString('es-CL') },
+                    { label: 'Comentarios', value: total(posts, (post) => post.commentsCount).toLocaleString('es-CL') },
+                ]}
+            />
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+                {topPosts.length > 0 ? (
+                    <SimpleListCard title="Lo que mejor funciona" seeAll={canEditContent ? { label: 'Ver todo', onClick: onGoToPosts } : undefined}>
+                        {topPosts.map((post) => {
+                            const revenue = Number(post.revenueAmount ?? 0);
+                            return (
+                                <li key={post.id} className="simple-row justify-between">
+                                    <span className="min-w-0"><span className="simple-row__title">{post.caption || 'Sin texto'}</span><span className="block text-sm text-(--fg-muted)">{countOf(Number(post.viewsCount ?? 0), 'vista', 'vistas')}, {Number(post.likesCount ?? 0).toLocaleString('es-CL')} me gusta{post.visibility === 'ppv' ? `, ${countOf(Number(post.unlocksCount ?? 0), 'compra', 'compras')}` : ''}</span></span>
+                                    {revenue > 0 ? <span className="simple-row__end font-semibold">{money(revenue, currency)}</span> : null}
+                                </li>
+                            );
+                        })}
+                    </SimpleListCard>
+                ) : null}
+                {tiers.length > 0 ? (
+                    <SimpleListCard title="Suscripciones" seeAll={canViewStore ? { label: 'Ver todo', onClick: () => onGoToStore('catalog') } : undefined}>
+                        {tiers.map((tier) => (
+                            <li key={tier.id} className="simple-row justify-between">
+                                <span className="min-w-0"><span className="simple-row__title">{tier.name}</span><span className="block text-sm text-(--fg-muted)">{countOf(tier.subscribersCount ?? 0, 'suscriptor', 'suscriptores')}{tier.isActive === false ? ', en pausa' : ''}</span></span>
+                                <span className="simple-row__end font-semibold">{money(Number(tier.revenueAmount ?? ((tier.subscribersCount ?? 0) * tier.priceAmount)), (tier.currency || currency) as FansCurrencyCode)}</span>
+                            </li>
+                        ))}
+                    </SimpleListCard>
+                ) : null}
+                {campaigns.length > 0 && canViewStore ? (
+                    <SimpleListCard title="Tus campañas" seeAll={{ label: 'Ver todo', onClick: () => onGoToStore('campaigns') }}>
+                        {campaigns.map((row) => <li key={row.label} className="simple-row justify-between"><span>{row.label}</span><span className="font-semibold">{row.value.toLocaleString('es-CL')}</span></li>)}
+                    </SimpleListCard>
+                ) : null}
+            </div>
+        </>
+    );
 }

@@ -1,3 +1,5 @@
+import { INSIGHT_PERIODS } from '@simple/utils';
+import { tiendaInsights } from './insights.js';
 import { logger } from '@simple/logger';
 import { parseLimit, parsePosition } from '../../lib/query-params.js';
 import { Hono, type Context } from 'hono';
@@ -613,6 +615,17 @@ export function createTiendasRouter(deps: TiendasRouterDeps) {
             const { user, accountId } = await requireUserAndWorkspace(c);
             const overview = await getSellerAnalytics(accountId, user.id);
             return c.json({ ok: true, ...overview });
+        } catch (error) {
+            return handleTiendasError(c, error);
+        }
+    });
+
+    app.get('/panel/insights', async (c) => {
+        try {
+            const { user, accountId } = await requireUserAndWorkspace(c);
+            const period = z.enum(INSIGHT_PERIODS).catch('month').parse(c.req.query('period'));
+            const store = await ensureDefaultTiendaStore(accountId, user.id);
+            return c.json({ ok: true, insights: await tiendaInsights(store.id, period) });
         } catch (error) {
             return handleTiendasError(c, error);
         }

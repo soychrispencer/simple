@@ -1,56 +1,45 @@
 'use client';
 
-import { useMemo } from 'react';
-import { PanelBarsCard, PanelCard, PanelEmptyState, PanelMonthsCard, PanelNumbers } from '@simple/ui/panel';
+import { useCallback, useMemo } from 'react';
+import { PanelInsightsPage, PanelInsightsView, PanelRankCard } from '@simple/ui/panel';
+import type { InsightPeriod } from '@simple/utils';
 import type { Serenata } from '@/lib/serenatas-api';
+import { useMyMariachi } from '@/hooks/use-my-mariachi';
+import { panelSectionHref } from '@/lib/panel-routes';
+import { resolveSerenataBusinessTimezone } from '@/lib/serenata-dates';
+import { serenataInsights } from '@/lib/serenata-insights';
 import { money } from '@/components/panel/shared';
 
+const units = ['serenata', 'serenatas'] as const;
+const noMovement = ({ totals }: ReturnType<typeof serenataInsights>) => totals.completed + totals.cancelled === 0;
+
 export function EstadisticasView({ requests, work }: { requests: Serenata[]; work: Serenata[] }) {
+    const { mariachi } = useMyMariachi({ enabled: true });
+    const timezone = resolveSerenataBusinessTimezone(mariachi);
     // Solicitudes y trabajo llegan por separado; una misma serenata puede venir en los dos.
     const serenatas = useMemo(() => [...new Map([...requests, ...work].map((item) => [item.id, item])).values()], [requests, work]);
-
-    const stats = useMemo(() => {
-        const completed = serenatas.filter((item) => item.status === 'completed');
-        const earned = completed.reduce((sum, item) => sum + (item.price ?? 0), 0);
-        const rated = completed.filter((item) => item.clientRating != null);
-        const rating = rated.length ? rated.reduce((sum, item) => sum + (item.clientRating ?? 0), 0) / rated.length : null;
-        const byMonth = new Map<string, number>();
-        for (const item of completed) byMonth.set(item.eventDate.slice(0, 7), (byMonth.get(item.eventDate.slice(0, 7)) ?? 0) + (item.price ?? 0));
-        const months = [...byMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([month, amount]) => ({
-            key: month,
-            label: new Date(`${month}-01T12:00:00`).toLocaleDateString('es-CL', { month: 'short' }),
-            amount,
-            text: money(amount),
-        }));
-        const own = serenatas.filter((item) => item.source === 'own_lead').length;
-        return { completed: completed.length, earned, rating, months, own, platform: serenatas.length - own };
-    }, [serenatas]);
-
-    if (serenatas.length === 0) {
-        return <PanelCard><PanelEmptyState title="Aún no hay nada que medir" description="Con tu primera serenata verás aquí cuánto ganas y de dónde llegan tus clientes." /></PanelCard>;
-    }
+    const load = useCallback(async (period: InsightPeriod) => serenataInsights(serenatas, period, timezone), [serenatas, timezone]);
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <PanelNumbers
-                signal={{ title: 'Has ganado', value: money(stats.earned), detail: stats.completed === 1 ? 'En 1 serenata realizada' : `En ${stats.completed} serenatas realizadas` }}
-                rows={[
-                    { label: 'Te pidieron', value: serenatas.length === 1 ? '1 serenata' : `${serenatas.length} serenatas` },
-                    ...(stats.completed > 0 ? [{ label: 'Promedio por serenata', value: money(Math.round(stats.earned / stats.completed)) }] : []),
-                    ...(stats.rating !== null ? [{ label: 'Nota de tus clientes', value: `${stats.rating.toLocaleString('es-CL', { maximumFractionDigits: 1 })} de 5` }] : []),
-                ]}
-            />
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
-                {stats.months.length > 1 ? <PanelMonthsCard title="Lo que ganaste por mes" months={stats.months} empty="" /> : null}
-                <PanelBarsCard
-                    title="De dónde llegan"
-                    of={serenatas.length}
-                    items={[
-                        { key: 'own', label: 'Clientes tuyos', value: stats.own, amount: stats.own },
-                        { key: 'platform', label: 'Por Simple', value: stats.platform, amount: stats.platform },
+        <PanelInsightsPage load={load} isEmpty={noMovement} empty="Cuando realices una serenata verás aquí cuánto ganas y de dónde llegan tus clientes.">
+            {(data, busy) => (
+                <PanelInsightsView
+                    data={data}
+                    busy={busy}
+                    action={(lead) => (lead === 'earned' ? { label: 'Ver mis cobros', href: panelSectionHref('finanzas') } : undefined)}
+                    metrics={[
+                        { key: 'earned', label: 'Ganado', title: 'Ganaste', money, lead: true },
+                        { key: 'completed', label: 'Serenatas realizadas', unit: units, lead: true },
+                        { key: 'average', label: 'Promedio por serenata', money, dashAtZero: true },
+                        { key: 'fromApp', label: 'Llegaron por Simple' },
+                        { key: 'rating', label: 'Nota de tus clientes', money: (value) => `${value.toLocaleString('es-CL')} de 5`, dashAtZero: true, detail: null },
+                        { key: 'cancelled', label: 'Canceladas' },
                     ]}
-                />
-            </div>
-        </div>
+                >
+                    <PanelRankCard title="De dónde llegan" unit={units} money={money} items={data.lists.sources} />
+                    <PanelRankCard title="Dónde tocas más" unit={units} money={money} items={data.lists.places} />
+                </PanelInsightsView>
+            )}
+        </PanelInsightsPage>
     );
 }

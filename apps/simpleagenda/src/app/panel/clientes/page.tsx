@@ -324,52 +324,43 @@ export default function ClientesPage() {
         <div className="container-app panel-page py-4 lg:pt-0 lg:pb-8">
             <PanelPageHeader
                 title={countTitle(loading ? 0 : clients.length, vocab.client, vocab.clients)}
+                filters={(
+                    <>
+                        <PanelSearchField className="w-full lg:w-80" label={`Buscar ${vocab.clients}`} placeholder="Nombre, correo o teléfono" value={query} onChange={setQuery} />
+                        {clients.length > 0 ? (
+                            <SimpleTabs
+                                filter
+                                bleed={false}
+                                label={`Filtrar ${vocab.clients}`}
+                                items={quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => ({ id: key, label, count: key === 'all' ? null : filterCounts[key] }))}
+                                value={quickFilter}
+                                onChange={chooseQuickFilter}
+                            >
+                                {tags.map((tag) => (
+                                    <button key={tag.id} type="button" aria-pressed={selectedTagId === tag.id} onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)} className="simple-chip">
+                                        <IconTag size={16} aria-hidden />
+                                        {tag.name}
+                                        <span className="simple-chip__count">{clients.filter((client) => client.tagIds?.includes(tag.id)).length}</span>
+                                    </button>
+                                ))}
+                            </SimpleTabs>
+                        ) : null}
+                    </>
+                )}
                 actions={(
                     <>
-                        <button type="button" onClick={() => setShowImport(true)} className="simple-chip hidden lg:inline-flex">
-                            <IconUpload size={18} aria-hidden /> Importar
-                        </button>
-                        {clients.length > 0 && (
-                            <button type="button" onClick={exportCSV} className="simple-chip hidden lg:inline-flex">
-                                <IconDownload size={18} aria-hidden /> Exportar
-                            </button>
-                        )}
-                        <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink lg:hidden" aria-label={vocab.newClient}>
-                            Agregar
-                        </button>
-                        <button type="button" onClick={openCreate} className="simple-chip simple-chip--ink hidden lg:inline-flex">
-                            <IconPlus size={18} aria-hidden /> {vocab.newClient}
-                        </button>
+                        {clients.length > 0 ? <button type="button" onClick={openCreate} className="simple-chip"><IconPlus size={18} aria-hidden /> {vocab.newClient}</button> : null}
+                        <SimpleMenu
+                            label={`Más opciones de ${vocab.clients}`}
+                            soft={false}
+                            items={[
+                                { label: 'Importar', icon: <IconUpload size={18} aria-hidden />, onSelect: () => setShowImport(true) },
+                                clients.length > 0 && { label: 'Exportar', icon: <IconDownload size={18} aria-hidden />, onSelect: exportCSV },
+                            ]}
+                        />
                     </>
                 )}
             />
-
-            {/* En el celular el buscador se abre con la lupa. */}
-            <div className="lg:mb-4 lg:flex lg:items-start lg:gap-3">
-            <PanelSearchField className="mb-3 lg:mb-0 lg:w-80 lg:shrink-0" label={`Buscar ${vocab.clients}`} placeholder="Nombre, correo o teléfono" value={query} onChange={setQuery} />
-
-            {/* Filtros rápidos y etiquetas */}
-            {clients.length > 0 && (
-                <SimpleTabs
-                    filter
-                    bleed={false}
-                    className="-mx-4 mb-4 px-4 lg:mx-0 lg:mb-0 lg:flex-wrap lg:px-0"
-                    label={`Filtrar ${vocab.clients}`}
-                    items={quickFilters.filter(({ key }) => key === 'all' || key === quickFilter || filterCounts[key] > 0).map(({ key, label }) => ({ id: key, label, count: key === 'all' ? null : filterCounts[key] }))}
-                    value={quickFilter}
-                    onChange={chooseQuickFilter}
-                >
-                    {tags.map((tag) => (
-                        <button key={tag.id} type="button" aria-pressed={selectedTagId === tag.id} onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)} className="simple-chip">
-                            <IconTag size={16} aria-hidden />
-                            {tag.name}
-                            <span className="simple-chip__count">{clients.filter((client) => client.tagIds?.includes(tag.id)).length}</span>
-                        </button>
-                    ))}
-                </SimpleTabs>
-            )}
-
-            </div>
 
             {quickFilter === 'inactive' && filtered.length > 0 && (
                 <div className="simple-notice mb-4">
@@ -507,14 +498,6 @@ export default function ClientesPage() {
 
             <div className="mt-4 flex flex-wrap gap-2">
                 <Link href="/panel/clientes/referidos" className="simple-chip">Recomendaciones</Link>
-                <button type="button" onClick={() => setShowImport(true)} className="simple-chip lg:hidden">
-                    <IconUpload size={18} aria-hidden /> Importar
-                </button>
-                {clients.length > 0 && (
-                    <button type="button" onClick={exportCSV} className="simple-chip lg:hidden">
-                        <IconDownload size={18} aria-hidden /> Exportar
-                    </button>
-                )}
             </div>
 
             {/* ── Edit modal ──────────────────────────────────────────── */}

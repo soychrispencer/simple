@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { withListingCounts } from '../platform/item-views.js';
 import type { ListingAccessControl } from './access.js';
 import { ListingWriteAuthorizationError } from './persist.js';
 import { resolveUniqueListingHref } from './href-slug.js';
@@ -260,7 +261,7 @@ export function createListingsRouter(deps: ListingsRouterDeps) {
             canDelete: await canDeleteListing(user, listing),
         })));
 
-        return c.json({ ok: true, items });
+        return c.json({ ok: true, items: await withListingCounts(items, { contacts: true }) });
     });
 
     app.post('/', async (c) => {

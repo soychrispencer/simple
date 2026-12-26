@@ -85,6 +85,8 @@ La `0276` guarda quién canjeó cada pase exclusivo de SimpleFans, para que nadi
 
 La `0277` agrega los índices que faltaban en las relaciones de SimpleResto.
 
+La `0287` guarda cuántas veces se abre cada aviso y cada producto por día, para las estadísticas. SimpleContable usa los números `0280` a `0286` en su rama.
+
 **Aplicar con auditoría previa y respaldo recuperable:**
 
 Con `NODE_ENV=production`, la API y los scripts operativos no leen `.env` ni `.env.local`; configura `DATABASE_URL` y los secretos productivos en Coolify o en el entorno seguro del operador. En desarrollo local, los archivos dotenv siguen disponibles.

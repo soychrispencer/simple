@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelStart, PanelPageLoading } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelMonthCard, PanelSignalCard, PanelStart, PanelPageLoading } from '@simple/ui/panel';
 import { fmtTodayLabel } from '@simple/utils';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
@@ -25,7 +25,7 @@ export default function TicketsHomePage() {
     if (failed) return <p className="simple-notice simple-notice--error">No pudimos cargar tu resumen. Recarga la página en un momento.</p>;
     if (!data) return <PanelPageLoading label="Cargando tu resumen" />;
 
-    const { summary, organizer, payment } = data;
+    const { month, organizer, payment } = data;
     const now = Date.now();
     const [next, ...later] = data.events.filter((event) => ['published', 'sold_out', 'sales_paused'].includes(event.status) && Date.parse(event.endsAt) >= now)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -42,13 +42,17 @@ export default function TicketsHomePage() {
         ...(!payment.connected ? [{ icon: IconCreditCard, title: 'Conecta Mercado Pago', detail: 'Para vender con tarjeta y recibir el dinero en tu cuenta', href: '/panel/configuracion?s=pagos', action: 'Conectar' }] : []),
         ...drafts.slice(0, 3).map((event) => ({ icon: IconPencil, title: event.title, detail: 'En borrador, falta publicarlo', href: `/panel/eventos/${encodeURIComponent(event.id)}`, action: 'Terminar' })),
     ];
+    const pageLinks = [
+        ...(next && !isToday ? [{ href: `/panel/accesos?eventId=${encodeURIComponent(next.id)}`, title: 'Escanear entradas' }] : []),
+        ...(organizer.slug ? [{ href: `/organizador/${encodeURIComponent(organizer.slug)}`, title: 'Ver mi página', detail: `${organizer.displayName}, ${plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}` }] : []),
+    ];
     const left = next ? next.ticketTypes.reduce((sum, type) => sum + type.quantity, 0) - next.ticketsSold : 0;
 
     return (
         <PanelHome
             title={settingUp ? 'Prepara tu primer evento' : isToday ? 'Hoy es el día' : next ? 'Tu próximo evento' : 'Todo al día'}
             description={fmtTodayLabel('America/Santiago')}
-            actions={<PanelHomeAction mobile href="/panel/eventos/nuevo" label="Crear evento" />}
+            actions={<PanelHomeAction href="/panel/eventos/nuevo" label="Crear evento" />}
         >
 
             <PanelHomeMain>
@@ -85,19 +89,20 @@ export default function TicketsHomePage() {
             </PanelHomeMain>
 
             <PanelHomeSide>
-                <PanelFiguresCard
-                    title={data.events.length > 0 ? 'En total' : 'Tu página'}
-                    link={data.events.length > 0 ? { href: '/panel/ventas', label: 'Finanzas' } : undefined}
-                    figures={data.events.length === 0 ? [] : [
-                        { href: '/panel/ventas', label: summary.providerFees > 0 ? 'Recibido, ya sin la tarifa de Mercado Pago' : 'Recibido', value: formatClp(summary.netCollected) },
-                        { href: '/panel/asistentes', label: 'Entradas vendidas', value: summary.paidTickets.toLocaleString('es-CL') },
-                        { href: '/panel/eventos', label: 'Eventos', value: data.events.length.toLocaleString('es-CL') },
-                    ]}
-                    links={[
-                        ...(next && !isToday ? [{ href: `/panel/accesos?eventId=${encodeURIComponent(next.id)}`, title: 'Escanear entradas' }] : []),
-                        ...(organizer.slug ? [{ href: `/organizador/${encodeURIComponent(organizer.slug)}`, title: 'Ver mi página', detail: `${organizer.displayName}, ${plural(organizer.followers ?? 0, 'seguidor', 'seguidores')}` }] : []),
-                    ]}
-                />
+                {month && !settingUp ? (
+                    <PanelMonthCard
+                        month={month}
+                        statsHref="/panel/reportes"
+                        metrics={[
+                            { key: 'received', label: 'Recibido', money: formatClp, lead: true, href: '/panel/ventas' },
+                            { key: 'tickets', label: 'Entradas vendidas', unit: ['entrada', 'entradas'], lead: true, href: '/panel/asistentes' },
+                            { key: 'visits', label: 'Visitas', unit: ['visita', 'visitas'], lead: true },
+                            { key: 'averageOrder', label: 'Compra promedio', money: formatClp, dashAtZero: true },
+                            { key: 'newBuyers', label: 'Compradores nuevos' },
+                        ]}
+                        links={pageLinks}
+                    />
+                ) : pageLinks.length > 0 ? <PanelFiguresCard title="Tu página" figures={[]} links={pageLinks} /> : null}
                 {settingUp ? (
                     <PanelFiguresCard
                         title="También puedes"

@@ -322,9 +322,9 @@ export default function TeamVisitsPage() {
                         ? <>Revisa las visitas y reuniones que te asignaron en {state?.accountName || 'tu equipo'}. Si conectas Google Calendar en <a href="/panel/configuracion/integraciones" className="font-medium underline underline-offset-2">Calendarios</a>, también las verás allí.</>
                         : <>Organiza visitas a tus propiedades y reuniones con clientes. Si conectas Google Calendar desde <a href="/panel/configuracion/integraciones" className="font-medium underline underline-offset-2">Calendarios</a>, también verás allí tus actividades.</>}
                 actions={state?.enabled ? (
-                    <PanelButton type="button" onClick={startCreate} disabled={loading}>
-                        <IconPlus size={16} /> Agendar
-                    </PanelButton>
+                    <button type="button" className="simple-chip" onClick={startCreate} disabled={loading}>
+                        <IconPlus size={18} aria-hidden /> Agendar
+                    </button>
                 ) : undefined}
             />
 

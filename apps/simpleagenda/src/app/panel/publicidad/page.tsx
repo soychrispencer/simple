@@ -23,7 +23,7 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import {
-    PanelTitleActions,
+    PanelSectionBar,
     PanelButton,
     PanelField,
     PanelNotice,
@@ -1098,12 +1098,11 @@ function PublicidadPage() {
 
     const wizard = (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4">
-                <div className="panel-title-row flex items-center justify-between gap-3">
-                    <p className="text-lg font-semibold text-fg">Nueva campaña</p>
-                    <PanelTitleActions><PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton></PanelTitleActions>
-                </div>
-                <Stepper step={wizardStep} onBack={setWizardStep} />
+            <div>
+                <PanelPageHeader title="Nueva campaña" className="mb-0!" />
+                <PanelSectionBar className="mt-5" actions={<button type="button" className="simple-chip" disabled={paying} onClick={cancelCreating}><IconX size={18} aria-hidden /> Cancelar</button>}>
+                    <Stepper step={wizardStep} onBack={setWizardStep} />
+                </PanelSectionBar>
             </div>
 
             {wizardStep === 1 ? (
@@ -1404,9 +1403,10 @@ function PublicidadPage() {
                 <PanelPageHeader
                     title="Promoción"
                     description={`Creamos y gestionamos tus anuncios para traerte más ${vocab.clients}.`}
-                    actions={canCreate && hasHistory ? <PanelButton variant="primary" className="whitespace-nowrap" onClick={() => startCreating()}><IconPlus size={16} /> Nueva campaña</PanelButton> : null}
+                    actions={canCreate && hasHistory ? <button type="button" className="simple-chip" onClick={() => startCreating()}><IconPlus size={18} aria-hidden /> Nueva campaña</button> : null}
+                    filters={<PanelSectionTabs items={promotionTabs} activeKey="anuncios" ariaLabel="Secciones de promoción" />}
+                    className="mb-0!"
                 />
-                <PanelSectionTabs items={promotionTabs} activeKey="anuncios" ariaLabel="Secciones de promoción" />
                 </>
             ) : null}
 

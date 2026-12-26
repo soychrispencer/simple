@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { IconCreditCard, IconMessageQuestion, IconPackage, IconPhoto } from '@tabler/icons-react';
 import type { TiendaProductCardView } from '@simple/types';
 import { SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, PanelStart, PanelPageLoading, type PanelShelfItem } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelMonthCard, PanelSignalCard, PanelStart, PanelPageLoading, type PanelShelfItem } from '@simple/ui/panel';
 import { fmtTodayLabel, normalizeTimezone } from '@simple/utils';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse, type TiendasHomeResponse } from '@/lib/tiendas-api';
@@ -56,7 +56,8 @@ export default function SellerHomePage() {
     if (loading) return <PanelPageLoading />;
     if (!data) return <p className="simple-notice simple-notice--error">No pudimos cargar tu tienda. Recarga la página en un momento.</p>;
 
-    const { store, metrics, lowStockProducts } = data;
+    const { store, metrics, lowStockProducts, month } = data;
+    const pageLinks = [{ href: `/tienda/${store.slug}`, title: 'Ver mi tienda', detail: store.displayName }];
     const hasPayments = store.mpConnected || store.acceptsBankTransfer || store.acceptsCashOnPickup;
     const hasProducts = metrics.activeProducts > 0;
     const questions = metrics.unansweredQuestionsCount;
@@ -78,7 +79,7 @@ export default function SellerHomePage() {
         : orders > 0 ? (orders === 1 ? 'Tienes 1 pedido por atender' : `Tienes ${orders} pedidos por atender`) : 'Todo al día';
 
     return (
-        <PanelHome title={headline} description={fmtTodayLabel(normalizeTimezone(null))} actions={<PanelHomeAction href="/panel/publicar" label="Publicar" />}>
+        <PanelHome title={headline} description={fmtTodayLabel(normalizeTimezone(null))}>
 
             <PanelHomeMain>
                 {settingUp ? (
@@ -104,16 +105,20 @@ export default function SellerHomePage() {
             </PanelHomeMain>
 
             <PanelHomeSide>
-                <PanelFiguresCard
-                    title="Tu tienda"
-                    link={hasActivity ? { href: '/panel/estadisticas', label: 'Estadísticas' } : undefined}
-                    figures={!hasActivity ? [] : [
-                        ...(orders > 0 ? [{ href: '/panel/estadisticas', label: 'Vendido', value: formatClp(metrics.revenueClp) }] : []),
-                        { href: '/panel/productos', label: metrics.maxActiveProducts != null ? `de ${metrics.maxActiveProducts} productos` : 'Productos', value: metrics.activeProducts.toLocaleString('es-CL') },
-                        { href: '/panel/estadisticas', label: 'Visitas', value: metrics.totalViews.toLocaleString('es-CL') },
-                    ]}
-                    links={[{ href: `/tienda/${store.slug}`, title: 'Ver mi tienda', detail: store.displayName }]}
-                />
+                {hasActivity ? (
+                    <PanelMonthCard
+                        month={month}
+                        statsHref="/panel/estadisticas"
+                        metrics={[
+                            { key: 'revenue', label: 'Vendido', money: formatClp, lead: true, href: '/panel/finanzas' },
+                            { key: 'orders', label: 'Pedidos pagados', unit: ['pedido', 'pedidos'], href: '/panel/pedidos' },
+                            { key: 'visits', label: 'Visitas', unit: ['visita', 'visitas'], lead: true },
+                            { key: 'averageOrder', label: 'Compra promedio', money: formatClp, dashAtZero: true },
+                            { key: 'newBuyers', label: 'Clientes nuevos', href: '/panel/clientes' },
+                        ]}
+                        links={pageLinks}
+                    />
+                ) : <PanelFiguresCard title="Tu tienda" figures={[]} links={pageLinks} />}
                 {settingUp ? (
                     <PanelFiguresCard
                         title="Comprar"

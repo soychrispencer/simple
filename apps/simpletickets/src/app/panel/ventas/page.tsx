@@ -106,8 +106,7 @@ export default function OrganizerSalesPage() {
     if (data && !loading && !q && status === 'all' && data.orders.length === 0) {
         return (
             <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-                <PanelPageHeader className="mb-0! lg:mb-0!" title="Finanzas" />
-                <PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />
+                <PanelPageHeader title="Finanzas" className="mb-0!" filters={<PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />} />
                 <PanelCard><PanelEmptyState title="Aún no tienes ventas" description="Cuando alguien compre una entrada, verás aquí quién fue y cuánto recibiste." action={<Link href="/panel/eventos" className="simple-chip simple-chip--soft">Ver mis eventos</Link>} /></PanelCard>
             </div>
         );
@@ -115,8 +114,7 @@ export default function OrganizerSalesPage() {
 
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <PanelPageHeader className="mb-0! lg:mb-0!" title="Finanzas" actions={<a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>} />
-            <PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />
+            <PanelPageHeader title="Finanzas" actions={<a href={getSalesExportCsvUrl({ q, status })} download className="simple-chip"><IconDownload size={18} aria-hidden />Exportar</a>} className="mb-0!" filters={<PanelSectionTabs items={financeTabs} activeKey="ordenes" ariaLabel="Secciones de finanzas" />} />
 
             {data ? (
                 <PanelNumbers

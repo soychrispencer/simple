@@ -96,8 +96,8 @@ export default function ReservationsPage() {
                 title="Reservas"
                 actions={(
                     <>
-                        <PanelButton variant="secondary" className="h-11 px-4" onClick={() => setEditing({ kind: 'waitlist', reservation: null })}>Anotar en la espera</PanelButton>
-                        <PanelButton variant="primary" className="h-11 px-4" onClick={() => setEditing({ kind: 'booking', reservation: null })}><IconPlus size={18} /> Nueva reserva</PanelButton>
+                        <button type="button" className="simple-chip" onClick={() => setEditing({ kind: 'waitlist', reservation: null })}>Anotar en la espera</button>
+                        <button type="button" className="simple-chip" onClick={() => setEditing({ kind: 'booking', reservation: null })}><IconPlus size={18} aria-hidden /> Nueva reserva</button>
                     </>
                 )}
             />

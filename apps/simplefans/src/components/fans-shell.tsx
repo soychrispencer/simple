@@ -405,6 +405,9 @@ export function FansShell({
                 activeHref={activeHref}
                 frame={{
                     appId: 'simplefans',
+                    primary: !user ? { label: 'Crear cuenta', plain: true, onClick: () => openAuth('register') }
+                        : canQuickPublish || menuPending ? { label: 'Publicar', onClick: () => openPublishModal({ profileId: managed?.id }) }
+                            : activeCreator ? null : { label: 'Crear mi página', href: '/studio' },
                     notificationSlot: notificationsButton,
                     onLogout: user ? () => void logout() : undefined,
                     tools: <CurrencySelect className="simple-side__currency" value={currency} onChange={onCurrencyChange} />,

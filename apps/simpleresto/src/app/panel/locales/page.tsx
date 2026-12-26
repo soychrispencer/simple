@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconArrowRight, IconBuildingStore, IconPlus, IconTrendingDown, IconTrendingUp } from '@tabler/icons-react';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
-import { PanelButton, PanelNotice, PanelPageFrame, PanelScrollModal, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
+import { PanelNotice, PanelPageFrame, PanelScrollModal, SkeletonList, usePanelConfirm, useToast } from '@simple/ui/panel';
 import { LocationForm } from '@/components/locations/location-form';
 import { useResto } from '@/components/resto-context';
 import { RestoPageHeader } from '@/components/ui/resto-page-header';
@@ -71,7 +71,7 @@ export default function BranchesPage() {
         <PanelPageFrame>
             <RestoPageHeader
                 title="Estadísticas"
-                actions={can('location:manage') ? <PanelButton variant="primary" className="h-11 px-5" onClick={() => setAdding(true)}><IconPlus size={18} stroke={2} /> Agregar local</PanelButton> : null}
+                actions={can('location:manage') ? <button type="button" className="simple-chip" onClick={() => setAdding(true)}><IconPlus size={18} aria-hidden /> Agregar local</button> : null}
             />
             {error ? <div className="mt-4"><PanelNotice tone="error">{error}</PanelNotice></div> : null}
             {!overview && !error ? <div className="mt-4"><SkeletonList count={3} /></div> : null}

@@ -61,8 +61,7 @@ export default function SellerCouponsPage() {
 
     return (
         <div className="grid gap-4">
-            <PanelPageHeader title="Promoción" actions={coupons.length > 0 ? <button type="button" className="simple-chip simple-chip--ink" onClick={openForm}><IconPlus size={18} aria-hidden /> Nuevo cupón</button> : undefined} />
-            <PanelSectionTabs items={promotionTabs} activeKey="cupones" ariaLabel="Secciones de promoción" />
+            <PanelPageHeader title="Promoción" actions={coupons.length > 0 ? <button type="button" onClick={openForm}><IconPlus size={18} aria-hidden /> Nuevo cupón</button> : undefined} filters={<PanelSectionTabs items={promotionTabs} activeKey="cupones" ariaLabel="Secciones de promoción" />} />
             {error && !creating ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             {creating ? <PanelScrollModal title="Nuevo cupón" size="sm" onClose={() => setCreating(false)}><form onSubmit={handleCreate} className="grid gap-4">
@@ -82,7 +81,7 @@ export default function SellerCouponsPage() {
             </form></PanelScrollModal> : null}
 
             {loading ? <SimpleLoading label="Cargando tus cupones" /> : coupons.length === 0 ? (
-                <PanelCard><PanelEmptyState title="Aún no tienes cupones" description="Un código con descuento para compartir con tus clientes. Desde el plan Pro." action={<button type="button" className="simple-chip simple-chip--ink" onClick={openForm}>Crear cupón</button>} /></PanelCard>
+                <PanelCard><PanelEmptyState title="Aún no tienes cupones" description="Un código con descuento para compartir con tus clientes. Desde el plan Pro." action={<button type="button" className="simple-chip" onClick={openForm}>Crear cupón</button>} /></PanelCard>
             ) : (
                 <ul className="simple-card px-5 py-2">
                     {coupons.map((coupon) => (

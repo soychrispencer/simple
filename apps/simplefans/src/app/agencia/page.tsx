@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
-import { PanelTitleActions, PanelButton, PanelField, PanelScrollModal, usePanelConfirm } from '@simple/ui/panel';
+import { PanelSectionBar, PanelButton, PanelField, PanelScrollModal, usePanelConfirm } from '@simple/ui/panel';
 import { useAuth } from '@simple/auth';
 import {
     convertFansAmount,
@@ -299,15 +299,17 @@ function AgencyContent() {
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
                 {loading ? <StudioSkeleton /> : !data ? <button type="button" className="simple-chip simple-chip--ink justify-self-start" onClick={() => { setLoading(true); void load(); }}>Intentar de nuevo</button> : (
                     <>
-                        <header className="panel-title-row flex flex-wrap items-center justify-between gap-4 lg:items-start">
-                            <div className="flex min-w-0 items-center gap-4">
+                        <header>
+                            <div className="panel-title-row flex min-w-0 items-center gap-4">
                                 <CreatorAvatar src={data.agency?.logoUrl} name={data.agencyName || 'Agencia'} size="lg" />
                                 <h1 className="type-section-title lg:text-[2.75rem]!">{data.agencyName || 'Tu agencia'}</h1>
                             </div>
-                            <PanelTitleActions className="flex flex-wrap gap-2">
-                                {data.agency?.isOwner ? <button type="button" onClick={() => setEditingAgency(true)} className="simple-chip">Editar</button> : null}
+                            <PanelSectionBar
+                                className="mt-5"
+                                actions={data.agency?.isOwner ? <button type="button" onClick={() => setEditingAgency(true)} className="simple-chip">Editar</button> : null}
+                            >
                                 <Link href="/cuenta?tab=plan" className="simple-chip">{data.slots.used} de {data.slots.max} {data.slots.max === 1 ? 'página' : 'páginas'}</Link>
-                            </PanelTitleActions>
+                            </PanelSectionBar>
                         </header>
 
                         {editingAgency && data.agency?.isOwner ? (

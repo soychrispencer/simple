@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconListDetails, IconMapPin, IconReceipt2, IconWorld, type Icon } from '@tabler/icons-react';
 import { SimpleTaskList } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelPageFrame, PanelSignalCard, PanelStart } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeMain, PanelHomeSide, PanelPageFrame, PanelSignalCard, PanelStart } from '@simple/ui/panel';
 import { useNowBoard, type RestoTodo } from '@/components/home/now-board';
 import { DayCard } from '@/components/home/day-card';
+import { MonthCard } from '@/components/home/month-card';
 import { useResto } from '@/components/resto-context';
 import { settingsHref } from '@/lib/navigation';
 import { restoCatalogApi, restoTillApi, type RestoLocation } from '@/lib/resto-api';
@@ -105,7 +106,7 @@ function RestoHome({ location }: { location: RestoLocation }) {
 
     return (
         <PanelPageFrame>
-            <PanelHome title={title} description={todayLabel(location.timezone)} actions={flags.ordering && flags.pos && catalogEnabled ? <PanelHomeAction href="/panel/vender" label="Nueva venta" /> : null}>
+            <PanelHome title={title} description={todayLabel(location.timezone)}>
                 <PanelHomeMain>
                     {first ? (
                         <PanelSignalCard text title="Lo primero" value={first.title} detail={first.detail} action={{ href: first.href, label: first.action }} />
@@ -120,6 +121,7 @@ function RestoHome({ location }: { location: RestoLocation }) {
                 </PanelHomeMain>
 
                 <PanelHomeSide>
+                    {seesSales && !settingUp ? <MonthCard location={location} /> : null}
                     {board && !settingUp ? (
                         <PanelFiguresCard
                             title="Tu local ahora"

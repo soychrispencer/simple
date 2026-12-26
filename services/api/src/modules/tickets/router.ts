@@ -31,6 +31,7 @@ import {
     updateAccountOrganizerBrand,
     updateDefaultTicketOrganizer,
 } from './organizers.js';
+import { ticketInsights } from './insights.js';
 import { exportEventAttendeesCsv, exportOrganizerSalesCsv } from './reports.js';
 import { requireTicketCapability } from './staff.js';
 import {
@@ -114,6 +115,7 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
             const sales = permissions.capabilities.has('manage_finance') || permissions.capabilities.has('manage_events')
                 ? await listOrganizerSales(accountId, { limit: 10 })
                 : null;
+            const month = sales ? await ticketInsights(accountId, 'month') : null;
 
             const blockers: string[] = [];
             if (!isMercadoPagoOperatorOAuthConfigured()) {
@@ -136,6 +138,7 @@ export function createTicketsRouter(deps: TicketsRouterDeps) {
                     readyForPaidSales: blockers.length === 0,
                 },
                 capabilities: [...permissions.capabilities],
+                month,
                 summary: sales?.summary ?? {
                     paidGross: 0,
                     providerFees: 0,

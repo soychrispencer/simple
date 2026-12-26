@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RestoSubscriptionRecord } from '../billing/service.js';
 import { resolveRestoActor } from '../tenant/service.js';
 import { createRestoHarness, RESTO_MIGRATIONS, type RestoHarness, type RestoTestUser } from '../test-support.js';
+import { getMonthInsights } from './month.js';
 import { getSalesReport } from './service.js';
 
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
@@ -112,6 +113,17 @@ describe.skipIf(!databaseUrl)('SimpleResto administración (Postgres)', () => {
         const empty = morning.sales;
         expect(empty).toEqual({ totalMinor: 0, paymentCount: 0, averageMinor: null, deliveryFeeMinor: 0, discountMinor: 0 });
         expect(morning.preparation).toEqual({ averageSeconds: null, orderCount: 0 });
+    });
+
+    it('el mes suma lo mismo que el reporte de esos días', async () => {
+        const now = '2026-12-15T12:00:00-03:00';
+        const actor = await resolveRestoActor(harness.db, owner.userId);
+        const { totals } = await getMonthInsights(harness.db, actor, row, new Date(now));
+        const { sales } = await report('2026-12-01', '2026-12-15', now);
+        expect(totals).toMatchObject({ sales: sales.totalMinor, payments: sales.paymentCount, average: sales.averageMinor });
+        expect((await harness.request('GET', `${base()}/reports/month`, owner)).status).toBe(200);
+        expect((await harness.request('GET', `${base()}/reports/month`, staff)).status).toBe(403);
+        expect((await harness.request('GET', `${base()}/reports/month`, outsider)).status).toBe(404);
     });
 
     it('protege el reporte y valida las fechas', async () => {

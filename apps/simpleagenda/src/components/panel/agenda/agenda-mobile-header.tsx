@@ -1,4 +1,5 @@
-import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react';
+import { IconCalendar, IconCalendarMonth, IconChevronLeft, IconChevronRight, IconHourglass, IconSearch } from '@tabler/icons-react';
+import { SimpleMenu } from '@simple/ui/layout';
 import { localDateKey } from '@simple/utils';
 import { addDays, capitalize, getWeekStart, type ViewMode } from './agenda-helpers';
 import { PanelPageHeader, PanelWeekStrip } from '@simple/ui/panel';
@@ -38,33 +39,28 @@ export function AgendaMobileHeader({
             <PanelPageHeader
                 className="mb-0!"
                 title={title}
+                description={isMonth ? shown.getFullYear() : monthLabel}
                 actions={(
                     <>
-                    <button type="button" onClick={onOpenWaitlist} className="simple-chip" aria-label={`Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`}>
-                        Espera
-                        {waitlistCount > 0 ? <span className="simple-chip__count">{waitlistCount}</span> : null}
-                    </button>
-                    <button type="button" onClick={onToggleSearch} className="simple-round simple-round--quiet" aria-pressed={searchOpen} aria-label="Buscar y filtrar">
-                        <IconSearch size={20} aria-hidden />
-                        {filtersActive && !searchOpen ? <span className="simple-count simple-count--dot" /> : null}
-                    </button>
+                        {!isToday || isMonth ? <button type="button" onClick={onToday} className="simple-link px-2">Hoy</button> : null}
+                        <button type="button" onClick={() => (isMonth ? onMove(-1) : onDayChange(addDays(day, -7)))} className="simple-link w-11" aria-label={isMonth ? 'Mes anterior' : 'Semana anterior'}>
+                            <IconChevronLeft size={20} aria-hidden />
+                        </button>
+                        <button type="button" onClick={() => (isMonth ? onMove(1) : onDayChange(addDays(day, 7)))} className="simple-link w-11" aria-label={isMonth ? 'Mes siguiente' : 'Semana siguiente'}>
+                            <IconChevronRight size={20} aria-hidden />
+                        </button>
+                        <SimpleMenu
+                            label="Más opciones de la agenda"
+                            soft={false}
+                            items={[
+                                { label: isMonth ? 'Ver día' : 'Ver mes', icon: isMonth ? <IconCalendar size={18} aria-hidden /> : <IconCalendarMonth size={18} aria-hidden />, onSelect: () => onViewChange(isMonth ? 'day' : 'month') },
+                                { label: `Lista de espera${waitlistCount > 0 ? ` (${waitlistCount})` : ''}`, icon: <IconHourglass size={18} aria-hidden />, onSelect: onOpenWaitlist },
+                                { label: searchOpen ? 'Cerrar la búsqueda' : filtersActive ? 'Cambiar los filtros' : 'Buscar y filtrar', icon: <IconSearch size={18} aria-hidden />, onSelect: onToggleSearch },
+                            ]}
+                        />
                     </>
                 )}
             />
-
-            <div className="mt-4 flex items-center justify-between gap-2">
-                <p className="min-w-0 truncate text-(--fg-muted)">{isMonth ? shown.getFullYear() : monthLabel}</p>
-                <div className="flex shrink-0 items-center">
-                    {!isToday || isMonth ? <button type="button" onClick={onToday} className="simple-link px-2">Hoy</button> : null}
-                    <button type="button" onClick={() => onViewChange(isMonth ? 'day' : 'month')} className="simple-link px-2">{isMonth ? 'Ver día' : 'Ver mes'}</button>
-                    <button type="button" onClick={() => (isMonth ? onMove(-1) : onDayChange(addDays(day, -7)))} className="simple-link w-11" aria-label={isMonth ? 'Mes anterior' : 'Semana anterior'}>
-                        <IconChevronLeft size={20} aria-hidden />
-                    </button>
-                    <button type="button" onClick={() => (isMonth ? onMove(1) : onDayChange(addDays(day, 7)))} className="simple-link w-11" aria-label={isMonth ? 'Mes siguiente' : 'Semana siguiente'}>
-                        <IconChevronRight size={20} aria-hidden />
-                    </button>
-                </div>
-            </div>
 
             {isMonth ? null : (
                 <PanelWeekStrip weekStart={getWeekStart(day)} selectedKey={localDateKey(day)} todayKey={calendar.todayKey} countOn={calendar.countOn} unit={['cita', 'citas']} onPick={onDayChange} compact className="mt-2" />

@@ -163,10 +163,9 @@ export function AgendaReferralsContent() {
                     title="Recomendaciones"
                     description={`Quién te recomendó a quién, para agradecerle a tus ${vocab.clients}.`}
                     actions={
-                        <PanelButton variant="accent" size="sm" onClick={() => setShowCreate(true)}>
-                            <IconPlus size={15} />
-                            Registrar referido
-                        </PanelButton>
+                        <button type="button" className="simple-chip" onClick={() => setShowCreate(true)}>
+                            <IconPlus size={18} aria-hidden /> Registrar referido
+                        </button>
                     }
                 />
             </div>

@@ -21,11 +21,14 @@ mismo diseño, mismo orden, mismas piezas. Lo que cambia es el oficio y un color
 |---|---|
 | Menú, nombre, ícono y orden de las secciones | `buildPanelNav` y `panel-tree.ts` (único lugar donde se deciden) |
 | Marco del panel | `SimplePage`, `SimpleBar`; en marketplaces, `MarketplacePanelShell` |
-| Título de una página, con sus acciones | `PanelPageHeader` (`countTitle` para «12 clientes») |
+| Título de una página | `PanelPageHeader` (`countTitle` para «12 clientes») |
 | Menú de la cuenta (sitio y panel) | `PanelAccountMenu` |
-| Botones de la página, junto al título | `PanelTitleActions` (ya viene en `PanelPageHeader` y `PanelHome`) |
+| Filtros y botones propios de una sección | `filters` y `actions` de `PanelPageHeader`; si los maneja una lista de más abajo, `PanelSectionAction`; suelto, `PanelSectionBar` |
+| Botón grande de la app, arriba a la derecha | `primary` en `frame` de `PanelShell`: uno solo, igual en todas las secciones |
 | Inicio | `PanelHome`, `PanelHomeHeader`, `PanelHomeMain`, `PanelHomeSide` |
-| Números | `PanelNumbers`, `PanelBarsCard`, `PanelMonthsCard`, `PanelFiguresCard` |
+| «Este mes» y Estadísticas | `PanelMonthCard`, `PanelInsightsPage`, `PanelInsightsView`, `PanelRankCard`; los períodos y la comparación, `buildInsights` en `@simple/utils` |
+| Visitas a un aviso o producto | `trackItemView` en `@simple/utils` |
+| Números | `PanelNumbers`, `PanelBarsCard`, `PanelColumnsCard`, `PanelFiguresCard`, `PanelTrend` (comparado con antes) |
 | Clientes y fichas | `PanelPeopleList`, `PanelPersonHeader`, `PanelTimeline` |
 | Listas y pendientes | `SimpleListCard`, `SimpleTaskList`, clase `simple-row` |
 | Filtros, períodos y pestañas | `SimpleTabs`, `PanelSearchField` |
@@ -46,13 +49,15 @@ Configuración. Entre Inicio y Clientes va lo propio del oficio.
 
 - **Mi negocio** es una sección del menú: lo que ven o usan los clientes.
 - **Configuración** es solo la cuenta de la persona. No mezcla nada del negocio.
-- El menú solo navega. Avisos, modo claro u oscuro y cuenta van arriba a la derecha.
+- El menú solo navega. Avisos, modo claro u oscuro, cuenta y el botón grande de la app van arriba a la derecha, siempre
+  los mismos y en el mismo lugar. Lo propio de cada sección va bajo el título, en la fila de sus filtros.
 
 ## Diseño
 
 - Blanco, negro y grises. El color de la app va en su ícono, una acción o **un bloque por pantalla**, con texto negro encima.
 - El bloque de color muestra lo más útil ahora y el botón para resolverlo.
-- **Un botón negro**, arriba a la derecha y solo para crear. Las acciones de cada fila son grises.
+- **Un botón negro**, arriba a la derecha: el de la app. Los de la sección son blancos; lo que se usa poco va en «⋯»
+  (`SimpleMenu`). Las acciones de cada fila son grises.
 - Arriba a la derecha, en el sitio y en el panel, el orden es siempre avisos, modo, cuenta y al final un solo botón grande.
   Miden lo mismo y quedan a la misma altura: `--container-pad` y `--header-gap` en el tema.
 - En los menús cada ícono va en su círculo; la sección abierta va en gris, con su círculo negro.

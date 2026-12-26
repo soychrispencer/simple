@@ -21,6 +21,7 @@ import { createWhatsappPackReference, creditWhatsappPack, parseWhatsappPackRefer
 import { ensureAgendaProfileTrial, getAgendaMonthlyBookingCount, getAgendaWhatsappMonthlyLimit, getAgendaWhatsappQuota, hasAgendaProPlusAccess } from './plan-limits.js';
 import { boletaDataForPayment, collectClientData, eraseClientData } from './client-data.js';
 import { autoMessagesSummary, normalizeAutoMessages, parseAutoNoticesPatch, sendAppointmentSurvey, verifyAutoMessageUnsubscribeToken } from './auto-notices.js';
+import { agendaInsights, withoutMoney } from './insights.js';
 import { buildWeeklySummary, monthGoalProgress, parseMonthGoalPatch } from './month-goal.js';
 import { addOneMonth, renewDueMemberships } from './memberships.js';
 import { sendAgendaWeeklySummaryEmail } from '../../lib/agenda-weekly-summary-email.js';
@@ -93,6 +94,7 @@ import {
     type OperatorSiteProfileDraft,
     OPERATOR_SITE_PROFILE_DRAFT_KEYS,
     normalizeTimezone,
+    isInsightPeriod,
     dateKey,
     addDaysToKey,
     zonedParts,
@@ -1816,7 +1818,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         return blockedResponse ?? sessionResponse;
     };
 
-    for (const path of ['/analytics', '/nps', '/referrals', '/promotions']) {
+    for (const path of ['/insights', '/nps', '/referrals', '/promotions']) {
         app.use(path, requireProFeature);
         app.use(`${path}/*`, requireProFeature);
     }
@@ -5163,7 +5165,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
-        if (!profile) return c.json({ ok: true, stats: { todayCount: 0, activeClients: 0, pendingPayments: 0, nextAppointment: null, weeklyData: [], thisMonthRevenue: 0, lastMonthRevenue: 0, thisMonthAppointments: 0, hasServices: false, hasRules: false, hasLocations: false } });
+        if (!profile) return c.json({ ok: true, stats: { todayCount: 0, activeClients: 0, pendingPayments: 0, nextAppointment: null, weeklyData: [], month: null, thisMonthRevenue: 0, thisMonthAppointments: 0, hasServices: false, hasRules: false, hasLocations: false } });
         const now = new Date();
         // Los límites van en la zona del profesional: el servidor corre en hora universal.
         const timezone = normalizeTimezone(profile.timezone);
@@ -5176,57 +5178,35 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const weekEnd = justBefore(dayStart(addDaysToKey(weekDays[6]!, 1), timezone));
         const currentMonthStart = monthStart(now, timezone);
         const currentMonthEnd = justBefore(monthStart(now, timezone, 1));
-        const lastMonthStart = monthStart(now, timezone, -1);
-        const lastMonthEnd = justBefore(currentMonthStart);
-        const [todayAppts,activeClientsResult,pendingPaymentsResult,nextAppt,weeklyAppts,thisMonthPaid,lastMonthPaid,thisMonthApptCount,servicesCount,rulesCount,locationsCount] = await Promise.all([
+        const [todayAppts,activeClientsResult,pendingPaymentsResult,nextAppt,weeklyAppts,thisMonthApptCount,servicesCount,rulesCount,locationsCount,insights] = await Promise.all([
             db.select({ count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,todayStart),lte(agendaAppointments.startsAt,todayEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)),
             db.select({ count: sql<number>`count(*)` }).from(agendaClients).where(and(eq(agendaClients.professionalId,profile.id),eq(agendaClients.status,'active'))),
             db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'pending'))),
             db.select().from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,now),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).orderBy(asc(agendaAppointments.startsAt)).limit(1),
             db.select({ day: sql<string>`to_char(${agendaAppointments.startsAt} at time zone 'UTC' at time zone ${timezone}, 'YYYY-MM-DD')`, count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,weekStart),lte(agendaAppointments.startsAt,weekEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(sql`1`),
-            db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,currentMonthStart),lte(agendaPayments.paidAt,currentMonthEnd))),
-            db.select({ total: sql<string>`coalesce(sum(amount),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,lastMonthStart),lte(agendaPayments.paidAt,lastMonthEnd))),
             db.select({ count: sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,currentMonthStart),lte(agendaAppointments.startsAt,currentMonthEnd),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)),
             db.select({ count: sql<number>`count(*)` }).from(agendaServices).where(and(eq(agendaServices.professionalId,profile.id),eq(agendaServices.isActive,true))),
             db.select({ count: sql<number>`count(*)` }).from(agendaAvailabilityRules).where(and(eq(agendaAvailabilityRules.professionalId,profile.id),eq(agendaAvailabilityRules.isActive,true))),
             db.select({ count: sql<number>`count(*)` }).from(agendaLocations).where(and(eq(agendaLocations.professionalId,profile.id),eq(agendaLocations.isActive,true))),
+            agendaInsights(profile.id, timezone, 'month', now),
         ]);
         const DAY_LABELS = ['L','M','X','J','V','S','D'];
         const weeklyMap = new Map(weeklyAppts.map((r:any)=>[r.day,Number(r.count)]));
         const weeklyData = weekDays.map((date, index) => ({ label: DAY_LABELS[index], date, count: weeklyMap.get(date) ?? 0, isToday: date === today }));
         const hasProAccess = !isFreePlan(profile);
-        return c.json({ ok:true, stats:{ todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:hasProAccess?Number(thisMonthPaid[0]?.total??0):0, lastMonthRevenue:hasProAccess?Number(lastMonthPaid[0]?.total??0):0, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0, monthGoal: await monthGoalProgress(profile, now) } });
+        const month = hasProAccess ? insights : withoutMoney(insights);
+        return c.json({ ok:true, stats:{ month, todayCount:Number(todayAppts[0]?.count??0), activeClients:Number(activeClientsResult[0]?.count??0), pendingPayments:hasProAccess?Number(pendingPaymentsResult[0]?.total??0):0, nextAppointment:nextAppt[0]??null, weeklyData, thisMonthRevenue:month.totals.revenue, thisMonthAppointments:Number(thisMonthApptCount[0]?.count??0), hasServices:Number(servicesCount[0]?.count??0)>0, hasRules:Number(rulesCount[0]?.count??0)>0, hasLocations:Number(locationsCount[0]?.count??0)>0, monthGoal: await monthGoalProgress(profile, now) } });
     });
 
-    app.get('/analytics', requireVerifiedSession, async (c) => {
+    app.get('/insights', requireVerifiedSession, async (c) => {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
+        const period = c.req.query('period') ?? 'month';
+        if (!isInsightPeriod(period)) return c.json({ ok: false, error: 'Elige un período de la lista.' }, 400);
         const profile = await getCurrentAgendaProfile(user.id);
-        if (profile && proGateError(profile)) return c.json({ ok: false, error: proGateError(profile) }, 403);
-        if (!profile) return c.json({ ok: true, analytics: { monthly:[], byService:[], topClients:[], noShowRate:0, totalCompleted:0, totalCancelled:0, totalNoShow:0, nps:{avg:null,promoters:0,passives:0,detractors:0,count:0,score:null} } });
-        const now = new Date();
-        const timezone = normalizeTimezone(profile.timezone);
-        const twelveMonthsAgo = monthStart(now, timezone, -11);
-        const [monthlyRows,serviceRows,topClientsRows,statusCountsRows,npsRows] = await Promise.all([
-            db.select({ month: sql<string>`to_char(${agendaPayments.paidAt} at time zone 'UTC' at time zone ${timezone}, 'YYYY-MM')`, revenue: sql<string>`coalesce(sum(${agendaPayments.amount}),0)` }).from(agendaPayments).where(and(eq(agendaPayments.professionalId,profile.id),eq(agendaPayments.status,'paid'),gte(agendaPayments.paidAt,twelveMonthsAgo))).groupBy(sql`1`).orderBy(sql`1`),
-            db.select({ serviceId:agendaServices.id, serviceName:agendaServices.name, count:sql<number>`count(${agendaAppointments.id})`, revenue:sql<string>`coalesce(sum(${agendaAppointments.price}),0)` }).from(agendaAppointments).leftJoin(agendaServices,eq(agendaAppointments.serviceId,agendaServices.id)).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,twelveMonthsAgo),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(agendaServices.id,agendaServices.name).orderBy(sql`count(${agendaAppointments.id}) DESC`).limit(10),
-            db.select({ clientId:agendaAppointments.clientId, clientName:agendaAppointments.clientName, count:sql<number>`count(*)` }).from(agendaAppointments).where(and(eq(agendaAppointments.professionalId,profile.id),gte(agendaAppointments.startsAt,twelveMonthsAgo),sql`${agendaAppointments.status} NOT IN ('cancelled','no_show')`)).groupBy(agendaAppointments.clientId,agendaAppointments.clientName).orderBy(sql`count(*) DESC`).limit(10),
-            db.select({ status:agendaAppointments.status, count:sql<number>`count(*)` }).from(agendaAppointments).where(eq(agendaAppointments.professionalId,profile.id)).groupBy(agendaAppointments.status),
-            db.select({ score:agendaNpsResponses.score }).from(agendaNpsResponses).where(and(eq(agendaNpsResponses.professionalId,profile.id),sql`${agendaNpsResponses.submittedAt} IS NOT NULL`)),
-        ]);
-        const monthlyMap = new Map<string, number>(monthlyRows.map((r:any)=>[String(r.month),Number(r.revenue)]));
-        const MONTH_LABELS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-        const monthly: any[] = [];
-        for (let offset = -11; offset <= 0; offset++) {
-            const key = dateKey(monthStart(now, timezone, offset), timezone).slice(0, 7);
-            monthly.push({ month: key, label: MONTH_LABELS[Number(key.slice(5)) - 1], revenue: monthlyMap.get(key) ?? 0 });
-        }
-        const statusMap = new Map<string, number>(statusCountsRows.map((r:any)=>[String(r.status),Number(r.count)]));
-        const totalCompleted=statusMap.get('completed')??0; const totalCancelled=statusMap.get('cancelled')??0; const totalNoShow=statusMap.get('no_show')??0;
-        let promoters=0,passives=0,detractors=0,sum=0;
-        for (const r of npsRows) { const s=(r as any).score??-1; if(s<0) continue; sum+=s; if(s>=9) promoters++; else if(s>=7) passives++; else detractors++; }
-        const npsCount=promoters+passives+detractors; const finished=totalCompleted+totalNoShow;
-        return c.json({ ok:true, analytics:{ monthly, byService:serviceRows.map((r:any)=>({serviceId:r.serviceId??null,serviceName:r.serviceName??'Sin servicio',count:Number(r.count??0),revenue:Number(r.revenue??0)})), topClients:topClientsRows.map((r:any)=>({clientId:r.clientId,clientName:r.clientName??'—',count:Number(r.count??0)})), noShowRate:finished>0?totalNoShow/finished:0, totalCompleted, totalCancelled, totalNoShow, nps:{avg:npsCount>0?sum/npsCount:null,promoters,passives,detractors,count:npsCount,score:npsCount>0?Math.round(((promoters-detractors)/npsCount)*100):null} } });
+        if (!profile) return c.json({ ok: true, insights: null });
+        if (proGateError(profile)) return c.json({ ok: false, error: proGateError(profile) }, 403);
+        return c.json({ ok: true, insights: await agendaInsights(profile.id, normalizeTimezone(profile.timezone), period) });
     });
 
     // ── NPS ───────────────────────────────────────────────────────────────────

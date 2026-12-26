@@ -80,7 +80,7 @@ export function notifyAgendaSetupChanged(): void {
 
 export type AgendaPlanId = 'free' | 'pro' | 'pro_plus';
 
-import { isPlatformLaunchActive } from '@simple/utils';
+import { isPlatformLaunchActive, type InsightPeriod } from '@simple/utils';
 
 export function hasAgendaFullAccess(profile: { plan: string; planExpiresAt: string | null }): boolean {
     if (isPlatformLaunchActive('agenda')) return true;
@@ -1070,9 +1070,8 @@ export type AgendaStats = {
     pendingPayments: number;
     nextAppointment: AgendaAppointment | null;
     weeklyData: AgendaWeekDay[];
-    thisMonthRevenue: number;
-    lastMonthRevenue: number;
-    thisMonthAppointments: number;
+    /** El mes hasta hoy. En el plan Gratis llega sin montos. */
+    month?: AgendaInsights | null;
     hasServices: boolean;
     hasRules: boolean;
     hasLocations: boolean;
@@ -1138,9 +1137,6 @@ const EMPTY_STATS: AgendaStats = {
     pendingPayments: 0,
     nextAppointment: null,
     weeklyData: [],
-    thisMonthRevenue: 0,
-    lastMonthRevenue: 0,
-    thisMonthAppointments: 0,
     hasServices: false,
     hasRules: false,
     hasLocations: false,
@@ -1534,21 +1530,36 @@ export async function fetchPublicBookingPaymentStatus(slug: string, appointmentI
 
 // ── Analytics ────────────────────────────────────────────────────────────────
 
-export type AnalyticsData = {
-    monthly: Array<{ month: string; label: string; revenue: number }>;
-    byService: Array<{ serviceId: string | null; serviceName: string; count: number; revenue: number }>;
-    topClients: Array<{ clientId: string | null; clientName: string; count: number }>;
-    noShowRate: number;
-    totalCompleted: number;
-    totalCancelled: number;
-    totalNoShow: number;
-    nps: { avg: number | null; promoters: number; passives: number; detractors: number; count: number; score: number | null };
+export type AgendaInsightTotals = {
+    revenue: number;
+    attended: number;
+    people: number;
+    newPeople: number;
+    returning: number;
+    noShows: number;
+    cancelled: number;
+    averagePrice: number;
 };
 
-export async function fetchAgendaAnalytics(): Promise<AnalyticsData | null> {
+/** Cómo va el negocio en un período. Un período en curso se compara hasta el mismo día del anterior. */
+export type AgendaInsights = {
+    period: InsightPeriod;
+    previousStart: string;
+    totals: AgendaInsightTotals;
+    previous: AgendaInsightTotals;
+    series: Array<{ key: string; label: string; current: boolean; revenue: number; attended: number }>;
+    rating: { count: number; average: number | null };
+    services: Array<{ id: string | null; name: string; count: number; revenue: number }>;
+    clients: Array<{ key: string; name: string; count: number }>;
+    /** 1 = lunes … 7 = domingo. */
+    weekdays: Array<{ weekday: number; count: number }>;
+    hours: Array<{ hour: number; count: number }>;
+};
+
+export async function fetchAgendaInsights(period: InsightPeriod): Promise<AgendaInsights | null> {
     try {
-        const data = await apiFetch<{ ok: boolean; analytics: AnalyticsData }>('/api/agenda/analytics');
-        return data.analytics ?? null;
+        const data = await apiFetch<{ ok: boolean; insights: AgendaInsights | null }>(`/api/agenda/insights?period=${period}`);
+        return data.insights ?? null;
     } catch { return null; }
 }
 

@@ -1,3 +1,4 @@
+import { tiendaInsights } from './insights.js';
 import { logger } from '@simple/logger';
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
@@ -692,11 +693,6 @@ export async function getPublicTiendaProductBySlug(slug: string): Promise<Tienda
     const row = rows[0];
     if (!row) return null;
 
-    await db
-        .update(tiendaProducts)
-        .set({ viewsCount: sql`${tiendaProducts.viewsCount} + 1` })
-        .where(eq(tiendaProducts.id, row.product.id));
-
     const [variants, questionRows, sameStoreRows, relatedCategoryRows, storeReviewRows] = await Promise.all([
         db
             .select()
@@ -799,7 +795,7 @@ export async function getPublicTiendaProductBySlug(slug: string): Promise<Tienda
             row.store,
             (await fetchStoreTrustEnrichments([row.store.id])).get(row.store.id),
         ),
-        viewsCount: (row.product.viewsCount || 0) + 1,
+        viewsCount: row.product.viewsCount || 0,
         salesCount: row.product.salesCount || 0,
         storeProducts: sameStoreRows.map((r) => mapProductCard(r.product, r.store, r.category)),
         relatedProducts: relatedCategoryRows.map((r) => mapProductCard(r.product, r.store, r.category)),
@@ -2470,7 +2466,8 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
         resolveEffectiveTiendaPlan(accountId),
     ]);
 
-    const [productStats, orderStats, lowStockProducts, unansweredQuestions, topProducts] = await Promise.all([
+    const [month, productStats, orderStats, lowStockProducts, unansweredQuestions] = await Promise.all([
+        tiendaInsights(store.id, 'month'),
         db
             .select({
                 activeCount: sql<number>`COUNT(*) FILTER (WHERE ${tiendaProducts.status} = 'active')::int`,
@@ -2503,20 +2500,6 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
             .select({ count: sql<number>`COUNT(*)::int` })
             .from(tiendaProductQuestions)
             .where(and(eq(tiendaProductQuestions.storeId, store.id), sql`${tiendaProductQuestions.answer} IS NULL`)),
-        db
-            .select({
-                id: tiendaProducts.id,
-                slug: tiendaProducts.slug,
-                title: tiendaProducts.title,
-                priceClp: tiendaProducts.priceClp,
-                stock: tiendaProducts.stock,
-                viewsCount: tiendaProducts.viewsCount,
-                salesCount: tiendaProducts.salesCount,
-            })
-            .from(tiendaProducts)
-            .where(eq(tiendaProducts.storeId, store.id))
-            .orderBy(desc(tiendaProducts.salesCount), desc(tiendaProducts.viewsCount))
-            .limit(8),
     ]);
 
     const revenueClp = orderStats[0]?.revenueClp ?? 0;
@@ -2525,6 +2508,7 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
     return {
         store: mapStoreToSummaryView(store),
         plan,
+        month,
         metrics: {
             activeProducts: productStats[0]?.activeCount ?? 0,
             maxActiveProducts: plan.maxActiveProducts,
@@ -2539,7 +2523,6 @@ export async function getSellerAnalytics(accountId: string, userId: string) {
             platformCommissionSavedClp: Math.round((revenueClp * 16) / 100), // vs 16% promedio marketplace tradicional
         },
         lowStockProducts,
-        topProducts,
     };
 }
 

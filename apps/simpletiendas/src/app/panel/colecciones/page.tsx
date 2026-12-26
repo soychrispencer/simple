@@ -54,8 +54,7 @@ export default function SellerCollectionsPage() {
 
     return (
         <div className="grid gap-4">
-            <PanelPageHeader title="Catálogo" description="Agrupa productos en tu tienda: nuevos, regalos, liquidación." />
-            <PanelSectionTabs items={catalogTabs} activeKey="colecciones" ariaLabel="Secciones del catálogo" />
+            <PanelPageHeader title="Catálogo" description="Agrupa productos en tu tienda: nuevos, regalos, liquidación." filters={<PanelSectionTabs items={catalogTabs} activeKey="colecciones" ariaLabel="Secciones del catálogo" />} />
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
             <form onSubmit={handleCreate} className="simple-card grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

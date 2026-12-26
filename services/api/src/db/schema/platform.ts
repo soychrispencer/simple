@@ -1,6 +1,16 @@
 import { index, integer, pgTable, primaryKey, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
 
+/** Visitas por día a cada aviso de Autos y Propiedades y a cada producto de Tiendas. No guarda quién mira. */
+export const itemViewsDaily = pgTable('item_views_daily', {
+  app: varchar('app', { length: 20 }).notNull(),
+  itemId: uuid('item_id').notNull(),
+  day: varchar('day', { length: 10 }).notNull(),
+  views: integer('views').notNull().default(0),
+}, (table) => ({
+  pk: primaryKey({ name: 'item_views_daily_pk', columns: [table.app, table.itemId, table.day] }),
+}));
+
 /** Medición de uso del panel: visitas por sección, día (America/Santiago) y usuario. */
 export const panelUsageDaily = pgTable('panel_usage_daily', {
   day: varchar('day', { length: 10 }).notNull(),

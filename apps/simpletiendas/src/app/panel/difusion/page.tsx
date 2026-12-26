@@ -66,8 +66,7 @@ export default function SharePage() {
 
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <PanelPageHeader title="Promoción" description="Un texto listo para tus redes y el QR de tu tienda." />
-            <PanelSectionTabs items={promotionTabs} activeKey="compartir" ariaLabel="Secciones de promoción" />
+            <PanelPageHeader title="Promoción" description="Un texto listo para tus redes y el QR de tu tienda." filters={<PanelSectionTabs items={promotionTabs} activeKey="compartir" ariaLabel="Secciones de promoción" />} />
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_22rem] lg:items-start">
                 <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-4 p-5">

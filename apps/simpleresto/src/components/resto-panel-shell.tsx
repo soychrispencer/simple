@@ -164,7 +164,7 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 footerLabel="Volver al sitio"
                 mobileDrawerTitle={drawerTitle}
                 bottomNav={bottomNav}
-                frame={{ appId: 'simpleresto', notificationSlot: <RestoBell />, onLogout: () => void logout() }}
+                frame={{ appId: 'simpleresto', primary: flags?.catalog && flags.ordering && flags.pos ? { label: 'Nueva venta', href: '/panel/vender' } : null, notificationSlot: <RestoBell />, onLogout: () => void logout() }}
                 commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}
             >
                 <div className="container-app print:hidden">

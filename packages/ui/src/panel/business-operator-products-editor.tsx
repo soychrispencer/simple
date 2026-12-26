@@ -18,7 +18,7 @@ import { BusinessCatalogImageField } from './business-catalog-image-field.js';
 import { PanelBlockHeader, PanelNotice } from './panel-primitives.js';
 import { PanelButton } from './panel-button.js';
 import { PanelButtonLink } from './panel-button-link.js';
-import { PanelTitleAction } from './panel-title-action.js';
+import { PanelSectionAction } from './panel-section-action.js';
 import { PanelCard } from './panel-card.js';
 import { PanelConfirmProvider, usePanelConfirm } from './panel-confirm-provider.js';
 import { PanelEmptyState, PanelField, PanelList, PanelListRow } from './panel-display.js';
@@ -181,15 +181,14 @@ function BusinessOperatorProductsEditorContent({
     const isEmpty = !loading && items.length === 0 && !formOpen;
     // Dentro de Publicaciones se crea desde Publicar, como un aviso.
     const createButton = createHref ? null : (
-        <PanelButton type="button" onClick={openCreate}>
-            <IconPlus size={16} />
-            Agregar producto
-        </PanelButton>
+        <button type="button" className="simple-chip" onClick={openCreate}>
+            <IconPlus size={18} aria-hidden /> Agregar producto
+        </button>
     );
 
     return (
         <div className="space-y-6">
-            {isEmpty ? null : <PanelTitleAction>{createButton}</PanelTitleAction>}
+            {isEmpty ? null : <PanelSectionAction>{createButton}</PanelSectionAction>}
 
             {error ? <PanelNotice tone="warning">{error}</PanelNotice> : null}
 

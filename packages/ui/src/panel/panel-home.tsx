@@ -6,22 +6,21 @@ import { IconArrowRight, IconPhoto, IconPlus, type Icon } from '@tabler/icons-re
 import { MediaImage } from '../content/media-image.js';
 import { SimpleTaskList, type SimpleTask } from '../layout/simple-tasks.js';
 import { usePanelHeaderTabs } from './panel-display.js';
-import { PanelTitleActions } from './panel-title-actions.js';
 
 type Target = { href: string; onClick?: never } | { href?: never; onClick: () => void };
 
-/** Encabezado del inicio: título del momento, fecha y, a la derecha, lo que se puede crear. */
+/** Encabezado del inicio: título del momento y fecha. `actions` queda junto al título. */
 export function PanelHomeHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
     const sectionTabs = usePanelHeaderTabs();
 
     return (
         <header>
-            <div className="panel-title-row flex items-start justify-between gap-x-4">
+            <div className="panel-title-row flex items-start justify-between gap-x-4 lg:justify-start">
                 <div className="min-w-0">
                     <h1 className="type-page-title">{title}</h1>
                     {description ? <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{description}</p> : null}
                 </div>
-                {actions ? <PanelTitleActions className="flex items-center gap-2">{actions}</PanelTitleActions> : null}
+                {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
             </div>
             {sectionTabs ? <div className="mt-5">{sectionTabs}</div> : null}
         </header>
@@ -46,18 +45,13 @@ export function PanelHomeSide({ children }: { children: ReactNode }) {
     return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{children}</div>;
 }
 
-/** Lo que se crea desde el inicio. En el celular suele estar en la barra de abajo; si no, `mobile` lo deja como botón redondo. */
-export function PanelHomeAction({ label, mobile = false, ...target }: { label: string; mobile?: boolean } & Target) {
-    const render = (className: string, content: ReactNode, name?: string) => target.href !== undefined
-        ? <Link href={target.href} className={className} aria-label={name}>{content}</Link>
-        : <button type="button" onClick={target.onClick} className={className} aria-label={name}>{content}</button>;
-
-    return (
-        <>
-            {mobile ? render('simple-round bg-(--accent) text-(--accent-contrast) lg:hidden', <IconPlus size={20} aria-hidden />, label) : null}
-            {render('simple-chip simple-chip--ink hidden lg:inline-flex', <><IconPlus size={18} aria-hidden /> {label}</>)}
-        </>
-    );
+/** En el celular, el botón grande de la app como redondo junto al título, si no está en la barra de abajo. */
+export function PanelHomeAction({ label, ...target }: { label: string } & Target) {
+    const className = 'simple-round bg-(--accent) text-(--accent-contrast) lg:hidden';
+    const icon = <IconPlus size={20} aria-hidden />;
+    return target.href !== undefined
+        ? <Link href={target.href} className={className} aria-label={label}>{icon}</Link>
+        : <button type="button" onClick={target.onClick} className={className} aria-label={label}>{icon}</button>;
 }
 
 export type PanelSignalCardProps = {
@@ -81,13 +75,14 @@ export function PanelSignalCard({ title, value, detail, aside, text = false, act
     const buttonClass = `simple-card__button mt-6 ${tone === 'ink' ? 'bg-white! text-black!' : ''}`;
 
     return (
-        <section className={`simple-card simple-card--${tone} p-5`} aria-label={title}>
+        <section className={`simple-card simple-card--${tone} flex flex-col p-5`} aria-label={title}>
             <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold">{title}</p>
                 {aside ? <p className="shrink-0 text-sm">{aside}</p> : null}
             </div>
             <p className={text ? 'type-section-title mt-4 line-clamp-2' : 'mt-2 truncate text-[2.5rem] leading-none font-semibold tracking-tighter tabular-nums lg:text-[2.75rem]'}>{value}</p>
             {detail ? <p className={text ? 'mt-1 text-sm' : 'mt-3 text-sm'}>{detail}</p> : null}
+            {action ? <span className="flex-1" /> : null}
             {!action ? null : action.href === undefined
                 ? <button type="button" onClick={action.onClick} className={buttonClass}>{label}</button>
                 : action.external
@@ -154,12 +149,28 @@ export function PanelHomeShelf({ title, seeAll, items }: { title: string; seeAll
     );
 }
 
-export type PanelFigure = { label: string; value: ReactNode; detail?: string; /** A dónde lleva; sin destino, solo informa. */ href?: string };
+export type PanelFigure = { label: string; value: ReactNode; detail?: ReactNode; /** A dónde lleva; sin destino, solo informa. */ href?: string };
 export type PanelFigureLink = { href: string; title: string; detail?: string };
 
-/** Los números de un vistazo, en una sola tarjeta; debajo, accesos o lo que la app necesite. Sin números todavía, quedan solo los accesos. */
-export function PanelFiguresCard({ title, link, figures, links = [], children }: {
+function PanelLead({ label, value, detail, href }: { label: string; value: ReactNode; detail?: ReactNode; href?: string }) {
+    const content = (
+        <>
+            <span className="text-sm text-(--fg-muted)">{label}</span>
+            <span key={String(value)} className="animate-slide-up truncate text-4xl font-semibold tracking-tighter tabular-nums">{value}</span>
+            {detail ? <span className="text-sm text-(--fg-muted)">{detail}</span> : null}
+        </>
+    );
+    return href ? <Link href={href} className="grid gap-1">{content}</Link> : <div className="grid gap-1">{content}</div>;
+}
+
+/** Los números de un vistazo, en una sola tarjeta: `lead` es el que importa, con su comparación y su gráfico; debajo, accesos o lo que la app necesite. Sin números todavía, quedan solo los accesos. */
+export function PanelFiguresCard({ title, detail, link, lead, wide = false, figures, links = [], children }: {
     title: string;
+    lead?: { label: string; value: ReactNode; detail?: ReactNode; href?: string; chart?: ReactNode };
+    /** Una línea bajo el título: con qué se compara, de qué fechas son. */
+    detail?: string;
+    /** Tarjeta a todo el ancho: los números van en una sola fila. */
+    wide?: boolean;
     link?: { href: string; label: string };
     figures: PanelFigure[];
     links?: PanelFigureLink[];
@@ -168,12 +179,21 @@ export function PanelFiguresCard({ title, link, figures, links = [], children }:
     return (
         <section className="simple-card grid grid-cols-[minmax(0,1fr)] gap-5 p-5" aria-label={title}>
             <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                <div className="min-w-0">
+                    <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+                    {detail ? <p className="mt-1 text-sm text-(--fg-muted)">{detail}</p> : null}
+                </div>
                 {link ? <Link href={link.href} className="text-sm text-(--fg-muted)">{link.label}</Link> : null}
             </div>
-            {figures.length > 0 ? <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+            {lead ? (
+                <div className="grid gap-4">
+                    <PanelLead {...lead} />
+                    {lead.chart}
+                </div>
+            ) : null}
+            {figures.length > 0 ? <div className={`grid grid-cols-2 gap-x-4 gap-y-5 ${wide ? 'sm:grid-cols-3 xl:grid-cols-6' : ''} ${lead ? 'border-t border-(--border) pt-5' : ''}`}>
                 {figures.map((figure, index) => {
-                    const className = `simple-stat rounded-none bg-transparent p-0 ${figures.length % 2 === 1 && index === 0 ? 'col-span-2' : ''}`;
+                    const className = `simple-stat rounded-none bg-transparent p-0 ${!wide && figures.length % 2 === 1 && index === 0 ? 'col-span-2' : ''}`;
                     const content = (
                         <>
                             {/* Al cambiar, el número nuevo entra con el movimiento común. */}

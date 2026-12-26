@@ -1214,26 +1214,35 @@ body {
         .simple-side__toggle { height: var(--side-disc); }
     }
 
-    /* Avisos, claro u oscuro y cuenta: arriba a la derecha, a la altura del título. */
-    .simple-frame { --tools: 6.75rem; }
-    .simple-frame[data-bell] { --tools: 10rem; }
+    /* Avisos, claro u oscuro, cuenta y el botón de la app: arriba a la derecha, siempre en el mismo lugar. */
+    .simple-frame { --tools: 16rem; }
+    .simple-frame[data-bell] { --tools: 19.5rem; }
     .simple-frame__tools { display: none; }
 
     @media (min-width: 1024px) {
-        /* Los botones de la página van después: `PanelTitleActions` avisa desde dónde empiezan. */
         .simple-frame__tools {
             position: absolute;
-            top: 1rem;
-            right: calc(var(--title-actions, 1.5rem) + 0.5rem);
+            inset: 1rem 0 auto;
             z-index: 30;
             display: flex;
-            gap: 0.5rem;
+            justify-content: flex-end;
+            padding-inline: 2rem;
+            pointer-events: none;
         }
+        .simple-frame__tools-row { display: flex; gap: 0.5rem; pointer-events: auto; }
+        /* La barra de desplazamiento guarda su lugar: con o sin ella, nada se corre. */
+        html:has(.simple-frame) { scrollbar-gutter: stable; }
 
         .simple-frame .panel-title-row { padding-right: var(--tools); }
-        .simple-frame .panel-title-row:has(> .panel-title-actions) { padding-right: 0; }
-        .simple-frame .panel-title-actions { flex-shrink: 0; padding-left: var(--tools); }
     }
+
+    /* Fila de la sección: filtros a la izquierda y sus botones a la derecha. */
+    .panel-section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .panel-section-bar__main, .panel-section-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; min-width: 0; }
+    .panel-section-bar__main { flex: 1 1 auto; }
+    @media (min-width: 640px) { .panel-section-bar__main { flex-basis: 18rem; } }
+    .panel-section-bar__actions { gap: 0.5rem; margin-left: auto; }
+    .panel-section-bar > :empty, .panel-section-bar:not(:has(> :not(:empty))) { display: none; }
 
     .simple-account { padding: 0.5rem; }
     .simple-account__who {
@@ -2312,14 +2321,14 @@ select { text-overflow: ellipsis; }
    En el celular miden 48 para el dedo; con mouse van más compactos y con la misma letra que el menú. */
 @media (min-width: 1024px) {
     .marketplace-header :is(.header-nav-link, .panel-button, .simple-chip),
-    .site-header .simple-chip {
+    :is(.site-header, .simple-frame__tools) .simple-chip {
         min-height: 2.75rem;
         font-size: 0.9375rem;
         font-weight: 500;
     }
 
     .marketplace-header :is(.panel-button, .simple-chip),
-    .site-header .simple-chip {
+    :is(.site-header, .simple-frame__tools) .simple-chip {
         height: 2.75rem;
         padding-inline: 1.25rem;
     }

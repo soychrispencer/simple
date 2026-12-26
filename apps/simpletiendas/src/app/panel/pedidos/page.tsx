@@ -111,12 +111,11 @@ export default function SellerOrdersPage() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader
                 title="Pedidos"
+                filters={<SimpleTabs filter bleed={false} label="Estado" items={TABS} value={tab} onChange={setTab} />}
                 actions={orders.length > 0 ? (
                     <button type="button" className="simple-chip" onClick={handleExportOrdersCsv}><IconDownload size={18} aria-hidden /> Exportar</button>
                 ) : undefined}
             />
-
-            <SimpleTabs filter bleed={false} label="Estado" items={TABS} value={tab} onChange={setTab} />
 
             {notice ? <PanelNotice tone="error">{notice}</PanelNotice> : null}
 

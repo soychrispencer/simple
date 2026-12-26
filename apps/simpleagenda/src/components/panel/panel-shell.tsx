@@ -81,7 +81,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             commandPalette={commandPalette}
             bottomNav={<PanelBottomNav />}
             chromeEnabled
-            frame={{ appId: 'simpleagenda', notificationSlot: <NotificationBell />, onLogout: () => void logout(), context: spaces }}
+            frame={{ appId: 'simpleagenda', primary: { label: 'Nueva cita', href: '/panel/agenda?nueva=1' }, notificationSlot: <NotificationBell />, onLogout: () => void logout(), context: spaces }}
             isVerified={user?.status === 'verified'}
             activeHref={activeHref}
         >

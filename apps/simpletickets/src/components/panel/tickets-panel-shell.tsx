@@ -79,7 +79,7 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
             footerHref="/"
             footerLabel="Volver al sitio"
             bottomNav={<TicketsPanelBottomNav />}
-            frame={{ appId: 'simpletickets', notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTicketsNotifications} />, onLogout: () => void logout(), context: spaces }}
+            frame={{ appId: 'simpletickets', primary: { label: 'Crear evento', href: '/panel/eventos/nuevo' }, notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTicketsNotifications} />, onLogout: () => void logout(), context: spaces }}
             commandPalette={commandPalette}
             isVerified={!user || user.status === 'verified'}
         >

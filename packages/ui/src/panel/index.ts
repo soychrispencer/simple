@@ -30,7 +30,8 @@ export {
 export { PanelFilterChip, type PanelFilterChipProps } from './panel-filter-chip';
 export { PanelShell, PANEL_MOBILE_MENU_EVENT, openPanelMobileMenu, type PanelShellProps } from './panel-shell';
 export { PanelAccountMenu, type PanelAccountMenuProps } from './panel-account-menu';
-export { PanelTitleActions } from './panel-title-actions';
+export { PanelSectionBar } from './panel-section-bar';
+export type { PanelPrimaryAction } from './panel-frame-tools';
 export {
     PanelCommandPalette,
     PANEL_COMMAND_PALETTE_EVENT,
@@ -125,10 +126,6 @@ export {
 export { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 export { MarketplacePanelShell } from './marketplace-panel-shell';
 export { getMarketplacePanelNavItems, isMarketplacePanelNavActive, type MarketplacePanelNavItem } from './marketplace-panel-nav';
-export {
-    MarketplaceOperatorAnalyticsView,
-    type MarketplaceOperatorAnalyticsViewProps,
-} from './marketplace-operator-analytics-view.js';
 export { PanelAccountLocationContent, type PanelAccountLocationContentProps } from './account-location-content';
 export {
     PanelAccountPlatforms,
@@ -711,7 +708,8 @@ export {
 } from './panel-tree';
 export { PanelBottomNav, panelBarItem } from './panel-bottom-nav';
 export { panelNavCommands, panelTabCommands } from './panel-tree-commands';
-export { PanelTitleAction } from './panel-title-action.js';
+export { PanelSectionAction } from './panel-section-action.js';
 export { countTitle, PanelPeopleList, PanelPersonHeader, PanelTimeline, type PanelPerson } from './panel-people.js';
 export { PanelReviews, type PanelReview } from './panel-reviews.js';
-export { PanelNumbers, PanelBars, PanelBarsCard, PanelMonthsCard, type PanelMonth, type PanelNumberRow, type PanelBarItem } from './panel-numbers.js';
+export { PanelNumbers, PanelBars, PanelBarsCard, PanelColumns, PanelColumnsCard, PanelTrend, type PanelColumn, type PanelNumberRow, type PanelBarItem } from './panel-numbers.js';
+export { PanelInsightsPage, PanelInsightsView, PanelMonthCard, PanelRankCard, type InsightMetric } from './panel-insights.js';

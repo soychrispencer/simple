@@ -172,7 +172,7 @@ export default function DeliveryPage() {
                 <>
                     <LiveIndicator />
                     {enabled && missing === 0 ? (
-                        <a href={`/${location.slug}`} target="_blank" rel="noopener noreferrer" className="rp-ghost-link h-10!"><IconExternalLink size={16} stroke={1.8} /> Ver mi menú</a>
+                        <a href={`/${location.slug}`} target="_blank" rel="noopener noreferrer" className="simple-chip"><IconExternalLink size={18} aria-hidden /> Ver mi menú</a>
                     ) : null}
                 </>
             )}

@@ -3,10 +3,13 @@ import { parseLimit } from '../../lib/query-params.js';
 import { reuseRecent } from '../../lib/reuse-recent.js';
 import { fetchExternal } from '../../lib/fetch-external.js';
 import { rateLimit } from '../../lib/rate-limit.js';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { itemViewSchema, recordItemView, withListingCounts, type ListingCounts } from '../platform/item-views.js';
 import { listPublicListingsFromSource } from './listing-search.js';
 
 export interface PublicRouterDeps {
+    /** Quién mira, si inició sesión. */
+    authUser: (c: Context) => Promise<{ id: string } | null>;
     parseVertical: (v: string | undefined) => any;
     asString: (v: any) => string;
     asObject: (v: any) => Record<string, unknown>;
@@ -85,6 +88,7 @@ const getLatestUf = reuseRecent(async (): Promise<UfValue> => {
 
 export function createPublicRouter(deps: PublicRouterDeps) {
     const {
+        authUser,
         parseVertical,
         asString,
         asObject,
@@ -166,7 +170,16 @@ export function createPublicRouter(deps: PublicRouterDeps) {
             },
         });
 
-        return c.json({ ok: true, items });
+        return c.json({ ok: true, items: await withListingCounts(items as ListingCounts[]) });
+    });
+
+    // Visita a un aviso o a un producto. No pide sesión: mira cualquiera.
+    app.post('/item-view', rateLimit({ name: 'item-view', limit: 60, windowMs: 60_000 }), async (c) => {
+        const parsed = itemViewSchema.safeParse(await c.req.json().catch(() => null));
+        if (!parsed.success) return c.json({ ok: false }, 400);
+        const viewer = await authUser(c).catch(() => null);
+        await recordItemView(parsed.data, viewer?.id ?? null);
+        return c.json({ ok: true });
     });
 
     app.get('/listings/:slug', async (c) => {
@@ -177,7 +190,8 @@ export function createPublicRouter(deps: PublicRouterDeps) {
         if (!listing || listing.vertical !== vertical || !isPublicListingVisible(listing)) {
             return c.json({ ok: false, error: 'Publicación no encontrada' }, 404);
         }
-        return c.json({ ok: true, item: listingToPublicResponse(listing) });
+        const [item] = await withListingCounts([listingToPublicResponse(listing)]);
+        return c.json({ ok: true, item });
     });
 
     app.get('/profiles/:slug', async (c) => {

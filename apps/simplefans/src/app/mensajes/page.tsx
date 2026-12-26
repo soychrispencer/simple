@@ -29,7 +29,7 @@ import {
     type FansPaymentOption,
     type FansQuickReply,
 } from '@/lib/fans-api';
-import { PanelTitleActions, PanelCard, PanelEmptyState, PanelField } from '@simple/ui/panel';
+import { PanelPageHeader, PanelCard, PanelEmptyState, PanelField } from '@simple/ui/panel';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
@@ -591,15 +591,16 @@ function MessagesContent() {
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
             <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
-                <div className={`panel-title-row flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
-                    <h1 className="type-page-title">Mensajes</h1>
-                    {canManageBroadcast && studioProfile ? (
-                        <PanelTitleActions className="flex flex-wrap gap-2">
+                <PanelPageHeader
+                    className={`mb-0! ${activeConv ? 'max-md:hidden' : ''}`}
+                    title="Mensajes"
+                    actions={canManageBroadcast && studioProfile ? (
+                        <>
                             <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'broadcast'} onClick={() => setCreatorToolsOpen((current) => (current === 'broadcast' ? 'none' : 'broadcast'))}>Escribir a todos</button>
                             {crmFans.length > 0 ? <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'top_fans'} onClick={() => setCreatorToolsOpen((current) => (current === 'top_fans' ? 'none' : 'top_fans'))}>Mejores fans</button> : null}
-                        </PanelTitleActions>
+                        </>
                     ) : null}
-                </div>
+                />
 
                 {!activeConv ? notice : null}
 

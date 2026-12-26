@@ -61,7 +61,7 @@ export default function CampaignsPage() {
 
     return (
         <div>
-            <PanelPageHeader title="Mensajes" actions={canWrite && campaigns.length > 0 ? <button type="button" className="simple-chip simple-chip--ink" onClick={() => setWriting(true)}><IconPlus size={18} aria-hidden /> Nuevo mensaje</button> : undefined} />
+            <PanelPageHeader title="Mensajes" actions={canWrite && campaigns.length > 0 ? <button type="button" className="simple-chip" onClick={() => setWriting(true)}><IconPlus size={18} aria-hidden /> Nuevo mensaje</button> : undefined} />
             {campaigns.length === 0 ? (
                 <PanelCard><PanelEmptyState title="Aún no envías mensajes" description="Avisa un cambio a quienes van o invita a quienes ya te compraron." action={<button type="button" className="simple-chip simple-chip--ink" onClick={() => setWriting(true)}>Escribir mensaje</button>} /></PanelCard>
             ) : (

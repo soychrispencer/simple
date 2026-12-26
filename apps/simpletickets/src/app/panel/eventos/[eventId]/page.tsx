@@ -42,8 +42,7 @@ export default function TicketEventPage() {
     const select = (key: string) => { setTab(key); window.history.replaceState(null, '', `?ver=${key}`); };
     return (
         <div className="space-y-5">
-            <PanelPageHeader title={event.title} description={`${eventStatusLabel(event.status)}, ${formatEventDate(event.startsAt, event.timezone)}`} />
-            <PanelSectionTabs items={tabs.map((t) => ({ ...t, href: `?ver=${t.key}` }))} activeKey={tab} onChange={select} ariaLabel="Secciones del evento" />
+            <PanelPageHeader title={event.title} description={`${eventStatusLabel(event.status)}, ${formatEventDate(event.startsAt, event.timezone)}`} filters={<PanelSectionTabs items={tabs.map((t) => ({ ...t, href: `?ver=${t.key}` }))} activeKey={tab} onChange={select} ariaLabel="Secciones del evento" />} />
             {tab === 'resumen' ? <EventSummary event={event} /> : null}
             {tab === 'editar' ? <EventWizard initialEvent={event} onSaved={setEvent} /> : null}
             {tab === 'taquilla' ? <EventBoxOffice event={event} onSold={setEvent} /> : null}

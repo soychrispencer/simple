@@ -258,11 +258,7 @@ export function PanelContent(props: PanelContentProps) {
 
     if (props.section === 'estadisticas') {
         return props.mode === 'work' && props.ownerFeaturesEnabled ? (
-            <PanelSectionPage
-                title="Estadísticas"
-            >
-                <EstadisticasView requests={props.ownerSerenatas} work={props.ownerWorkSerenatas} />
-            </PanelSectionPage>
+            <EstadisticasView requests={props.ownerSerenatas} work={props.ownerWorkSerenatas} />
         ) : (
             <PanelHomePage {...props} />
         );

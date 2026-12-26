@@ -8,12 +8,12 @@ import { and, eq, gte, inArray, isNotNull, lt, notInArray, or, sql, isNull } fro
 import { db } from '../../db/index.js';
 import {
     agendaAppointments,
-    agendaClients,
     agendaNpsResponses,
     agendaPayments,
     agendaProfessionalProfiles,
 } from '../../db/schema.js';
 import { zonedDayStart, zonedParts } from '@simple/utils';
+import { countNewPeople } from './insights.js';
 import { isFreePlan } from './plan-limits.js';
 
 type Profile = typeof agendaProfessionalProfiles.$inferSelect;
@@ -149,12 +149,11 @@ export type WeeklySummary = {
 export async function buildWeeklySummary(profile: Profile, now = new Date()): Promise<WeeklySummary> {
     const { lastWeekStart, thisWeekStart, thisWeekEnd } = weekRanges(now, profile.timezone);
     const inLastWeek = (column: typeof agendaAppointments.startsAt) => and(gte(column, lastWeekStart), lt(column, thisWeekStart));
-    const [statusRows, [clients], [paid], [reviews], upcomingRows, goal] = await Promise.all([
+    const [statusRows, newClients, [paid], [reviews], upcomingRows, goal] = await Promise.all([
         db.select({ status: agendaAppointments.status, n: sql<number>`count(*)::int` }).from(agendaAppointments)
             .where(and(eq(agendaAppointments.professionalId, profile.id), inLastWeek(agendaAppointments.startsAt)))
             .groupBy(agendaAppointments.status),
-        db.select({ n: sql<number>`count(*)::int` }).from(agendaClients)
-            .where(and(eq(agendaClients.professionalId, profile.id), gte(agendaClients.createdAt, lastWeekStart), lt(agendaClients.createdAt, thisWeekStart))),
+        countNewPeople(profile.id, { start: lastWeekStart, end: thisWeekStart }, now),
         db.select({ total: sql<string>`coalesce(sum(${agendaPayments.amount}), 0)` }).from(agendaPayments)
             .where(and(eq(agendaPayments.professionalId, profile.id), eq(agendaPayments.status, 'paid'), gte(agendaPayments.paidAt, lastWeekStart), lt(agendaPayments.paidAt, thisWeekStart))),
         db.select({ n: sql<number>`count(*)::int`, avg: sql<string | null>`avg(${agendaNpsResponses.score})` }).from(agendaNpsResponses)
@@ -183,7 +182,7 @@ export async function buildWeeklySummary(profile: Profile, now = new Date()): Pr
         attended: (byStatus.get('completed') ?? 0) + (byStatus.get('confirmed') ?? 0),
         noShows: byStatus.get('no_show') ?? 0,
         cancelled: byStatus.get('cancelled') ?? 0,
-        newClients: Number(clients?.n ?? 0),
+        newClients,
         revenue: isFreePlan(profile) ? null : Math.round(Number(paid?.total ?? 0)),
         reviews: { count: reviewCount, average: reviewCount > 0 && reviews?.avg != null ? Math.round(Number(reviews.avg) * 10) / 10 : null },
         upcoming: (upcomingByStatus.get('pending') ?? 0) + (upcomingByStatus.get('confirmed') ?? 0),

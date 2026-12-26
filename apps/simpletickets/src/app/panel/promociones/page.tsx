@@ -217,8 +217,7 @@ export default function OrganizerPromotionsPage() {
     const eventOptions = events.map((ev) => ({ value: ev.id, label: ev.title }));
     return (
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-5">
-            <PanelPageHeader className="mb-0! lg:mb-0!" title="Promoción" actions={!creating ? <button type="button" className="simple-chip simple-chip--ink" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null} />
-            <SimpleTabs label="Secciones de promoción" value={tab} onChange={(next) => { setTab(next); setCreating(false); }} items={[{ id: 'coupons', label: 'Códigos', count: coupons.length }, { id: 'promoters', label: 'Promotores', count: promoters.length }]} />
+            <PanelPageHeader className="mb-0! lg:mb-0!" title="Promoción" filters={<SimpleTabs label="Secciones de promoción" value={tab} onChange={(next) => { setTab(next); setCreating(false); }} items={[{ id: 'coupons', label: 'Códigos', count: coupons.length }, { id: 'promoters', label: 'Promotores', count: promoters.length }]} />} actions={!creating ? <button type="button" className="simple-chip" disabled={tab === 'promoters' && !events.length} onClick={() => setCreating(true)}><IconPlus size={18} aria-hidden /> Crear</button> : null} />
 
             {creating && tab === 'promoters' ? (
                 <form onSubmit={handleCreatePromoter} className="simple-card grid gap-5 p-6">

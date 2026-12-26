@@ -96,14 +96,14 @@ export default function MesasPage() {
                 <>
                     <LiveIndicator />
                     {live.tables.length > 0 ? (
-                        <Link href="/panel/mesas/imprimir" className="rp-ghost-link">
-                            <IconPrinter size={16} stroke={1.8} /> Imprimir QR
+                        <Link href="/panel/mesas/imprimir" className="simple-chip">
+                            <IconPrinter size={18} aria-hidden /> Imprimir QR
                         </Link>
                     ) : null}
                     {canManage && live.tables.length > 0 ? (
-                        <PanelButton variant="primary" className="h-11 px-4" onClick={() => setAdding(true)}>
-                            <IconPlus size={18} /> Agregar mesas
-                        </PanelButton>
+                        <button type="button" className="simple-chip" onClick={() => setAdding(true)}>
+                            <IconPlus size={18} aria-hidden /> Agregar mesas
+                        </button>
                     ) : null}
                 </>
             )}

@@ -1,4 +1,4 @@
-import { parseLimit } from '../../lib/query-params.js';
+import { INSIGHT_PERIODS } from '@simple/utils';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -16,7 +16,7 @@ import {
     updateOrganizerCoupon,
     updateOrganizerPromoter,
 } from './promotions.js';
-import { getOrganizerTicketReports } from './reports.js';
+import { ticketInsights } from './insights.js';
 import {
     getEventSeatMap,
     listEventWaitlistEntries,
@@ -119,15 +119,13 @@ export function mountGrowthTicketsRoutes(app: Hono, helpers: TicketsWorkspaceHel
         }
     });
 
-    app.get('/reports', async (c) => {
+    app.get('/insights', async (c) => {
         try {
             const ctx = await resolveWorkspaceContext(c);
             await assertAnyCapability(ctx, ['manage_finance', 'manage_events']);
-            const reports = await getOrganizerTicketReports(ctx.accountId, {
-                eventId: c.req.query('eventId') || null,
-                rangeDays: parseLimit(c.req.query('rangeDays'), 30, 365),
-            });
-            return c.json(reports);
+            const period = z.enum(INSIGHT_PERIODS).catch('month').parse(c.req.query('period'));
+            const eventId = z.string().uuid().nullable().catch(null).parse(c.req.query('eventId') || null);
+            return c.json({ ok: true, insights: await ticketInsights(ctx.accountId, period, eventId) });
         } catch (error) {
             return handleTicketsError(c, error);
         }

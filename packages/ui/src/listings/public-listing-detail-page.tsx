@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconArrowRight, IconMessageCircle } from '@tabler/icons-react';
-import { formatListingPrice, resolveListingSellerAvatarUrl } from '@simple/utils';
+import { formatListingPrice, resolveListingSellerAvatarUrl, trackItemView } from '@simple/utils';
 import { PublicBreadcrumbs } from '../layout/public-breadcrumbs';
 import { SimpleAction } from '../layout/simple-action';
 import type { ListingAccent } from '../listing-card/types';
@@ -99,6 +99,8 @@ export function PublicListingDetailPage({
         observer.observe(contactRef.current);
         return () => observer.disconnect();
     }, []);
+
+    useEffect(() => trackItemView(accent, item.id), [accent, item.id]);
 
     const goToContact = () => {
         contactRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });

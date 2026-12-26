@@ -7,7 +7,7 @@ import { IconSearch, IconX } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { resolveActiveNavHref } from './resolve-active-nav';
 import { PanelFrameSidebar } from './panel-frame-sidebar';
-import { PanelFrameTools } from './panel-frame-tools';
+import { PanelFrameTools, type PanelPrimaryAction } from './panel-frame-tools';
 import { PanelAccountAvatar } from './panel-account-menu';
 import { PanelAccountActions } from './panel-account-actions';
 import { PanelNavItems, type NavItem, type UserInfo } from './panel-nav-items';
@@ -49,8 +49,8 @@ export type PanelShellProps = {
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
     accountSlot?: ReactNode;
-    /** Marco de computador: el menú a la izquierda; avisos, claro u oscuro y cuenta arriba a la derecha del contenido. */
-    frame: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
+    /** Marco de computador: el menú a la izquierda; avisos, claro u oscuro, cuenta y el botón grande de la app (`primary`) arriba a la derecha. */
+    frame: { appId: SimpleAppId; primary?: PanelPrimaryAction | null; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
 };
 
 export function PanelShell({
@@ -193,6 +193,7 @@ export function PanelShell({
                 {showChrome ? (
                     <PanelFrameTools
                         notificationSlot={frame.notificationSlot}
+                        primary={frame.primary}
                         user={{ name: userName, detail: user.email ?? roleLabel, avatar: user.avatar }}
                         siteHref={footerHref}
                         siteLabel={footerLabel}

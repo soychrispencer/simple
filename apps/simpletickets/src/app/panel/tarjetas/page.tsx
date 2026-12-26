@@ -38,8 +38,7 @@ export default function GiftCardsPage() {
     }
     return (
         <div className="space-y-5">
-            <PanelPageHeader title="Finanzas" description="Saldo para comprar en cualquiera de tus eventos." />
-            <PanelSectionTabs items={financeTabs} activeKey="tarjetas" ariaLabel="Secciones de finanzas" />
+            <PanelPageHeader title="Finanzas" description="Saldo para comprar en cualquiera de tus eventos." filters={<PanelSectionTabs items={financeTabs} activeKey="tarjetas" ariaLabel="Secciones de finanzas" />} />
             <PanelCard>
                 <form onSubmit={create} className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

@@ -1,3 +1,5 @@
+import { isInsightPeriod } from '@simple/utils';
+import { fansInsights } from './insights.js';
 import { logger } from '@simple/logger';
 import { parsePosition } from '../../lib/query-params.js';
 import { randomUUID } from 'node:crypto';
@@ -983,6 +985,23 @@ export function createFansRouter(deps: FansRouterDeps) {
             promoOffer,
             paymentOptions,
         });
+    });
+
+    // ─── Estadísticas de un período ────────────────────────────────────────
+    router.get('/studio/insights', requireVerifiedSession, async (c) => {
+        const user = (await authUser(c))!;
+        const period = c.req.query('period') ?? 'month';
+        if (!isInsightPeriod(period)) return c.json({ ok: false, error: 'Elige un período de la lista.' }, 400);
+        const profiles = await listManageableProfilesForUser(db, user.id);
+        const requested = c.req.query('profileId');
+        const profile = requested ? profiles.find((item) => item.id === requested) : profiles[0];
+        if (!profile) return c.json({ ok: false, error: 'Perfil no encontrado.' }, 404);
+        if (!['owner', 'manager', 'accounting'].includes(profile.studioRole)) return c.json({ ok: false, error: 'Tu rol no puede ver los ingresos.' }, 403);
+        const [entries, subscriptions] = await Promise.all([
+            db.select().from(fansLedgerEntries).where(eq(fansLedgerEntries.creatorProfileId, profile.id)),
+            db.select().from(fansSubscriptions).where(eq(fansSubscriptions.creatorProfileId, profile.id)),
+        ]);
+        return c.json({ ok: true, insights: fansInsights(entries, subscriptions, period) });
     });
 
     // ─── Studio Overview (Creator / Operator / Agency) ─────────────────────

@@ -1,3 +1,4 @@
+import type { BusinessInsights } from '@simple/utils';
 import { useCallback, useEffect, useState } from 'react';
 
 export type FansCurrencyCode = 'CLP' | 'USD' | 'MXN' | 'COP' | 'ARS' | 'BRL' | 'PEN';
@@ -598,10 +599,10 @@ export type FansCrmFan = {
     note?: string;
 };
 
+export type FansInsights = BusinessInsights<'earned' | 'sales' | 'averageSale' | 'newSubscribers' | 'lostSubscribers' | 'newBuyers', 'kinds'>;
+
 export type FansAnalyticsSummary = {
-    byType: { subscription: number; ppv: number; tip: number; custom_request: number };
-    dailySeries: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
-    dailySeries30d?: Array<{ dateIso: string; dayLabel: string; gross: number; net: number }>;
+    month: FansInsights;
     activeSubscribers: number;
     monthNet?: number;
     newSubscribersThisMonth?: number;

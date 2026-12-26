@@ -40,6 +40,12 @@ export default function StoreCustomersPage() {
         <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-4">
             <PanelPageHeader
                 title={countTitle(data?.total ?? 0, 'cliente', 'clientes')}
+                filters={hasCustomers ? (
+                    <>
+                        <PanelSearchField className="w-full sm:w-80" label="Buscar clientes" placeholder="Nombre, correo o teléfono" value={query} onChange={setQuery} />
+                        <SimpleTabs filter bleed={false} label="Ordenar clientes" items={SORTS} value={sort} onChange={setSort} />
+                    </>
+                ) : undefined}
                 actions={hasCustomers ? <a href={customersExportUrl} download className="simple-chip"><IconDownload size={18} aria-hidden /> Exportar</a> : undefined}
             />
 
@@ -55,10 +61,6 @@ export default function StoreCustomersPage() {
                 </PanelCard>
             ) : (
                 <>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <PanelSearchField className="w-full sm:w-80" label="Buscar clientes" placeholder="Nombre, correo o teléfono" value={query} onChange={setQuery} />
-                        <SimpleTabs filter bleed={false} label="Ordenar clientes" items={SORTS} value={sort} onChange={setSort} />
-                    </div>
                     {data.items.length === 0 ? <p className="simple-card p-6 text-(--fg-muted)">No encontramos a nadie con «{query.trim()}».</p> : (
                         <PanelPeopleList
                             label="Clientes"
