@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconAdjustmentsHorizontal, IconSearch, IconX } from '@tabler/icons-react';
+import { MediaImage } from '@simple/ui/content';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { filterCount, MenuFilters, NO_FILTER, passesFilter, type MenuFilter } from '@/components/guest/menu-filters';
 import { ProductFacts } from '@/components/guest/product-facts';
@@ -222,8 +223,7 @@ function ProductCard({ product, quantity, onOpen }: { product: PublicMenuProduct
             </div>
             {product.imageUrl ? (
                 <div className="rm-thumb relative h-[6.5rem] w-[6.5rem] shrink-0 overflow-hidden rounded-2xl sm:h-28 sm:w-28">
-                    {/* Fotos ya optimizadas a WebP por /api/media/upload. */}
-                    <img src={product.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    <MediaImage src={product.imageUrl} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 </div>
             ) : null}
         </button>
@@ -237,7 +237,7 @@ function ProductSheet({ product, hours, onClose }: { product: PublicMenuProduct;
         <SheetFrame label={product.name} onClose={onClose}>
                 <div className="overflow-y-auto">
                     {product.imageUrl ? (
-                        <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" />
+                        <MediaImage src={product.imageUrl} alt="" loading="eager" sizes="(max-width: 640px) 100vw, 32rem" className="aspect-[4/3] w-full object-cover" />
                     ) : <div className="h-14" />}
                     <div className="px-6 pb-8 pt-5">
                         <h2 className="pr-10 text-2xl font-semibold tracking-tight">{product.name}</h2>

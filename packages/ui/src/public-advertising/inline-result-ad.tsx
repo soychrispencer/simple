@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { MediaImage } from '../content/media-image.js';
 import {
     createAdvertisingClient,
     getActiveCampaignsByFormat,
@@ -91,7 +92,7 @@ export function InlineResultAd({ vertical, section, className = '' }: InlineResu
         >
             {image ? (
                 <>
-                    <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <MediaImage src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     <span aria-hidden className="absolute inset-0 bg-linear-to-r from-black/55 to-black/28" />
                 </>
             ) : null}

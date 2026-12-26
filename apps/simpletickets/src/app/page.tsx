@@ -1,26 +1,15 @@
 import type { TicketEventView } from '@simple/types';
+import { serverFetch } from '@simple/utils';
 import { TicketsPage } from '@/components/layout/tickets-page';
 import { PublicEventsExplorer } from '@/components/public/public-events-explorer';
 
 export const dynamic = 'force-dynamic';
 
-async function loadInitialEvents(): Promise<TicketEventView[]> {
-    const apiBase = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000';
-    try {
-        const res = await fetch(`${apiBase}/api/public/tickets/events`, { cache: 'no-store' });
-        if (!res.ok) return [];
-        const data = (await res.json()) as { ok?: boolean; events?: TicketEventView[] };
-        return data.ok && Array.isArray(data.events) ? data.events : [];
-    } catch {
-        return [];
-    }
-}
-
 export default async function HomePage() {
-    const initialEvents = await loadInitialEvents();
+    const data = await serverFetch<{ events?: TicketEventView[] }>('/api/public/tickets/events', 0);
     return (
         <TicketsPage>
-            <PublicEventsExplorer initialEvents={initialEvents} />
+            <PublicEventsExplorer initialEvents={data?.events ?? []} />
         </TicketsPage>
     );
 }

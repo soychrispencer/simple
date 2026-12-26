@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconPackage, IconPencil, IconPhoto, IconPlus, IconRefresh, IconUserCircle } from '@tabler/icons-react';
 import { createPublicListingsClient, fetchAccountPublicProfile, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, selectRecentPublicListings, syncSavedListingsFromApi, type MessageThread, type PanelListing } from '@simple/utils';
+import { MediaImage } from '../content/media-image.js';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '../layout/index.js';
 import { PanelPageLoading } from '../panel/panel-loading-frame';
 import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, type PanelFigureLink, type PanelShelfItem, type PanelSignalCardProps } from '../panel/panel-home.js';
@@ -155,7 +156,7 @@ export function MarketplacePanelHome({ vertical, items, loading, action, start, 
                                 <li key={item.id} className="simple-row" data-done={item.status === 'sold' || item.status === 'archived' || undefined}>
                                     <Link href={LISTINGS_HREF} className="simple-row__main">
                                         <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-(--bg-muted) text-(--fg-muted)">
-                                            {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <IconPhoto size={20} aria-hidden />}
+                                            {cover ? <MediaImage src={cover} alt="" className="h-full w-full object-cover" /> : <IconPhoto size={20} aria-hidden />}
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="simple-row__title">{item.title}</span>

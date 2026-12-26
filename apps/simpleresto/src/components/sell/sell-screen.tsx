@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { IconReceipt, IconSearch, IconX } from '@tabler/icons-react';
+import { MediaImage } from '@simple/ui/content';
 import { formatMoney, type CurrencyCode } from '@simple/utils';
 import { PanelButton, PanelEmptyState, PanelNotice, PanelPageFrame, SkeletonCard, useToast } from '@simple/ui/panel';
 import { useLiveOrders } from '@/components/live-orders-context';
@@ -250,7 +251,7 @@ function SellBoard({ location, menu, onStaleMenu }: { location: RestoLocation; m
                                 return (
                                     <li key={product.id}>
                                         <button type="button" className="rs-product" data-selected={quantity > 0} disabled={!product.available} onClick={() => pick(product)}>
-                                            {product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : null}
+                                            {product.imageUrl ? <MediaImage src={product.imageUrl} alt="" /> : null}
                                             <span className="rs-product-name">{product.name}</span>
                                             <span className="rs-product-price">{product.available ? <ProductPrice product={product} /> : 'Agotado'}</span>
                                             {product.available && (product.promo || product.left !== null) ? <span className="mt-1.5 flex flex-wrap gap-1">{product.promo ? <span className="rm-tag">{product.promo}</span> : null}<LeftTag product={product} /></span> : null}

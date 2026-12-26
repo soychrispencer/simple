@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { MediaImage } from '@simple/ui/content';
 import { groupRule, LeftTag, money, ProductPrice } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
 import { ProductFacts } from '@/components/guest/product-facts';
@@ -68,7 +69,7 @@ export function OrderProductSheet({
     return (
         <SheetFrame label={product.name} onClose={onClose}>
             <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto">
-                {product.imageUrl ? <img src={product.imageUrl} alt="" className="aspect-[4/3] w-full object-cover" /> : <div className="h-10" />}
+                {product.imageUrl ? <MediaImage src={product.imageUrl} alt="" loading="eager" sizes="(max-width: 640px) 100vw, 32rem" className="aspect-[4/3] w-full object-cover" /> : <div className="h-10" />}
                 <div className="px-6 pb-6 pt-5">
                     <h2 className="pr-10 text-2xl font-semibold tracking-tight">{product.name}</h2>
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums"><span><ProductPrice product={product} /></span>{product.promo ? <span className="rm-tag">{product.promo}</span> : null}<LeftTag product={product} /></p>

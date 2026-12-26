@@ -71,20 +71,18 @@ export function ResetPasswordPage({ appId, defaultReturnTo = '/' }: ResetPasswor
             <form onSubmit={handleSubmit} className="space-y-3" aria-label="Restablecer contraseña">
                 <PasswordInput
                     id="reset-password"
-                    plain
                     value={password}
                     onChange={setPassword}
-                    placeholder="Nueva contraseña"
+                    label="Nueva contraseña"
                     autoComplete="new-password"
                     minLength={AUTH_PASSWORD_MIN_LENGTH}
                     required
                 />
                 <PasswordInput
                     id="reset-password-confirm"
-                    plain
                     value={confirmPassword}
                     onChange={setConfirmPassword}
-                    placeholder="Repite la contraseña"
+                    label="Repite la contraseña"
                     autoComplete="new-password"
                     minLength={AUTH_PASSWORD_MIN_LENGTH}
                     required

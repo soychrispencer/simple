@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconPlus, IconShieldCheck, IconUserPlus, IconWallet } from '@tabler/icons-react';
@@ -59,16 +60,19 @@ export function FansGuestLanding({
     currency,
     onCurrencyChange,
     liveRooms,
+    initialCreators,
 }: {
     currency: FansCurrencyCode;
     onCurrencyChange: (next: FansCurrencyCode) => void;
     liveRooms: FansLiveRoom[];
+    /** Los que ya trajo el servidor; `null` si hay que pedirlos desde aquí. */
+    initialCreators: ExploreCreator[] | null;
 }) {
     const { openAuth } = useAuth();
     const [devAccounts, setDevAccounts] = useState<DevDemoAccount[]>([]);
     const [switching, setSwitching] = useState(false);
-    const [exploreCreators, setExploreCreators] = useState<ExploreCreator[]>([]);
-    const [exploreLoading, setExploreLoading] = useState(true);
+    const [exploreCreators, setExploreCreators] = useState<ExploreCreator[]>(initialCreators ?? []);
+    const [exploreLoading, setExploreLoading] = useState(!initialCreators);
 
     // Calculadora para creadores: comisión típica de 20% vs plan fijo de US$9.
     const [monthlySales, setMonthlySales] = useState(1000);
@@ -82,12 +86,13 @@ export function FansGuestLanding({
                 setDevAccounts(res.accounts);
             }
         });
+        if (initialCreators) return;
         // Mismo catálogo que /explorar, solo contenido apto para todo público en la portada.
         void fansFetch<{ creators?: ExploreCreator[] }>('/api/fans/explore?kind=all&lane=sfw').then((res) => {
             if (res.ok) setExploreCreators((res.creators ?? []).slice(0, 8));
             setExploreLoading(false);
         });
-    }, []);
+    }, [initialCreators]);
 
     async function handleDevSwitch(userId: string) {
         if (!userId || switching) return;
@@ -248,8 +253,11 @@ const usd = (amount: number) => `US$${amount.toLocaleString('es-CL')}`;
 /** Fotos de Unsplash (licencia libre). Ilustran tipos de creadores; no representan perfiles de la plataforma. */
 function StockPhoto({ id, width, height, eager = false }: { id: string; width: number; height: number; eager?: boolean }) {
     return (
-        <img
+        <Image
             src={`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&h=${height}&q=75`}
+            width={width}
+            height={height}
+            quality={65}
             alt=""
             loading={eager ? 'eager' : 'lazy'}
             className="size-full min-h-0 rounded-[2.25rem] bg-(--bg-muted) object-cover grayscale"

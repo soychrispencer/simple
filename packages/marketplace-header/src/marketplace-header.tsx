@@ -444,11 +444,11 @@ export function MarketplaceHeader({
                   setAccountOpen((prev) => !prev);
                   setMenuOpen(false);
                 }}
-                className="header-icon-chip header-icon-chip--person overflow-hidden"
+                className="header-icon-chip overflow-hidden"
                 aria-label="Panel de usuario"
                 aria-expanded={accountOpen}
               >
-                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-button" bordered={false} />
+                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-full" bordered={false} />
               </button>
 
               {accountOpen && (

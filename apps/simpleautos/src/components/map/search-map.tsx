@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, Marker, Popup, useMap } from 'react-leaflet';
 import { MapTiles, createMapPin } from '@simple/ui/maps';
+import { MediaImage } from '@simple/ui/content';
 
 interface Publication {
     id: string | number;
@@ -190,7 +191,7 @@ export default function SearchMap({ showMap, publications = [] }: SearchMapProps
                                     <div className="p-0">
                                         <div className="relative">
                                             {pub.image ? (
-                                                <img src={pub.image} alt={pub.title} className="w-full h-32 object-cover rounded-t-lg" />
+                                                <MediaImage src={pub.image} alt={pub.title} className="w-full h-32 object-cover rounded-t-lg" />
                                             ) : (
                                                 <div className="h-32 w-full rounded-t-lg bg-(--bg-muted)" />
                                             )}
