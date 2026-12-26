@@ -15,7 +15,7 @@ const SAMPLE_COMMISSION = 0.16;
 const PLANS = [
     { id: 'free', name: 'Gratis', price: 0, features: ['Hasta 10 productos', '5 fotos por producto', 'Mercado Pago o transferencia'] },
     { id: 'pro', name: 'Pro', price: PRO_PRICE, recommended: true, features: ['Hasta 150 productos', '12 fotos, tallas y colores', 'Cupones y carga desde planilla', 'Estadísticas y 2 destacados al mes', 'Puedes verificar tu RUT'] },
-    { id: 'enterprise', name: 'Negocios', price: 49990, features: ['Productos sin límite', '20 fotos y video por producto', 'Varias personas en la tienda', '10 destacados al mes', 'Soporte prioritario'] },
+    { id: 'enterprise', name: 'Negocios', price: 49990, features: ['Productos sin límite', '20 fotos y video por producto', '10 destacados al mes', 'Soporte prioritario'] },
 ];
 
 export default function VenderPage() {

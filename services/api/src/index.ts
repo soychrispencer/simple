@@ -1,3 +1,4 @@
+import { accountAppFromOrigin, isActiveAccount, membershipWorksInApp, runWithAccountApp } from './modules/accounts/active-account.js';
 import type { SocialConnectRouterDeps } from './modules/integrations/social-connect-router.js';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { env, isProduction } from './env.js';
@@ -1005,7 +1006,6 @@ function mapUserRowToAppUser(user: typeof users.$inferSelect): AppUser {
         providerId: user.providerId ?? undefined,
         lastLoginAt: user.lastLoginAt ?? null,
         sessionValidAfter: user.sessionValidAfter ?? null,
-        primaryAccountId: defaultAccountIdByUserId.get(user.id) ?? null,
         timezone: user.timezone ?? 'America/Santiago',
         dstEnabled: user.dstEnabled ?? false,
         residenceCountryCode: user.residenceCountryCode ?? 'CL',
@@ -1596,6 +1596,12 @@ app.use(
 
 app.use('*', crossSiteGuard({ isProduction }));
 
+// Cada app trabaja con la cuenta que la persona eligió en ella.
+app.use('*', (c, next) => runWithAccountApp(
+    accountAppFromOrigin(c.req.header('origin') || c.req.header('referer')),
+    next,
+));
+
 app.onError((error, c) => {
     if (error instanceof HTTPException) {
         return error.getResponse();
@@ -1893,7 +1899,7 @@ const listingsDeps = {
         assignedByUserId: string;
     }) => {
         return db.transaction(async (tx) => {
-            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: accountUsers.isDefault })
+            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: isActiveAccount() })
                 .from(accountUsers)
                 .where(and(
                     eq(accountUsers.accountId, input.accountId),
@@ -2492,15 +2498,16 @@ const canManageAccountIntegration = (userId: string, accountId: string | null) =
 async function getAccountMembershipFromDb(userId: string, accountId?: string) {
     const where = accountId
         ? and(eq(accountUsers.userId, userId), eq(accountUsers.accountId, accountId))
-        : and(eq(accountUsers.userId, userId), eq(accountUsers.isDefault, true));
+        : and(eq(accountUsers.userId, userId), isActiveAccount());
     const [membership] = await db.select({
         accountId: accountUsers.accountId,
         role: accountUsers.role,
+        apps: accountUsers.apps,
     })
         .from(accountUsers)
         .where(where)
         .limit(1);
-    return membership ?? null;
+    return membership && membershipWorksInApp(membership) ? { accountId: membership.accountId, role: membership.role } : null;
 }
 
 async function getPersonalAccountIdFromDb(userId: string): Promise<string | null> {

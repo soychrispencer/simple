@@ -10,6 +10,7 @@ import {
   POST_REGISTRATION_ROLE_WIZARD_VERSION,
 } from '@simple/utils';
 import { insertPlatformNotifications } from '../platform/notifications-service.js';
+import { accountsUsedInApp, currentAccountApp, isActiveAccount, membershipWorksInApp, setActiveAccount } from './active-account.js';
 import { canManageAccountRole, isAccountOwnerRole } from './permissions.js';
 
 const WORKSPACE_VERTICALS = ['autos', 'propiedades', 'agenda', 'serenatas'] as const;
@@ -27,6 +28,11 @@ function parseAccountTeamVertical(value: string | undefined): AccountTeamVertica
 /** SimpleResto no tiene ficha de actividad: basta con que el espacio sea de empresa. */
 function teamAllowed(vertical: AccountTeamVertical, account: { isPersonal: boolean }, accountKind: string | null | undefined): boolean {
     return !account.isPersonal && (vertical === 'resto' || accountKind === 'company');
+}
+
+/** Las visitas del equipo de Propiedades se coordinan en Agenda: esa invitación sirve en las dos. */
+function appsForInvitation(vertical: AccountTeamVertical): string[] {
+  return vertical === 'propiedades' ? ['propiedades', 'agenda'] : [vertical];
 }
 
 function parseAccountTeamListOffset(value: string | undefined): number | null {
@@ -158,7 +164,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       .from(deps.tables.accountUsers)
       .where(deps.and(
         deps.eq(deps.tables.accountUsers.userId, userId),
-        deps.eq(deps.tables.accountUsers.isDefault, true),
+        isActiveAccount(),
       ))
       .limit(1);
     return membership?.accountId === accountId;
@@ -514,14 +520,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         return c.json({
           ok: false,
           errorCode: 'active_plan_activity_conflict',
-          error: 'Este espacio tiene un plan profesional activo. Revisa o cancela el plan desde Mi cuenta > Suscripción antes de cambiar la actividad a Particular. No se aplicó ningún cambio.',
+          error: 'Este espacio tiene un plan profesional activo. Revisa o cancela el plan en Configuración > Plan antes de cambiar la actividad a Particular. No se aplicó ningún cambio.',
         }, 409);
       }
       if (accountKind === 'independent' && activePlanId === 'enterprise') {
         return c.json({
           ok: false,
           errorCode: 'active_plan_activity_conflict',
-          error: 'El plan Empresa activo no corresponde a la actividad Profesional. Cambia o cancela el plan desde Mi cuenta > Suscripción antes de guardar. No se aplicó ningún cambio.',
+          error: 'El plan Negocios activo no corresponde a la actividad Profesional. Cambia o cancela el plan en Configuración > Plan antes de guardar. No se aplicó ningún cambio.',
         }, 409);
       }
     }
@@ -531,13 +537,13 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         .filter((item: any) => item.role === 'owner')
         .map((item: any) => deps.accountsById.get(item.accountId))
         .filter((candidate: any) => candidate && !candidate.isPersonal);
-      if (ownedBusinessAccounts.length > 1) {
-        return c.json({ ok: false, error: 'Ya tienes varios espacios de empresa. Cambia al espacio que quieres configurar y vuelve a intentarlo.' }, 409);
-      }
-      if (ownedBusinessAccounts.length === 1) {
-        activityAccount = ownedBusinessAccounts[0];
+      // Con un solo negocio se usa ese; con varios, el que se llama igual o uno nuevo.
+      const existingBusiness = ownedBusinessAccounts.length === 1
+        ? ownedBusinessAccounts[0]
+        : ownedBusinessAccounts.find((candidate: any) => candidate.name.trim().toLowerCase() === accountName.toLowerCase());
+      if (existingBusiness) {
+        activityAccount = existingBusiness;
         preserveExistingBusinessName = true;
-        const now = new Date();
         const switched = await deps.db.transaction(async (tx: any) => {
           await lockUserAccountContext(tx, user.id);
           if (!await isDefaultWorkspace(tx, user.id, account.id)) return false;
@@ -549,15 +555,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
             ))
             .limit(1);
           if (!targetMembership) return false;
-          await tx.update(deps.tables.accountUsers)
-            .set({ isDefault: false, updatedAt: now })
-            .where(deps.eq(deps.tables.accountUsers.userId, user.id));
-          await tx.update(deps.tables.accountUsers)
-            .set({ isDefault: true, updatedAt: now })
-            .where(deps.and(
-              deps.eq(deps.tables.accountUsers.userId, user.id),
-              deps.eq(deps.tables.accountUsers.accountId, activityAccount.id),
-            ));
+          await setActiveAccount(tx, user.id, activityAccount.id);
           return true;
         });
         if (!switched) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página y vuelve a intentarlo.' }, 409);
@@ -584,17 +582,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
             createdAt: now,
             updatedAt: now,
           }).returning();
-          await tx.update(deps.tables.accountUsers)
-            .set({ isDefault: false, updatedAt: now })
-            .where(deps.eq(deps.tables.accountUsers.userId, user.id));
           const [newMembership] = await tx.insert(deps.tables.accountUsers).values({
             accountId: newAccount.id,
             userId: user.id,
             role: 'owner',
-            isDefault: true,
             createdAt: now,
             updatedAt: now,
           }).returning();
+          await setActiveAccount(tx, user.id, newAccount.id);
           return { account: newAccount, membership: newMembership };
         });
         if (!created) return c.json({ ok: false, error: 'El espacio activo cambió. Actualiza la página y vuelve a intentarlo.' }, 409);
@@ -719,7 +714,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
     for (const row of accountRows) deps.upsertAccountCache(deps.mapAccountRow(row));
 
     const account = deps.accountsById.get(primaryAccount.id) ?? primaryAccount;
+    // Solo las cuentas con las que se puede trabajar en esta app: la personal, la activa y las que ya la usan.
+    const app = currentAccountApp();
+    const usedHere = app ? await accountsUsedInApp(deps.db, app, accountIds as string[]) : null;
     const responseMemberships = memberships
+      .filter((membership: any) => !app
+        || membership.accountId === account.id
+        || deps.accountsById.get(membership.accountId)?.isPersonal
+        || (membershipWorksInApp(membership, app) && usedHere!.has(membership.accountId)))
       .map((membership: any) => ({
         ...membership,
         account: deps.accountsById.get(membership.accountId) ?? null,
@@ -738,7 +740,6 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
 
     const payload = await c.req.json().catch(() => null);
     const accountId = typeof payload?.accountId === 'string' ? payload.accountId.trim() : '';
-    const now = new Date();
     const membership = await deps.db.transaction(async (tx: any) => {
       await lockUserAccountContext(tx, user.id);
       const [targetMembership] = await tx.select()
@@ -748,21 +749,13 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
           deps.eq(deps.tables.accountUsers.accountId, accountId),
         ))
         .limit(1);
-      if (!targetMembership) return null;
-      await tx.update(deps.tables.accountUsers)
-        .set({ isDefault: false, updatedAt: now })
-        .where(deps.eq(deps.tables.accountUsers.userId, user.id));
-      await tx.update(deps.tables.accountUsers)
-        .set({ isDefault: true, updatedAt: now })
-        .where(deps.and(
-          deps.eq(deps.tables.accountUsers.userId, user.id),
-          deps.eq(deps.tables.accountUsers.accountId, accountId),
-        ));
+      if (!targetMembership || !membershipWorksInApp(targetMembership)) return null;
+      await setActiveAccount(tx, user.id, accountId);
       return targetMembership;
     });
     if (!membership) return c.json({ ok: false, error: 'No tienes acceso a ese espacio.' }, 403);
     deps.setDefaultAccountForUser(user.id, accountId);
-    deps.upsertAccountUserCache(deps.mapAccountUserRow({ ...membership, isDefault: true }));
+    deps.upsertAccountUserCache(deps.mapAccountUserRow(membership));
     const account = deps.accountsById.get(accountId) ?? null;
     return c.json({ ok: true, account, membership: { ...membership, isDefault: true } });
   });
@@ -799,17 +792,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         createdAt: now,
         updatedAt: now,
       }).returning();
-      await tx.update(deps.tables.accountUsers)
-        .set({ isDefault: false, updatedAt: now })
-        .where(deps.eq(deps.tables.accountUsers.userId, user.id));
       const [newMembership] = await tx.insert(deps.tables.accountUsers).values({
         accountId: newAccount.id,
         userId: user.id,
         role: 'owner',
-        isDefault: true,
         createdAt: now,
         updatedAt: now,
       }).returning();
+      await setActiveAccount(tx, user.id, newAccount.id);
       return { account: newAccount, membership: newMembership };
     });
 
@@ -851,7 +841,11 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
     const canManage = canManageAccount(membership);
     const loadMembers = section !== 'invitations';
     const loadInvitations = section !== 'members' && canManage;
-    const memberQuery = deps.eq(deps.tables.accountUsers.accountId, account.id);
+    // Solo el equipo de esta app: quien ayuda en otra no aparece aquí.
+    const memberQuery = deps.and(
+      deps.eq(deps.tables.accountUsers.accountId, account.id),
+      sql`(${deps.tables.accountUsers.apps} is null or ${vertical} = any(${deps.tables.accountUsers.apps}))`,
+    );
     const activeInvitationQuery = deps.and(
       deps.eq(deps.tables.accountInvitations.accountId, account.id),
       deps.isNull(deps.tables.accountInvitations.acceptedAt),
@@ -986,14 +980,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       }
 
       if (existingUser) {
-        const [existingMembership] = await tx.select({ id: deps.tables.accountUsers.id })
+        const [existingMembership] = await tx.select({ id: deps.tables.accountUsers.id, apps: deps.tables.accountUsers.apps })
           .from(deps.tables.accountUsers)
           .where(deps.and(
             deps.eq(deps.tables.accountUsers.accountId, account.id),
             deps.eq(deps.tables.accountUsers.userId, existingUser.id),
           ))
           .limit(1);
-        if (existingMembership) return { error: 'Esa persona ya forma parte del equipo.', status: 409 as const };
+        if (existingMembership && membershipWorksInApp(existingMembership, vertical)) return { error: 'Esa persona ya forma parte del equipo.', status: 409 as const };
       }
 
       await tx.update(deps.tables.accountInvitations)
@@ -1150,25 +1144,35 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       if (String(user.email).trim().toLowerCase() !== invitation.email) {
         return { error: `Inicia sesión con ${invitation.email} para aceptar esta invitación.`, status: 403 as const };
       }
-      const [existingMembership] = await tx.select({ id: deps.tables.accountUsers.id })
+      const [existingMembership] = await tx.select({ id: deps.tables.accountUsers.id, apps: deps.tables.accountUsers.apps })
         .from(deps.tables.accountUsers)
         .where(deps.and(
           deps.eq(deps.tables.accountUsers.accountId, invitation.accountId),
           deps.eq(deps.tables.accountUsers.userId, user.id),
         ))
         .limit(1);
+      const now = new Date();
+      const invitedApps = appsForInvitation(vertical);
       if (existingMembership) {
         await tx.update(deps.tables.accountInvitations)
-          .set({ acceptedAt: new Date() })
+          .set({ acceptedAt: now })
           .where(deps.eq(deps.tables.accountInvitations.id, invitation.id));
+        // Ya trabajaba con este negocio en otra app: se suma esta, con el permiso de siempre.
+        if (!membershipWorksInApp(existingMembership, vertical)) {
+          const [extended] = await tx.update(deps.tables.accountUsers)
+            .set({ apps: [...new Set([...existingMembership.apps, ...invitedApps])], updatedAt: now })
+            .where(deps.eq(deps.tables.accountUsers.id, existingMembership.id))
+            .returning();
+          return { membership: extended, accountId: invitation.accountId };
+        }
         return { error: 'Ya formas parte de este espacio.', status: 409 as const };
       }
-      const now = new Date();
       const [added] = await tx.insert(deps.tables.accountUsers).values({
         accountId: invitation.accountId,
         userId: user.id,
         role: invitation.role,
         isDefault: false,
+        apps: invitedApps,
         createdAt: now,
         updatedAt: now,
       }).returning();
@@ -1272,7 +1276,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         ))
         .returning();
       const [newOwner] = await tx.update(deps.tables.accountUsers)
-        .set({ role: 'owner', updatedAt: now })
+        .set({ role: 'owner', apps: null, updatedAt: now })
         .where(deps.and(
           deps.eq(deps.tables.accountUsers.id, target.id),
           deps.eq(deps.tables.accountUsers.accountId, managed.account.id),
@@ -1403,7 +1407,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       if (!isSelfLeaving) {
         const [actorMembership] = await tx.select({
           role: deps.tables.accountUsers.role,
-          isDefault: deps.tables.accountUsers.isDefault,
+          isDefault: isActiveAccount(),
         })
           .from(deps.tables.accountUsers)
           .where(deps.and(
@@ -1418,14 +1422,14 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
         }
       }
       await lockUserAccountContext(tx, targetUserId);
-      const [currentTarget] = await tx.select().from(deps.tables.accountUsers).where(deps.and(
+      const [currentTarget] = await tx.select({ role: deps.tables.accountUsers.role, isActive: isActiveAccount() }).from(deps.tables.accountUsers).where(deps.and(
         deps.eq(deps.tables.accountUsers.id, target.id),
         deps.eq(deps.tables.accountUsers.accountId, account.id),
         deps.eq(deps.tables.accountUsers.userId, targetUserId),
       )).limit(1).for('update');
       if (!currentTarget) return { status: 'not_member' as const };
       if (currentTarget.role === 'owner') return { status: 'owner_member' as const };
-      if (isSelfLeaving && !currentTarget.isDefault) {
+      if (isSelfLeaving && !currentTarget.isActive) {
         return { status: 'space_changed' as const };
       }
       if (!isSelfLeaving) {

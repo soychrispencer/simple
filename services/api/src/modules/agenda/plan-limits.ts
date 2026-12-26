@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { isActiveAccount } from '../accounts/active-account.js';
 import { db } from '../../db/index.js';
 import { accountUsers, accounts, agendaAccountTrials, agendaAppointments, agendaNotificationEvents, agendaProfessionalProfiles } from '../../db/schema.js';
 import { AGENDA_PRICING, isPlatformLaunchActive } from '@simple/utils';
@@ -11,7 +12,7 @@ export async function getAgendaProfile(userId: string, accountId?: string | null
             .select({ accountId: accountUsers.accountId })
             .from(accountUsers)
             .where(eq(accountUsers.userId, userId))
-            .orderBy(desc(accountUsers.isDefault), asc(accountUsers.createdAt))
+            .orderBy(desc(isActiveAccount('agenda')), asc(accountUsers.createdAt))
             .limit(1);
         resolvedAccountId = membership?.accountId ?? null;
     }

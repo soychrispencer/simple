@@ -1,5 +1,6 @@
 import { logger } from '@simple/logger';
 import { and, eq } from 'drizzle-orm';
+import { isActiveAccount } from '../accounts/active-account.js';
 import { db } from '../../db/index.js';
 import { accountUsers } from '../../db/schema.js';
 import { canManageAccountRole } from '../accounts/permissions.js';
@@ -26,7 +27,7 @@ export async function cancelAgendaProSubscription(
         const canManageNow = await db.transaction(async (tx) => {
             const [membership] = await tx.select({
                 role: accountUsers.role,
-                isDefault: accountUsers.isDefault,
+                isDefault: isActiveAccount(),
             })
                 .from(accountUsers)
                 .where(and(

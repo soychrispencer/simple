@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 // Users table
 export const users = pgTable('users', {
@@ -65,7 +65,8 @@ export const accountUsers = pgTable('account_users', {
   accountId: uuid('account_id').references(() => accounts.id).notNull(),
   userId: uuid('user_id').references(() => users.id).notNull(),
   role: varchar('role', { length: 20 }).notNull().default('owner'),
-  isDefault: boolean('is_default').notNull().default(false),
+  isDefault: boolean('is_default').notNull().default(false), // Cuenta de base (la personal). La activa en cada app: modules/accounts/active-account.ts
+  apps: text('apps').array(), // Apps en que sirve la membresía; null = todas
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -87,6 +88,22 @@ export const accountUsers = pgTable('account_users', {
     table.createdAt,
     table.userId,
   ),
+}));
+
+// Cuenta con que cada persona trabaja en cada app. Sin fila: su cuenta personal.
+export const userAppAccounts = pgTable('user_app_accounts', {
+  userId: uuid('user_id').notNull(),
+  app: varchar('app', { length: 20 }).notNull(),
+  accountId: uuid('account_id').notNull(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ name: 'user_app_accounts_pk', columns: [table.userId, table.app] }),
+  membershipFk: foreignKey({
+    name: 'user_app_accounts_membership_fk',
+    columns: [table.accountId, table.userId],
+    foreignColumns: [accountUsers.accountId, accountUsers.userId],
+  }).onDelete('cascade'),
+  membershipFkIdx: index('user_app_accounts_membership_fk_idx').on(table.accountId, table.userId),
 }));
 
 export const accountInvitations = pgTable('account_invitations', {

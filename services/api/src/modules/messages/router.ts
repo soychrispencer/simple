@@ -1,6 +1,7 @@
 import { logger } from '@simple/logger';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
+import { isActiveAccount } from '../accounts/active-account.js';
 import { canManageAccountRole, isAccountMemberRole } from '../accounts/permissions.js';
 import { z } from 'zod';
 import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
@@ -208,7 +209,7 @@ export function createMessagesRouter(deps: MessagesRouterDeps) {
     }
 
     async function lockContactWorkspace(tx: any, userId: string, accountId: string, vertical: 'autos' | 'propiedades') {
-        const [membership] = await tx.select({ role: accountUsers.role, isDefault: accountUsers.isDefault })
+        const [membership] = await tx.select({ role: accountUsers.role, isDefault: isActiveAccount() })
             .from(accountUsers)
             .where(and(
                 eq(accountUsers.accountId, accountId),

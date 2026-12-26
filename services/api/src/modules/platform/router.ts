@@ -1,3 +1,4 @@
+import { isActiveAccount } from '../accounts/active-account.js';
 import { parseLimit } from '../../lib/query-params.js';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -86,7 +87,7 @@ export function createPlatformRouter(deps: PlatformRouterDeps) {
     async function lockCurrentAccountMembership(tx: any, userId: string, accountId: string) {
         const [membership] = await tx.select({
             role: accountUsers.role,
-            isDefault: accountUsers.isDefault,
+            isDefault: isActiveAccount(),
         })
             .from(accountUsers)
             .where(and(

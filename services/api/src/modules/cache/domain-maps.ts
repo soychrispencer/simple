@@ -14,13 +14,14 @@ import type {
     PaymentOrderRecord,
     SavedListingRecord,
 } from '../../lib/domain-types.js';
+import { ActiveAccountMap } from '../accounts/active-account.js';
 import { createPublicProfileCache } from '../public-profile/profile-cache.js';
 
 /** Maps en memoria — bootstrap vía `loadDataFromDB` / escrituras dual-write. */
 export const usersById = new Map<string, AppUser>();
 export const accountsById = new Map<string, AccountRecord>();
 export const accountUsersByUserId = new Map<string, AccountUserRecord[]>();
-export const defaultAccountIdByUserId = new Map<string, string>();
+export const defaultAccountIdByUserId = new ActiveAccountMap();
 export const savedByUser = new Map<string, SavedListingRecord[]>();
 export const followsByUser = new Map<string, FollowRecord[]>();
 export const boostOrdersByUser = new Map<string, BoostOrder[]>();

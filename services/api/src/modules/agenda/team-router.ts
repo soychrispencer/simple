@@ -1,5 +1,6 @@
 import { logger } from '@simple/logger';
 import { and, asc, eq, gt, gte, lt, inArray } from 'drizzle-orm';
+import { isActiveAccount } from '../accounts/active-account.js';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
 import { pgTable, primaryKey, uuid } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
@@ -60,7 +61,7 @@ async function activeAgendaTeam(db: AgendaDatabase | AgendaTransaction, userId: 
         ))
         .where(and(
             eq(accountUsers.userId, userId),
-            eq(accountUsers.isDefault, true),
+            isActiveAccount('agenda'),
             eq(accounts.isPersonal, false),
         ))
         .limit(1);
@@ -421,7 +422,7 @@ export function createAgendaTeamRouter({
                 eq(accountUsers.id, workspace.membershipId),
                 eq(accountUsers.accountId, workspace.id),
                 eq(accountUsers.userId, user.id),
-                eq(accountUsers.isDefault, true),
+                isActiveAccount('agenda'),
                 eq(accountUsers.role, pilotMemberRole),
                 gte(agendaAppointments.endsAt, now),
                 lt(agendaAppointments.startsAt, new Date(now.getTime() + 7 * 86400000)),

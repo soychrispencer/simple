@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { PanelShell as SharedPanelShell, useTabMemory, withPanelAttention } from '@simple/ui/panel';
-import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
+import { PanelShell as SharedPanelShell, useAccountSpaces, useTabMemory, withPanelAttention } from '@simple/ui/panel';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { NotificationBell } from '@/components/panel/notification-bell';
 import { PanelBottomNav } from '@/components/panel/panel-bottom-nav';
@@ -42,30 +41,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
         });
     }, [setAccountContext, user?.id]);
 
-    useEffect(() => {
-        if (!user?.id) return;
-        let active = true;
-        void fetchCurrentAccountContext().then(async (context) => {
-            if (!active || !context) return;
-            if (context.account?.isPersonal === false) {
-                const personal = context.memberships.find((m) => m.account?.isPersonal && m.accountId !== context.account?.id);
-                if (personal) {
-                    const guardKey = `simpleagenda:personal-switch:${user.id}`;
-                    const alreadyTried = typeof window !== 'undefined' && window.sessionStorage.getItem(guardKey) === '1';
-                    if (!alreadyTried) {
-                        if (typeof window !== 'undefined') window.sessionStorage.setItem(guardKey, '1');
-                        const switched = await switchCurrentAccount(personal.accountId).catch(() => ({ ok: false }));
-                        if (switched.ok && typeof window !== 'undefined') {
-                            window.location.reload();
-                            return;
-                        }
-                    }
-                }
-            }
-            handleAccountContext(context);
-        }).catch(() => {});
-        return () => { active = false; };
-    }, [handleAccountContext, user?.id]);
+    const spaces = useAccountSpaces(user?.id, handleAccountContext);
 
     const setup = useAgendaBusinessSetup(Boolean(user?.id));
     const navItems = useMemo(() => {
@@ -105,7 +81,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             commandPalette={commandPalette}
             bottomNav={<PanelBottomNav />}
             chromeEnabled
-            frame={{ appId: 'simpleagenda', notificationSlot: <NotificationBell />, onLogout: () => void logout() }}
+            frame={{ appId: 'simpleagenda', notificationSlot: <NotificationBell />, onLogout: () => void logout(), context: spaces }}
             isVerified={user?.status === 'verified'}
             activeHref={activeHref}
         >

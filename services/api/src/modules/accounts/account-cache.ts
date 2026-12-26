@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, getTableColumns } from 'drizzle-orm';
 import type {
     AccountRecord,
     AccountRole,
@@ -6,18 +6,19 @@ import type {
     AccountUserRecord,
     AppUser,
 } from '../../lib/domain-types.js';
+import { isActiveAccount, type ActiveAccountMap } from './active-account.js';
 import { db } from '../../db/index.js';
 import { accounts, accountUsers, users } from '../../db/schema.js';
 
 export type AccountCacheMaps = {
     accountsById: Map<string, AccountRecord>;
     accountUsersByUserId: Map<string, AccountUserRecord[]>;
-    defaultAccountIdByUserId: Map<string, string>;
+    defaultAccountIdByUserId: ActiveAccountMap;
     usersById: Map<string, AppUser>;
 };
 
 export function createAccountCache(maps: AccountCacheMaps) {
-    const { accountsById, accountUsersByUserId, defaultAccountIdByUserId, usersById } = maps;
+    const { accountsById, accountUsersByUserId, defaultAccountIdByUserId } = maps;
 
     function mapAccountRow(account: typeof accounts.$inferSelect): AccountRecord {
         return {
@@ -41,6 +42,7 @@ export function createAccountCache(maps: AccountCacheMaps) {
             userId: membership.userId,
             role: membership.role as AccountRole,
             isDefault: Boolean(membership.isDefault),
+            apps: membership.apps ?? null,
             createdAt: membership.createdAt.getTime(),
             updatedAt: membership.updatedAt.getTime(),
         };
@@ -55,50 +57,27 @@ export function createAccountCache(maps: AccountCacheMaps) {
         const current = accountUsersByUserId.get(membership.userId) ?? [];
         const next = [membership, ...current.filter((item) => item.id !== membership.id)];
         accountUsersByUserId.set(membership.userId, next);
-        if (membership.isDefault) {
-            defaultAccountIdByUserId.set(membership.userId, membership.accountId);
-            const existingUser = usersById.get(membership.userId);
-            if (existingUser) {
-                usersById.set(membership.userId, {
-                    ...existingUser,
-                    primaryAccountId: membership.accountId,
-                });
-            }
-        }
+        if (membership.isDefault) defaultAccountIdByUserId.setBase(membership.userId, membership.accountId);
         return membership;
     }
 
     function getAccountMembershipsForUser(userId: string): AccountUserRecord[] {
-        return [...(accountUsersByUserId.get(userId) ?? [])];
+        const activeAccountId = defaultAccountIdByUserId.get(userId);
+        return (accountUsersByUserId.get(userId) ?? []).map((item) => ({ ...item, isDefault: item.accountId === activeAccountId }));
     }
 
     function setDefaultAccountForUser(userId: string, accountId: string): void {
-        const memberships = accountUsersByUserId.get(userId) ?? [];
-        accountUsersByUserId.set(userId, memberships.map((membership) => ({
-            ...membership,
-            isDefault: membership.accountId === accountId,
-        })));
         defaultAccountIdByUserId.set(userId, accountId);
-        const existingUser = usersById.get(userId);
-        if (existingUser) {
-            usersById.set(userId, { ...existingUser, primaryAccountId: accountId });
-        }
     }
 
     function removeAccountUserCache(userId: string, membershipId: string): void {
         const current = accountUsersByUserId.get(userId) ?? [];
-        const removed = current.find((item) => item.id === membershipId);
         const remaining = current.filter((item) => item.id !== membershipId);
         accountUsersByUserId.set(userId, remaining);
-        if (removed?.isDefault) {
-            const nextDefault = remaining.find((item) => item.isDefault) ?? remaining[0] ?? null;
-            if (nextDefault) setDefaultAccountForUser(userId, nextDefault.accountId);
-            else {
-                defaultAccountIdByUserId.delete(userId);
-                const existingUser = usersById.get(userId);
-                if (existingUser) usersById.set(userId, { ...existingUser, primaryAccountId: null });
-            }
-        }
+        // La cuenta quitada pudo ser la activa en cualquier app: se vuelve a la de base.
+        defaultAccountIdByUserId.delete(userId);
+        const base = remaining.find((item) => item.isDefault) ?? remaining[0];
+        if (base) defaultAccountIdByUserId.setBase(userId, base.accountId);
     }
 
     function getPrimaryAccountIdForUserSync(userId: string): string | null {
@@ -107,27 +86,17 @@ export function createAccountCache(maps: AccountCacheMaps) {
 
     async function getPrimaryAccountIdForUser(userId: string): Promise<string | null> {
         const membershipRows = await db
-            .select()
+            .select({ ...getTableColumns(accountUsers), isActive: isActiveAccount() })
             .from(accountUsers)
             .where(eq(accountUsers.userId, userId))
-            .orderBy(desc(accountUsers.isDefault), asc(accountUsers.createdAt))
+            .orderBy(desc(accountUsers.isDefault), asc(accountUsers.createdAt));
         const memberships = membershipRows.map(mapAccountUserRow);
+        const activeAccountId = membershipRows.find((membership) => membership.isActive)?.accountId ?? null;
         accountUsersByUserId.set(userId, memberships);
 
-        const defaultMembership = memberships.find((membership) => membership.isDefault) ?? null;
-        if (defaultMembership) {
-            defaultAccountIdByUserId.set(userId, defaultMembership.accountId);
-        } else {
-            defaultAccountIdByUserId.delete(userId);
-        }
-        const existingUser = usersById.get(userId);
-        if (existingUser) {
-            usersById.set(userId, {
-                ...existingUser,
-                primaryAccountId: defaultMembership?.accountId ?? null,
-            });
-        }
-        return defaultMembership?.accountId ?? null;
+        if (activeAccountId) defaultAccountIdByUserId.set(userId, activeAccountId);
+        else defaultAccountIdByUserId.delete(userId);
+        return activeAccountId;
     }
 
     function buildPersonalAccountName(user: Pick<AppUser, 'name' | 'email'>): string {
