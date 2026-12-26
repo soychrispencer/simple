@@ -18,4 +18,4 @@ export type PublicListingsFilters = {
     delivery_status?: string;
 };
 
-export const { fetchPublicListings, fetchPublicListing, fetchPublicProfile } = createPublicListingsClient<PublicListingSection, PublicListingsFilters>('propiedades');
+export const { loadPublicListings, fetchPublicListings, fetchPublicListing, fetchPublicProfile } = createPublicListingsClient<PublicListingSection, PublicListingsFilters>('propiedades');

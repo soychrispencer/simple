@@ -1,16 +1,17 @@
 import { buildSimplePageMetadata } from '@simple/config';
-import PublicPropertyListingPage from '@/components/listings/public-property-listing-page';
+import { LoadedListings, type ListingPageProps } from '@/components/listings/loaded-listings';
 
 export const metadata = buildSimplePageMetadata('simplepropiedades', {
     title: 'Propiedades en venta en Chile',
     description: 'Casas, departamentos y terrenos en venta en todo Chile. Filtra por comuna, precio y dormitorios, y contacta directo.',
 });
 
-export default function VentasPage() {
+export default function VentasPage({ searchParams }: ListingPageProps) {
     return (
-        <PublicPropertyListingPage
+        <LoadedListings
             section="sale"
             title="Propiedades en venta"
+            searchParams={searchParams}
         />
     );
 }

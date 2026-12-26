@@ -1,4 +1,4 @@
-import { apiFetch, publicFetch } from './api-client.js';
+import { apiFetch, publicFetch, serverFetch } from './api-client.js';
 
 export type BoostVertical = 'autos' | 'propiedades' | 'agenda' | 'serenatas';
 export type BoostSection = 'sale' | 'rent' | 'auction' | 'project' | 'marketplace' | 'landing' | 'products' | 'services';
@@ -209,13 +209,21 @@ export async function updateBoostOrderStatus(orderId: string, status: 'active' |
     return Boolean(data?.ok);
 }
 
+function featuredPath(vertical: BoostVertical, section: BoostSection, limit: number) {
+    return `/api/boost/featured?vertical=${vertical}&section=${encodeURIComponent(section)}&limit=${encodeURIComponent(String(limit))}`;
+}
+
+/** Lo mismo que `fetchFeaturedBoosted`, para páginas que se arman en el servidor. */
+export async function fetchFeaturedBoostedServer(vertical: BoostVertical, section: BoostSection, limit = 8): Promise<FeaturedBoostItem[]> {
+    const data = await serverFetch<FeaturedResponse>(featuredPath(vertical, section, limit));
+    return (data?.items ?? []).filter((item) => item.boosted);
+}
+
 export async function fetchFeaturedBoosted(
     vertical: BoostVertical,
     section: BoostSection,
     limit = 8
 ): Promise<FeaturedBoostItem[]> {
-    const data = await publicFetch<FeaturedResponse>(
-        `/api/boost/featured?vertical=${vertical}&section=${encodeURIComponent(section)}&limit=${encodeURIComponent(String(limit))}`,
-    );
+    const data = await publicFetch<FeaturedResponse>(featuredPath(vertical, section, limit));
     return (data?.items ?? []).filter((item) => item.boosted);
 }

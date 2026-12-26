@@ -80,7 +80,7 @@ export function PublicEventsExplorer({ initialEvents }: { initialEvents: TicketE
                 <div className="simple-cover">
                     {cover ? (
                         <div className="simple-cover__slide" data-active>
-                            <MediaImage src={cover.coverImageUrl!} alt="" className="size-full object-cover" />
+                            <MediaImage src={cover.coverImageUrl!} alt="" sizes="100vw" loading="eager" className="size-full object-cover" />
                             <Link href={`/evento/${encodeURIComponent(cover.slug)}`} className="simple-cover__ad">
                                 <span className="text-sm tabular-nums">{formatShortDate(cover.startsAt, cover.timezone)}, {cover.venueName}</span>
                                 <span className="line-clamp-2 max-w-[20ch] text-xl font-semibold tracking-tight lg:text-[2.75rem] lg:leading-none">{cover.title}</span>

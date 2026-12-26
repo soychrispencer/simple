@@ -41,6 +41,11 @@ export function defaultLandingSearch(): MarketplaceSearchFilters {
     };
 }
 
+/** Los filtros del catálogo como los espera el servidor de datos. */
+export function marketplaceApiFilters(filters: MarketplaceSearchFilters, offset = 0) {
+    return { ...filters, limit: MARKETPLACE_CATALOG_PAGE_SIZE, offset };
+}
+
 export function parseMarketplaceSearchParams(params: URLSearchParams): MarketplaceSearchFilters {
     return {
         country: params.get('country')?.trim() || params.get('pais')?.trim() || 'CL',

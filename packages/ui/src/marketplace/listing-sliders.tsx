@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
     fetchFeaturedBoosted,
     selectRecentPublicListings,
@@ -43,14 +43,27 @@ function boostedToCard<Section extends string>(item: FeaturedBoostItem, sections
     };
 }
 
+/** Avisos de la primera sección, ya listos al llegar la página. */
+export type InitialHomeListings<Section extends string> = {
+    boosted: FeaturedBoostItem[];
+    /** `null` si el servidor no los pudo cargar: se piden desde el navegador. */
+    recent: MarketplacePublicListing<Section>[] | null;
+};
+
 /** Avisos impulsados en la portada. */
-export function BoostedListingsSlider<Section extends string>({ vertical, sections, section, renderCard }: SliderProps<Section> & {
+export function BoostedListingsSlider<Section extends string>({ vertical, sections, section, renderCard, initial }: SliderProps<Section> & {
     vertical: 'autos' | 'propiedades';
+    initial?: FeaturedBoostItem[];
 }) {
-    const [items, setItems] = useState<FeaturedBoostItem[]>([]);
+    const [items, setItems] = useState<FeaturedBoostItem[]>(initial ?? []);
+    const ready = useRef(Boolean(initial?.length));
     const activeSection = sections.find(({ key }) => key === section) ?? sections[0];
 
     useEffect(() => {
+        if (ready.current) {
+            ready.current = false;
+            return;
+        }
         let active = true;
         void fetchFeaturedBoosted(vertical, section as BoostSection, MAX_CARDS).then((featured) => {
             if (active) setItems(featured.slice(0, MAX_CARDS));
@@ -68,13 +81,19 @@ export function BoostedListingsSlider<Section extends string>({ vertical, sectio
 }
 
 /** «Recién llegados»: lo último publicado. */
-export function RecentListingsSlider<Section extends string>({ sections, section, fetchListings, renderCard }: SliderProps<Section> & {
+export function RecentListingsSlider<Section extends string>({ sections, section, fetchListings, renderCard, initial }: SliderProps<Section> & {
     fetchListings: (section: Section) => Promise<MarketplacePublicListing<Section>[] | null>;
+    initial?: MarketplacePublicListing<Section>[] | null;
 }) {
-    const [items, setItems] = useState<MarketplacePublicListing<Section>[] | null>(null);
+    const [items, setItems] = useState<MarketplacePublicListing<Section>[] | null>(initial ?? null);
+    const ready = useRef(Boolean(initial));
     const activeSection = sections.find(({ key }) => key === section) ?? sections[0];
 
     useEffect(() => {
+        if (ready.current) {
+            ready.current = false;
+            return;
+        }
         let active = true;
         setItems(null);
         void fetchListings(section).then((listings) => {

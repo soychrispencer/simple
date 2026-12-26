@@ -1,5 +1,5 @@
 export { BoostedCatalogSlider } from './boosted-catalog-slider.js';
-export { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection } from './listing-sliders.js';
+export { BoostedListingsSlider, RecentListingsSlider, type InitialHomeListings, type ListingSliderSection } from './listing-sliders.js';
 export { MarketplaceAnalyticsPage } from './marketplace-analytics-page.js';
 export { MarketplaceHomeHero, type MarketplaceHomeMode } from './marketplace-home-hero.js';
 export { MarketplaceHomeClosing } from './marketplace-home-sections.js';

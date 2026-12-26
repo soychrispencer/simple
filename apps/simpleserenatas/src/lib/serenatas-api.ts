@@ -653,6 +653,34 @@ function withActiveProfile(path: string, as?: ActiveProfile) {
     return `${path}${separator}as=${encodeURIComponent(as)}`;
 }
 
+type MarketplaceGroupsFilters = {
+    country?: string;
+    comuna?: string;
+    region?: string;
+    q?: string;
+    date?: string;
+    sort?: string;
+    limit?: number;
+    offset?: number;
+};
+
+export type MarketplaceGroupsPage = {
+    items: ProviderGroup[];
+    total: number;
+    hasMore: boolean;
+    nextOffset: number | null;
+};
+
+export function marketplaceGroupsPath({ sort, ...filters }: MarketplaceGroupsFilters = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+        if (value != null && value !== '') params.set(key, String(value));
+    }
+    if (sort && sort !== 'recommended') params.set('sort', sort);
+    const query = params.toString();
+    return query ? `/marketplace/groups?${query}` : '/marketplace/groups';
+}
+
 export const serenatasApi = {
     notifications: () => request<{ items: SerenatasPanelNotification[] }>('/notifications'),
     markNotificationRead: (id: string) =>
@@ -825,33 +853,7 @@ export const serenatasApi = {
         policyAgreed?: boolean;
         songSelections?: Array<{ repertoireSongId: string; clientNote?: string | null }>;
     }) => request<{ item: Serenata; offersCount: number }>('/client/serenatas', { method: 'POST', body: JSON.stringify(payload) }),
-    marketplaceGroups: (filters?: {
-        country?: string;
-        comuna?: string;
-        region?: string;
-        q?: string;
-        date?: string;
-        sort?: string;
-        limit?: number;
-        offset?: number;
-    }) => {
-        const params = new URLSearchParams();
-        if (filters?.country) params.set('country', filters.country);
-        if (filters?.comuna) params.set('comuna', filters.comuna);
-        if (filters?.region) params.set('region', filters.region);
-        if (filters?.q) params.set('q', filters.q);
-        if (filters?.date) params.set('date', filters.date);
-        if (filters?.sort && filters.sort !== 'recommended') params.set('sort', filters.sort);
-        if (filters?.limit != null) params.set('limit', String(filters.limit));
-        if (filters?.offset != null) params.set('offset', String(filters.offset));
-        const query = params.toString();
-        return request<{
-            items: ProviderGroup[];
-            total: number;
-            hasMore: boolean;
-            nextOffset: number | null;
-        }>(query ? `/marketplace/groups?${query}` : '/marketplace/groups');
-    },
+    marketplaceGroups: (filters?: MarketplaceGroupsFilters) => request<MarketplaceGroupsPage>(marketplaceGroupsPath(filters)),
     marketplaceGroupBySlug: (slug: string) => request<{ item: ProviderGroup }>(`/marketplace/groups/${encodeURIComponent(slug)}`),
     marketplaceGroupReviews: (slug: string) =>
         request<{ summary: ProviderGroupRatingSummary; items: ProviderGroupReview[] }>(

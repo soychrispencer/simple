@@ -1,5 +1,5 @@
 import type { PublicBusinessPaymentMethods } from './business-payment-methods.js';
-import { publicFetch } from './api-client.js';
+import { publicFetch, serverFetch } from './api-client.js';
 
 type MarketplaceVertical = 'autos' | 'propiedades';
 
@@ -171,15 +171,26 @@ export function selectRecentPublicListings<Item extends { days: number; updatedA
 
 /** Publicaciones y perfiles públicos de una app de avisos. */
 export function createPublicListingsClient<Section extends string, Filters extends Partial<Record<string, string>>>(vertical: MarketplaceVertical) {
+    const listingsPath = (section?: Section, filters?: Filters) => {
+        const params = new URLSearchParams({ vertical });
+        if (section) params.set('section', section);
+        for (const [key, value] of Object.entries(filters ?? {})) {
+            if (value) params.set(key, value);
+        }
+        return `/api/public/listings?${params.toString()}`;
+    };
+
     return {
+        /** Lo mismo que `fetchPublicListings`, para páginas que se arman en el servidor. */
+        async loadPublicListings(section?: Section, filters?: Filters): Promise<MarketplacePublicListing<Section>[] | null> {
+            const filtered = Object.values(filters ?? {}).some(Boolean);
+            const data = await serverFetch<{ items?: MarketplacePublicListing<Section>[] }>(listingsPath(section, filters), filtered ? 0 : 30);
+            return Array.isArray(data?.items) ? data.items : null;
+        },
+
         /** Devuelve `null` si no se pudo cargar, para no confundir una falla con una búsqueda sin resultados. */
         async fetchPublicListings(section?: Section, filters?: Filters): Promise<MarketplacePublicListing<Section>[] | null> {
-            const params = new URLSearchParams({ vertical });
-            if (section) params.set('section', section);
-            for (const [key, value] of Object.entries(filters ?? {})) {
-                if (value) params.set(key, value);
-            }
-            const data = await publicFetch<{ items?: MarketplacePublicListing<Section>[] }>(`/api/public/listings?${params.toString()}`);
+            const data = await publicFetch<{ items?: MarketplacePublicListing<Section>[] }>(listingsPath(section, filters));
             return Array.isArray(data?.items) ? data.items : null;
         },
 

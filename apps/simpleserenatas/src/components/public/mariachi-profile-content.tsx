@@ -91,7 +91,7 @@ export function MariachiProfileContent({ group, services, packs, promotions }: {
             <div className="simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr] lg:gap-x-10">
                 <div className="simple-photo">
                     {group.coverUrl ? (
-                        <div className="simple-photo__slide"><MediaImage src={group.coverUrl} alt={`Foto de ${group.name}`} className="size-full object-cover" /></div>
+                        <div className="simple-photo__slide"><MediaImage src={group.coverUrl} alt={`Foto de ${group.name}`} sizes="(max-width: 1023px) 100vw, 60vw" loading="eager" className="size-full object-cover" /></div>
                     ) : (
                         <div className="simple-photo__empty"><BrandIcon appId="simpleserenatas" size="xl" variant="ghost" /><p>Aún no sube su foto</p></div>
                     )}

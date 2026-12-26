@@ -80,7 +80,7 @@ export function EventHeading({ event }: { event: TicketEventView }) {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             <div className="simple-photo aspect-[4/3] lg:aspect-video">
                 {event.coverImageUrl
-                    ? <MediaImage src={event.coverImageUrl} alt={`Afiche de ${event.title}`} className="size-full object-cover" />
+                    ? <MediaImage src={event.coverImageUrl} alt={`Afiche de ${event.title}`} sizes="(max-width: 1023px) 100vw, 60vw" loading="eager" className="size-full object-cover" />
                     : <div className="grid size-full place-items-center"><BrandIcon appId="simpletickets" size="xl" variant="ghost" /></div>}
             </div>
             <div className="grid gap-4">

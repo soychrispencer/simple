@@ -14,13 +14,11 @@ export function MarketplaceSearchPanel({
     value,
     onChange,
     onSubmit,
-    loading = false,
     photo,
 }: {
     value: MarketplaceSearchFilters;
     onChange: (next: MarketplaceSearchFilters) => void;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-    loading?: boolean;
     /** Foto detrás del buscador, en la portada. */
     photo?: { src: string; alt: string };
 }) {
@@ -42,7 +40,6 @@ export function MarketplaceSearchPanel({
                 date: next.date ?? '',
             })}
             onSubmit={onSubmit}
-            loading={loading}
             photo={photo}
             fields={['q', 'country', 'region', 'locality', 'date']}
             copy={SERENATAS_SEARCH_COPY}

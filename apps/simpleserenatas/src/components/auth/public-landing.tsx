@@ -12,10 +12,12 @@ import { LandingHeader } from '@/components/layout/landing-header';
 import { MobileNav } from '@/components/layout/mobile-nav';
 import { MarketplaceSearchPanel } from '@/components/public/marketplace-search-panel';
 import { useLandingHashScroll } from '@/hooks/use-landing-hash-scroll';
+import type { FeaturedGroup } from '@/lib/featured-groups';
 import { defaultLandingSearch, marketplaceCatalogHref, type MarketplaceSearchFilters } from '@/lib/marketplace-search';
 
 type PublicLandingProps = {
     onRegister: () => void;
+    featured: FeaturedGroup[] | null;
     /** Header con sesión iniciada; sin él va el de visita. */
     header?: ReactNode;
 };
@@ -31,7 +33,7 @@ const STEPS = [
     { title: 'Recibe la confirmación', text: 'El mariachi revisa su agenda y te responde.' },
 ];
 
-export function PublicLanding({ onRegister, header }: PublicLandingProps) {
+export function PublicLanding({ onRegister, featured, header }: PublicLandingProps) {
     const router = useRouter();
     useLandingHashScroll();
     const copy = resolveOperatorLandingCopy('serenatas');
@@ -50,7 +52,7 @@ export function PublicLanding({ onRegister, header }: PublicLandingProps) {
                 <div id="hero" className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-10 lg:gap-6 lg:pt-8 lg:pb-16">
                     <h1 className="type-hero-title max-w-[11ch] lg:max-w-none">Una serenata que no se olvida</h1>
                     <MarketplaceSearchPanel value={search} onChange={setSearch} onSubmit={submitSearch} photo={PHOTO} />
-                    <FeaturedMariachisSection date={search.date} />
+                    <FeaturedMariachisSection groups={featured} date={search.date} />
                     <PublicAdCardRow vertical="serenatas" />
                 </div>
 

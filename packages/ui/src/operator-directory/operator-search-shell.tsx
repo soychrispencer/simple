@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { IconAdjustmentsHorizontal, IconArrowRight, IconCalendar, IconMapPin, IconSearch } from '@tabler/icons-react';
 import { getCountryByCode, getLocalitiesForRegion, getRegionsForCountry, getSupportedCountries, todayKey } from '@simple/utils';
@@ -24,13 +25,12 @@ export type OperatorSearchShellProps = {
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
     fields: OperatorSearchFieldId[];
     copy: OperatorSearchShellCopy;
-    loading?: boolean;
     /** Foto detrás del buscador, en la portada. */
     photo?: { src: string; alt: string };
 };
 
 /** Buscador: el nombre siempre a la vista; zona y fecha se abren al tocarlas. */
-export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, loading = false, photo }: OperatorSearchShellProps) {
+export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, photo }: OperatorSearchShellProps) {
     const [open, setOpen] = useState(false);
     const country = value.country || 'CL';
     const hasCatalog = getCountryByCode(country)?.hasFullCatalog ?? false;
@@ -49,7 +49,7 @@ export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, l
             <button type="button" className="simple-search__filters" onClick={toggle} aria-expanded={open} aria-label="Más filtros">
                 <IconAdjustmentsHorizontal size={20} />
             </button>
-            <button type="submit" className="simple-search__go" aria-label="Buscar" disabled={loading}>
+            <button type="submit" className="simple-search__go" aria-label="Buscar">
                 <IconArrowRight size={22} stroke={2} />
             </button>
         </div>
@@ -60,7 +60,7 @@ export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, l
             {photo ? (
                 <div className="simple-cover">
                     <div className="simple-cover__slide" data-active>
-                        <img src={photo.src} alt={photo.alt} className="size-full" fetchPriority="high" />
+                        <Image src={photo.src} alt={photo.alt} fill priority sizes="100vw" quality={65} />
                     </div>
                     {bar}
                 </div>
@@ -121,7 +121,7 @@ export function OperatorSearchShell({ value, onChange, onSubmit, fields, copy, l
                             />
                         </Field>
                     ) : null}
-                    <button type="submit" className="simple-chip simple-chip--ink sm:col-span-2 sm:justify-self-end" disabled={loading}>{copy.submitLabel ?? 'Buscar'}</button>
+                    <button type="submit" className="simple-chip simple-chip--ink sm:col-span-2 sm:justify-self-end">{copy.submitLabel ?? 'Buscar'}</button>
                 </div>
             ) : null}
         </form>
