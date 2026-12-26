@@ -477,29 +477,6 @@
     color: var(--agenda-white);
 }
 
-@media (max-width: 399px) {
-    .agenda-landing .marketplace-header > .container-app {
-        gap: 0.375rem;
-    }
-
-    .agenda-landing .marketplace-header > .container-app > a [role="img"] {
-        gap: 0.375rem;
-    }
-
-    .agenda-landing .marketplace-header > .container-app > a [role="img"] > .brand-logo__icon {
-        width: 2rem !important;
-        height: 2rem !important;
-    }
-
-    .agenda-landing .marketplace-header > .container-app > a [role="img"] > .brand-logo__wordmark {
-        font-size: clamp(1rem, 4.6vw, 1.125rem) !important;
-    }
-
-    .agenda-landing .marketplace-header > .container-app > div:last-child {
-        gap: 0.25rem;
-    }
-}
-
 @media (max-width: 639px) {
     .agenda-landing {
         --agenda-shadow: 0 0.875rem 2.125rem color-mix(in srgb, var(--agenda-ink) 6%, transparent);
@@ -665,13 +642,6 @@
     .agenda-landing .agenda-plan-feature-lead {
         text-decoration-thickness: 0.1em;
         text-underline-offset: 0.14em;
-    }
-}
-
-@media (min-width: 400px) and (max-width: 639px) {
-    .agenda-landing .marketplace-header .header-icon-chip {
-        width: 2.5rem;
-        height: 2.5rem;
     }
 }
 
