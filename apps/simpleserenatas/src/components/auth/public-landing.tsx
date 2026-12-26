@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { IconArrowRight } from '@tabler/icons-react';
 import { MarketplaceHomeClosing } from '@simple/ui/marketplace';
 import { PublicAdCardRow } from '@simple/ui/public-advertising';
-import { resolveOperatorLandingCopy } from '@simple/utils';
+import { resolveSerenatasLandingCopy } from '@simple/utils';
 import { FeaturedMariachisSection } from '@/components/landing/featured-mariachis-section';
 import { Footer } from '@/components/layout/footer';
 import { LandingHeader } from '@/components/layout/landing-header';
@@ -36,7 +36,7 @@ const STEPS = [
 export function PublicLanding({ onRegister, featured, header }: PublicLandingProps) {
     const router = useRouter();
     useLandingHashScroll();
-    const copy = resolveOperatorLandingCopy('serenatas');
+    const copy = resolveSerenatasLandingCopy();
     const [search, setSearch] = useState<MarketplaceSearchFilters>(defaultLandingSearch);
 
     const submitSearch = useCallback((event: FormEvent<HTMLFormElement>) => {

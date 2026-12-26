@@ -41,7 +41,7 @@ export function AgendaHomepageExperience({ initialIndustry = 'barber' }: { initi
                                     : `Empieza gratis y activa Pro por ${AGENDA_PRICING.trialDays} días cuando estés listo, sin tarjeta ni cobro automático.`}
                             </p>
                         </div>
-                        <AgendaCta location="demo" className="agenda-button agenda-button--signal" />
+                        <AgendaCta location="demo" />
                     </div>
                 </div>
             </section>

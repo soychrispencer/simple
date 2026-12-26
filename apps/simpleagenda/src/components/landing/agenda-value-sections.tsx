@@ -101,7 +101,7 @@ export function AgendaAdsSection() {
                         ))}
                     </ol>
                     <div className="mt-8">
-                        <AgendaCta location="publicidad" className="agenda-button agenda-button--signal" />
+                        <AgendaCta location="publicidad" />
                         <p className="mt-3 text-sm text-fg-muted">Incluida en Pro y Negocios. Los anuncios se pagan aparte, desde $3.000 al día.</p>
                     </div>
                 </div>
