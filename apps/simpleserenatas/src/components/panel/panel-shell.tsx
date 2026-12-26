@@ -50,10 +50,10 @@ export function PanelShell({ children }: { children: ReactNode }) {
     return (
         <SharedPanelShell
             navItems={navItems}
-            user={{ name: userName, role: accountTypeLabel, avatar: accountUser?.avatar || user?.avatar }}
+            user={{ name: userName, role: accountTypeLabel, avatar: accountUser?.avatar || user?.avatar, email: user?.email }}
             roleLabel={accountTypeLabel}
             footerHref="/mariachis"
-            footerLabel="Explorar mariachis"
+            footerLabel="Volver al sitio"
             accountHref={panelSectionHref('profile')}
             bottomNav={<PanelBottomNav />}
             frame={{

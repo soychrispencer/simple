@@ -439,15 +439,8 @@ h4,
     width: 100%;
     max-width: none;
     margin: 0 auto;
-    padding-left: max(clamp(1.25rem, 4vw, 5rem), env(safe-area-inset-left, 0px));
-    padding-right: max(clamp(1.25rem, 4vw, 5rem), env(safe-area-inset-right, 0px));
-}
-
-@media (min-width: 1800px) {
-    .container-app {
-        padding-left: clamp(3rem, 8vw, 10rem);
-        padding-right: clamp(3rem, 8vw, 10rem);
-    }
+    padding-left: max(var(--container-pad), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--container-pad), env(safe-area-inset-right, 0px));
 }
 
 .panel-content-frame .container-app {
@@ -2014,7 +2007,7 @@ button:disabled,
 }
 
 .marketplace-header ~ .error-view-page {
-    min-height: calc(100dvh - 5rem);
+    min-height: calc(100dvh - var(--header-height));
 }
 
 .error-view-page__code {

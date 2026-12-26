@@ -141,7 +141,7 @@ export function MarketplacePanelHome({ vertical, items, loading, action, start, 
         <PanelHome
             title={title}
             description={fmtTodayLabel(normalizeTimezone(null))}
-            actions={starting ? null : <PanelHomeAction href={action.href} label="Publicar" />}
+            actions={<PanelHomeAction href={action.href} label="Publicar" />}
         >
 
             <PanelHomeMain>

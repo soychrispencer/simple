@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { restoApi, type RestoApiError, type RestoContext, type RestoLocation } from '@/lib/resto-api';
 
-const ACTIVE_LOCATION_KEY = 'simpleresto:active-location';
+export const ACTIVE_LOCATION_KEY = 'simpleresto:active-location';
 
 type RestoContextState =
     | { status: 'loading' }

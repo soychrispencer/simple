@@ -6,6 +6,8 @@ import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { BrandLogo } from '@simple/ui/brand';
 import { MarketplaceFooter, SimpleAction, SimpleBar, SimplePage } from '@simple/ui/layout';
+import { RestoBell } from '@/components/resto-bell';
+import { restoPanelLinks } from '@/lib/panel-links';
 import { OrderJourney } from '@/components/landing/order-journey';
 
 /** Solo describe lo que la app hace hoy; lo que depende de una cuenta externa lo dice. */
@@ -52,10 +54,10 @@ export default function HomePage() {
                     appSwitcher
                     desktopNavigationAt="lg"
                     publicLinks={LINKS}
-                    getPanelNavItems={() => []}
+                    getPanelNavItems={restoPanelLinks}
                     isPanelNavActive={() => false}
                     fetchPanelNotifications={async () => []}
-                    notificationSlot={<></>}
+                    notificationSlot={<RestoBell />}
                     primaryActionLabel="Ir a mi panel"
                     primaryActionHref="/panel"
                     primaryActionIcon={IconArrowRight}

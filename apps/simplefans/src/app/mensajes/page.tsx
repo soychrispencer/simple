@@ -29,7 +29,7 @@ import {
     type FansPaymentOption,
     type FansQuickReply,
 } from '@/lib/fans-api';
-import { PanelCard, PanelEmptyState, PanelField } from '@simple/ui/panel';
+import { PanelTitleActions, PanelCard, PanelEmptyState, PanelField } from '@simple/ui/panel';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, GuestAccessCard } from '@/components/fans-ui';
@@ -594,10 +594,10 @@ function MessagesContent() {
                 <div className={`panel-title-row flex flex-wrap items-center justify-between gap-3 ${activeConv ? 'max-md:hidden' : ''}`}>
                     <h1 className="type-page-title">Mensajes</h1>
                     {canManageBroadcast && studioProfile ? (
-                        <div className="flex flex-wrap gap-2">
+                        <PanelTitleActions className="flex flex-wrap gap-2">
                             <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'broadcast'} onClick={() => setCreatorToolsOpen((current) => (current === 'broadcast' ? 'none' : 'broadcast'))}>Escribir a todos</button>
                             {crmFans.length > 0 ? <button type="button" className="simple-chip" aria-pressed={creatorToolsOpen === 'top_fans'} onClick={() => setCreatorToolsOpen((current) => (current === 'top_fans' ? 'none' : 'top_fans'))}>Mejores fans</button> : null}
-                        </div>
+                        </PanelTitleActions>
                     ) : null}
                 </div>
 

@@ -25,7 +25,7 @@ import { useCreatorToday } from '@/lib/creator-today';
 import { ExploreCreatorCard, type ExploreCreator } from '@/components/explore-creator-card';
 import { FansGuestLanding } from '@/components/fans-guest-landing';
 import { SimpleListCard, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
-import { useEscapeClose } from '@simple/ui/panel';
+import { PanelHomeAction, PanelHomeHeader, useEscapeClose } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar, FeedSkeleton } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
@@ -365,9 +365,18 @@ export function FansHome({ guest, initialCreators }: Props) {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className={`container-app py-4 lg:pt-0 lg:pb-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
+            {/* En el teléfono, «Publicar» está en la barra de abajo y el muro empieza de inmediato. */}
+            <div className="container-app max-lg:hidden">
+                <PanelHomeHeader
+                    title={today && today.pending.length > 0 ? `Tienes ${today.pending.length} ${today.pending.length === 1 ? 'pendiente' : 'pendientes'}` : 'Lo nuevo de hoy'}
+                    actions={creatorQuick
+                        ? <PanelHomeAction label="Publicar" onClick={() => openPublishModal({ profileId: creatorQuick.id })} />
+                        : <PanelHomeAction label="Crear mi página" href="/studio" />}
+                />
+            </div>
+            <div className={`container-app py-4 lg:pt-6 lg:pb-8 ${viewMode === 'cards' ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,38rem)_22rem] xl:justify-center' : ''}`}>
                 <div className="simple-enter mx-auto grid w-full max-w-[38rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-                    <h1 className="sr-only">Inicio</h1>
+                    <h1 className="sr-only lg:hidden">Inicio</h1>
 
                     {today && today.pending.length > 0 ? <div className="xl:hidden"><CreatorPending today={today} /></div> : null}
 

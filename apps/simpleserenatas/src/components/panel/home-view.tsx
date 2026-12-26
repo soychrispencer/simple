@@ -126,7 +126,9 @@ export function HomeView(props: HomeViewProps) {
         <PanelHome
             title={headline}
             description={fmtTodayLabel(timezone)}
-            actions={isClient && next && props.openClientRequest ? <PanelHomeAction mobile label="Pedir otra serenata" onClick={props.openClientRequest} /> : null}
+            actions={isOwner
+                ? <PanelHomeAction mobile label="Nueva serenata" onClick={() => props.setSection('agenda', { action: 'create' })} />
+                : isClient && props.openClientRequest ? <PanelHomeAction mobile label="Pedir serenata" onClick={props.openClientRequest} /> : null}
         >
 
             <PanelHomeMain>

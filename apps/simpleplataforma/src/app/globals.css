@@ -20,6 +20,7 @@
 .site-header {
     display: flex;
     min-height: 4.5rem;
+    margin-top: var(--header-gap);
     align-items: center;
     justify-content: space-between;
     gap: 1rem;

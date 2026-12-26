@@ -23,6 +23,7 @@ import {
     IconX,
 } from '@tabler/icons-react';
 import {
+    PanelTitleActions,
     PanelButton,
     PanelField,
     PanelNotice,
@@ -1100,7 +1101,7 @@ function PublicidadPage() {
             <div className="flex flex-col gap-4">
                 <div className="panel-title-row flex items-center justify-between gap-3">
                     <p className="text-lg font-semibold text-fg">Nueva campaña</p>
-                    <PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton>
+                    <PanelTitleActions><PanelButton size="sm" variant="ghost" disabled={paying} onClick={cancelCreating}><IconX size={14} /> Cancelar</PanelButton></PanelTitleActions>
                 </div>
                 <Stepper step={wizardStep} onBack={setWizardStep} />
             </div>

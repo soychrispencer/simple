@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { IconPlus } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { getTicketsPanelNavItems, isTicketsPanelNavActive } from '@/components/panel/panel-nav-config';
+import { fetchTicketsNotifications } from '@/lib/notifications';
 
 const PUBLIC_LINKS = [
     { href: '/', label: 'Eventos' },
@@ -22,8 +23,7 @@ export function Header() {
             publicLinks={PUBLIC_LINKS}
             getPanelNavItems={getItems}
             isPanelNavActive={isTicketsPanelNavActive}
-            fetchPanelNotifications={async () => []}
-            notificationSlot={<></>}
+            fetchPanelNotifications={fetchTicketsNotifications}
             primaryActionLabel="Crear evento"
             primaryActionHref="/panel/eventos/nuevo"
             primaryActionIcon={IconPlus}

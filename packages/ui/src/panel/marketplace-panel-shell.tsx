@@ -35,7 +35,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     /** Campana de avisos, arriba a la derecha. */
     notificationSlot?: ReactNode;
     onLogout: () => void;
-    user: { id: string; name?: string | null; avatar?: string | null; status?: string } | null | undefined;
+    user: { id: string; name?: string | null; email?: string | null; avatar?: string | null; status?: string } | null | undefined;
     children: ReactNode;
 }) {
     const appId: SimpleAppId = vertical === 'autos' ? 'simpleautos' : 'simplepropiedades';
@@ -87,7 +87,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     return (
         <PanelShell
             navItems={anonymousTeamRoute ? [] : navItems}
-            user={{ name: userName, role: roleLabel, avatar: logoUrl ?? user?.avatar ?? undefined }}
+            user={{ name: userName, role: roleLabel, avatar: logoUrl ?? user?.avatar ?? undefined, email: user?.email }}
             roleLabel={roleLabel}
             footerHref="/"
             footerLabel="Volver al sitio"

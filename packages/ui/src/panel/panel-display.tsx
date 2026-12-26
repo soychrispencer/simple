@@ -6,6 +6,7 @@ import { joinClasses } from '../shared/join-classes';
 import { PanelCard } from './panel-card.js';
 import { PanelHelpTip } from './panel-help-tip.js';
 import { panelTitleSlotRef } from './panel-title-action.js';
+import { PanelTitleActions } from './panel-title-actions.js';
 
 export type PanelSummaryRowProps = {
     label: string;
@@ -275,7 +276,7 @@ export function PanelPageHeader(props: PanelPageHeaderProps) {
                         </p>
                     ) : null}
                 </div>
-                <div ref={Heading === 'h1' ? panelTitleSlotRef : undefined} className="flex max-w-full min-w-0 flex-wrap items-center gap-2 whitespace-nowrap empty:hidden sm:justify-end lg:shrink-0 lg:flex-nowrap">{actions}</div>
+                <PanelTitleActions slotRef={Heading === 'h1' ? panelTitleSlotRef : undefined} className="flex max-w-full min-w-0 flex-wrap items-center gap-2 whitespace-nowrap empty:hidden sm:justify-end lg:flex-nowrap">{actions}</PanelTitleActions>
             </div>
             {sectionTabs && Heading === 'h1' ? <div className="mt-5 lg:mt-6">{sectionTabs}</div> : null}
         </div>

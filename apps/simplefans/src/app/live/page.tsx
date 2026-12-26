@@ -27,7 +27,7 @@ import {
 } from '@/lib/fans-api';
 import { CheckoutBottomSheet, type CheckoutTarget } from '@/components/checkout-sheet';
 import { SimpleAction, SimpleTabs } from '@simple/ui/layout';
-import { PanelButton, PanelField, PanelScrollModal, PanelSwitchRow } from '@simple/ui/panel';
+import { PanelTitleActions, PanelButton, PanelField, PanelScrollModal, PanelSwitchRow } from '@simple/ui/panel';
 import { FansShell } from '@/components/fans-shell';
 import { CreatorAvatar } from '@/components/fans-ui';
 
@@ -690,10 +690,10 @@ function LiveCoStreamContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-5 py-4 lg:pt-0 lg:pb-8">
                 <div className="panel-title-row flex items-center justify-between gap-4">
                     <h1 className="type-page-title">En vivo</h1>
-                    {studioProfiles.length > 0 && !isHost ? <button type="button" onClick={openHostForm} className="simple-chip simple-chip--ink"><IconVideo size={18} aria-hidden /> Transmitir</button> : null}
+                    {studioProfiles.length > 0 && !isHost ? <PanelTitleActions><button type="button" onClick={openHostForm} className="simple-chip simple-chip--ink"><IconVideo size={18} aria-hidden /> Transmitir</button></PanelTitleActions> : null}
                 </div>
 
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}

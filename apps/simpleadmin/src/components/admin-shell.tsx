@@ -120,6 +120,7 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                     name: user.name || 'Administrador',
                     role: roleLabel,
                     avatar: user.avatar ?? undefined,
+                    email: user.email,
                 }}
                 roleLabel={roleLabel}
                 footerHref={platformUrl}

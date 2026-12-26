@@ -5,12 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@simple/ui/theme';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import {
-    IconSun, IconMoon, IconUser, IconPlus, IconLogout, IconSparkles, IconMenu2, IconX, IconChevronDown,
+    IconSun, IconMoon, IconPlus, IconSparkles, IconMenu2, IconX, IconChevronDown,
 } from '@tabler/icons-react';
 import { useAuth } from '@simple/auth';
-import { resolveAccountAvatarUrl } from '@simple/utils';
 import { AppSwitcher, BrandLogo } from '@simple/ui/brand';
-import { PanelButton, PanelNotificationBell, type PanelNotificationItem } from '@simple/ui/panel';
+import { PanelAccountMenu, PanelButton, PanelNotificationBell, type PanelNotificationItem } from '@simple/ui/panel';
 
 export type MarketplacePanelNavItem = {
   href: string;
@@ -42,45 +41,6 @@ function notificationKind({ type, href, categoryLabel = '' }: PanelNotification)
   if (href.startsWith('/producto/')) return 'price';
   if (/solicitud|serenata|oferta|recordatorio|cierre/i.test(categoryLabel)) return 'calendar';
   return 'other';
-}
-
-function HeaderAccountAvatar({
-  avatar,
-  name,
-  sizeClass = 'h-8 w-8 rounded-button',
-  bordered = true,
-}: {
-  avatar?: string | null;
-  name: string;
-  sizeClass?: string;
-  bordered?: boolean;
-}) {
-  const borderClass = bordered ? 'border border-(--border)' : '';
-  const avatarSrc = resolveAccountAvatarUrl(avatar);
-  const [imageFailed, setImageFailed] = useState(false);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [avatarSrc]);
-
-  if (avatarSrc && !imageFailed) {
-    return (
-      <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden bg-(--bg-subtle) ${borderClass} ${sizeClass}`}>
-        <img
-          src={avatarSrc}
-          alt=""
-          className="h-full w-full object-cover"
-          onError={() => setImageFailed(true)}
-        />
-      </span>
-    );
-  }
-
-  return (
-    <span className={`inline-flex shrink-0 items-center justify-center bg-(--bg-subtle) text-(--fg-secondary) ${borderClass} ${sizeClass}`}>
-      <IconUser size={16} stroke={1.9} />
-    </span>
-  );
 }
 
 export type MarketplacePublicLinkItem = {
@@ -232,11 +192,9 @@ export function MarketplaceHeader({
   const [mounted, setMounted] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [publicNavOpen, setPublicNavOpen] = useState<string | null>(null);
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const accountRef = useRef<HTMLDivElement | null>(null);
   const publicNavRef = useRef<HTMLDivElement | null>(null);
   const { user, isLoggedIn, requireAuth, logout: authLogout, openAuth } = useAuth();
   const logout = onLogout ?? authLogout;
@@ -256,7 +214,6 @@ export function MarketplaceHeader({
 
   useEffect(() => {
     setMenuOpen(false);
-    setAccountOpen(false);
     setPublicNavOpen(null);
   }, [pathname, isLoggedIn]);
 
@@ -272,13 +229,11 @@ export function MarketplaceHeader({
     const handleOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target)) setMenuOpen(false);
-      if (!accountRef.current?.contains(target)) setAccountOpen(false);
       if (!publicNavRef.current?.contains(target)) setPublicNavOpen(null);
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setMenuOpen(false);
-      setAccountOpen(false);
       setPublicNavOpen(null);
     };
     document.addEventListener('pointerdown', handleOutside);
@@ -301,8 +256,8 @@ export function MarketplaceHeader({
   };
 
   const panelItems = useMemo(() => getPanelNavItems(), [getPanelNavItems]);
-  const userName = user?.name?.trim() || 'Usuario';
-  const userAvatar = user?.avatar ?? null;
+  const panelHome = panelItems[0]?.href ?? null;
+  const inPanel = /^\/panel(\/|$)/.test(pathname) || panelItems.some((item) => isPanelNavActive(pathname, item.href));
   return (
     <header
       className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
@@ -340,7 +295,6 @@ export function MarketplaceHeader({
                       type="button"
                       onClick={() => {
                         setPublicNavOpen((prev) => (prev === l.href ? null : l.href));
-                        setAccountOpen(false);
                         setMenuOpen(false);
                       }}
                       className="header-nav-link inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2.5 min-[1400px]:px-4 text-sm font-medium transition-colors duration-200"
@@ -432,114 +386,17 @@ export function MarketplaceHeader({
             </button>
           )}
 
-          {isLoggedIn && (
-            <div className="relative" ref={accountRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountOpen((prev) => !prev);
-                  setMenuOpen(false);
-                }}
-                className="header-icon-chip overflow-hidden"
-                aria-label="Panel de usuario"
-                aria-expanded={accountOpen}
-              >
-                <HeaderAccountAvatar avatar={userAvatar} name={userName} sizeClass="h-full w-full rounded-full" bordered={false} />
-              </button>
-
-              {accountOpen && (
-                <div
-                  className="header-popover p-2 animate-slide-down"
-                >
-                  <div className="mb-1 flex items-center gap-3 rounded-lg px-2.5 py-2 bg-(--bg-subtle)">
-                    <HeaderAccountAvatar avatar={userAvatar} name={userName} />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-(--fg)">
-                        {userName}
-                      </p>
-                      <p className="truncate text-xs text-(--fg-muted)">
-                        {user?.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <nav className="space-y-1" aria-label="Navegación de panel">
-                    {panelItems.map((item, index) => {
-                      const ItemIcon = item.icon;
-                      const active = isPanelNavActive(pathname, item.href);
-                      const previousSection = panelItems[index - 1]?.section;
-                      const showSectionDivider = item.section && item.section !== previousSection;
-                      return (
-                        <div key={item.href}>
-                          {showSectionDivider ? (
-                            <div className="my-2 px-2.5">
-                              {item.sectionHidden ? (
-                                <div className="border-t border-(--border)" />
-                              ) : (
-                                <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-(--fg-muted)">
-                                  {item.section}
-                                </p>
-                              )}
-                            </div>
-                          ) : null}
-                        <Link
-                          href={item.href}
-                          prefetch={panelLinkPrefetch}
-                          onClick={() => setAccountOpen(false)}
-                          className={`group flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) ${active ? 'text-(--fg) bg-(--bg-subtle)' : 'text-(--fg-secondary) bg-transparent'}`}
-                        >
-                          <span
-                            className={`w-9 h-9 rounded-button border flex items-center justify-center transition-colors ${active ? 'border-[color:var(--panel-nav-active-icon-border,var(--button-primary-border))] bg-[color:var(--panel-nav-active-icon-background,var(--button-primary-bg))] text-[color:var(--panel-nav-active-icon-color,var(--button-primary-color))]' : 'group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) bg-(--bg-subtle)/70 text-(--fg-secondary)'}`}
-                          >
-                            <ItemIcon size={17} stroke={1.9} />
-                          </span>
-                          <span className="flex-1 truncate font-medium">{item.label}</span>
-                          {item.badge ? (
-                            <span
-                              className="text-2xs font-medium px-1.5 py-[0.2rem] rounded-md border uppercase tracking-[0.04em] text-(--fg-muted) border-(--border)"
-                            >
-                              {item.badge}
-                            </span>
-                          ) : null}
-                        </Link>
-                        </div>
-                      );
-                    })}
-                  </nav>
-
-                  {accountExtra ? <div className="mt-2 border-t border-(--border) px-1 pt-3">{accountExtra}</div> : null}
-
-                  <div className="sticky -bottom-2 -mx-2 -mb-2 mt-2 border-t px-2 pb-2 pt-2 border-(--border) bg-(--surface)">
-                    <button
-                      type="button"
-                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className="group flex w-full items-center gap-2.5 rounded-card px-2.5 py-2 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
-                    >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-button border border-(--border)">
-                        {resolvedTheme === 'dark' ? <IconSun size={17} stroke={1.9} /> : <IconMoon size={17} stroke={1.9} />}
-                      </span>
-                      <span className="font-medium">{resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        void logout();
-                      }}
-                      className="group w-full flex items-center gap-2.5 rounded-card px-2.5 py-2 text-sm transition-colors hover:bg-(--bg-subtle) text-(--fg-secondary)"
-                    >
-                      <span
-                        className="w-9 h-9 rounded-button border flex items-center justify-center transition-colors group-hover:border-(--border-strong) group-hover:text-(--fg) border-(--border) text-(--fg-secondary)"
-                      >
-                        <IconLogout size={17} stroke={1.9} />
-                      </span>
-                      <span className="font-medium">Cerrar sesión</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {isLoggedIn ? (
+            <PanelAccountMenu
+              key={pathname}
+              user={{ name: user?.name?.trim() || 'Usuario', detail: user?.email, avatar: user?.avatar }}
+              panelHref={inPanel ? null : panelHome}
+              siteHref={inPanel && panelHome !== homeHref ? homeHref : null}
+              settingsHref={panelItems.find((item) => item.sectionHidden)?.href}
+              onLogout={() => void logout()}
+              extra={accountExtra}
+            />
+          ) : null}
 
           {showPrimaryAction ? (
           <div className={desktopNavigationClass}>

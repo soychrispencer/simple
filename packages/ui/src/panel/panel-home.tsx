@@ -6,6 +6,7 @@ import { IconArrowRight, IconPhoto, IconPlus, type Icon } from '@tabler/icons-re
 import { MediaImage } from '../content/media-image.js';
 import { SimpleTaskList, type SimpleTask } from '../layout/simple-tasks.js';
 import { usePanelHeaderTabs } from './panel-display.js';
+import { PanelTitleActions } from './panel-title-actions.js';
 
 type Target = { href: string; onClick?: never } | { href?: never; onClick: () => void };
 
@@ -15,13 +16,12 @@ export function PanelHomeHeader({ title, description, actions }: { title: string
 
     return (
         <header>
-            {/* En el celular, los botones van debajo para no apretar el título. */}
-            <div className="panel-title-row flex items-start justify-between gap-x-4 max-sm:flex-wrap">
-                <div className="min-w-0 max-sm:basis-full">
+            <div className="panel-title-row flex items-start justify-between gap-x-4">
+                <div className="min-w-0">
                     <h1 className="type-page-title">{title}</h1>
                     {description ? <p className="mt-2 text-(--fg-muted) first-letter:uppercase">{description}</p> : null}
                 </div>
-                {actions ? <div className="flex shrink-0 items-center gap-2 max-sm:*:mt-4">{actions}</div> : null}
+                {actions ? <PanelTitleActions className="flex items-center gap-2">{actions}</PanelTitleActions> : null}
             </div>
             {sectionTabs ? <div className="mt-5">{sectionTabs}</div> : null}
         </header>

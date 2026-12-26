@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { SimpleMenu, SimpleTabs } from '@simple/ui/layout';
-import { PanelButton, PanelField, PanelScrollModal, usePanelConfirm } from '@simple/ui/panel';
+import { PanelTitleActions, PanelButton, PanelField, PanelScrollModal, usePanelConfirm } from '@simple/ui/panel';
 import { useAuth } from '@simple/auth';
 import {
     convertFansAmount,
@@ -295,7 +295,7 @@ function AgencyContent() {
 
     return (
         <FansShell currency={currency} onCurrencyChange={setCurrency}>
-            <div className="container-app simple-enter grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:pt-0 lg:pb-8">
+            <div className="container-app simple-enter grid grid-cols-[minmax(0,1fr)] gap-6 py-4 lg:gap-8 lg:pt-0 lg:pb-8">
                 {notice ? <div className="simple-notice" role="status"><span>{notice}</span><button type="button" className="simple-link" onClick={() => setNotice(null)}>Cerrar</button></div> : null}
                 {loading ? <StudioSkeleton /> : !data ? <button type="button" className="simple-chip simple-chip--ink justify-self-start" onClick={() => { setLoading(true); void load(); }}>Intentar de nuevo</button> : (
                     <>
@@ -304,10 +304,10 @@ function AgencyContent() {
                                 <CreatorAvatar src={data.agency?.logoUrl} name={data.agencyName || 'Agencia'} size="lg" />
                                 <h1 className="type-section-title lg:text-[2.75rem]!">{data.agencyName || 'Tu agencia'}</h1>
                             </div>
-                            <div className="flex flex-wrap gap-2">
+                            <PanelTitleActions className="flex flex-wrap gap-2">
                                 {data.agency?.isOwner ? <button type="button" onClick={() => setEditingAgency(true)} className="simple-chip">Editar</button> : null}
                                 <Link href="/cuenta?tab=plan" className="simple-chip">{data.slots.used} de {data.slots.max} {data.slots.max === 1 ? 'página' : 'páginas'}</Link>
-                            </div>
+                            </PanelTitleActions>
                         </header>
 
                         {editingAgency && data.agency?.isOwner ? (

@@ -396,7 +396,7 @@ export function FansShell({
 
             <PanelShell
                 navItems={navItems}
-                user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
+                user={{ name: userName, role: roleLabel, avatar: user?.avatar, email: user?.email }}
                 roleLabel={roleLabel}
                 accountHref={user ? '/cuenta' : null}
                 accountSlot={user ? undefined : guestAccountSlot}

@@ -67,7 +67,7 @@
 }
 
 /* El encabezado es el común a todas las apps; aquí solo flota sobre la portada. */
-.agenda-landing .marketplace-header { margin-bottom: -4.5rem; }
+.agenda-landing .marketplace-header { margin-bottom: calc(var(--header-height) * -1); }
 
 /* Portada clara: el arte de marca acompaña el mensaje, no compite con él. */
 .agenda-hero-band {
@@ -84,7 +84,7 @@
     display: grid;
     align-items: center;
     gap: clamp(2rem, 4.5vw, 4rem);
-    padding-top: calc(4.5rem + clamp(1.25rem, 3vw, 2.5rem));
+    padding-top: calc(var(--header-height) + clamp(1.25rem, 3vw, 2.5rem));
     padding-bottom: clamp(1.75rem, 4vw, 3rem);
 }
 
@@ -533,7 +533,7 @@
 
     .agenda-landing .agenda-hero--illustrated {
         row-gap: 2.25rem;
-        padding-block-start: calc(4.5rem + 2.25rem);
+        padding-block-start: calc(var(--header-height) + 2.25rem);
         padding-block-end: 2.75rem;
     }
 
@@ -680,7 +680,7 @@
     grid-template-columns: minmax(0, 1fr);
     column-gap: clamp(1.5rem, 3vw, 3rem);
     row-gap: clamp(1.25rem, 3vw, 2rem);
-    padding-block-start: calc(4.5rem + clamp(1.5rem, 3vw, 3rem));
+    padding-block-start: calc(var(--header-height) + clamp(1.5rem, 3vw, 3rem));
     padding-block-end: clamp(1.5rem, 3vw, 2.75rem);
 }
 
