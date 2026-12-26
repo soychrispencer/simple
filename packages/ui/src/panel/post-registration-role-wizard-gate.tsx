@@ -63,7 +63,6 @@ export function PostRegistrationRoleWizardGate({
     const [mode, setMode] = useState<Mode>(() => enabled ? readTabMemory<'normal' | 'deferred'>(memoryKey) ?? 'loading' : 'normal');
     const [wizardState, setWizardState] = useState<VerticalOnboardingState | null>(null);
     const [workspaceState, setWorkspaceState] = useState<AccountWorkspaceState | null>(null);
-    const [accountId, setAccountId] = useState('');
     const [isPersonalAccount, setIsPersonalAccount] = useState<boolean | null>(null);
     const [ownedBusinessWorkspaceNames, setOwnedBusinessWorkspaceNames] = useState<string[]>([]);
     const [bannerError, setBannerError] = useState<string | null>(null);
@@ -89,7 +88,6 @@ export function PostRegistrationRoleWizardGate({
             }
             setWizardState(nextWizard);
             setWorkspaceState(nextWorkspace);
-            setAccountId(accountContext?.account?.id ?? nextWorkspace?.workspace?.accountId ?? '');
             setIsPersonalAccount(accountContext?.account?.isPersonal ?? null);
             setOwnedBusinessWorkspaceNames(accountContext?.ownedBusinessNames ?? []);
             if (vertical !== 'serenatas' && !nextWizard.canManage) {
@@ -136,7 +134,6 @@ export function PostRegistrationRoleWizardGate({
             if (!savedProgress.ok) return savedProgress;
             setWizardState((current) => current ? { ...current, status: 'completed', shouldShow: false, step: 2, answers } : current);
             setMode('normal');
-            dismissLegacyFirstTaskPrompt(vertical, savedWorkspace.workspace?.accountId ?? accountId, answers);
             router.push(firstTaskHref(vertical, answers));
             router.refresh();
             return { ok: true };
@@ -157,7 +154,6 @@ export function PostRegistrationRoleWizardGate({
         const result = await saveProgress('deferred', step, answers);
         if (!result.ok) return result;
         setWizardState((current) => current ? { ...current, status: 'deferred', shouldShow: false, step, answers } : current);
-        dismissLegacyFirstTaskPrompt(vertical, accountId, answers);
         setMode('deferred');
         return { ok: true };
     }
@@ -220,22 +216,4 @@ export function PostRegistrationRoleWizardGate({
             onDefer={deferWizard}
         />
     );
-}
-
-function dismissLegacyFirstTaskPrompt(
-    vertical: WorkspaceVertical,
-    accountId: string,
-    answers: PostRegistrationWizardAnswers,
-): void {
-    if (!accountId || (vertical !== 'propiedades' && vertical !== 'autos')) return;
-    const prefix = vertical === 'propiedades'
-        ? 'simplepropiedades-panel-intent-dismissed-v1'
-        : 'simpleautos-panel-intent-dismissed-v1';
-    const activityKey = answers.operatorSubtype?.trim() || 'default';
-    try {
-        window.localStorage.setItem(`${prefix}:${accountId}`, '1');
-        window.localStorage.setItem(`${prefix}:${accountId}:${activityKey}`, '1');
-    } catch {
-        // El primer paso igualmente queda seleccionado y se abre a continuación.
-    }
 }

@@ -29,7 +29,7 @@ import { SimpleListCard, SimpleTaskList } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelHomeAction, PanelHomeHeader, PanelSignalCard, usePanelUndo, PanelPageLoading } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHomeAction, PanelHomeHeader, PanelSignalCard, PanelStart, usePanelUndo, PanelPageLoading } from '@simple/ui/panel';
 import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
@@ -353,8 +353,9 @@ export default function PanelHomePage() {
                                     />
                                 )}
 
-                                {setup.steps.length > 0 && !setup.setupComplete && (
-                                    <SimpleTaskList title={settingUp ? 'Para empezar a atender' : 'Te falta'} tasks={setupTasks(settingUp ? setup.steps : setup.steps.filter((step) => !step.complete))} LinkComponent={Link} />
+                                {setup.steps.length > 0 && !setup.setupComplete && (settingUp
+                                    ? <PanelStart title="Para empezar a atender" steps={setupTasks(setup.steps)} signal={!nextTodayAppt && !collectFirst && !nextAppt} />
+                                    : <SimpleTaskList title="Te falta" tasks={setupTasks(setup.steps.filter((step) => !step.complete))} LinkComponent={Link} />
                                 )}
 
                                 {laterToday.length > 0 && (
@@ -405,7 +406,17 @@ export default function PanelHomePage() {
                     </div>
 
                     <div className="grid min-w-0 grid-cols-1 gap-4">
-                        {settingUp ? null : <HomeStats stats={stats} amountDue={amountDue} hideAmountDue={collectFirst} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients}>
+                        {settingUp ? (
+                            <PanelFiguresCard
+                                title="También puedes"
+                                figures={[]}
+                                links={[
+                                    { href: '/panel/agenda?nueva=1', title: 'Anotar una cita', detail: 'De alguien que ya te pidió hora' },
+                                    { href: '/panel/clientes', title: `Agregar tus ${vocab.clients}`, detail: 'Con su teléfono y sus notas' },
+                                    { href: '/panel/cobros/como-te-pagan', title: 'Elegir cómo te pagan', detail: 'Transferencia, Mercado Pago o en persona' },
+                                ]}
+                            />
+                        ) : <HomeStats stats={stats} amountDue={amountDue} hideAmountDue={collectFirst} loading={loading} hasProAccess={hasProAccess} clientsLabel={vocab.Clients}>
                             <MonthGoalCard
                                 goal={stats?.monthGoal}
                                 hasProAccess={hasProAccess}

@@ -684,8 +684,8 @@ export { AccountTeamManager, type AccountTeamManagerProps } from './account-team
 export { PanelQrShareCard, type PanelQrShareCardProps } from './panel-qr-share-card.js';
 export { ClpInput, type ClpInputProps } from './clp-input.js';
 export {
-    PanelHome, PanelHomeHeader, PanelHomeMain, PanelHomeSide, PanelHomeAction, PanelSignalCard, PanelFiguresCard,
-    type PanelFigure, type PanelFigureLink, type PanelSignalCardProps,
+    PanelHome, PanelHomeHeader, PanelHomeMain, PanelHomeSide, PanelHomeAction, PanelSignalCard, PanelFiguresCard, PanelStart, PanelHomeShelf,
+    type PanelShelfItem, type PanelFigure, type PanelFigureLink, type PanelSignalCardProps,
 } from './panel-home.js';
 export { PanelNotificationBell, type PanelNotificationBellProps, type PanelNotificationItem } from './panel-notification-bell';
 export { PanelAccountPage, type PanelAccountPageProps } from './account-page';

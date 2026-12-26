@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IconPencil, IconPhoto, IconRefresh } from '@tabler/icons-react';
-import { fetchAccountPublicProfile, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, type MessageThread, type PanelListing } from '@simple/utils';
-import { SimpleAction, SimpleListCard, SimpleTaskList, type SimpleTask } from '../layout/index.js';
+import { IconPackage, IconPencil, IconPhoto, IconPlus, IconRefresh, IconUserCircle } from '@tabler/icons-react';
+import { createPublicListingsClient, fetchAccountPublicProfile, fetchMessageThreads, fmtTodayLabel, getListingCoverUrl, normalizeTimezone, selectRecentPublicListings, syncSavedListingsFromApi, type MessageThread, type PanelListing } from '@simple/utils';
+import { SimpleListCard, SimpleTaskList, type SimpleTask } from '../layout/index.js';
 import { PanelPageLoading } from '../panel/panel-loading-frame';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, type PanelSignalCardProps } from '../panel/panel-home.js';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeShelf, PanelHomeSide, PanelSignalCard, type PanelFigureLink, type PanelShelfItem, type PanelSignalCardProps } from '../panel/panel-home.js';
 
 const STATUS_DETAIL: Partial<Record<PanelListing['status'], string>> = {
     paused: 'pausada',
@@ -20,14 +20,14 @@ function plural(count: number, one: string, many: string) {
     return `${count.toLocaleString('es-CL')} ${count === 1 ? one : many}`;
 }
 
-/** Conversaciones donde alguien espera respuesta y la página pública, si ya está publicada. */
+/** Conversaciones con algo nuevo, de lo que vendes o de lo que buscas, y la página pública, si ya está publicada. */
 function useInterest(vertical: PanelListing['vertical']) {
     const [waiting, setWaiting] = useState<MessageThread[] | null>(null);
     const [publicPage, setPublicPage] = useState<{ href: string; name: string } | null>(null);
     useEffect(() => {
         let active = true;
         void fetchMessageThreads(vertical).then((threads) => {
-            if (active) setWaiting(threads.filter((thread) => thread.viewerRole === 'seller' && thread.unreadCount > 0));
+            if (active) setWaiting(threads.filter((thread) => thread.unreadCount > 0));
         }, () => { if (active) setWaiting([]); });
         void fetchAccountPublicProfile(vertical).then((result) => {
             const profile = result?.profile;
@@ -38,22 +38,53 @@ function useInterest(vertical: PanelListing['vertical']) {
     return { waiting, publicPage };
 }
 
+/** Lo que la persona guardó; si aún no guarda nada, lo recién publicado. */
+function useDiscover(vertical: PanelListing['vertical'], enabled: boolean, withRecent: boolean, recentHref: string) {
+    const [shelf, setShelf] = useState<{ title: string; seeAll: { href: string; label: string }; items: PanelShelfItem[] } | null>(null);
+    useEffect(() => {
+        if (!enabled) return;
+        let active = true;
+        void (async () => {
+            const saved = await syncSavedListingsFromApi().catch(() => []);
+            if (saved.length > 0) {
+                if (active) setShelf({
+                    title: 'Tus guardados',
+                    seeAll: { href: '/panel/mi-cuenta/guardados', label: 'Ver todos' },
+                    items: saved.map((item) => ({ id: item.id, href: item.href, title: item.title, detail: item.location, price: item.price, image: item.image ?? item.images?.[0] })),
+                });
+                return;
+            }
+            const listings = withRecent ? await createPublicListingsClient(vertical).fetchPublicListings().catch(() => null) : null;
+            if (!active || !listings) return;
+            setShelf({
+                title: 'Recién publicados',
+                seeAll: { href: recentHref, label: 'Ver más' },
+                items: selectRecentPublicListings(listings, 4).map((item) => ({ id: item.id, href: item.href, title: item.title, detail: item.location, price: item.price, image: item.images[0] })),
+            });
+        })();
+        return () => { active = false; };
+    }, [vertical, enabled, withRecent, recentHref]);
+    return shelf;
+}
+
 /** Inicio del panel de Autos y Propiedades: primero quién te escribió, después qué falta y cómo van los avisos. */
-export function MarketplacePanelHome({ vertical, items, loading, action, emptyTitle, showTeam = false, agent = false, children }: {
+export function MarketplacePanelHome({ vertical, items, loading, action, start, explore, showTeam = false, agent = false }: {
     vertical: PanelListing['vertical'];
     items: PanelListing[];
     loading: boolean;
     action: { href: string; label: string };
-    /** Título cuando todavía no hay nada publicado. */
-    emptyTitle: string;
+    /** Lo que se lee cuando todavía no hay nada publicado: el título y la invitación a publicar. */
+    start: { title: string; value: string; detail: string };
+    /** Qué se puede buscar en la app. Quien trabaja para una empresa no lo necesita. */
+    explore?: PanelFigureLink[];
     /** Muestra el acceso a las personas del equipo. */
     showTeam?: boolean;
     /** Quien trabaja para un equipo no ve estadísticas ni promoción. */
     agent?: boolean;
-    /** Va entre el título y los números, p. ej. la elección del primer paso. */
-    children?: ReactNode;
 }) {
     const { waiting, publicPage } = useInterest(vertical);
+    const starting = items.length === 0;
+    const shelf = useDiscover(vertical, !loading && Boolean(explore?.length), starting, explore?.[0]?.href ?? '/');
     if (loading || waiting === null) return <PanelPageLoading />;
 
     const statsHref = agent ? LISTINGS_HREF : '/panel/estadisticas';
@@ -67,22 +98,22 @@ export function MarketplacePanelHome({ vertical, items, loading, action, emptyTi
 
     const title = waiting.length > 0
         ? waiting.length === 1 ? 'Te escribió 1 persona' : `Te escribieron ${waiting.length} personas`
-        : items.length === 0
-            ? emptyTitle
+        : starting
+            ? start.title
             : active === 0 ? 'No tienes avisos activos' : `Tienes ${plural(active, 'aviso activo', 'avisos activos')}`;
 
     // Un solo protagonista: quien espera respuesta, lo que está por ocultarse o cómo te están viendo.
     const signal: PanelSignalCardProps | null = lastThread
         ? {
             text: true,
-            title: 'Espera tu respuesta',
+            title: lastThread.viewerRole === 'seller' ? 'Espera tu respuesta' : 'Te respondieron',
             aside: lastThread.lastMessageAgo,
             value: lastThread.counterpart?.name ?? 'Alguien te escribió',
             detail: [lastThread.listing?.title, lastThread.lastMessagePreview].filter(Boolean).join(': '),
-            action: { href: '/panel/mensajes', label: 'Responder' },
+            action: { href: '/panel/mensajes', label: lastThread.viewerRole === 'seller' ? 'Responder' : 'Ver el mensaje' },
         }
-        : items.length === 0
-            ? null
+        : starting
+            ? { text: true, title: 'Tu primer aviso', value: start.value, detail: start.detail, action }
             : toRenew > 0
                 ? { title: 'Por renovar', value: plural(toRenew, 'aviso', 'avisos'), detail: 'Confirma que siguen disponibles para que no se oculten', action: { href: LISTINGS_HREF, label: 'Renovar' } }
                 : views > 0
@@ -94,17 +125,27 @@ export function MarketplacePanelHome({ vertical, items, loading, action, emptyTi
         ...drafts.map((item) => ({ key: item.id, icon: IconPencil, title: item.title, detail: 'En borrador, falta publicarlo', href: LISTINGS_HREF, action: 'Terminar' })),
     ];
 
+    const alsoTasks: SimpleTask[] = [
+        ...(lastThread ? [{ icon: IconPlus, title: action.label, detail: start.detail, href: action.href }] : []),
+        { icon: IconPackage, title: 'Vender productos', detail: 'Precio, stock y fotos', href: '/panel/publicaciones?tab=products' },
+        { icon: IconUserCircle, title: 'Completar tu perfil', detail: 'Tu nombre, foto y contacto', href: '/panel/mi-negocio' },
+    ];
+    const ownLinks: PanelFigureLink[] = [
+        ...(publicPage ? [{ href: publicPage.href, title: 'Ver mi página', detail: publicPage.name }] : []),
+        ...(showTeam ? [{ href: '/panel/equipo', title: 'Equipo', detail: 'Quién entra y qué puede hacer' }] : []),
+        ...(starting && !explore?.length ? [{ href: '/panel/contactos', title: 'Clientes', detail: 'Quién preguntó y qué busca' }] : []),
+    ];
+
     return (
         <PanelHome
             title={title}
             description={fmtTodayLabel(normalizeTimezone(null))}
-            actions={items.length > 0 ? <PanelHomeAction href={action.href} label="Publicar" /> : null}
+            actions={starting ? null : <PanelHomeAction href={action.href} label="Publicar" />}
         >
 
             <PanelHomeMain>
-                {children}
                 {signal ? <PanelSignalCard {...signal} /> : null}
-                {items.length === 0 ? <SimpleAction href={action.href} LinkComponent={Link}>{action.label}</SimpleAction> : null}
+                {starting && !agent ? <SimpleTaskList title="También puedes" tasks={alsoTasks} LinkComponent={Link} /> : null}
                 <SimpleTaskList title="Pendientes" tasks={pending} limit={3} seeAll={{ href: LISTINGS_HREF, label: `Ver los ${pending.length}` }} LinkComponent={Link} />
                 {recent.length > 0 ? (
                     <SimpleListCard title="Tus publicaciones" seeAll={{ href: LISTINGS_HREF, label: 'Ver todas' }} LinkComponent={Link}>
@@ -129,25 +170,26 @@ export function MarketplacePanelHome({ vertical, items, loading, action, emptyTi
             </PanelHomeMain>
 
             <PanelHomeSide>
-                <PanelFiguresCard
-                    title={items.length === 0 ? 'También puedes' : 'Tus avisos'}
-                    link={agent || items.length === 0 ? undefined : { href: statsHref, label: 'Estadísticas' }}
-                    figures={items.length === 0 ? [] : [
-                        { href: LISTINGS_HREF, label: 'Activos', value: active.toLocaleString('es-CL') },
-                        { href: statsHref, label: 'Visitas', value: views.toLocaleString('es-CL') },
-                        { href: '/panel/contactos', label: 'Interesados', value: total('leads').toLocaleString('es-CL') },
-                        { href: statsHref, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
-                    ]}
-                    links={[
-                        ...(items.length === 0 && !agent ? [
-                            { href: '/panel/publicaciones?tab=products', title: 'Vender productos', detail: 'Precio, stock y fotos' },
-                            { href: '/panel/mi-negocio', title: 'Completar tu perfil', detail: 'Tu nombre, foto y contacto' },
-                        ] : []),
-                        ...(publicPage ? [{ href: publicPage.href, title: 'Ver mi página', detail: publicPage.name }] : []),
-                        ...(showTeam ? [{ href: '/panel/equipo', title: 'Equipo', detail: 'Quién entra y qué puede hacer' }] : []),
-                    ]}
-                />
+                {starting ? (
+                    <>
+                        {explore?.length ? <PanelFiguresCard title="Buscar" figures={[]} links={explore} /> : null}
+                        {ownLinks.length > 0 ? <PanelFiguresCard title={explore?.length ? 'Tu página' : 'Tu negocio'} figures={[]} links={ownLinks} /> : null}
+                    </>
+                ) : (
+                    <PanelFiguresCard
+                        title="Tus avisos"
+                        link={agent ? undefined : { href: statsHref, label: 'Estadísticas' }}
+                        figures={[
+                            { href: LISTINGS_HREF, label: 'Activos', value: active.toLocaleString('es-CL') },
+                            { href: statsHref, label: 'Visitas', value: views.toLocaleString('es-CL') },
+                            { href: '/panel/contactos', label: 'Interesados', value: total('leads').toLocaleString('es-CL') },
+                            { href: statsHref, label: 'Veces guardados', value: total('favs').toLocaleString('es-CL') },
+                        ]}
+                        links={ownLinks}
+                    />
+                )}
             </PanelHomeSide>
+            {shelf ? <PanelHomeShelf {...shelf} /> : null}
         </PanelHome>
     );
 }

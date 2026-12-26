@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { IconBell, IconCheck, IconClock, IconId, IconMap, IconMapPin, IconMusic, IconPhoto, IconReceipt2, IconUsersGroup, type Icon } from '@tabler/icons-react';
+import { IconBell, IconCalendarHeart, IconCheck, IconClock, IconId, IconMap, IconMapPin, IconMusic, IconPhoto, IconReceipt2, IconUsersGroup, type Icon } from '@tabler/icons-react';
 import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelStart } from '@simple/ui/panel';
+import { CLIENT_MARKETPLACE_HREF } from '@/lib/client-marketplace';
+import { ClientShelf } from './home-client-shelf';
 import { fmtTodayLabel, normalizeTimezone, todayKey } from '@simple/utils';
 import { useSerenata, type Section } from '@/context/serenata-context';
 import { useMyMariachi } from '@/hooks/use-my-mariachi';
@@ -33,6 +35,12 @@ type HomeViewProps = {
 };
 
 const SETUP_ICON: Record<string, Icon> = { name: IconId, logo: IconPhoto, cover: IconPhoto, region: IconMapPin, zones: IconMap, services: IconMusic, legal: IconReceipt2 };
+
+const HOW_IT_WORKS: SimpleTask[] = [
+    { icon: IconCalendarHeart, title: 'Cuenta para quién es', detail: 'La fecha, el lugar y las canciones' },
+    { icon: IconUsersGroup, title: 'Un mariachi te confirma', detail: 'Te avisamos cuando acepte' },
+    { icon: IconMusic, title: 'Llega la sorpresa', detail: 'Sigue cada detalle desde aquí' },
+];
 
 const IN_PROGRESS = ['payment_pending', 'pending', 'pending_open', 'accepted_pending_group'];
 
@@ -154,12 +162,14 @@ export function HomeView(props: HomeViewProps) {
                 )}
 
                 {settingUp ? (
-                    <SimpleTaskList
-                        LinkComponent={Link}
+                    <PanelStart
                         title="Para recibir solicitudes"
-                        tasks={publish.requirements.map((item) => ({ icon: SETUP_ICON[item.id] ?? IconId, title: item.label, href: item.href ?? panelSectionHref('mi-negocio'), done: item.met }))}
+                        steps={publish.requirements.map((item) => ({ icon: SETUP_ICON[item.id] ?? IconId, title: item.label, href: item.href ?? panelSectionHref('mi-negocio'), action: 'Completar', done: item.met }))}
+                        signal={!next}
                     />
                 ) : null}
+
+                {isClient && !hasSerenatas ? <SimpleTaskList title="Cómo funciona" tasks={HOW_IT_WORKS} LinkComponent={Link} /> : null}
 
                 <SimpleTaskList title="Pendientes" tasks={pending} limit={4} seeAll={{ href: panelSectionHref(isOwner ? 'solicitudes' : listSection), label: `Ver los ${pending.length}` }} LinkComponent={Link} />
 
@@ -191,7 +201,27 @@ export function HomeView(props: HomeViewProps) {
                         { href: panelSectionHref(secondStat.section), label: secondStat.label, value: secondStat.value },
                     ]}
                 />
-            </PanelHomeSide> : null}
+            </PanelHomeSide> : (
+                <PanelHomeSide>
+                    <PanelFiguresCard
+                        title="También puedes"
+                        figures={[]}
+                        links={isClient ? [
+                            { href: CLIENT_MARKETPLACE_HREF, title: 'Ver mariachis', detail: 'Precios, fotos y opiniones' },
+                            { href: panelSectionHref('guardados'), title: 'Tus guardados', detail: 'Los que marcaste con un corazón' },
+                            { href: panelSectionHref('mensajes'), title: 'Mensajes', detail: 'Habla con el mariachi' },
+                        ] : isOwner ? [
+                            { href: panelSectionHref('agenda'), title: 'Anotar una serenata', detail: 'De alguien que ya te contrató' },
+                            { href: panelSectionHref('servicios'), title: 'Tus servicios', detail: 'Duración, músicos y precio' },
+                            { href: CLIENT_MARKETPLACE_HREF, title: 'Ver otros mariachis', detail: 'Cómo se presentan' },
+                        ] : [
+                            { href: panelSectionHref('profile'), title: 'Completar tu perfil', detail: 'Tu instrumento y tus datos' },
+                            { href: CLIENT_MARKETPLACE_HREF, title: 'Ver mariachis', detail: 'Los grupos que están tocando' },
+                        ]}
+                    />
+                </PanelHomeSide>
+            )}
+            {isClient && !hasSerenatas ? <ClientShelf /> : null}
         </PanelHome>
     );
 }
