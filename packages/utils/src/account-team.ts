@@ -1,4 +1,5 @@
 import { apiFetch } from './api-client.js';
+import { clearTabMemory } from './tab-memory.js';
 
 export type SimpleAccount = {
     id: string;
@@ -55,7 +56,10 @@ export async function switchCurrentAccount(accountId: string): Promise<{ ok: boo
         method: 'POST',
         body: JSON.stringify({ accountId }),
     });
-    return data?.ok ? { ok: true } : { ok: false, error: data?.error ?? 'No pudimos cambiar de espacio.' };
+    if (!data?.ok) return { ok: false, error: data?.error ?? 'No pudimos cambiar de espacio.' };
+    // El menú recordado era el del espacio anterior.
+    clearTabMemory();
+    return { ok: true };
 }
 
 export async function createBusinessWorkspace(name: string): Promise<{ ok: true; account: SimpleAccount } | { ok: false; error: string }> {
@@ -66,6 +70,7 @@ export async function createBusinessWorkspace(name: string): Promise<{ ok: true;
     if (!data?.ok || !data.account) {
         return { ok: false, error: data?.error ?? 'No pudimos crear el espacio.' };
     }
+    clearTabMemory();
     return { ok: true, account: data.account };
 }
 

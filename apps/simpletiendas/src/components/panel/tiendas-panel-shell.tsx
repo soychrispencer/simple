@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
 import { MarketplaceNotificationBell } from '@simple/marketplace-header';
 import {
-    PanelAccountSwitcher,
     PanelPageFrame,
     PanelShell as SharedPanelShell,
+    useAccountSpaces,
 } from '@simple/ui/panel';
 import {
     getTiendasPanelNavItems,
@@ -50,6 +50,7 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
             isPersonal: ctx.account?.isPersonal ?? true,
         });
     }, [user?.id]);
+    const spaces = useAccountSpaces(user?.id, handleAccountContext);
 
     useEffect(() => {
         if (!user?.id) return;
@@ -120,14 +121,12 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
                 appId: 'simpletiendas',
                 notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTiendasNotifications} />,
                 onLogout: () => void logout(),
+                context: spaces,
             }}
             commandPalette={commandPalette}
             isVerified={!user || user.status === 'verified'}
         >
-            <>
-                <PanelAccountSwitcher userId={user?.id} onContextLoaded={handleAccountContext} />
-                <PanelPageFrame>{children}</PanelPageFrame>
-            </>
+            <PanelPageFrame>{children}</PanelPageFrame>
         </SharedPanelShell>
     );
 }

@@ -4,8 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelAccountSwitcher, PanelAreaField, PanelMiNegocioShell, PanelQrShareCard, PanelSwitchRow, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
-import { useAuth } from '@simple/auth';
+import { PanelAreaField, PanelMiNegocioShell, PanelQrShareCard, PanelSwitchRow, PanelTextField, usePanelConfirm, useToast } from '@simple/ui/panel';
 import type { TicketOrganizerView } from '@simple/types';
 import { businessTabs } from '@/components/panel/panel-section-tabs';
 import {
@@ -30,7 +29,6 @@ export default function OrganizerSettingsPage() {
 
 function OrganizerSettings() {
     const section = SECTION_BY_PARAM[useSearchParams().get('s') ?? ''] ?? 'datos';
-    const { user } = useAuth();
     const { toast } = useToast();
     const { confirm } = usePanelConfirm();
 
@@ -213,13 +211,6 @@ function OrganizerSettings() {
                                         </div>
                                     </form>
                                 ) : null}
-                            </section>
-                            <section className="simple-card grid gap-4 p-6">
-                                <div>
-                                    <h2 className="text-xl font-semibold tracking-tight">Con qué cuenta trabajas</h2>
-                                    <p className="mt-1 text-(--fg-muted)">La tuya o la de una productora que te invitó.</p>
-                                </div>
-                                <PanelAccountSwitcher userId={user?.id} />
                             </section>
                         </>
                     ) : section === 'apariencia' ? (
