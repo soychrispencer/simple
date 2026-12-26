@@ -97,7 +97,7 @@ export function MarketplaceAnalyticsPage({ vertical, contactsLabel }: {
                                     : `Las métricas detalladas están incluidas en el plan Profesional. Tus publicaciones y ${contactsLabel} siguen disponibles.`}
                         </p>
                     </div>
-                    <Link href={isCompanyAgent ? '/panel' : isIndividual ? '/panel/mi-negocio/configuraciones' : '/panel/mi-cuenta/suscripcion'}>
+                    <Link href={isCompanyAgent ? '/panel' : isIndividual ? '/panel/mi-negocio' : '/panel/mi-cuenta/suscripcion'}>
                         <PanelButton variant="secondary">
                             {isCompanyAgent ? 'Volver a mi panel' : isIndividual ? 'Configurar mi actividad' : 'Ver mi plan'}
                         </PanelButton>

@@ -7,7 +7,7 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as schema from '../../db/schema.js';
 import {
-    accountAppFromOrigin, ActiveAccountMap, currentAccountApp, isActiveAccount, membershipWorksInApp, runWithAccountApp, setActiveAccount,
+    accountAppFromOrigin, accountsToChooseFrom, ActiveAccountMap, currentAccountApp, isActiveAccount, membershipWorksInApp, runWithAccountApp, setActiveAccount,
     type AccountApp,
 } from './active-account.js';
 
@@ -46,6 +46,31 @@ describe('cuenta activa por app', () => {
     });
 });
 
+describe('entre qué cuentas se puede elegir', () => {
+    const mine = { accountId: 'personal', role: 'owner', isPersonal: true };
+    const business = { accountId: 'negocio', role: 'owner', isPersonal: false };
+    const team = { accountId: 'equipo', role: 'agent', apps: ['autos'], isPersonal: false };
+    const pick = (app: AccountApp, all: Array<typeof mine & { apps?: string[] }>, active: string, used: string[] = ['negocio', 'equipo']) =>
+        accountsToChooseFrom(app, all, active, new Set(used)).map((item) => item.accountId);
+
+    it('un particular con un negocio propio no tiene nada que elegir en Autos', () => {
+        expect(pick('autos', [mine, business], 'personal')).toEqual(['personal']);
+        expect(pick('propiedades', [mine, business], 'negocio')).toEqual(['negocio']);
+        expect(pick('agenda', [mine, business], 'personal')).toEqual(['personal']);
+    });
+
+    it('quien trabaja en el equipo de otra persona puede entrar y volver', () => {
+        expect(pick('autos', [mine, team], 'personal', [])).toEqual(['personal', 'equipo']);
+        expect(pick('autos', [mine, team], 'equipo')).toEqual(['personal', 'equipo']);
+        expect(pick('propiedades', [mine, team], 'personal')).toEqual(['personal']);
+    });
+
+    it('en Tiendas solo aparece un negocio propio que tiene productos', () => {
+        expect(pick('tiendas', [mine, business], 'personal', [])).toEqual(['personal']);
+        expect(pick('tiendas', [mine, business], 'personal')).toEqual(['personal', 'negocio']);
+    });
+});
+
 const databaseUrl = process.env.SIMPLE_TEST_DATABASE_URL;
 
 describe.skipIf(!databaseUrl)('cuentas por app (Postgres)', () => {
@@ -55,8 +80,8 @@ describe.skipIf(!databaseUrl)('cuentas por app (Postgres)', () => {
     let admin: postgres.Sql;
     let client: postgres.Sql;
     let db: any;
-    const migrate = async () => {
-        const text = readFileSync(path.resolve(__dirname, '../../../drizzle/0278_accounts_per_app.sql'), 'utf8');
+    const migrate = async (name = '0278_accounts_per_app') => {
+        const text = readFileSync(path.resolve(__dirname, `../../../drizzle/${name}.sql`), 'utf8');
         for (const statement of text.split(/-->\s*statement-breakpoint/)) await client.unsafe(statement);
     };
     const active = async (userId: string, app: AccountApp | null) => (await db.select({ id: schema.accountUsers.accountId })
@@ -76,7 +101,8 @@ describe.skipIf(!databaseUrl)('cuentas por app (Postgres)', () => {
             CREATE UNIQUE INDEX ON account_users (user_id) WHERE is_default;
             CREATE TABLE account_invitations (account_id uuid, email text, vertical varchar(20), accepted_at timestamp);
             CREATE TABLE ticket_staff_assignments (account_id uuid, user_id uuid);
-            CREATE TABLE account_vertical_settings (account_id uuid, vertical varchar(20), account_kind text);
+            CREATE TABLE account_vertical_settings (account_id uuid, vertical varchar(20), account_kind text, onboarding_completed_at timestamp);
+            CREATE TABLE listings (account_id uuid, vertical varchar(20));
             CREATE TABLE resto_locations (account_id uuid);
             CREATE TABLE ticket_organizers (account_id uuid);
             CREATE TABLE tienda_stores (id uuid, account_id uuid);
@@ -89,7 +115,7 @@ describe.skipIf(!databaseUrl)('cuentas por app (Postgres)', () => {
             (${personal}, ${person}, 'owner', false), (${business}, ${person}, 'owner', true),
             (${scannerOwn}, ${scanner}, 'owner', true), (${business}, ${scanner}, 'agent', false),
             (${centerOwn}, ${center}, 'owner', false), (${centerBusiness}, ${center}, 'owner', true)`;
-        await client`INSERT INTO account_vertical_settings VALUES (${business}, 'propiedades', 'company'), (${personal}, 'autos', 'individual'), (${business}, 'agenda', 'company'), (${centerBusiness}, 'agenda', 'company')`;
+        await client`INSERT INTO account_vertical_settings VALUES (${business}, 'propiedades', 'company', now()), (${personal}, 'autos', 'individual', now()), (${business}, 'agenda', 'company', now()), (${centerBusiness}, 'agenda', 'company', now())`;
         await client`INSERT INTO subscriptions VALUES (${centerBusiness}, 'agenda', 'active')`;
         await client`INSERT INTO ticket_staff_assignments VALUES (${business}, ${scanner})`;
         await migrate();
@@ -104,6 +130,16 @@ describe.skipIf(!databaseUrl)('cuentas por app (Postgres)', () => {
     it('al pasar, el negocio queda solo en la app donde se usa', async () => {
         expect(await active(person, 'propiedades')).toEqual([business]);
         for (const app of ['autos', 'agenda', 'tiendas', 'resto', null] as const) expect(await active(person, app)).toEqual([personal]);
+    });
+
+    it('quien quedó parado en un negocio que no usa en la app vuelve a su cuenta', async () => {
+        await setActiveAccount(db, person, business, 'autos');
+        await setActiveAccount(db, person, business, 'agenda');
+        await migrate('0279_personal_account_when_business_unused');
+        expect(await active(person, 'autos')).toEqual([personal]);
+        expect(await active(person, 'agenda')).toEqual([personal]);
+        expect(await active(person, 'propiedades')).toEqual([business]);
+        expect(await active(center, 'agenda')).toEqual([centerBusiness]);
     });
 
     it('un centro con plan sigue en su centro dentro de Agenda', async () => {

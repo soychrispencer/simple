@@ -1,11 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
 import {
     accountUsers,
     accountVerticalSettings,
     agendaProfessionalProfiles,
     restoLocations,
-    ticketOrganizers,
+    ticketEvents,
+    tiendaProducts,
     tiendaStores,
     userAppAccounts,
 } from '../../db/schema.js';
@@ -77,18 +78,41 @@ export async function setActiveAccount(tx: any, userId: string, accountId: strin
         .where(and(eq(accountUsers.userId, userId), eq(accountUsers.accountId, accountId)));
 }
 
-/** De estas cuentas, cuáles tienen algo en la app. */
+/** De estas cuentas, cuáles tienen algo en la app. Un perfil o tienda vacíos no cuentan: se crean solos al entrar. */
 export async function accountsUsedInApp(db: any, app: AccountApp, accountIds: string[]): Promise<Set<string>> {
     if (!accountIds.length) return new Set();
     const used = async (table: any, extra?: SQL) => (await db.selectDistinct({ id: table.accountId }).from(table)
         .where(and(inArray(table.accountId, accountIds), extra))).map((row: { id: string }) => row.id);
     if (app === 'resto') return new Set(await used(restoLocations));
-    if (app === 'tickets') return new Set(await used(ticketOrganizers));
-    if (app === 'tiendas') return new Set(await used(tiendaStores));
+    if (app === 'tickets') return new Set(await used(ticketEvents));
+    if (app === 'tiendas') {
+        return new Set(await used(tiendaStores, exists(db.select({ id: tiendaProducts.id }).from(tiendaProducts).where(eq(tiendaProducts.storeId, tiendaStores.id)))));
+    }
     return new Set([
         ...await used(accountVerticalSettings, eq(accountVerticalSettings.vertical, app)),
         ...(app === 'agenda' ? await used(agendaProfessionalProfiles) : []),
     ]);
+}
+
+/** Apps donde lo elegido en «Mi negocio» (particular, profesional o empresa) ya dice con qué cuenta propia se trabaja. */
+const APPS_WITH_ACTIVITY: readonly AccountApp[] = ['agenda', 'autos', 'propiedades'];
+
+type ChoosableMembership = { accountId: string; role: string; apps?: string[] | null; isPersonal: boolean };
+
+/**
+ * Cuentas entre las que la persona puede elegir en la app, contando la activa.
+ * Donde la actividad decide, las cuentas propias no compiten: solo se ofrecen los equipos de otras
+ * personas y, estando en uno, el camino de vuelta.
+ */
+export function accountsToChooseFrom<T extends ChoosableMembership>(app: AccountApp | null, memberships: T[], activeAccountId: string, usedInApp: Set<string>): T[] {
+    if (!app) return memberships;
+    const inOthersTeam = memberships.some((item) => item.accountId === activeAccountId && item.role !== 'owner');
+    return memberships.filter((item) => {
+        if (item.accountId === activeAccountId) return true;
+        if (item.role !== 'owner') return membershipWorksInApp(item, app) && (Boolean(item.apps) || usedInApp.has(item.accountId));
+        if (APPS_WITH_ACTIVITY.includes(app) && !inOthersTeam) return false;
+        return item.isPersonal || usedInApp.has(item.accountId);
+    });
 }
 
 /** Cuenta activa por persona en memoria, separada por app. */

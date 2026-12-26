@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { PublicProfileVertical } from '@simple/utils';
 import { MARKETPLACE_BUSINESS_TABS } from './business-tabs.js';
 import { MARKETPLACE_BUSINESS_HORARIOS_PAGE, MARKETPLACE_PUBLIC_PROFILE_PAGE } from './business-copy.js';
+import { BusinessActivitySettings } from './marketplace-business-activity-settings.js';
 import { MarketplaceBusinessPublishToggle } from './marketplace-business-publish-toggle.js';
 import { PublicProfileEditor, type PublicProfileEditorSection } from './public-profile-editor.js';
 import { PanelMarketplacePublicLinkPanel } from './panel-marketplace-public-link-panel.js';
@@ -43,6 +44,7 @@ export function MarketplaceMiNegocioSectionPage({
             publishToggle={<MarketplaceBusinessPublishToggle vertical={vertical} />}
         >
             <div className="flex w-full min-w-0 flex-col gap-5">
+                {section === 'pagina' ? <BusinessActivitySettings vertical={vertical} /> : null}
                 <PublicProfileEditor
                     vertical={vertical}
                     section={section}

@@ -13,7 +13,6 @@ import {
     type VerticalOnboardingState,
     type WorkspaceVertical,
 } from '@simple/utils';
-import { announceMarketplaceWorkspaceReady } from './use-marketplace-workspace-navigation.js';
 import { PanelButton } from './panel-button.js';
 import { PanelCard } from './panel-card.js';
 import { PanelLoadingFrame } from './panel-loading-frame';
@@ -92,20 +91,12 @@ export function PostRegistrationRoleWizardGate({
             setWorkspaceState(nextWorkspace);
             setAccountId(accountContext?.account?.id ?? nextWorkspace?.workspace?.accountId ?? '');
             setIsPersonalAccount(accountContext?.account?.isPersonal ?? null);
-            setOwnedBusinessWorkspaceNames((accountContext?.memberships ?? [])
-                .filter((membership) => membership.role === 'owner' && membership.account?.isPersonal === false)
-                .map((membership) => membership.account?.name ?? '')
-                .filter(Boolean));
+            setOwnedBusinessWorkspaceNames(accountContext?.ownedBusinessNames ?? []);
             if (vertical !== 'serenatas' && !nextWizard.canManage) {
-                markLegacyWorkspaceReady(vertical, accountContext?.account?.id ?? nextWorkspace?.workspace?.accountId ?? '');
                 setMode('normal');
                 return;
             }
             if (!nextWizard.shouldShow) {
-                // «Ahora no» vale también en la próxima visita: el panel queda completo.
-                if (nextWizard.status === 'deferred') {
-                    markLegacyWorkspaceReady(vertical, accountContext?.account?.id ?? nextWorkspace?.workspace?.accountId ?? '');
-                }
                 setMode(nextWizard.status === 'deferred' ? 'deferred' : 'normal');
             } else {
                 setMode('wizard');
@@ -146,7 +137,6 @@ export function PostRegistrationRoleWizardGate({
             setWizardState((current) => current ? { ...current, status: 'completed', shouldShow: false, step: 2, answers } : current);
             setMode('normal');
             dismissLegacyFirstTaskPrompt(vertical, savedWorkspace.workspace?.accountId ?? accountId, answers);
-            announceMarketplaceWorkspaceReady();
             router.push(firstTaskHref(vertical, answers));
             router.refresh();
             return { ok: true };
@@ -167,9 +157,7 @@ export function PostRegistrationRoleWizardGate({
         const result = await saveProgress('deferred', step, answers);
         if (!result.ok) return result;
         setWizardState((current) => current ? { ...current, status: 'deferred', shouldShow: false, step, answers } : current);
-        markLegacyWorkspaceReady(vertical, accountId);
         dismissLegacyFirstTaskPrompt(vertical, accountId, answers);
-        announceMarketplaceWorkspaceReady();
         setMode('deferred');
         return { ok: true };
     }
@@ -232,15 +220,6 @@ export function PostRegistrationRoleWizardGate({
             onDefer={deferWizard}
         />
     );
-}
-
-function markLegacyWorkspaceReady(vertical: WorkspaceVertical, accountId: string): void {
-    if (!accountId || (vertical !== 'propiedades' && vertical !== 'autos')) return;
-    try {
-        window.sessionStorage.setItem(`${vertical === 'propiedades' ? 'simplepropiedades' : 'simpleautos'}:workspace-setup-dismissed-session:${accountId}`, '1');
-    } catch {
-        // El wizard sigue disponible aunque el navegador no guarde la preferencia de sesión.
-    }
 }
 
 function dismissLegacyFirstTaskPrompt(

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
     IconNotebook,
     IconUser,
@@ -517,21 +516,6 @@ export function PublicProfileEditor({ vertical, section, publicLinkBelowBrand }:
                         >
                             <input className="form-input" value={form.displayName} onChange={(event) => handleDisplayNameChange(event.target.value)} placeholder={vertical === 'propiedades' ? 'Ej: Inmobiliaria Las Condes' : 'Ej: Ignacio Autos Boutique'} />
                         </PanelField>
-
-                        <div className="rounded-xl border px-4 py-3 bg-(--bg-subtle) border-(--border)">
-                            <p className="text-xs font-medium text-(--fg-muted)">Actividad del espacio</p>
-                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-(--fg)">
-                                    {resolveOperatorDisplayLabel(vertical, form.accountKind, form.operatorSubtype, form.operatorSubtypeCustom)}
-                                </p>
-                                <Link href="/panel/mi-negocio" className="text-xs font-semibold underline underline-offset-2 text-(--accent-ink)">
-                                    Cambiar actividad
-                                </Link>
-                            </div>
-                            <p className="mt-1 text-xs text-(--fg-muted)">
-                                Simple usa esta actividad para adaptar tu espacio y presentar tu negocio.
-                            </p>
-                        </div>
 
                         <PanelField
                             label={BUSINESS_DESCRIPTION_FIELD.label}
