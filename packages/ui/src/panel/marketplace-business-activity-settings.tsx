@@ -26,6 +26,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
     const [workspaceState, setWorkspaceState] = useState<AccountWorkspaceState | null>(null);
     const [accountIsPersonal, setAccountIsPersonal] = useState(true);
     const [accountName, setAccountName] = useState('');
+    const [ownedBusinessNames, setOwnedBusinessNames] = useState<string[]>([]);
     const [accountKind, setAccountKind] = useState<OperatorTier>('individual');
     const [subtype, setSubtype] = useState<string | null>(null);
     const [subtypeCustom, setSubtypeCustom] = useState('');
@@ -44,7 +45,7 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                 fetchCurrentAccountContext(),
             ]);
             if (!nextWorkspaceState) {
-                setLoadError('No pudimos cargar la actividad de este espacio. Intenta nuevamente.');
+                setLoadError('No pudimos cargar tu actividad. Intenta nuevamente.');
                 return;
             }
 
@@ -56,9 +57,11 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
             setSubtype(nextWorkspace?.operatorSubtype ?? null);
             setSubtypeCustom(nextWorkspace?.operatorSubtypeCustom ?? '');
             setAccountIsPersonal(isPersonal);
-            setAccountName(isPersonal ? '' : accountContext?.account?.name ?? '');
+            const businesses = accountContext?.ownedBusinessNames ?? [];
+            setOwnedBusinessNames(businesses);
+            setAccountName(isPersonal ? (businesses.length === 1 ? businesses[0]! : '') : accountContext?.account?.name ?? '');
         } catch {
-            setLoadError('No pudimos cargar la actividad de este espacio. Intenta nuevamente.');
+            setLoadError('No pudimos cargar tu actividad. Intenta nuevamente.');
         } finally {
             setLoading(false);
         }
@@ -79,6 +82,10 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
     );
     const showCustomSubtype = isOperatorSubtypeOther(subtype);
     const canManage = workspaceState?.canManage ?? false;
+    // El dueño elige cómo trabaja; quien administra el negocio de otra persona solo ajusta la actividad.
+    const canChooseKind = accountIsPersonal || (vertical !== 'agenda' && workspaceState?.memberRole === 'owner');
+    const leavingBusiness = !accountIsPersonal && accountKind !== 'company';
+    const openingBusiness = accountIsPersonal && accountKind === 'company';
     const hasWorkspaceSetup = Boolean(currentWorkspace?.onboardingCompletedAt);
 
     function beginEditing() {
@@ -137,10 +144,10 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
     return (
         <PanelCard size="md" className="space-y-4">
             <PanelBlockHeader
-                title="Actividad del espacio"
+                title="Cómo trabajas"
                 description={vertical === 'agenda'
                     ? 'SimpleAgenda usará esta actividad para adaptar tu agenda y perfil profesional. La actividad inmobiliaria y las visitas del equipo se configuran desde SimplePropiedades.'
-                    : 'Simple adapta el panel y las herramientas a la actividad de este espacio.'}
+                    : 'Simple te muestra primero lo que más usas.'}
                 actions={canManage && !loading && !loadError && !editing ? (
                     <PanelButton type="button" variant="secondary" onClick={beginEditing}>
                         {hasWorkspaceSetup ? 'Cambiar actividad' : 'Configurar actividad'}
@@ -158,12 +165,12 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
             ) : !canManage ? (
                 <PanelNotice tone="neutral">
                     {hasWorkspaceSetup
-                        ? `Este espacio está configurado como ${currentLabel}. Quien lo administra puede cambiar su actividad.`
-                        : 'Quien administra el espacio configurará su actividad. Puedes seguir con las tareas disponibles.'}
+                        ? `Este negocio está como ${currentLabel}. Quien lo administra puede cambiarlo.`
+                        : 'Quien administra el negocio configurará su actividad. Puedes seguir trabajando.'}
                 </PanelNotice>
             ) : editing ? (
                 <div className="space-y-4">
-                    {accountIsPersonal ? (
+                    {canChooseKind ? (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Tipo de actividad">
                             {tierOptions.map((option) => (
                                 <PanelChoiceCard
@@ -182,27 +189,31 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
                                 </PanelChoiceCard>
                             ))}
                         </div>
-                    ) : (
+                    ) : null}
+
+                    {leavingBusiness ? (
                         <PanelNotice tone="info">
-                            Este espacio conserva su tipo. Para cambiar entre Particular, Profesional y Empresa, cambia al espacio personal desde el selector. El equipo y sus datos seguirán aquí.
+                            Volverás a tu cuenta personal. Lo de {accountName} queda guardado: para verlo, elige de nuevo Empresa.
                         </PanelNotice>
-                    )}
+                    ) : null}
 
                     {accountKind === 'company' ? (
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <PanelField label="Nombre del espacio" hint="Así lo verá tu equipo." required>
+                            <PanelField label="Nombre del negocio" required>
                                 <input
                                     value={accountName}
                                     maxLength={160}
-                                    disabled={saving}
+                                    disabled={saving || (openingBusiness && ownedBusinessNames.length === 1)}
                                     onChange={(event) => setAccountName(event.target.value)}
                                     placeholder="Ej. Inmobiliaria del Valle"
                                     className="form-input"
                                 />
                             </PanelField>
-                            <PanelNotice tone="info" className="self-end">
-                                Tu espacio personal seguirá disponible. Podrás cambiar entre espacios desde el selector de cuentas.
-                            </PanelNotice>
+                            {openingBusiness ? (
+                                <PanelNotice tone="info" className="self-end">
+                                    Tu negocio tiene sus propias publicaciones y clientes. Lo de tu cuenta personal queda guardado.
+                                </PanelNotice>
+                            ) : null}
                         </div>
                     ) : null}
 
@@ -280,5 +291,3 @@ export function BusinessActivitySettings({ vertical }: { vertical: WorkspaceVert
         </PanelCard>
     );
 }
-
-export const MarketplaceBusinessActivitySettings = BusinessActivitySettings;

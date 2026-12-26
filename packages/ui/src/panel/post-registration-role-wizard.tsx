@@ -274,7 +274,7 @@ export function PostRegistrationRoleWizard({
     const canContinue = step === 0
         ? (vertical === 'serenatas'
             ? Boolean(serenataRole)
-            : Boolean(accountKind) && !(accountKind === 'company' && isPersonalAccount === true && existingBusinessWorkspaceNames.length > 1))
+            : Boolean(accountKind))
         : step === 1 && vertical !== 'serenatas'
             ? hasActivity
             : hasValidFirstTask;
@@ -552,18 +552,12 @@ export function PostRegistrationRoleWizard({
                             {existingBusinessWorkspaceNames.length === 1 ? (
                                 <>
                                     <p className="font-semibold text-(--fg)">Usaremos {existingBusinessWorkspaceName}</p>
-                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu espacio personal seguirá disponible para cambiar cuando quieras.</p>
-                                </>
-                            ) : existingBusinessWorkspaceNames.length > 1 ? (
-                                <>
-                                    <p className="font-semibold text-(--fg)">Elige primero el espacio de empresa</p>
-                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Pulsa “Ahora no”, cambia al espacio que quieres configurar y vuelve a continuar.</p>
+                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Puedes volver a trabajar por tu cuenta cuando quieras, desde Mi negocio.</p>
                                 </>
                             ) : (
                                 <>
                                     <p className="font-semibold text-(--fg)">Tu cuenta personal se mantiene</p>
-                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Al terminar, abriremos un espacio de empresa separado. Podrás volver al personal desde el selector.</p>
-                                    <p className="mt-2 text-xs leading-4 text-(--fg-muted)">Es un espacio de trabajo en Simple; no constituye ni registra legalmente una empresa.</p>
+                                    <p className="mt-1 text-sm leading-5 text-(--fg-muted)">Tu negocio tendrá sus propias publicaciones y clientes. Puedes volver a trabajar por tu cuenta desde Mi negocio.</p>
                                 </>
                             )}
                         </div>

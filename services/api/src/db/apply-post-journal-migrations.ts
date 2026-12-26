@@ -225,6 +225,7 @@ export const POST_JOURNAL_TAGS = [
     '0276_simplefans_pass_redemptions',
     '0277_fk_indexes_simpleresto',
     '0278_accounts_per_app',
+    '0279_personal_account_when_business_unused',
 ] as const;
 
 export type PostJournalTag = (typeof POST_JOURNAL_TAGS)[number];

@@ -41,14 +41,18 @@ type AccountResponse<T> = { ok: boolean; error?: string } & T;
 
 export async function fetchCurrentAccountContext(): Promise<{
     account: SimpleAccount | null;
+    /** Cuentas entre las que puede elegir en esta app, contando la activa. */
     memberships: AccountMembership[];
+    /** Sus propios negocios, los use o no en esta app. */
+    ownedBusinessNames: string[];
 } | null> {
     const { data } = await apiFetch<AccountResponse<{
         account?: SimpleAccount;
         memberships?: AccountMembership[];
+        ownedBusinessNames?: string[];
     }>>('/api/accounts/current', { method: 'GET' });
     if (!data?.ok || !data.account) return null;
-    return { account: data.account, memberships: data.memberships ?? [] };
+    return { account: data.account, memberships: data.memberships ?? [], ownedBusinessNames: data.ownedBusinessNames ?? [] };
 }
 
 export async function switchCurrentAccount(accountId: string): Promise<{ ok: boolean; error?: string }> {

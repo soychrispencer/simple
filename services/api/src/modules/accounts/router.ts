@@ -10,7 +10,7 @@ import {
   POST_REGISTRATION_ROLE_WIZARD_VERSION,
 } from '@simple/utils';
 import { insertPlatformNotifications } from '../platform/notifications-service.js';
-import { accountsUsedInApp, currentAccountApp, isActiveAccount, membershipWorksInApp, setActiveAccount } from './active-account.js';
+import { accountsToChooseFrom, accountsUsedInApp, currentAccountApp, isActiveAccount, membershipWorksInApp, setActiveAccount } from './active-account.js';
 import { canManageAccountRole, isAccountOwnerRole } from './permissions.js';
 
 const WORKSPACE_VERTICALS = ['autos', 'propiedades', 'agenda', 'serenatas'] as const;
@@ -532,6 +532,25 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       }
     }
 
+    // Quien vuelve a trabajar por su cuenta sigue en su cuenta personal; lo del negocio queda guardado en el negocio.
+    if (accountKind !== 'company' && !account.isPersonal && membership.role === 'owner' && (vertical === 'autos' || vertical === 'propiedades')) {
+      const personalAccount = deps.getAccountMembershipsForUser(user.id)
+        .map((item: any) => deps.accountsById.get(item.accountId))
+        .find((candidate: any) => candidate?.isPersonal && candidate.ownerUserId === user.id);
+      if (personalAccount) {
+        const switched = await deps.db.transaction(async (tx: any) => {
+          await lockUserAccountContext(tx, user.id);
+          if (!await isDefaultWorkspace(tx, user.id, account.id)) return false;
+          await setActiveAccount(tx, user.id, personalAccount.id);
+          return true;
+        });
+        if (!switched) return c.json({ ok: false, error: 'Tu cuenta cambió en otra ventana. Actualiza la página y vuelve a intentarlo.' }, 409);
+        deps.setDefaultAccountForUser(user.id, personalAccount.id);
+        activityAccount = personalAccount;
+        accountChanged = true;
+      }
+    }
+
     if (accountKind === 'company' && account.isPersonal) {
       const ownedBusinessAccounts = deps.getAccountMembershipsForUser(user.id)
         .filter((item: any) => item.role === 'owner')
@@ -683,7 +702,7 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
       return c.json({
         ok: false,
         errorCode: 'workspace_kind_locked',
-        error: 'Este espacio conserva su tipo para mantener claro el trabajo del equipo. Cambia al espacio personal desde el selector para configurar otra actividad; los datos y el equipo de esta empresa no se moverán.',
+        error: 'Este negocio trabaja como empresa y ese tipo no se puede cambiar.',
       }, 409);
     }
     activityAccount = deps.upsertAccountCache(deps.mapAccountRow(saved.account));
@@ -714,23 +733,23 @@ export function createAccountsRouter(deps: AccountsRouterDeps) {
     for (const row of accountRows) deps.upsertAccountCache(deps.mapAccountRow(row));
 
     const account = deps.accountsById.get(primaryAccount.id) ?? primaryAccount;
-    // Solo las cuentas con las que se puede trabajar en esta app: la personal, la activa y las que ya la usan.
     const app = currentAccountApp();
-    const usedHere = app ? await accountsUsedInApp(deps.db, app, accountIds as string[]) : null;
-    const responseMemberships = memberships
-      .filter((membership: any) => !app
-        || membership.accountId === account.id
-        || deps.accountsById.get(membership.accountId)?.isPersonal
-        || (membershipWorksInApp(membership, app) && usedHere!.has(membership.accountId)))
-      .map((membership: any) => ({
-        ...membership,
-        account: deps.accountsById.get(membership.accountId) ?? null,
-      }));
+    const withAccount = memberships.map((membership: any) => ({ ...membership, account: deps.accountsById.get(membership.accountId) ?? null }));
+    const choosable = accountsToChooseFrom(
+      app,
+      withAccount.map((membership: any) => ({ ...membership, isPersonal: Boolean(membership.account?.isPersonal) })),
+      account.id,
+      app ? await accountsUsedInApp(deps.db, app, accountIds as string[]) : new Set<string>(),
+    );
+    const responseMemberships = withAccount.filter((membership: any) => choosable.some((item) => item.accountId === membership.accountId));
 
     return c.json({
       ok: true,
       account,
       memberships: responseMemberships,
+      ownedBusinessNames: withAccount
+        .filter((membership: any) => membership.role === 'owner' && membership.account && !membership.account.isPersonal)
+        .map((membership: any) => membership.account.name),
     });
   });
 

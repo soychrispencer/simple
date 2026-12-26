@@ -11,7 +11,6 @@ import { PanelShell } from './panel-shell';
 import { panelSectionIcon } from './panel-tree';
 import { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
 import { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
-import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-navigation';
 import { useTabMemory } from './use-tab-memory';
 
 const PRIMARY_HREF = '/panel/publicar';
@@ -23,18 +22,12 @@ const BOTTOM_NAV_ITEMS = [
     { href: '/panel/contactos', label: 'Clientes', icon: panelSectionIcon('clientes') },
 ];
 
-function MarketplacePanelBottomNav({ workspaceReady }: { workspaceReady: boolean }) {
+function MarketplacePanelBottomNav() {
     const pathname = usePathname() ?? '';
-    const visibleItems = workspaceReady
-        ? BOTTOM_NAV_ITEMS
-        : BOTTOM_NAV_ITEMS.filter((item) => ['/panel', PRIMARY_HREF].includes(item.href));
-
-    const navItems = visibleItems.map((item) => ({ ...item, active: isMarketplacePanelNavActive(pathname, item.href) }));
+    const navItems = BOTTOM_NAV_ITEMS.map((item) => ({ ...item, active: isMarketplacePanelNavActive(pathname, item.href) }));
 
     return <PanelBottomNav items={navItems} />;
 }
-
-const SETUP_NAV_HREFS = new Set(['/panel', '/panel/mi-negocio', '/panel/mi-cuenta']);
 
 /** Estructura del panel de Autos y Propiedades: menú según tu rol, barra inferior y selector de cuenta. */
 export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogout, children }: {
@@ -57,7 +50,6 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     const pathname = usePathname() ?? '';
     const anonymousTeamRoute = pathname === '/panel/equipo' && !user;
     const hidePanelBottomNav = pathname.startsWith('/panel/publicar');
-    const workspaceSetupReady = useMarketplaceWorkspaceNavigation(vertical, `${appId}:workspace-setup-dismissed-session`, user?.id);
     const { billing } = useMarketplacePanelBilling(vertical, user?.id);
     const { logoUrl, displayName } = useMarketplaceBusinessBrand(vertical, user?.id);
 
@@ -75,10 +67,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     }, [setAccountContext, user?.id]);
     const spaces = useAccountSpaces(user?.id, handleAccountContext);
 
-    const navItems = useMemo(() => {
-        const items = getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden }));
-        return workspaceSetupReady ? items : items.filter((item) => SETUP_NAV_HREFS.has(item.href));
-    }, [accountRole, billing, isPersonalAccount, workspaceSetupReady]);
+    const navItems = useMemo(() => getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden })), [accountRole, billing, isPersonalAccount]);
     const activeHref = useMemo(
         () => navItems.find((item) => isMarketplacePanelNavActive(pathname, item.href))?.href ?? null,
         [navItems, pathname],
@@ -105,7 +94,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             accountHref="/panel/mi-cuenta"
             mobileDrawerTitle="Menú"
             frame={{ appId, notificationSlot, onLogout, context: spaces }}
-            bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <MarketplacePanelBottomNav workspaceReady={workspaceSetupReady} />}
+            bottomNav={hidePanelBottomNav || anonymousTeamRoute ? undefined : <MarketplacePanelBottomNav />}
             isVerified={!user || user.status === 'verified'}
             activeHref={activeHref}
         >

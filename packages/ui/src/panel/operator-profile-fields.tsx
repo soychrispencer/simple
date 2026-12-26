@@ -10,7 +10,7 @@ import {
 } from '@simple/utils';
 import { PanelField } from './panel-display.js';
 import { PanelCard } from './panel-card.js';
-import { PanelChoiceCard, PanelNotice } from './panel-primitives.js';
+import { PanelChoiceCard } from './panel-primitives.js';
 import { PANEL_INPUT_CLASS } from './panel-form-classes.js';
 import {
     OPERATOR_BUSINESS_CUSTOM_FIELD,
@@ -75,7 +75,6 @@ export type OperatorProfileFieldsProps = {
     onTierChange: (tier: OperatorTier) => void;
     onSubtypeChange: (subtype: string | null) => void;
     onSubtypeCustomChange?: (value: string) => void;
-    tierLocked?: boolean;
     disabled?: boolean;
 };
 
@@ -87,7 +86,6 @@ export function OperatorProfileFields({
     onTierChange,
     onSubtypeChange,
     onSubtypeCustomChange,
-    tierLocked = false,
     disabled = false,
 }: OperatorProfileFieldsProps) {
     const tierOptions = getOperatorTierOptions(vertical);
@@ -95,42 +93,30 @@ export function OperatorProfileFields({
     const showSubtypeSelect = subtypes.length > 0;
     const showCustomField = isOperatorSubtypeOther(subtype);
     const rolePreview = getRoleProductPreview(vertical, tier, subtype);
-    const tierLabel = tierOptions.find((option) => option.tier === tier)?.label ?? tier;
 
     return (
         <div className="grid gap-4">
             <div>
-                {tierLocked ? (
-                    <>
-                        <p className="mb-2 text-sm font-medium text-(--fg)">Tipo de espacio</p>
-                        <PanelNotice tone="info">
-                            <strong>{tierLabel}</strong> · Este espacio conserva su tipo y su equipo. Aquí puedes ajustar la actividad; para configurar tu espacio personal, selecciónalo desde el selector de espacios.
-                        </PanelNotice>
-                    </>
-                ) : (
-                    <>
-                        <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
-                            {tierOptions.map((option) => (
-                                <PanelChoiceCard
-                                    key={option.tier}
-                                    selected={tier === option.tier}
-                                    disabled={disabled}
-                                    onClick={() => {
-                                        onTierChange(option.tier);
-                                        onSubtypeChange(null);
-                                        onSubtypeCustomChange?.('');
-                                    }}
-                                    className="min-h-24"
-                                >
-                                    <span className="block font-semibold text-(--fg)">{option.label}</span>
-                                    <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
-                                </PanelChoiceCard>
-                            ))}
-                        </div>
-                        <p className="mt-2 text-xs text-(--fg-muted)">El permiso de cada integrante se administra por separado.</p>
-                    </>
-                )}
+                <p className="mb-2 text-sm font-medium text-(--fg)">¿Cómo trabajas?</p>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3" role="group" aria-label="Cómo trabajas">
+                    {tierOptions.map((option) => (
+                        <PanelChoiceCard
+                            key={option.tier}
+                            selected={tier === option.tier}
+                            disabled={disabled}
+                            onClick={() => {
+                                onTierChange(option.tier);
+                                onSubtypeChange(null);
+                                onSubtypeCustomChange?.('');
+                            }}
+                            className="min-h-24"
+                        >
+                            <span className="block font-semibold text-(--fg)">{option.label}</span>
+                            <span className="mt-1 block text-sm leading-5 text-(--fg-muted)">{option.description}</span>
+                        </PanelChoiceCard>
+                    ))}
+                </div>
+                <p className="mt-2 text-xs text-(--fg-muted)">El permiso de cada integrante se administra por separado.</p>
             </div>
 
             {showSubtypeSelect ? (

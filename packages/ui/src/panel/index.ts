@@ -111,10 +111,6 @@ export {
     type MarketplaceOperatorPublishDefaults,
 } from './use-marketplace-operator-publish-defaults';
 export { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
-export {
-    announceMarketplaceWorkspaceReady,
-    useMarketplaceWorkspaceNavigation,
-} from './use-marketplace-workspace-navigation';
 export { resolveMarketplacePlanBannerState, type MarketplacePlanBannerState } from './marketplace-plan-banner-state';
 export { MarketplaceSubscriptionLaunchNotice } from './marketplace-subscription-launch-notice.js';
 export { MarketplaceMiNegocioProGate, type MarketplaceMiNegocioProGateProps } from './marketplace-mi-negocio-pro-gate';
@@ -175,7 +171,6 @@ export {
 } from './marketplace-mi-negocio-configuraciones-content.js';
 export {
     BusinessActivitySettings,
-    MarketplaceBusinessActivitySettings,
 } from './marketplace-business-activity-settings.js';
 export {
     BusinessMiNegocioConfiguracionesLayout,
@@ -680,7 +675,6 @@ export {
     type ListingDistributionDialogProps,
 } from './listing-distribution-panel.js';
 
-export { AccountWorkspaceSetup, type AccountWorkspaceSetupVertical } from './account-workspace-setup.js';
 export { PostRegistrationRoleWizard } from './post-registration-role-wizard.js';
 export { PostRegistrationRoleWizardGate } from './post-registration-role-wizard-gate.js';
 export { MarketplaceAdvertisingPage, type MarketplaceAdvertisingPageProps } from './marketplace-advertising-page.js';
