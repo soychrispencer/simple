@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { accountUsers, accounts } from '../../db/schema.js';
+import { isActiveAccount } from './active-account.js';
 import { canManageAccountRole } from './permissions.js';
 
 /**
@@ -17,7 +18,7 @@ export async function runAccountWorkspaceWrite<T>(
     if (!accountId) return { ok: false };
 
     return db.transaction(async (tx: any) => {
-        const [membership] = await tx.select({ role: accountUsers.role, isDefault: accountUsers.isDefault })
+        const [membership] = await tx.select({ role: accountUsers.role, isDefault: isActiveAccount() })
             .from(accountUsers)
             .where(and(
                 eq(accountUsers.accountId, accountId),

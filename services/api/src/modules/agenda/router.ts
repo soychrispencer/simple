@@ -1,3 +1,4 @@
+import { isActiveAccount } from '../accounts/active-account.js';
 import { likeContains } from '../../lib/like-pattern.js';
 import { logger } from '@simple/logger';
 import { parseLimit, parsePosition } from '../../lib/query-params.js';
@@ -1427,7 +1428,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
 
         const creation = await db.transaction(async (tx: any) => {
-            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: accountUsers.isDefault })
+            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: isActiveAccount() })
                 .from(accountUsers)
                 .where(and(
                     eq(accountUsers.accountId, context.accountId),
@@ -1671,7 +1672,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
 
         const updateResult = await db.transaction(async (tx: any) => {
-            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: accountUsers.isDefault })
+            const [actorMembership] = await tx.select({ role: accountUsers.role, isDefault: isActiveAccount() })
                 .from(accountUsers)
                 .where(and(
                     eq(accountUsers.accountId, context.accountId),

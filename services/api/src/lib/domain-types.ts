@@ -165,6 +165,8 @@ export type AccountUserRecord = {
     userId: string;
     role: AccountRole;
     isDefault: boolean;
+    /** Apps en que sirve la membresía; null = todas. */
+    apps?: string[] | null;
     createdAt: number;
     updatedAt: number;
 };

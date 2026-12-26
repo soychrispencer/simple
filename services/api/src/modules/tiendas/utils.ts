@@ -65,7 +65,7 @@ export const TIENDA_PLAN_CATALOG: Record<TiendaPlanId, TiendaPlanCatalogItem> = 
     enterprise: {
         id: 'enterprise',
         name: 'Negocios',
-        description: 'Para tiendas consolidadas y equipos con catálogo ilimitado.',
+        description: 'Para tiendas consolidadas con catálogo sin límite.',
         priceMonthlyClp: 49990,
         maxActiveProducts: null,
         maxImagesPerProduct: 20,
@@ -79,7 +79,6 @@ export const TIENDA_PLAN_CATALOG: Record<TiendaPlanId, TiendaPlanCatalogItem> = 
             'Productos sin límite',
             '20 fotos y video por producto',
             'Colecciones y cupones sin límite',
-            'Varias personas en la tienda',
             '10 destacados al mes',
             'Soporte prioritario',
         ],

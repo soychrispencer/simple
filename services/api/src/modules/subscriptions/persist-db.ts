@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { ACCOUNT_APPS, isActiveAccount } from '../accounts/active-account.js';
 import { db } from '../../db/index.js';
 import { accounts, accountUsers, agendaAccountTrials, agendaProfessionalProfiles, serenataMusicians, serenataOwners, subscriptionPlans, subscriptions } from '../../db/schema.js';
 import type { PaymentVerticalType, SerenataBillingProfileType, SubscriptionPlanId } from '../../lib/domain-types.js';
@@ -67,7 +68,7 @@ async function resolveSubscriptionAccountId(
         .select({ accountId: accountUsers.accountId })
         .from(accountUsers)
         .where(eq(accountUsers.userId, userId))
-        .orderBy(desc(accountUsers.isDefault), asc(accountUsers.createdAt))
+        .orderBy(desc(isActiveAccount(ACCOUNT_APPS.find((app) => app === vertical) ?? null)), asc(accountUsers.createdAt))
         .limit(1);
     return memberships[0]?.accountId ?? null;
 }

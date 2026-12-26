@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { IconBuildingStore, IconCheck, IconPlus, IconUser } from '@tabler/icons-react';
-import { createBusinessWorkspace, fetchCurrentAccountContext, switchCurrentAccount, type AccountMembership } from '@simple/utils';
+import { useEffect, useState } from 'react';
+import { IconBuildingStore, IconCheck, IconUser } from '@tabler/icons-react';
+import { fetchCurrentAccountContext, switchCurrentAccount, type AccountMembership } from '@simple/utils';
 
 type AccountContext = NonNullable<Awaited<ReturnType<typeof fetchCurrentAccountContext>>>;
 
-/** Con qué cuentas puede trabajar la persona: la suya y las de los negocios donde participa. */
+/** Con qué cuentas puede trabajar la persona en esta app: la suya y las de los negocios que la usan. Cambiar aquí no cambia las demás apps. */
 export function useAccountSpaces(userId: string | undefined, onLoaded?: (context: AccountContext) => void) {
     const [loaded, setLoaded] = useState<{ userId: string; context: AccountContext } | null>(null);
 
@@ -37,24 +37,17 @@ function spaceDetail({ account, role }: AccountMembership) {
 function PanelAccountSpaces({ context: { account, memberships } }: { context: AccountContext }) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [creating, setCreating] = useState(false);
-    const [name, setName] = useState('');
 
-    const run = useCallback(async (action: () => Promise<{ ok: boolean; error?: string }>) => {
+    const choose = async (accountId: string) => {
         setSaving(true);
         setError(null);
-        const result = await action().catch(() => ({ ok: false, error: undefined }));
+        const result = await switchCurrentAccount(accountId).catch(() => ({ ok: false, error: undefined }));
         if (result.ok) {
             window.location.assign('/panel');
             return;
         }
         setError(result.error ?? 'No se pudo. Inténtalo de nuevo.');
         setSaving(false);
-    }, []);
-
-    const create = (event: FormEvent) => {
-        event.preventDefault();
-        if (name.trim()) void run(() => createBusinessWorkspace(name.trim()));
     };
 
     return (
@@ -69,7 +62,7 @@ function PanelAccountSpaces({ context: { account, memberships } }: { context: Ac
                         type="button"
                         disabled={saving || current}
                         aria-current={current || undefined}
-                        onClick={() => void run(() => switchCurrentAccount(membership.accountId))}
+                        onClick={() => void choose(membership.accountId)}
                         className="simple-side__item py-1.5"
                     >
                         <Icon size={20} stroke={1.8} aria-hidden />
@@ -81,21 +74,6 @@ function PanelAccountSpaces({ context: { account, memberships } }: { context: Ac
                     </button>
                 );
             })}
-            {account?.isPersonal && !creating ? (
-                <button type="button" disabled={saving} onClick={() => setCreating(true)} className="simple-side__item">
-                    <IconPlus size={20} stroke={1.8} aria-hidden />
-                    Agregar otro negocio
-                </button>
-            ) : null}
-            {creating ? (
-                <form onSubmit={create} className="grid gap-2 px-3 py-2">
-                    <input autoFocus required maxLength={160} value={name} disabled={saving} onChange={(event) => setName(event.target.value)} aria-label="Nombre del negocio" placeholder="Nombre del negocio" className="form-input" />
-                    <div className="flex gap-2">
-                        <button type="submit" disabled={saving || !name.trim()} className="simple-chip simple-chip--ink">{saving ? 'Creando' : 'Crear'}</button>
-                        <button type="button" disabled={saving} onClick={() => setCreating(false)} className="simple-chip simple-chip--soft">Cancelar</button>
-                    </div>
-                </form>
-            ) : null}
             {error ? <p role="alert" className="px-3 py-1 text-sm text-(--color-error)">{error}</p> : null}
         </section>
     );

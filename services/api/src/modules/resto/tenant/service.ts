@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import { isActiveAccount } from '../../accounts/active-account.js';
 import { accountUsers, accounts } from '../../../db/schema.js';
 import { restoLocations, restoOffers } from '../../../db/schema/resto.js';
 import { DomainError } from '../../platform/domain/errors.js';
@@ -51,7 +52,7 @@ export async function resolveRestoActor(dbOrTx: any, userId: string, options: { 
     })
         .from(accountUsers)
         .innerJoin(accounts, eq(accounts.id, accountUsers.accountId))
-        .where(and(eq(accountUsers.userId, userId), eq(accountUsers.isDefault, true)))
+        .where(and(eq(accountUsers.userId, userId), isActiveAccount('resto')))
         .limit(1);
     if (options.lock) query = query.for('share', { of: accountUsers });
     const [membership] = await query;

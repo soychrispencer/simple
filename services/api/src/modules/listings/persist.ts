@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { VerticalType } from '@simple/types';
+import { isActiveAccount } from '../accounts/active-account.js';
 import { db } from '../../db/index.js';
 import { accountListingAssignments, accountUsers, accounts, listingDrafts, listings } from '../../db/schema.js';
 import { canManageAccountRole, isAccountMemberRole } from '../accounts/permissions.js';
@@ -71,12 +72,12 @@ async function lockListingActorMembership(tx: any, actor: ListingWriteActor) {
     const [membership] = await tx.select({
         accountId: accountUsers.accountId,
         role: accountUsers.role,
-        isDefault: accountUsers.isDefault,
+        isDefault: isActiveAccount(),
     })
         .from(accountUsers)
         .where(and(
             eq(accountUsers.userId, actor.id),
-            eq(accountUsers.isDefault, true),
+            isActiveAccount(),
         ))
         .limit(1)
         .for('update');

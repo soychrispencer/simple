@@ -49,9 +49,10 @@ const CORE_TABLES = `
     CREATE TABLE account_users (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL REFERENCES accounts(id),
         user_id uuid NOT NULL REFERENCES users(id), role varchar(20) NOT NULL DEFAULT 'owner',
-        is_default boolean NOT NULL DEFAULT false, created_at timestamp NOT NULL DEFAULT now(),
+        is_default boolean NOT NULL DEFAULT false, apps text[], created_at timestamp NOT NULL DEFAULT now(),
         updated_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE user_app_accounts (user_id uuid NOT NULL, app varchar(20) NOT NULL, account_id uuid NOT NULL, updated_at timestamp NOT NULL DEFAULT now(), PRIMARY KEY (user_id, app));
 `;
 
 export async function createRestoHarness(databaseUrl: string, migrations: string[], options: { mercadoPago?: MercadoPagoGateway; uberDirect?: UberDirectGateway; openFactura?: OpenFacturaGateway; sendMail?: SendReceiptMail; ai?: RestoAi | null; whatsapp?: WhatsappGateway; channels?: ChannelGateways; loadSubscription?: LoadRestoSubscription } = {}): Promise<RestoHarness> {

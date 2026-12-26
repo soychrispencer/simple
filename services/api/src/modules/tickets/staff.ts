@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { membershipWorksInApp } from '../accounts/active-account.js';
 import { db } from '../../db/index.js';
 import { accountUsers, users } from '../../db/schema.js';
 import { ticketEvents, ticketStaffAssignments } from '../../db/schema/tickets.js';
@@ -237,8 +238,13 @@ export async function assignTicketStaffMember(input: {
                 userId: targetUser.id,
                 role: 'agent',
                 isDefault: !hasDefault,
+                apps: ['tickets'],
             });
             effectiveWorkspaceRole = 'agent';
+        } else if (!membershipWorksInApp(existingMembership, 'tickets')) {
+            await tx.update(accountUsers)
+                .set({ apps: [...(existingMembership.apps ?? []), 'tickets'], updatedAt: new Date() })
+                .where(eq(accountUsers.id, existingMembership.id));
         }
 
         const existingAssignments = await tx.select()
