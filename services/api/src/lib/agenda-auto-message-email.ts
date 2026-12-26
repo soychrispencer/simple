@@ -2,7 +2,7 @@ import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from './email-template.js';
 import { getUserNotificationPrefsByEmail, shouldSendAgendaEmail } from './user-notification-prefs.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 
@@ -37,21 +37,16 @@ export async function sendAgendaAutoMessageEmail(input: AgendaAutoMessageEmail):
     await ensureEmailLogoCache();
 
     const footnote = `Te escribe ${input.professionalName} a través de SimpleAgenda.`;
-    const unsubscribeHtml = `<p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#737373;">¿No quieres recibir estos mensajes? <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#737373;text-decoration:underline;">Date de baja</a>.</p>`;
-    const bodyHtml = input.body
-        .split(/\n{2,}/)
-        .map((paragraph) => `<p style="margin:0 0 12px;">${escapeHtml(paragraph).replace(/\n/g, '<br />')}</p>`)
-        .join('');
     const mail = buildActionEmailPackage({
         brand,
         preheader: input.headline,
         eyebrow: input.eyebrow,
         headline: input.headline,
-        bodyHtml,
+        bodyHtml: emailParagraphs(input.body),
         buttonLabel: input.buttonLabel,
         actionUrl: input.actionUrl,
         footnote,
-        extraHtml: unsubscribeHtml,
+        links: [{ label: 'No quiero recibir estos mensajes', url: input.unsubscribeUrl }],
     });
     const info = await transporter.sendMail({
         from: formatAuthFromAddress(brand),

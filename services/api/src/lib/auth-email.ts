@@ -12,6 +12,9 @@ import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
     buildActionEmailPackage,
     buildActionEmailText,
+    emailNote,
+    emailParagraphHtml,
+    emailParagraphs,
     escapeHtml,
     type ActionEmailPackage,
 } from './email-template.js';
@@ -190,11 +193,12 @@ async function sendPasswordResetEmail(
     const mail = buildAuthActionMail(brand, {
         preheader: `${brand.appName} · restablece tu contraseña`,
         eyebrow: 'Seguridad',
-        headline: `Protege tu cuenta en ${brand.appName}`,
-        bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(body)}</p><p style="margin:0;font-size:13px;color:#64748b;">El enlace expira en 24 horas.</p>`,
+        headline,
+        bodyHtml: emailParagraphs(body) + emailNote('El enlace vence en 24 horas.'),
         buttonLabel: 'Restablecer contraseña',
         actionUrl: resetUrl,
         footnote,
+        showActionUrl: true,
     });
     const info = await transporter.sendMail({
         from: formatAuthFromAddress(brand),
@@ -240,11 +244,12 @@ async function sendEmailVerificationEmail(
     const mail = buildAuthActionMail(brand, {
         preheader: `Activa tu cuenta en ${brand.appName}`,
         eyebrow: 'Verificación',
-        headline: `Te damos la bienvenida a ${brand.appName}`,
-        bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(body)}</p><p style="margin:0;font-size:13px;color:#64748b;">El enlace es válido por 72 horas.</p>`,
+        headline,
+        bodyHtml: emailParagraphs(body) + emailNote('El enlace vence en 72 horas.'),
         buttonLabel: 'Confirmar correo',
         actionUrl: verificationUrl,
         footnote,
+        showActionUrl: true,
     });
     const info = await transporter.sendMail({
         from: formatAuthFromAddress(brand),
@@ -288,9 +293,9 @@ async function sendPasswordChangedEmail(email: string, origin: string, userId?: 
     const mail = buildAuthActionMail(brand, {
         preheader: `${brand.appName} · contraseña actualizada`,
         eyebrow: 'Seguridad',
-        headline: 'Tu acceso fue actualizado',
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
-        buttonLabel: 'Ir a la plataforma',
+        headline,
+        bodyHtml: emailParagraphs(body),
+        buttonLabel: `Abrir ${brand.appName}`,
         actionUrl: origin,
         footnote,
     });
@@ -302,7 +307,7 @@ async function sendPasswordChangedEmail(email: string, origin: string, userId?: 
             appName: brand.appName,
             headline,
             body,
-            buttonLabel: 'Abrir plataforma',
+            buttonLabel: `Abrir ${brand.appName}`,
             actionUrl: origin,
             footnote,
             supportEmail: brand.supportEmail,
@@ -330,11 +335,10 @@ async function sendWelcomeEmail(email: string, name: string, origin: string, use
     const mail = buildAuthActionMail(brand, {
         preheader: `Bienvenido a ${brand.appName}`,
         eyebrow: 'Bienvenida',
-        headline: `Todo listo en ${brand.appName}`,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        headline,
+        bodyHtml: emailParagraphs(body),
         buttonLabel: 'Entrar ahora',
         actionUrl: origin,
-        footnote,
     });
     const info = await transporter.sendMail({
         from: formatAuthFromAddress(brand),
@@ -383,10 +387,12 @@ async function sendAccountInvitationEmail(input: {
         preheader: `Invitación al espacio de trabajo ${input.accountName}`,
         eyebrow: 'Invitación al equipo',
         headline,
-        bodyHtml: `<p style="margin:0;">Hola,</p><p style="margin:12px 0 0;">${escapeHtml(inviterName)} te invita a trabajar en <strong>${escapeHtml(input.accountName)}</strong> como <strong>${roleLabel}</strong>.</p><p style="margin:12px 0 0;">Inicia sesión con <strong>${escapeHtml(input.email)}</strong> para revisar y aceptar la invitación.</p>`,
+        bodyHtml: emailParagraphHtml(`${escapeHtml(inviterName)} te invita a trabajar en <strong>${escapeHtml(input.accountName)}</strong> como <strong>${roleLabel}</strong>.`)
+            + emailParagraphHtml(`Inicia sesión con <strong>${escapeHtml(input.email)}</strong> para revisar y aceptar la invitación.`),
         buttonLabel: 'Revisar invitación',
         actionUrl: input.inviteUrl,
         footnote,
+        showActionUrl: true,
     });
     const info = await transporter.sendMail({
         from: formatAuthFromAddress(brand),
@@ -607,7 +613,7 @@ async function sendAppointmentReviewEmail(clientEmail: string, data: {
         preheader: headline,
         eyebrow: 'Tu opinión',
         headline,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        bodyHtml: emailParagraphs(body),
         buttonLabel: 'Calificar atención',
         actionUrl: data.reviewUrl,
         footnote,

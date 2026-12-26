@@ -7,6 +7,7 @@ const APP_IDS: SimpleAppId[] = [
     'simpleautos',
     'simplepropiedades',
     'simplefans',
+    'simpletickets',
     'simpleresto',
     'simpletiendas',
     'simpleadmin',
@@ -31,7 +32,7 @@ export type EmailLogoInlineAttachment = {
 async function rasterizeBrandIcon(appId: SimpleAppId): Promise<Buffer> {
     const svg = getSimpleBrandIconSvg(appId);
     return sharp(Buffer.from(svg, 'utf-8'))
-        .resize(72, 72, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .resize(108, 108, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png({ compressionLevel: 9 })
         .toBuffer();
 }

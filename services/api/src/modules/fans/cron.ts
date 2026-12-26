@@ -6,7 +6,7 @@ import { isProduction } from '../../env.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { ensureEmailLogoCache } from '../../lib/email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from '../../lib/email-template.js';
 import {
     expireFansSubscriptions,
     formatDateEs,
@@ -38,7 +38,8 @@ async function sendRenewalReminderEmail(target: RenewalReminderTarget): Promise<
         preheader: headline,
         eyebrow: 'Renovación',
         headline,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        bodyHtml: emailParagraphs(body),
+        highlight: { label: 'Tu acceso vence el', value: dateLabel, detail: target.creatorDisplayName },
         buttonLabel: 'Renovar suscripción',
         actionUrl: renewUrl,
         footnote,

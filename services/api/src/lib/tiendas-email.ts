@@ -3,7 +3,7 @@ import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailHighlightText, emailParagraphs, type EmailHighlight } from './email-template.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 import { resolveTiendasAppOrigin } from '../modules/tiendas/utils.js';
 
@@ -17,6 +17,7 @@ async function dispatchTiendasEmail(input: {
     buttonLabel: string;
     actionPath: string;
     footnote?: string;
+    highlight?: EmailHighlight;
 }): Promise<'sent' | 'skipped'> {
     const recipient = (input.to ?? '').trim();
     if (!recipient || !recipient.includes('@')) return 'skipped';
@@ -33,10 +34,7 @@ async function dispatchTiendasEmail(input: {
     try {
         const brand = getEmailBrandProfile('https://simpletiendas.app');
         await ensureEmailLogoCache();
-        const bodyPlain = input.bodyLines.join('\n\n');
-        const bodyHtml = input.bodyLines
-            .map((line) => `<p style="margin:0 0 12px 0;">${escapeHtml(line)}</p>`)
-            .join('');
+        const bodyPlain = [...input.bodyLines, ...(input.highlight ? [emailHighlightText(input.highlight)] : [])].join('\n\n');
         const footnote = input.footnote ?? 'Comercio directo 0% comisión con identidad verificada en SimpleTiendas.';
 
         const mail = buildActionEmailPackage({
@@ -44,7 +42,8 @@ async function dispatchTiendasEmail(input: {
             preheader: input.preheader,
             eyebrow: input.eyebrow,
             headline: input.headline,
-            bodyHtml,
+            bodyHtml: emailParagraphs(input.bodyLines),
+            highlight: input.highlight,
             buttonLabel: input.buttonLabel,
             actionUrl,
             footnote,
@@ -99,9 +98,9 @@ export async function sendTiendaOrderCreatedEmails(input: {
             preheader: `Tu pedido por ${formatClp(input.totalClp)} quedó registrado.`,
             eyebrow: 'Compra directa registrada',
             headline: `Pedido ${input.orderNumber} creado`,
+            highlight: { label: input.storeName, value: formatClp(input.totalClp), detail: `${deliveryText} · ${paymentText}` },
             bodyLines: [
-                `Hola ${input.buyerName}, registramos tu pedido en ${input.storeName} por ${formatClp(input.totalClp)} ($0 comisión Simple).`,
-                `Modalidad: ${deliveryText} · Pago: ${paymentText}.`,
+                `Hola ${input.buyerName}, registramos tu pedido en ${input.storeName}.`,
                 input.paymentMethod === 'bank_transfer'
                     ? 'Tienes 48 horas para transferir e informar el número o captura desde el detalle de tu compra. Después, el pedido vence y se liberan los productos.'
                     : input.paymentMethod === 'mercadopago' && input.totalClp > 0
@@ -117,9 +116,9 @@ export async function sendTiendaOrderCreatedEmails(input: {
             preheader: `${input.buyerName} realizó un pedido en tu vitrina.`,
             eyebrow: 'Nueva orden en tu vitrina',
             headline: `Recibiste el pedido ${input.orderNumber}`,
+            highlight: { label: input.buyerName, value: formatClp(input.totalClp), detail: `${deliveryText} · ${paymentText}` },
             bodyLines: [
-                `${input.buyerName} (${input.buyerEmail}) realizó una compra directa por ${formatClp(input.totalClp)} (recibes el 100%, 0% comisión Simple).`,
-                `Entrega: ${deliveryText} · Medio de pago: ${paymentText}.`,
+                `${input.buyerName} (${input.buyerEmail}) hizo una compra directa: recibes el 100%, sin comisión de Simple.`,
             ],
             buttonLabel: 'Gestionar pedido en mi panel',
             actionPath: '/panel/pedidos',
@@ -141,8 +140,9 @@ export async function sendTiendaTransferProofEmail(input: {
         preheader: `${input.buyerName} informó la transferencia ${input.transferReference}.`,
         eyebrow: 'Transferencia por confirmar',
         headline: `Revisa la transferencia de ${input.orderNumber}`,
+        highlight: { label: `Comprobante ${input.transferReference}`, value: formatClp(input.totalClp), detail: input.buyerName },
         bodyLines: [
-            `${input.buyerName} informó el comprobante "${input.transferReference}" por ${formatClp(input.totalClp)} para ${input.storeName}.`,
+            `${input.buyerName} informó una transferencia para ${input.storeName}.`,
             'Verifica el abono en tu cuenta bancaria y apruébalo en 1 clic desde Pedidos, en tu panel.',
         ],
         buttonLabel: 'Confirmar pago en Pedidos',
@@ -165,6 +165,7 @@ export async function sendTiendaOrderStatusEmailToBuyer(input: {
     let headline: string;
     const lines: string[] = [];
     let buttonLabel = 'Ver mi pedido';
+    let highlight: EmailHighlight | undefined;
 
     if (input.newStatus === 'paid' || input.newStatus === 'preparing') {
         eyebrow = 'Pago confirmado';
@@ -177,7 +178,7 @@ export async function sendTiendaOrderStatusEmailToBuyer(input: {
             `Hola ${input.buyerName}, ${input.storeName} despachó tu compra${input.courierName ? ` vía ${input.courierName}` : ''}.`,
         );
         if (input.trackingCode) {
-            lines.push(`Código de seguimiento: ${input.trackingCode}`);
+            highlight = { label: 'Código de seguimiento', value: input.trackingCode, detail: input.courierName };
         }
     } else if (input.newStatus === 'ready_for_pickup') {
         eyebrow = 'Listo para retiro';
@@ -208,6 +209,7 @@ export async function sendTiendaOrderStatusEmailToBuyer(input: {
         eyebrow,
         headline,
         bodyLines: lines,
+        highlight,
         buttonLabel,
         actionPath: `/panel/compras/${input.orderId}`,
     });
@@ -258,6 +260,7 @@ export async function sendTiendaFavoriteAlertEmail(input: {
         preheader: line,
         eyebrow: isDrop ? 'Alerta de baja de precio' : 'Stock disponible nuevamente',
         headline,
+        highlight: { label: input.storeName, value: formatClp(input.newPriceClp), detail: isDrop && input.oldPriceClp ? `Antes ${formatClp(input.oldPriceClp)}` : null },
         bodyLines: [line],
         buttonLabel: 'Ver producto ahora',
         actionPath: `/producto/${input.productSlug}`,

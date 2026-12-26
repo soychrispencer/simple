@@ -1,6 +1,6 @@
 import { ensureEmailLogoCache } from '../../../lib/email-brand-logo.js';
 import { getEmailBrandProfile } from '../../../lib/email-brand.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from '../../../lib/email-template.js';
 import { getMercadoPagoOperatorAppOrigin } from '../../mercadopago/operator-oauth.js';
 import type { SendReceiptMail } from '../fiscal/public.js';
 import type { PublicReservationDto } from './reservations.js';
@@ -15,6 +15,6 @@ export async function emailReservation(send: SendReceiptMail, reservation: Publi
     const body = `${when}, ${reservation.partySize} ${reservation.partySize === 1 ? 'persona' : 'personas'}.${status === 'pending' ? ' El local la confirmará pronto.' : ' Si cambian tus planes, cancélala desde el enlace.'}`;
     const actionUrl = `${getMercadoPagoOperatorAppOrigin('resto').replace(/\/$/, '')}/${location.slug}/reserva/${reservation.token}`;
     const footnote = `La envió ${location.name} con SimpleResto.`;
-    const mail = buildActionEmailPackage({ brand, preheader: body, eyebrow: 'Reserva', headline, bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(body)}</p>`, buttonLabel: 'Ver reserva', actionUrl, footnote });
+    const mail = buildActionEmailPackage({ brand, preheader: body, eyebrow: 'Reserva', headline, bodyHtml: emailParagraphs(body), buttonLabel: 'Ver reserva', actionUrl, footnote });
     await send({ to: email, subject: headline, html: mail.html, text: buildActionEmailText({ appName: brand.appName, headline, body, buttonLabel: 'Ver reserva', actionUrl, footnote, supportEmail: brand.supportEmail }), attachments: mail.attachments });
 }

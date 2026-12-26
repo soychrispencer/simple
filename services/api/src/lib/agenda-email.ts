@@ -5,7 +5,9 @@ import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
     buildActionEmailPackage,
     buildActionEmailText,
-    escapeHtml,
+    capitalize,
+    emailParagraphs,
+    type EmailHighlight,
 } from './email-template.js';
 import {
     getUserNotificationPrefs,
@@ -36,6 +38,7 @@ async function sendAgendaActionEmail(
         buttonLabel: string;
         actionUrl: string;
         footnote: string;
+        highlight?: EmailHighlight;
     },
 ): Promise<'sent' | 'skipped_dev'> {
     const transporter = getAuthMailerTransporter();
@@ -55,10 +58,11 @@ async function sendAgendaActionEmail(
         preheader: input.preheader,
         eyebrow: input.eyebrow,
         headline: input.headline,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(input.body)}</p>`,
+        bodyHtml: emailParagraphs(input.body),
         buttonLabel: input.buttonLabel,
         actionUrl: input.actionUrl,
         footnote: input.footnote,
+        highlight: input.highlight,
     });
 
     const info = await transporter.sendMail({
@@ -142,14 +146,15 @@ export async function sendAgendaProfessionalCancellationEmail(
         logger.debug('[agenda-email] cancellation skipped (prefs)', { userId: prefs.userId });
         return;
     }
-    const title = 'Un paciente canceló su cita';
-    const reasonSuffix = input.reason ? ` Motivo: ${input.reason}` : '';
+    const title = 'Cancelaron una cita';
+    const reasonSuffix = input.reason ? `\n\nMotivo: ${input.reason}` : '';
     const message = `${input.clientName} canceló la cita del ${input.dateLabel}.${reasonSuffix}`;
     await sendAgendaActionEmail(prefs.email, title, {
         preheader: message,
-        eyebrow: 'Cancelación',
+        eyebrow: 'Cita cancelada',
         headline: title,
         body: message,
+        highlight: { label: 'Hora que quedó libre', value: capitalize(input.dateLabel), detail: input.clientName },
         buttonLabel: 'Ver agenda',
         actionUrl: panelUrl('/panel/agenda'),
         footnote: 'Puedes desactivar estos avisos en Mi negocio → Avisos a clientes.',

@@ -35,6 +35,7 @@ mismo diseño, mismo orden, mismas piezas. Lo que cambia es el oficio y un color
 | Botones y tarjetas | clases `simple-chip`, `simple-action`, `simple-round`, `simple-card`, `simple-tag` |
 | Fechas en hora de Chile, dinero y mensajes | `@simple/utils` |
 | Nombre, dirección y color de cada app | `@simple/config` |
+| Correos | `services/api/src/lib/email-template.ts`: un botón, un bloque de color (`highlight`) y sus piezas; ningún `style=` fuera de ahí |
 
 ## Orden de un panel
 

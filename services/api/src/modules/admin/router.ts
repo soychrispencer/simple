@@ -11,7 +11,7 @@ import { listingsById } from '../cache/domain-maps.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical, type EmailBrandProfile, type EmailBrandVertical } from '../../lib/email-brand.js';
 import { ensureEmailLogoCache } from '../../lib/email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from '../../lib/email-template.js';
 import {
     getPersonalAccountIdForUserFromDb,
     loadCurrentSubscriptionFromDb,
@@ -173,19 +173,14 @@ function buildAdminUserEmail(input: {
 }) {
     const actionUrl = input.actionUrl || input.brand.siteUrl;
     const actionLabel = input.actionLabel || `Abrir ${input.brand.appName}`;
-    const bodyHtml = input.message
-        .split(/\n{2,}/)
-        .map((paragraph) => `<p style="margin:0 0 16px;">${escapeHtml(paragraph).replace(/\n/g, '<br />')}</p>`)
-        .join('');
     const supportEmail = 'hola@simpleplataforma.app';
     const supportWhatsapp = '+56 9 7862 3828';
     const footnote = `Te escribimos desde ${input.brand.appName}. Si necesitas ayuda, escríbenos a ${supportEmail} o al WhatsApp ${supportWhatsapp}.`;
     const mail = buildActionEmailPackage({
         brand: input.brand,
         preheader: input.subject,
-        eyebrow: input.brand.appName,
         headline: input.subject,
-        bodyHtml,
+        bodyHtml: emailParagraphs(input.message),
         buttonLabel: actionLabel,
         actionUrl,
         footnote,

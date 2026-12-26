@@ -2,19 +2,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { ensureEmailLogoCache } from '../../lib/email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from '../../lib/email-template.js';
 import { getTicketsSecret, resolveTicketsAppOrigin } from './utils.js';
 
 export type TicketsMailResult = { status: 'sent' | 'skipped' | 'failed'; error?: string };
-
-/** Convierte texto plano del organizador en HTML seguro, respetando sus párrafos. */
-export function plainTextToHtml(text: string): string {
-    return text
-        .trim()
-        .split(/\n{2,}/)
-        .map((p) => `<p style="margin:0 0 12px;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
-        .join('');
-}
 
 export async function sendTicketsMail(input: {
     to: string;
@@ -36,23 +27,22 @@ export async function sendTicketsMail(input: {
         const footnote = [
             input.organizerName ? `Organizado por ${input.organizerName}.` : '',
             `Si necesitas ayuda escribe a ${support}.`,
-            input.unsubscribeUrl ? `Para no recibir más novedades de este organizador: ${input.unsubscribeUrl}` : '',
         ].filter(Boolean).join(' ');
         const mail = buildActionEmailPackage({
             brand,
             preheader: input.subject,
-            eyebrow: 'SimpleTickets',
             headline: input.headline,
-            bodyHtml: plainTextToHtml(input.body),
+            bodyHtml: emailParagraphs(input.body),
             buttonLabel: input.buttonLabel,
             actionUrl: input.actionUrl,
             footnote,
+            links: input.unsubscribeUrl ? [{ label: 'No quiero recibir más novedades de este organizador', url: input.unsubscribeUrl }] : [],
         });
         await transporter.sendMail({
             from: formatAuthFromAddress(brand),
             to: input.to,
             subject: input.subject,
-            text: buildActionEmailText({
+            text: `${buildActionEmailText({
                 appName: brand.appName,
                 headline: input.headline,
                 body: input.body,
@@ -60,7 +50,7 @@ export async function sendTicketsMail(input: {
                 actionUrl: input.actionUrl,
                 footnote,
                 supportEmail: support,
-            }),
+            })}${input.unsubscribeUrl ? `\n\nPara no recibir más novedades de este organizador: ${input.unsubscribeUrl}` : ''}`,
             html: mail.html,
             attachments: mail.attachments,
             ...(input.unsubscribeUrl ? { headers: { 'List-Unsubscribe': `<${input.unsubscribeUrl}>` } } : {}),

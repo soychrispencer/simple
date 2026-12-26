@@ -2,7 +2,7 @@ import { logger } from '@simple/logger';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from './email-template.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 import { touchUserLastNotificationAt } from './notification-delivery-meta.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
@@ -33,7 +33,7 @@ export async function sendNotificationTestEmail(userId: string, email: string, n
         preheader: `${brand.appName} · prueba de correo`,
         eyebrow: 'Prueba',
         headline: 'Correo de prueba',
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        bodyHtml: emailParagraphs(body),
         buttonLabel: 'Abrir notificaciones',
         actionUrl: panelUrl,
         footnote: 'Puedes ignorar este mensaje; no implica ningún cambio en tu cuenta.',

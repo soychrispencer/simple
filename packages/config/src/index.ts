@@ -1,5 +1,5 @@
 import { SIMPLE_BRAND_ARTWORK } from './brand-vectors.js';
-import { buildSimpleBrandIconDataUri, buildSimpleBrandIconSvg } from './brand-icon-svg.js';
+import { buildSimpleBrandIconSvg } from './brand-icon-svg.js';
 
 export type SimpleAppId =
     | 'simpleautos'
@@ -680,12 +680,6 @@ export function getSimpleBrandArtwork(appId: SimpleAppId) {
 export function getSimpleBrandIconSvg(appId: SimpleAppId, micro = false): string {
     const tokens = getSimpleBrandIconTokens(appId);
     return buildSimpleBrandIconSvg(appId, tokens, micro);
-}
-
-/** Data URI para correos (no depende de localhost ni CDN). */
-export function getSimpleBrandIconDataUri(appId: SimpleAppId): string {
-    const tokens = getSimpleBrandIconTokens(appId);
-    return buildSimpleBrandIconDataUri(appId, tokens);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

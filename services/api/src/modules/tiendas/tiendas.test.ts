@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getSimpleBrandArtwork } from '@simple/config';
 import { getEmailBrandProfile } from '../../lib/email-brand.js';
 import {
     buildChileanCourierTrackingUrl,
@@ -142,7 +143,7 @@ describe('SimpleTiendas core domain invariants (0% commission & plan rules)', ()
         expect(rows[1]?.precio).toBe('19990');
     });
 
-    it('configures monthly boosts per plan and SimpleTiendas purple email branding', () => {
+    it('configures monthly boosts per plan and SimpleTiendas email branding', () => {
         expect(TIENDA_PLAN_CATALOG.free.freeBoostsPerMonth).toBe(0);
         expect(TIENDA_PLAN_CATALOG.pro.freeBoostsPerMonth).toBe(2);
         expect(TIENDA_PLAN_CATALOG.enterprise.freeBoostsPerMonth).toBe(10);
@@ -151,7 +152,7 @@ describe('SimpleTiendas core domain invariants (0% commission & plan rules)', ()
 
         const brand = getEmailBrandProfile('https://simpletiendas.app');
         expect(brand.appId).toBe('simpletiendas');
-        expect(brand.accent).toBe('#7859FF');
+        expect(brand.color).toBe(getSimpleBrandArtwork('simpletiendas').color);
         expect(brand.appName).toBe('SimpleTiendas');
     });
 
