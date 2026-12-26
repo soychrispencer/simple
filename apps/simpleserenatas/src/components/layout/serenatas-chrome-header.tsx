@@ -108,7 +108,6 @@ export function SerenatasChromeHeader({
         return (
             <MarketplaceHeader
                 brandAppId="simpleserenatas"
-                appSwitcher
                 desktopNavigationAt="lg"
                 homeHref={homeHref}
                 publicLinks={publicLinks}
@@ -127,7 +126,6 @@ export function SerenatasChromeHeader({
     return (
         <MarketplaceHeader
             brandAppId="simpleserenatas"
-            appSwitcher
             desktopNavigationAt="lg"
             homeHref={homeHref}
             onLogout={logoutAndGoHome}

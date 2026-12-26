@@ -76,8 +76,6 @@ export type MarketplaceHeaderProps = {
     clearCache: () => void;
     syncFromApi: () => Promise<unknown>;
   };
-  /** En celular y tablet, tocar el ícono abre la pantalla para cambiar de app. */
-  appSwitcher?: boolean;
   /** Ruta de inicio al hacer clic en el logo (default "/"). */
   homeHref?: string;
   /** Contenido central opcional. Si se entrega, reemplaza la navegación pública en desktop. */
@@ -166,7 +164,6 @@ export function MarketplaceHeader({
   isPanelNavActive,
   fetchPanelNotifications,
   savedListings,
-  appSwitcher = false,
   homeHref = '/',
   centerSlot,
   rightSlot,
@@ -263,15 +260,9 @@ export function MarketplaceHeader({
       className={`marketplace-header${headerScrolled ? ' marketplace-header--scrolled' : ''}`}
     >
       <div className="container-app flex min-h-[4.25rem] items-center justify-between gap-2 py-2 sm:gap-3 md:min-h-[4.5rem]">
-        {appSwitcher ? (
-          <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
-            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
-          </button>
-        ) : (
-          <Link href={homeHref} className="flex shrink-0 items-center lg:hidden">
-            <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
-          </Link>
-        )}
+        <button type="button" onClick={() => setSwitcherOpen(true)} className="flex shrink-0 items-center lg:hidden" aria-label="Cambiar de app" aria-haspopup="dialog">
+          <BrandLogo appId={brandAppId} size="lg" wordmark="app" className="header-app-logo" />
+        </button>
         <Link href={homeHref} className="hidden shrink-0 items-center gap-2 group lg:flex">
           <BrandLogo appId={brandAppId} />
         </Link>
@@ -379,7 +370,7 @@ export function MarketplaceHeader({
             <button
               type="button"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              className={`header-icon-chip ${isLoggedIn || appSwitcher ? 'header-theme-toggle' : ''}`}
+              className={`header-icon-chip ${isLoggedIn ? 'header-theme-toggle' : ''}`}
               aria-label="Cambiar tema"
             >
               {resolvedTheme === 'dark' ? <IconSun size={20} stroke={1.8} /> : <IconMoon size={20} stroke={1.8} />}
@@ -417,23 +408,7 @@ export function MarketplaceHeader({
           </div>
           ) : null}
 
-          {isLoggedIn && appSwitcher && /^\/panel(\/|$)/.test(pathname) ? null : isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? (
-            // Con la barra de abajo (appSwitcher), la acción principal ya está ahí.
-            showPrimaryAction && !appSwitcher ? (
-              /* Sin enlaces que mostrar, el menú tendría una sola opción: se ofrece directa. */
-              <div className={mobileNavigationClass}>
-                <button
-                  type="button"
-                  onClick={handlePrimaryAction}
-                  className="header-icon-chip"
-                  aria-label={primaryActionLabel}
-                  title={primaryActionLabel}
-                >
-                  <PrimaryActionIcon size={18} />
-                </button>
-              </div>
-            ) : null
-          ) : (
+          {isLoggedIn && /^\/panel(\/|$)/.test(pathname) ? null : isLoggedIn && publicLinks.length === 0 && !renderMobileMenu ? null : (
           <div className={mobileNavigationClass} ref={menuRef}>
             <button
               type="button"
@@ -489,16 +464,6 @@ export function MarketplaceHeader({
                   </div>
                 ) : null}
 
-                {appSwitcher && !isLoggedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-sm text-(--fg-secondary) transition-colors hover:bg-(--bg-subtle) sm:hidden"
-                  >
-                    {resolvedTheme === 'dark' ? <IconSun size={17} aria-hidden /> : <IconMoon size={17} aria-hidden />}
-                    {resolvedTheme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-                  </button>
-                ) : null}
                 {publicLinks.length > 0 ? <div className="my-2 border-t border-(--border)" /> : null}
 
                 {publicLinks.map((l) => {

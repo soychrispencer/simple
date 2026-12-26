@@ -370,7 +370,6 @@ export function FansShell({
             <div className="lg:hidden">
                 <MarketplaceHeader
                     brandAppId="simplefans"
-                    appSwitcher
                     desktopNavigationAt="lg"
                     publicLinks={[]}
                     getPanelNavItems={() => navItems}

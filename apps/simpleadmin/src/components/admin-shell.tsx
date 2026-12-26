@@ -103,7 +103,6 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
         <div className="min-h-dvh bg-(--bg) text-(--fg)">
             <div className="lg:hidden"><MarketplaceHeader
                 brandAppId="simpleadmin"
-                appSwitcher
                 publicLinks={[]}
                 getPanelNavItems={() => adminNav}
                 isPanelNavActive={isPanelNavActive}

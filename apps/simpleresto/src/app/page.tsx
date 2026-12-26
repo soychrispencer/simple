@@ -51,7 +51,6 @@ export default function HomePage() {
             header={(
                 <MarketplaceHeader
                     brandAppId="simpleresto"
-                    appSwitcher
                     desktopNavigationAt="lg"
                     publicLinks={LINKS}
                     getPanelNavItems={restoPanelLinks}

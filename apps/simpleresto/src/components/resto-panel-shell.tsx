@@ -40,7 +40,6 @@ function Header() {
     return (
         <MarketplaceHeader
             brandAppId="simpleresto"
-            appSwitcher
             desktopNavigationAt="lg"
             homeHref="/"
             publicLinks={[]}

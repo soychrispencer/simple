@@ -44,7 +44,6 @@ export function MarketplaceSiteHeader({ vertical, ...props }: { vertical: 'autos
     return (
         <MarketplaceHeader
             brandAppId={vertical === 'autos' ? 'simpleautos' : 'simplepropiedades'}
-            appSwitcher
             getPanelNavItems={getPanelNavItems}
             isPanelNavActive={isMarketplacePanelNavActive}
             fetchPanelNotifications={fetchNotifications}

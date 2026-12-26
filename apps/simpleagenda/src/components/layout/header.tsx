@@ -42,7 +42,6 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
     return (
         <MarketplaceHeader
             brandAppId="simpleagenda"
-            appSwitcher={variant === 'panel'}
             publicLinks={publicLinks}
             getPanelNavItems={getItems}
             isPanelNavActive={isPanelNavActive}
