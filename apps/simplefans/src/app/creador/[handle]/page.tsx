@@ -42,7 +42,7 @@ import { BrandIcon } from '@simple/ui/brand';
 import { MediaImage } from '@simple/ui/content';
 import { SimpleAction, SimpleMenu, SimpleTabs } from '@simple/ui/layout';
 import { FansShell } from '@/components/fans-shell';
-import { CreatorAvatar, CreatorProfileSkeleton } from '@/components/fans-ui';
+import { CreatorAvatar, CreatorProfileSkeleton, CurrencySelect } from '@/components/fans-ui';
 import { FeedPostCard } from '@/components/feed-post-card';
 import { SocialPlatformIcon, detectLinkPlatform } from '@/components/social-platform-icon';
 
@@ -620,7 +620,10 @@ function CreatorProfileContent() {
                                     </div>
                                 ) : (
                                     <>
-                                        <h2 className="type-section-title">Elige tu plan</h2>
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <h2 className="type-section-title">Elige tu plan</h2>
+                                            <CurrencySelect value={currency} onChange={setCurrency} />
+                                        </div>
                                         <div className={`grid gap-4 ${tiers.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                                             {sortedTiers.map((tier) => {
                                                 const recommended = sortedTiers.length > 1 && tier.id === sortedTiers[Math.floor(sortedTiers.length / 2)].id;
