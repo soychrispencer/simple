@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { IconSearch, IconUser, IconX } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
 import { resolveAccountAvatarUrl } from '@simple/utils';
@@ -23,12 +23,14 @@ export function openPanelMobileMenu(eventName: string = PANEL_MOBILE_MENU_EVENT)
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(eventName));
 }
 
+/** Dónde se recuerda si la persona achicó el menú. */
+export const panelCollapsedKey = (appId: SimpleAppId) => `${appId}:panel:collapsed`;
+
 export type PanelShellProps = {
     children: ReactNode;
     navItems: NavItem[];
     user: UserInfo;
     roleLabel: string;
-    collapsedStorageKey: string;
     footerHref?: string | null;
     footerLabel?: string;
     bottomNav?: ReactNode;
@@ -73,7 +75,6 @@ export function PanelShell({
     navItems,
     user,
     roleLabel,
-    collapsedStorageKey,
     footerHref = null,
     footerLabel = 'Mi cuenta',
     bottomNav,
@@ -90,7 +91,8 @@ export function PanelShell({
     accountSlot,
     frame,
 }: PanelShellProps) {
-        const [collapsed, setCollapsed] = useState(false);
+    const collapsedStorageKey = panelCollapsedKey(frame.appId);
+    const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const routerPathname = usePathname() ?? '';
     const pathname = activePathname ?? routerPathname;
@@ -113,7 +115,8 @@ export function PanelShell({
         };
     }, [commandPaletteProp, navItems]);
 
-    useEffect(() => {
+    // Antes de pintar, para que el menú achicado no se vea abierto un instante.
+    useLayoutEffect(() => {
         const storedCollapsed = window.localStorage.getItem(collapsedStorageKey);
         if (storedCollapsed === '1') setCollapsed(true);
     }, [collapsedStorageKey]);

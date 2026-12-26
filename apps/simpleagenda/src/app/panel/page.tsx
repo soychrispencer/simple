@@ -25,11 +25,11 @@ import {
     type AgendaStats,
     type NpsResponseRow,
 } from '@/lib/agenda-api';
-import { SimpleListCard, SimpleLoading, SimpleTaskList } from '@simple/ui/layout';
+import { SimpleListCard, SimpleTaskList } from '@simple/ui/layout';
 import { AGENDA_PRICING, formatClp, fmtTodayLabel, dateKey, todayKey } from '@simple/utils';
 import { usePanelFormatters } from '@simple/auth';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
-import { PanelHomeAction, PanelHomeHeader, PanelSignalCard, usePanelUndo } from '@simple/ui/panel';
+import { PanelHomeAction, PanelHomeHeader, PanelSignalCard, usePanelUndo, PanelPageLoading } from '@simple/ui/panel';
 import { appointmentDetail } from '@/components/panel/agenda/agenda-helpers';
 import { hasAdvancePaymentMethod } from '@/lib/online-payment';
 import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
@@ -321,7 +321,7 @@ export default function PanelHomePage() {
                         )}
 
                         {loading || setup.loading ? (
-                            <div className="simple-card flex justify-center py-16"><SimpleLoading label="Cargando tu día" /></div>
+                            <PanelPageLoading title={false} label="Cargando tu día" />
                         ) : appointments === null ? (
                             <p className="simple-notice">No pudimos cargar tus citas. Puedes verlas en Agenda.</p>
                         ) : (

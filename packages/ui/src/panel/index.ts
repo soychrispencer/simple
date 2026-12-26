@@ -665,6 +665,8 @@ export { useDebounce } from '../shared/use-debounce';
 export { ToastProvider, useToast } from './toast';
 
 export { Skeleton, SkeletonCard, SkeletonList } from './skeleton';
+export { PanelLoadingFrame, PanelPageLoading } from './panel-loading-frame';
+export { useTabMemory } from './use-tab-memory';
 
 
 export {

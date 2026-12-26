@@ -4,7 +4,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { buildPanelNav, PanelBottomNav, panelBarItem, PanelButton, PanelHeaderTabs, PanelNotice, PanelShell, panelTabCommands, SkeletonCard, type PanelCommandItem } from '@simple/ui/panel';
+import { buildPanelNav, PanelBottomNav, panelBarItem, PanelButton, PanelHeaderTabs, PanelLoadingFrame, PanelNotice, PanelShell, panelTabCommands, type PanelCommandItem } from '@simple/ui/panel';
 import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
 import { LocationSwitcher } from '@/components/locations/location-switcher';
@@ -72,18 +72,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
         if (sectionOff) router.replace('/panel');
     }, [router, sectionOff]);
 
-    if (state.status === 'loading') {
-        return (
-            <div className="flex min-h-screen flex-col">
-                <Header />
-                <div className="container-app grid gap-4 py-8" role="status" aria-live="polite">
-                    <span className="sr-only">Cargando tu negocio…</span>
-                    <SkeletonCard />
-                    <SkeletonCard />
-                </div>
-            </div>
-        );
-    }
+    if (state.status === 'loading') return <PanelLoadingFrame appId="simpleresto" />;
 
     if (state.status === 'error') {
         return (
@@ -168,7 +157,6 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
                 activeHref={activeHref}
                 user={{ name: userName, role: ROLE_LABEL[role] }}
                 roleLabel={ROLE_LABEL[role]}
-                collapsedStorageKey="simpleresto:panel:collapsed"
                 accountHref="/panel/mi-cuenta"
                 footerHref="/"
                 footerLabel="Volver al sitio"

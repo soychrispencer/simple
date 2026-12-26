@@ -10,8 +10,8 @@ import type {
     TiendaProductStatus,
 } from '@simple/types';
 import { MediaImage } from '@simple/ui/content';
-import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
-import { PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleAction } from '@simple/ui/layout';
+import { PanelField, PanelNotice, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { conditionLabel, formatClp } from '@/lib/format';
 import { tiendasFetch, uploadTiendaImage } from '@/lib/tiendas-api';
 
@@ -272,7 +272,7 @@ function PublicarProductoForm() {
         router.push('/panel/productos');
     };
 
-    if (loadingEdit) return <SimpleLoading />;
+    if (loadingEdit) return <PanelPageLoading />;
 
     const price = Number(priceClp.replace(/[^\d]/g, ''));
 
@@ -414,7 +414,7 @@ function Group({ title, detail, action, onAdd, children }: { title: string; deta
 
 export default function PublishProductPage() {
     return (
-        <Suspense fallback={<SimpleLoading />}>
+        <Suspense fallback={<PanelPageLoading />}>
             <PublicarProductoForm />
         </Suspense>
     );

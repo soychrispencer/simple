@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { ReplyForm } from '@/components/panel/reply-form';
 import { tiendasFetch } from '@/lib/tiendas-api';
 
@@ -50,7 +49,7 @@ export default function SellerQuestionsPage() {
             <PanelPageHeader title="Preguntas" description={waiting > 0 ? `${waiting} sin responder` : 'Lo que te preguntan antes de comprar.'} />
             {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
 
-            {loading ? <SimpleLoading /> : questions.length === 0 ? (
+            {loading ? <PanelPageLoading title={false} /> : questions.length === 0 ? (
                 <PanelEmptyState title="Sin preguntas" description="Cuando alguien pregunte por un producto, le respondes aquí." />
             ) : (
                 <ul className="grid gap-3">

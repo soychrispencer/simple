@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconCalendarEvent, IconCreditCard, IconPencil, IconQrcode } from '@tabler/icons-react';
-import { SimpleLoading, SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
-import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard } from '@simple/ui/panel';
+import { SimpleListCard, SimpleTaskList, type SimpleTask } from '@simple/ui/layout';
+import { PanelFiguresCard, PanelHome, PanelHomeAction, PanelHomeMain, PanelHomeSide, PanelSignalCard, PanelPageLoading } from '@simple/ui/panel';
 import { fmtTodayLabel } from '@simple/utils';
 import { fetchTicketsOverview, type OrganizerOverviewResponse } from '@/lib/tickets-api';
 import { formatClp, formatShortDate, plural } from '@/lib/format';
@@ -23,7 +23,7 @@ export default function TicketsHomePage() {
     }, []);
 
     if (failed) return <p className="simple-notice simple-notice--error">No pudimos cargar tu resumen. Recarga la página en un momento.</p>;
-    if (!data) return <SimpleLoading label="Cargando tu resumen" />;
+    if (!data) return <PanelPageLoading label="Cargando tu resumen" />;
 
     const { summary, organizer, payment } = data;
     const now = Date.now();

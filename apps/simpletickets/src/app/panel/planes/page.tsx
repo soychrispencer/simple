@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { SimpleLoading } from '@simple/ui/layout';
-import { PanelAccountShell, useToast } from '@simple/ui/panel';
+import { PanelAccountShell, useToast, PanelPageLoading } from '@simple/ui/panel';
 import { useSearchParams } from 'next/navigation';
 import type { TicketBillingOverviewResponse } from '@simple/types';
 import { accountTabs } from '@/components/panel/panel-section-tabs';
@@ -138,5 +138,5 @@ function BillingPlansContent() {
 }
 
 export default function OrganizerBillingPlansPage() {
-    return <Suspense fallback={<SimpleLoading />}><BillingPlansContent /></Suspense>;
+    return <Suspense fallback={<PanelPageLoading />}><BillingPlansContent /></Suspense>;
 }

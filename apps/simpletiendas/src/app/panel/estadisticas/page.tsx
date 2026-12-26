@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { SimpleListCard, SimpleLoading } from '@simple/ui/layout';
-import { PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleListCard } from '@simple/ui/layout';
+import { PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { formatClp } from '@/lib/format';
 import { tiendasFetch, type SellerOverviewResponse } from '@/lib/tiendas-api';
 
@@ -19,7 +19,7 @@ export default function SellerStatsPage() {
     }, []);
 
     if (failed) return <PanelNotice tone="error">No pudimos cargar tus estadísticas.</PanelNotice>;
-    if (!data) return <SimpleLoading />;
+    if (!data) return <PanelPageLoading />;
 
     const { metrics, topProducts = [] } = data;
     if (metrics.totalViews === 0 && metrics.paidOrdersCount === 0) {

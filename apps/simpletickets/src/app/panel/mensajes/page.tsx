@@ -14,10 +14,10 @@ import {
     PanelTextField,
     PanelAreaField,
     PanelSelectField,
+    PanelPageLoading,
 } from '@simple/ui/panel';
 import { messageOf } from '@/components/panel/fields';
 import { NoEvents } from '@/components/panel/no-events';
-import { SimpleLoading } from '@simple/ui/layout';
 import { formatShortDate, plural } from '@/lib/format';
 import { fetchOrganizerEvents } from '@/lib/tickets-api';
 import { createCampaign, fetchCampaigns } from '@/lib/tickets-panel-api';
@@ -54,7 +54,7 @@ export default function CampaignsPage() {
             setBusy(false);
         }
     }
-    if (!events || !campaigns) return <SimpleLoading />;
+    if (!events || !campaigns) return <PanelPageLoading />;
     if (events.length === 0 && !campaigns.length) return <NoEvents title="Mensajes" detail="Publica un evento y podrás escribirles a quienes van." />;
 
     const canWrite = events.length > 0;

@@ -5,8 +5,8 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { IconCheck, IconFileInvoice, IconMapPin, IconPhotoPlus, IconStar, IconStarFilled, IconTruck } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { SimpleAction, SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleAction } from '@simple/ui/layout';
+import { PanelEmptyState, PanelField, PanelNotice, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { OrderChatBox } from '@/components/orders/order-chat-box';
 import { useCart } from '@/context/cart-context';
 import { trackPurchaseOnce } from '@/lib/analytics';
@@ -152,7 +152,7 @@ export default function BuyerOrderDetailPage() {
         else setError(res.error || 'No pudimos enviar tu aviso.');
     };
 
-    if (loading) return <SimpleLoading />;
+    if (loading) return <PanelPageLoading />;
 
     if (!order) {
         return <PanelEmptyState title="No encontramos este pedido" description="Revisa el enlace o búscalo en tus compras." action={<Link href="/panel/compras" className="simple-chip simple-chip--ink">Tus compras</Link>} />;

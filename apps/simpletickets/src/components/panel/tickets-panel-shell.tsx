@@ -16,8 +16,6 @@ import {
 } from '@/components/panel/tickets-command-palette';
 import { useTicketsSetup } from '@/hooks/use-tickets-setup';
 
-const STORAGE_COLLAPSED = 'simpletickets:panel:collapsed';
-
 export function TicketsPanelShell({ children }: { children: ReactNode }) {
     const { user, logout } = useAuth();
     const pathname = usePathname() ?? '';
@@ -79,7 +77,6 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
                 avatar: user?.avatar ?? undefined,
             }}
             roleLabel={roleLabel}
-            collapsedStorageKey={STORAGE_COLLAPSED}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
             footerHref="/"

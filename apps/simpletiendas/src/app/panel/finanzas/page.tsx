@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconDownload } from '@tabler/icons-react';
-import { SimpleListCard, SimpleLoading, SimpleTabs } from '@simple/ui/layout';
-import { PanelBarsCard, PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader } from '@simple/ui/panel';
+import { SimpleListCard, SimpleTabs } from '@simple/ui/layout';
+import { PanelBarsCard, PanelCard, PanelEmptyState, PanelNotice, PanelNumbers, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { formatClp, formatDay, paymentMethodLabel } from '@/lib/format';
 import { financeExportUrl, tiendasFetch, type TiendaFinancePeriod, type TiendaFinanceResponse } from '@/lib/tiendas-api';
 
@@ -33,7 +33,7 @@ export default function StoreFinancePage() {
     }, [period]);
 
     if (failed) return <><PanelPageHeader title="Finanzas" /><PanelNotice tone="error">No pudimos cargar tus finanzas. Recarga la página para intentarlo de nuevo.</PanelNotice></>;
-    if (!data) return <><PanelPageHeader title="Finanzas" /><SimpleLoading label="Cargando finanzas" /></>;
+    if (!data) return <><PanelPageHeader title="Finanzas" /><PanelPageLoading title={false} label="Cargando finanzas" /></>;
 
     if (data.isEmpty) {
         return (

@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
-import { PanelShell as SharedPanelShell, withPanelAttention } from '@simple/ui/panel';
+import { PanelShell as SharedPanelShell, useTabMemory, withPanelAttention } from '@simple/ui/panel';
 import { fetchCurrentAccountContext, switchCurrentAccount } from '@simple/utils';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { NotificationBell } from '@/components/panel/notification-bell';
@@ -13,16 +13,14 @@ import { useAgendaBusinessSetup } from '@/hooks/use-agenda-business-setup';
 import { buildAgendaCommandItems, createAgendaClientSearch } from '@/components/panel/agenda-command-palette';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 
-const STORAGE_COLLAPSED = 'simpleagenda:panel:collapsed';
-
 export function PanelShell({ children }: { children: ReactNode }) {
     const { user, logout } = useAuth();
     const vocab = useAgendaVocab();
-    const [accountContext, setAccountContext] = useState<{
+    const [accountContext, setAccountContext] = useTabMemory<{
         userId: string;
         role: string | null;
         isPersonal: boolean;
-    } | null>(null);
+    } | null>('account', null);
     const accountContextIsCurrent = Boolean(user?.id && accountContext?.userId === user.id);
     const accountRole = accountContextIsCurrent ? accountContext?.role ?? null : null;
     const isPersonalAccount = accountContextIsCurrent ? accountContext?.isPersonal ?? true : true;
@@ -42,7 +40,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             role: activeMembership?.role ?? null,
             isPersonal: context.account?.isPersonal ?? true,
         });
-    }, [user?.id]);
+    }, [setAccountContext, user?.id]);
 
     useEffect(() => {
         if (!user?.id) return;
@@ -100,7 +98,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
             navItems={navItems}
             user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
             roleLabel={roleLabel}
-            collapsedStorageKey={STORAGE_COLLAPSED}
             footerHref="/"
             footerLabel="Volver al sitio"
             mobileDrawerTitle="Menú"

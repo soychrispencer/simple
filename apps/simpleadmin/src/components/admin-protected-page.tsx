@@ -2,9 +2,8 @@
 
 import { Fragment, useEffect, useMemo } from 'react';
 import { useAuth } from '@simple/auth';
-import { PanelButton, PanelCard, PanelNotice } from '@simple/ui/panel';
+import { PanelButton, PanelCard, PanelLoadingFrame, PanelNotice } from '@simple/ui/panel';
 import { BrandLogo } from '@simple/ui/brand';
-import { SimpleLoading } from '@simple/ui/layout';
 import { AdminShell } from '@/components/admin-shell';
 import type { AdminSessionUser } from '@/lib/api';
 
@@ -21,11 +20,7 @@ export function AdminProtectedPage(props: { children: (user: AdminSessionUser) =
     }, [authLoading, openAuth, user]);
 
     if (authLoading) {
-        return (
-            <div className="flex min-h-dvh items-center justify-center bg-(--bg) px-4">
-                <SimpleLoading label="Abriendo la administración" />
-            </div>
-        );
+        return <PanelLoadingFrame appId="simpleadmin" />;
     }
 
     if (!user) {

@@ -122,7 +122,6 @@ export function AdminShell({ children, user }: { children: ReactNode; user: Admi
                     avatar: user.avatar ?? undefined,
                 }}
                 roleLabel={roleLabel}
-                collapsedStorageKey="simpleadmin:sidebar:collapsed"
                 footerHref={platformUrl}
                 footerLabel="Ir a Simple"
                 showVerificationBanner={false}

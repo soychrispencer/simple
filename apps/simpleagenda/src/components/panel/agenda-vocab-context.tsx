@@ -6,10 +6,10 @@ import {
     useContext,
     useEffect,
     useMemo,
-    useState,
     type ReactNode,
 } from 'react';
 import { fetchAccountWorkspace, fetchCurrentAccountContext, resolveAgendaOperatorFields } from '@simple/utils';
+import { useTabMemory } from '@simple/ui/panel';
 import { fetchAgendaProfile } from '@/lib/agenda-api';
 import {
     buildAgendaVocab,
@@ -21,8 +21,8 @@ const AgendaVocabContext = createContext<AgendaVocab>(buildAgendaVocab('cliente'
 const AgendaTeamWorkspaceContext = createContext<boolean>(false);
 
 export function AgendaVocabProvider({ children }: { children: ReactNode }) {
-    const [vocab, setVocab] = useState<AgendaVocab>(() => buildAgendaVocab('cliente'));
-    const [isTeamWorkspace, setIsTeamWorkspace] = useState(false);
+    const [subtype, setSubtype] = useTabMemory<string | null>('agenda-subtype', null);
+    const [isTeamWorkspace, setIsTeamWorkspace] = useTabMemory('agenda-team', false);
 
     const refresh = useCallback(async () => {
         const [profile, workspaceState, accountContext] = await Promise.all([
@@ -43,8 +43,8 @@ export function AgendaVocabProvider({ children }: { children: ReactNode }) {
                 ? workspace?.accountKind === 'company' ? workspace.operatorSubtypeCustom : null
                 : workspace?.operatorSubtypeCustom ?? profile?.profession,
         });
-        setVocab(buildAgendaVocabFromSubtype(operator.operatorSubtype));
-    }, []);
+        setSubtype(operator.operatorSubtype ?? null);
+    }, [setIsTeamWorkspace, setSubtype]);
 
     useEffect(() => {
         void refresh();
@@ -59,7 +59,7 @@ export function AgendaVocabProvider({ children }: { children: ReactNode }) {
         };
     }, [refresh]);
 
-    const value = useMemo(() => vocab, [vocab]);
+    const value = useMemo(() => buildAgendaVocabFromSubtype(subtype), [subtype]);
 
     return (
         <AgendaTeamWorkspaceContext.Provider value={isTeamWorkspace}>

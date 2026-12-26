@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload } from '@tabler/icons-react';
 import type { TiendaOrderView } from '@simple/types';
-import { SimpleLoading, SimpleTabs } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader, usePanelConfirm } from '@simple/ui/panel';
+import { SimpleTabs } from '@simple/ui/layout';
+import { PanelEmptyState, PanelNotice, PanelPageHeader, usePanelConfirm, PanelPageLoading } from '@simple/ui/panel';
 import { dateKey, todayKey } from '@simple/utils';
 import { SellerOrderCard, type OrderAction } from '@/components/orders/seller-order-card';
 import { tiendasFetch } from '@/lib/tiendas-api';
@@ -120,7 +120,7 @@ export default function SellerOrdersPage() {
 
             {notice ? <PanelNotice tone="error">{notice}</PanelNotice> : null}
 
-            {loading && orders.length === 0 ? <SimpleLoading /> : orders.length === 0 ? (
+            {loading && orders.length === 0 ? <PanelPageLoading title={false} /> : orders.length === 0 ? (
                 <PanelEmptyState title={tab === 'all' ? 'Aún no tienes ventas' : 'Nada por aquí'} description={tab === 'all' ? 'Comparte tu tienda para recibir la primera.' : 'No hay ventas en este estado.'} />
             ) : (
                 <ul className="grid gap-4">

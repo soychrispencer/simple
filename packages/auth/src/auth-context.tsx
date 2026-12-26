@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { API_BASE } from '@simple/config';
 
 import type { VerticalType } from '@simple/types';
+import { clearTabMemory, readTabMemory, writeTabMemory } from '@simple/utils';
 import { readSignupAttribution, resolveAppFromBrowser, type SimplePlatformApp } from './google-oauth';
 
 type PlatformAccess = {
@@ -81,6 +82,10 @@ type AuthContextType = {
     authInitialMode: 'login' | 'register';
     authOpenOptions: AuthOpenOptions | null;
 };
+
+const SESSION_MEMORY = 'session';
+// En el servidor no hay pestaña que recordar.
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -172,8 +177,13 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
     const currentApp = appId ?? resolveAppFromBrowser();
 
     const commitUser = useCallback((nextUser: User) => {
+        // Lo recordado es de una sola persona.
+        if (sessionUser.current?.id !== nextUser?.id) clearTabMemory();
         sessionUser.current = nextUser;
-        if (nextUser) setSessionEnded(false);
+        if (nextUser) {
+            setSessionEnded(false);
+            writeTabMemory(SESSION_MEMORY, nextUser);
+        }
         setUser(nextUser);
     }, []);
 
@@ -182,6 +192,15 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
         pendingCallback();
         setPendingCallback(null);
     }, [pendingCallback]);
+
+    // Al recargar, el panel se dibuja con la sesión recordada mientras el servidor la confirma.
+    useBeforePaint(() => {
+        const remembered = readTabMemory<NonNullable<User>>(SESSION_MEMORY);
+        if (!remembered?.id) return;
+        sessionUser.current = remembered;
+        setUser(remembered);
+        setAuthLoading(false);
+    }, []);
 
     const refreshSession = useCallback(async (): Promise<User> => {
         const requestId = ++sessionRequestId.current;
@@ -200,10 +219,13 @@ export function AuthProvider({ children, appId }: { children: ReactNode; appId?:
         const requestId = ++sessionRequestId.current;
 
         const bootstrapSession = async () => {
-            const { data } = await authRequest('/api/auth/me', { method: 'GET' }, appId);
+            const { status, data } = await authRequest('/api/auth/me', { method: 'GET' }, appId);
             if (!mounted || sessionRequestId.current !== requestId) return;
             const nextUser = data?.user ?? null;
             const currentUser = sessionUser.current;
+            // Un corte de red o del servidor no es una sesión cerrada.
+            if (currentUser && !nextUser && (status !== 200 || !data)) return;
+            if (currentUser && !nextUser) setSessionEnded(true);
             commitUser(sameUser(currentUser, nextUser) ? currentUser : nextUser);
             setAuthLoading(false);
         };

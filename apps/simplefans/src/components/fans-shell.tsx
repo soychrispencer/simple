@@ -18,6 +18,7 @@ import {
     type PanelNotificationItem,
 } from '@simple/ui/panel';
 import { SimpleAction } from '@simple/ui/layout';
+import { readTabMemory, writeTabMemory } from '@simple/utils';
 import {
     FANS_CURRENCY_RATES,
     fansFetch,
@@ -288,7 +289,7 @@ export function FansShell({
     const pendingRequests = (creatorOverview?.customRequests ?? []).filter((item: any) => item.status === 'pending' || item.status === 'in_progress').length;
 
     // Lo de todos y, si crea contenido, las ramas de su página. Orden y nombres: árbol común de Simple.
-    const creatorEntries: PanelTreeEntry[] = !managed ? [] : [
+    const loadedEntries: PanelTreeEntry[] = !managed ? [] : [
         ...(can.edit ? [{ id: 'publicaciones' as const, href: '/studio?tab=posts', badge: countBadge(pendingCollabs) }] : []),
         ...(can.sell ? [{ id: 'tienda' as const, href: '/studio?tab=growth', badge: countBadge(pendingRequests) }] : []),
         ...(can.money ? [{ id: 'finanzas' as const, href: '/studio?tab=payouts' }] : []),
@@ -296,6 +297,13 @@ export function FansShell({
         ...(isAgencyUser ? [{ id: 'agencia' as const, href: '/agencia' }] : []),
         ...(can.edit || can.money ? [{ id: 'mi-negocio' as const, href: studioBusinessTabs(can)[0].href }] : []),
     ];
+    // Al recargar, el menú parte completo: se usan las secciones recordadas hasta que llega el perfil.
+    const menuPending = Boolean(user) && creatorOverview === null && !profile;
+    const creatorEntries = menuPending ? readTabMemory<PanelTreeEntry[]>('fans-menu') ?? [] : loadedEntries;
+    const savedMenu = user && !menuPending ? JSON.stringify(loadedEntries) : null;
+    useEffect(() => {
+        if (savedMenu) writeTabMemory('fans-menu', JSON.parse(savedMenu));
+    }, [savedMenu]);
     const navItems = buildPanelNav([
         { id: 'inicio', href: '/' },
         { id: 'explorar', href: '/explorar' },
@@ -402,7 +410,6 @@ export function FansShell({
                 navItems={navItems}
                 user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
                 roleLabel={roleLabel}
-                collapsedStorageKey="simplefans:panel:collapsed"
                 accountHref={user ? '/cuenta' : null}
                 accountSlot={user ? undefined : guestAccountSlot}
                 mobileDrawerTitle="Menú"

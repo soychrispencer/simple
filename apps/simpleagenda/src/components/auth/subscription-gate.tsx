@@ -2,8 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { PanelButton, PanelCard, PanelEmptyState, PanelPageHeader } from '@simple/ui/panel';
-import { SimpleLoading } from '@simple/ui/layout';
+import { PanelButton, PanelCard, PanelEmptyState, PanelPageHeader, PanelPageLoading } from '@simple/ui/panel';
 import { isPlatformLaunchActive } from '@simple/utils';
 import { fetchAgendaProfile, hasAgendaFullAccess, isAgendaTrialPeriod, type AgendaProfile } from '@/lib/agenda-api';
 import Link from 'next/link';
@@ -44,7 +43,7 @@ export function SubscriptionGate({ children }: { children: React.ReactNode }) {
     if (isPlatformLaunchActive('agenda')) return <>{children}</>;
 
     // Una función de Pro espera a saber el plan, para no pedir datos que no le corresponden.
-    if (loading) return proPage ? <SimpleLoading /> : <>{children}</>;
+    if (loading) return proPage ? <PanelPageLoading /> : <>{children}</>;
 
     const trialActive = profile ? isAgendaTrialPeriod(profile) : false;
     const freeAccount = profile ? !hasAgendaFullAccess(profile) : false;

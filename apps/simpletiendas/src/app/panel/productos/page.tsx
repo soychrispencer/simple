@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconDownload, IconFileImport, IconPlus } from '@tabler/icons-react';
 import type { TiendaProductStatus } from '@simple/types';
-import { SimpleLoading } from '@simple/ui/layout';
-import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs } from '@simple/ui/panel';
+import { PanelEmptyState, PanelNotice, PanelPageHeader, PanelSectionTabs, PanelPageLoading } from '@simple/ui/panel';
 import { catalogTabs } from '@/components/panel/panel-section-tabs';
 import { todayKey } from '@simple/utils';
 import { CatalogImport } from '@/components/panel/catalog-import';
@@ -127,7 +126,7 @@ export default function SellerProductsPage() {
                 />
             ) : null}
 
-            {loading && items.length === 0 ? <SimpleLoading /> : items.length === 0 ? (
+            {loading && items.length === 0 ? <PanelPageLoading title={false} /> : items.length === 0 ? (
                 <PanelEmptyState title="Tu catálogo está vacío" description="Publica el primero: con una foto y el precio basta." action={<Link href="/panel/publicar" className="simple-chip simple-chip--ink hidden lg:inline-flex">Publicar un producto</Link>} />
             ) : (
                 <ul className="grid gap-3">

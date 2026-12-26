@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { IconPlus } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
@@ -12,6 +12,7 @@ import { panelSectionIcon } from './panel-tree';
 import { useMarketplaceBusinessBrand } from './use-marketplace-business-brand';
 import { useMarketplacePanelBilling } from './use-marketplace-panel-billing';
 import { useMarketplaceWorkspaceNavigation } from './use-marketplace-workspace-navigation';
+import { useTabMemory } from './use-tab-memory';
 
 const PRIMARY_HREF = '/panel/publicar';
 
@@ -45,11 +46,11 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
     children: ReactNode;
 }) {
     const appId: SimpleAppId = vertical === 'autos' ? 'simpleautos' : 'simplepropiedades';
-    const [accountContext, setAccountContext] = useState<{
+    const [accountContext, setAccountContext] = useTabMemory<{
         userId: string;
         role: string | null;
         isPersonal: boolean;
-    } | null>(null);
+    } | null>('account', null);
     const accountContextIsCurrent = Boolean(user?.id && accountContext?.userId === user.id);
     const accountRole = accountContextIsCurrent ? accountContext?.role ?? null : null;
     const isPersonalAccount = accountContextIsCurrent ? accountContext?.isPersonal ?? true : true;
@@ -71,7 +72,7 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             role: activeMembership?.role ?? null,
             isPersonal: context.account?.isPersonal ?? true,
         });
-    }, [user?.id]);
+    }, [setAccountContext, user?.id]);
 
     const navItems = useMemo(() => {
         const items = getMarketplacePanelNavItems(accountRole, isPersonalAccount, billing?.accountKind ?? null).map(({ href, label, icon, badge, section, sectionHidden }) => ({ href, label, icon, badge, section, sectionHidden }));
@@ -98,7 +99,6 @@ export function MarketplacePanelShell({ vertical, user, notificationSlot, onLogo
             navItems={anonymousTeamRoute ? [] : navItems}
             user={{ name: userName, role: roleLabel, avatar: logoUrl ?? user?.avatar ?? undefined }}
             roleLabel={roleLabel}
-            collapsedStorageKey={`${appId}:panel:collapsed`}
             footerHref="/"
             footerLabel="Volver al sitio"
             accountHref="/panel/mi-cuenta"
