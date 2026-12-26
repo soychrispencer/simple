@@ -330,7 +330,7 @@ export default function MarketplaceReelListingCard({
                 src={currentMedia.url}
                 alt={title}
                 width={imageWidth}
-                sizes={isList ? '160px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px'}
+                sizes={isList ? '160px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px'}
                 className="object-cover"
                 loading={preview ? 'eager' : 'lazy'}
                 priority={preview}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { IconLoader2, IconSearch } from '@tabler/icons-react';
 import {
@@ -21,13 +21,18 @@ import { PanelNotice } from './panel-primitives.js';
 import { PanelSelect } from './panel-select.js';
 import { PanelButton } from './panel-button.js';
 
-export function MarketplacePublicProductsPage({ vertical }: { vertical: PublicProfileVertical }) {
+export function MarketplacePublicProductsPage({ vertical, initial }: {
+    vertical: PublicProfileVertical;
+    /** Lo que ya trajo el servidor; `null` si no pudo y hay que pedirlo desde aquí. */
+    initial: PublicOperatorProductItem[] | null;
+}) {
     const searchParams = useSearchParams();
     const categories = useMemo(() => getOperatorProductCategories(vertical), [vertical]);
     const copy = MARKETPLACE_PUBLIC_PRODUCTS_PAGE_COPY[vertical === 'propiedades' ? 'propiedades' : 'autos'];
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!initial);
+    const ready = useRef(Boolean(initial));
     const [loadError, setLoadError] = useState('');
-    const [products, setProducts] = useState<PublicOperatorProductItem[]>([]);
+    const [products, setProducts] = useState<PublicOperatorProductItem[]>(initial ?? []);
     const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
     const [debouncedQuery, setDebouncedQuery] = useState(() => searchParams.get('q') ?? '');
     const [category, setCategory] = useState(() => searchParams.get('category') ?? '');
@@ -40,6 +45,10 @@ export function MarketplacePublicProductsPage({ vertical }: { vertical: PublicPr
     }, [query]);
 
     useEffect(() => {
+        if (ready.current) {
+            ready.current = false;
+            return;
+        }
         setLoading(true);
         void fetchPublicOperatorProducts(vertical, {
             q: debouncedQuery.trim() || undefined,

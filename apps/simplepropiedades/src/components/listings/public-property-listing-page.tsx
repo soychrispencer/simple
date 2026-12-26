@@ -1,14 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { MarketplaceListingPage, publicListingToCard, sortMarketplaceListings, useListingView } from '@simple/ui/marketplace';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { MarketplaceListingPage, publicListingToCard, sortMarketplaceListings, useListingView, type MarketplaceListingView } from '@simple/ui/marketplace';
 import PropertyListingCard from '@/components/listings/property-listing-card';
 import { InlineResultAd } from '@simple/ui/public-advertising';
 import PropertyFilters from '@/components/listings/property-filters';
-import { parsePropertyListingSearchParams } from '@/lib/property-search-params';
-import { fetchPublicListings, type PublicListing, type PublicListingSection } from '@/lib/public-listings';
+import type { PublicListing, PublicListingSection } from '@/lib/public-listings';
 
 const SECTIONS: Array<{ section: PublicListingSection; label: string; href: string }> = [
     { section: 'sale', label: 'Comprar', href: '/ventas' },
@@ -18,27 +17,19 @@ const SECTIONS: Array<{ section: PublicListingSection; label: string; href: stri
 
 const AD_SECTION = { sale: 'ventas', rent: 'arriendos', project: 'proyectos' } as const;
 
-type Props = { section: PublicListingSection; title: string };
+type Props = {
+    section: PublicListingSection;
+    title: string;
+    /** Los avisos ya filtrados; `null` si no se pudieron cargar. */
+    items: PublicListing[] | null;
+    initialView: MarketplaceListingView;
+};
 
-function PublicPropertyListingPageContent({ section, title }: Props) {
+export function PublicPropertyListingPage({ section, title, items, initialView }: Props) {
+    const router = useRouter();
     const searchParams = useSearchParams();
-    const [items, setItems] = useState<PublicListing[] | null>(null);
-    const [failed, setFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
     const [sort, setSort] = useState('recent');
-    const [view, setView] = useListingView('simplepropiedades', ['list', 'grid']);
-
-    useEffect(() => {
-        let current = true;
-        setItems(null);
-        setFailed(false);
-        void fetchPublicListings(section, parsePropertyListingSearchParams(searchParams)).then((next) => {
-            if (!current) return;
-            setItems(next);
-            setFailed(next === null);
-        });
-        return () => { current = false; };
-    }, [section, searchParams, attempt]);
+    const [view, setView] = useListingView('simplepropiedades', initialView);
 
     const cards = useMemo(() => items && sortMarketplaceListings(items, sort).map(publicListingToCard), [items, sort]);
 
@@ -46,8 +37,7 @@ function PublicPropertyListingPageContent({ section, title }: Props) {
         <MarketplaceListingPage
             title={title}
             items={cards}
-            failed={failed}
-            onRetry={() => setAttempt((value) => value + 1)}
+            onRetry={() => router.refresh()}
             sections={SECTIONS.map((option) => (
                 <Link key={option.href} href={option.href} className="simple-chip" aria-current={option.section === section ? 'true' : undefined}>{option.label}</Link>
             ))}
@@ -64,13 +54,5 @@ function PublicPropertyListingPageContent({ section, title }: Props) {
                 <p className="py-4 text-center text-(--fg-muted)">¿Buscas financiamiento? <Link href="/simulador-hipotecario" className="font-semibold text-(--fg) underline underline-offset-4">Simula tu crédito hipotecario</Link></p>
             )}
         />
-    );
-}
-
-export default function PublicPropertyListingPage(props: Props) {
-    return (
-        <Suspense fallback={null}>
-            <PublicPropertyListingPageContent {...props} />
-        </Suspense>
     );
 }

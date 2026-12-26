@@ -43,6 +43,7 @@ export function ListingImage({ src, alt, width, sizes, className, loading = 'laz
             alt={alt}
             {...(dimensions ?? { fill: true })}
             sizes={sizes}
+            quality={65}
             className={className}
             draggable={false}
             loading={priority ? undefined : loading}

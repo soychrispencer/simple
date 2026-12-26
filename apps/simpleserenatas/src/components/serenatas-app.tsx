@@ -9,12 +9,13 @@ import { useSerenata } from '@/context/serenata-context';
 import { ScreenShell } from '@/components/layout/screen-shell';
 import { SerenatasChromeHeader } from '@/components/layout/serenatas-chrome-header';
 import { PublicLanding } from '@/components/auth/public-landing';
+import type { FeaturedGroup } from '@/lib/featured-groups';
 
 /**
  * Shell público y landing fuera de `/panel/*`.
  * El panel usa `panel/layout.tsx` + páginas dedicadas por sección.
  */
-export function SerenatasApp() {
+export function SerenatasApp({ featured }: { featured: FeaturedGroup[] | null }) {
     const { isLoggedIn, authLoading, user, mode, profiles } = useSerenata();
     const { openAuth, refreshSession } = useAuth();
     const logoutAndGoHome = useLogoutAndGoHome();
@@ -37,6 +38,7 @@ export function SerenatasApp() {
         return (
             <ScreenShell>
                 <PublicLanding
+                    featured={featured}
                     onRegister={() => openAuth('register', { goToPanel: true })}
                 />
             </ScreenShell>
@@ -60,6 +62,7 @@ export function SerenatasApp() {
         <ScreenShell>
             <PublicLanding
                 header={<SerenatasChromeHeader mode={mode} profiles={profiles} />}
+                featured={featured}
                 onRegister={() => router.push('/panel')}
             />
         </ScreenShell>

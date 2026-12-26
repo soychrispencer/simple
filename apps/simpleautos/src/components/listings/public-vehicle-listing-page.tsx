@@ -1,13 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { MarketplaceListingPage, publicListingToCard, sortMarketplaceListings, useListingView } from '@simple/ui/marketplace';
+import { MarketplaceListingPage, publicListingToCard, sortMarketplaceListings, useListingView, type MarketplaceListingView } from '@simple/ui/marketplace';
 import VehicleListingCard from '@/components/listings/vehicle-listing-card';
 import { InlineResultAd } from '@simple/ui/public-advertising';
 import VehicleFilters, { type VehicleType } from '@/components/listings/vehicle-filters';
-import { fetchPublicListings, type PublicListing, type PublicListingSection, type PublicListingsFilters } from '@/lib/public-listings';
+import { parseVehicleListingSearchParams, type PublicListing, type PublicListingSection } from '@/lib/public-listings';
 
 const SECTIONS: Array<{ section?: PublicListingSection; label: string; href: string }> = [
     { label: 'Todo', href: '/ventas' },
@@ -16,51 +16,25 @@ const SECTIONS: Array<{ section?: PublicListingSection; label: string; href: str
     { section: 'auction', label: 'Subastas', href: '/subastas' },
 ];
 
-const FILTER_KEYS = [
-    'q', 'region', 'commune', 'price_from', 'price_to', 'brand', 'model', 'year_from', 'year_to', 'fuel', 'vehicle_type',
-    'motorcycle_type', 'truck_type', 'truck_body_type', 'bus_type', 'machinery_type', 'nautical_type', 'aerial_type',
-] as const satisfies ReadonlyArray<keyof PublicListingsFilters>;
-
 const AD_SECTION = { sale: 'ventas', rent: 'arriendos', auction: 'subastas' } as const;
-
-function parseSection(value: string | null): PublicListingSection | undefined {
-    return value === 'sale' || value === 'rent' || value === 'auction' ? value : undefined;
-}
 
 type Props = {
     /** Sin ella, la página muestra todo y deja elegir el tipo. */
     section?: PublicListingSection;
     title: string;
+    /** Los avisos ya filtrados; `null` si no se pudieron cargar. */
+    items: PublicListing[] | null;
+    initialView: MarketplaceListingView;
 };
 
-function PublicVehicleListingPageContent({ section: fixedSection, title }: Props) {
+export function PublicVehicleListingPage({ section: fixedSection, title, items, initialView }: Props) {
     const router = useRouter();
     const pathname = usePathname() ?? '';
     const searchParams = useSearchParams();
-    const [items, setItems] = useState<PublicListing[] | null>(null);
-    const [failed, setFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
     const [sort, setSort] = useState('recent');
-    const [view, setView] = useListingView('simpleautos', ['list', 'grid', 'feed']);
-    const section = fixedSection ?? parseSection(searchParams.get('section'));
-
-    const filters = useMemo(() => {
-        const entries = FILTER_KEYS.map((key) => [key, searchParams.get(key) || undefined] as const).filter(([, value]) => value);
-        return Object.fromEntries(entries) as PublicListingsFilters;
-    }, [searchParams]);
-
-    useEffect(() => {
-        let current = true;
-        setItems(null);
-        setFailed(false);
-        void fetchPublicListings(section, filters).then((next) => {
-            if (!current) return;
-            setItems(next);
-            setFailed(next === null);
-        });
-        return () => { current = false; };
-    }, [section, filters, attempt]);
-
+    const [view, setView] = useListingView('simpleautos', initialView);
+    const { section: chosenSection, filters } = parseVehicleListingSearchParams(searchParams);
+    const section = fixedSection ?? chosenSection;
     const cards = useMemo(() => items && sortMarketplaceListings(items, sort).map(publicListingToCard), [items, sort]);
 
     const goToSection = (href: string) => {
@@ -76,8 +50,7 @@ function PublicVehicleListingPageContent({ section: fixedSection, title }: Props
         <MarketplaceListingPage
             title={title}
             items={cards}
-            failed={failed}
-            onRetry={() => setAttempt((value) => value + 1)}
+            onRetry={() => router.refresh()}
             sections={SECTIONS.map((option) => (
                 <button key={option.label} type="button" className="simple-chip" aria-pressed={option.section === section} onClick={() => goToSection(option.href)}>{option.label}</button>
             ))}
@@ -94,13 +67,5 @@ function PublicVehicleListingPageContent({ section: fixedSection, title }: Props
                 <p className="py-4 text-center text-(--fg-muted)">¿Necesitas financiamiento? <Link href="/simulador-credito-automotriz" className="font-semibold text-(--fg) underline underline-offset-4">Simula tu crédito</Link></p>
             )}
         />
-    );
-}
-
-export default function PublicVehicleListingPage(props: Props) {
-    return (
-        <Suspense fallback={null}>
-            <PublicVehicleListingPageContent {...props} />
-        </Suspense>
     );
 }

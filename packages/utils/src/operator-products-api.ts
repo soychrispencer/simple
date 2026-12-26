@@ -1,4 +1,4 @@
-import { apiFetch } from './api-client.js';
+import { apiFetch, type PublicLoader } from './api-client.js';
 import type { PublicProfileVertical } from './public-profile-settings.js';
 import type { OperatorProductRecord, PublicOperatorProductItem } from './operator-product-config.js';
 
@@ -49,6 +49,8 @@ export type FetchPublicOperatorProductsResult = {
 export async function fetchPublicOperatorProducts(
     vertical: PublicProfileVertical,
     filters?: { q?: string; category?: string; region?: string; commune?: string; limit?: number },
+    /** En una página del servidor: `serverFetch`. */
+    load?: PublicLoader,
 ): Promise<FetchPublicOperatorProductsResult> {
     const params = new URLSearchParams({ vertical });
     if (filters?.q) params.set('q', filters.q);
@@ -56,12 +58,14 @@ export async function fetchPublicOperatorProducts(
     if (filters?.region) params.set('region', filters.region);
     if (filters?.commune) params.set('commune', filters.commune);
     if (filters?.limit) params.set('limit', String(filters.limit));
-    const { data } = await apiFetch<{
+    type Response = {
         ok: boolean;
         error?: string;
         products?: PublicOperatorProductItem[];
         items?: PublicOperatorProductItem[];
-    }>(`/api/public/products?${params.toString()}`);
+    };
+    const path = `/api/public/products?${params.toString()}`;
+    const data = load ? await load<Response>(path) : (await apiFetch<Response>(path)).data;
     return {
         ok: Boolean(data?.ok),
         products: data?.products ?? data?.items ?? [],

@@ -1,6 +1,6 @@
 'use client';
 
-import { BoostedListingsSlider, RecentListingsSlider, type ListingSliderSection, type MarketplaceCardData } from '@simple/ui/marketplace';
+import { BoostedListingsSlider, RecentListingsSlider, type InitialHomeListings, type ListingSliderSection, type MarketplaceCardData } from '@simple/ui/marketplace';
 import PropertyListingCard from '@/components/listings/property-listing-card';
 import { fetchPublicListings, type PublicListingSection } from '@/lib/public-listings';
 
@@ -14,15 +14,16 @@ const renderCard = (data: MarketplaceCardData<PublicListingSection>) => (
     <PropertyListingCard data={data} mode="grid" />
 );
 
-export function HomeListingSliders({ section }: { section: PublicListingSection }) {
+export function HomeListingSliders({ section, initial }: { section: PublicListingSection; initial: InitialHomeListings<PublicListingSection> }) {
     return (
         <>
-            <BoostedListingsSlider vertical="propiedades" sections={SECTIONS} section={section} renderCard={renderCard} />
+            <BoostedListingsSlider vertical="propiedades" sections={SECTIONS} section={section} renderCard={renderCard} initial={initial.boosted} />
             <RecentListingsSlider
                 sections={SECTIONS}
                 section={section}
                 fetchListings={fetchPublicListings}
                 renderCard={renderCard}
+                initial={initial.recent}
             />
         </>
     );

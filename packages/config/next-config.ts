@@ -43,10 +43,13 @@ export function buildSimpleNextConfig({ protectedFromFrames = ['/:path*'], exper
                 { protocol: 'http', hostname: 'localhost' },
                 { protocol: 'http', hostname: '127.0.0.1' },
             ],
-            formats: ['image/avif', 'image/webp'],
+            // AVIF pesa menos, pero prepararlo tarda dos o tres segundos la primera vez que alguien ve la foto.
+            formats: ['image/webp'],
+            // Cada foto subida tiene su propio nombre: la versión lista sirve por un mes.
+            minimumCacheTTL: 60 * 60 * 24 * 31,
             deviceSizes: [640, 750, 828, 1080, 1200, 1920],
             imageSizes: [96, 128, 256, 384, 640],
-            qualities: [72, 75],
+            qualities: [65, 72, 75],
         },
         async rewrites() {
             return [

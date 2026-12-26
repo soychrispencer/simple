@@ -1,25 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { parseNumberFromString } from '@simple/utils';
 import type { MarketplaceListingView } from './marketplace-listing-page.js';
 
-/** Vista elegida para el listado; se recuerda. Sin elección: lista en el celular y tarjetas en pantallas grandes. */
-export function useListingView(appId: string, views: MarketplaceListingView[]) {
-    const storageKey = `${appId}:publicListings:view`;
-    const [view, setView] = useState<MarketplaceListingView>('list');
-
-    useEffect(() => {
-        const saved = window.localStorage.getItem(storageKey) as MarketplaceListingView | null;
-        if (saved && views.includes(saved)) setView(saved);
-        else if (window.matchMedia('(min-width: 1024px)').matches) setView('grid');
-        // Solo al entrar: la lista de vistas de cada app no cambia.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [storageKey]);
+/** Vista elegida para el listado; se recuerda por un año. La primera llega del servidor (`readListingView`). */
+export function useListingView(appId: string, initial: MarketplaceListingView) {
+    const [view, setView] = useState(initial);
 
     const choose = (next: MarketplaceListingView) => {
         setView(next);
-        window.localStorage.setItem(storageKey, next);
+        document.cookie = `${appId}-vista=${next}; path=/; max-age=31536000; samesite=lax`;
     };
 
     return [view, choose] as const;

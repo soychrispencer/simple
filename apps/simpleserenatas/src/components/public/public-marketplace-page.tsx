@@ -9,7 +9,7 @@ import {
 } from '@simple/ui/operator-directory';
 import { InlineResultAd } from '@simple/ui/public-advertising';
 import { SimpleLoading } from '@simple/ui/layout';
-import { boostKeysFromFeatured, boostSlugsFromFeatured, splitDirectoryByBoostOrder } from '@simple/utils';
+import { splitDirectoryByBoostOrder } from '@simple/utils';
 import { serenatasPublicNavLinks } from '@/components/layout/landing-header';
 import { SerenatasChromeHeader } from '@/components/layout/serenatas-chrome-header';
 import { Footer } from '@/components/layout/footer';
@@ -19,22 +19,27 @@ import { PublicProviderGroupCard } from '@/components/public/public-provider-gro
 import { MARKETPLACE_SORT_OPTIONS, type MarketplaceGroupSort } from '@/lib/marketplace-group-display';
 import {
     formatMarketplaceDate,
-    MARKETPLACE_CATALOG_PAGE_SIZE,
+    marketplaceApiFilters,
     marketplaceCatalogHref,
     parseMarketplaceSearchParams,
     profileHrefWithDate,
     type MarketplaceSearchFilters,
 } from '@/lib/marketplace-search';
-import { serenatasApi, type ProviderGroup } from '@/lib/serenatas-api';
+import { serenatasApi, type MarketplaceGroupsPage } from '@/lib/serenatas-api';
 import {
     clearAllMarketplaceFiltersHref,
     marketplaceActiveFilterChips,
 } from '@/lib/marketplace-active-filters';
-import { fetchFeaturedBoosted } from '@/lib/boost';
 
-type LoadStatus = { loading: boolean; error: string | null };
+type Props = {
+    /** Los primeros, ya filtrados por el servidor; `null` si no se pudieron cargar. */
+    initial: MarketplaceGroupsPage | null;
+    /** Los que pagan por aparecer primero. */
+    boostedOrder: string[];
+};
 
-export function PublicMarketplacePage() {
+/** El catálogo parte de cero con cada búsqueda: la página lo monta con los filtros como `key`. */
+export function PublicMarketplacePage({ initial, boostedOrder }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -43,103 +48,39 @@ export function PublicMarketplacePage() {
         [searchParams],
     );
     const [draft, setDraft] = useState<MarketplaceSearchFilters>(filters);
-    const [items, setItems] = useState<ProviderGroup[]>([]);
-    const [boostedOrder, setBoostedOrder] = useState<string[]>([]);
-    const [total, setTotal] = useState(0);
-    const [hasMore, setHasMore] = useState(false);
-    const [nextOffset, setNextOffset] = useState<number | null>(null);
-    const [status, setStatus] = useState<LoadStatus>({ loading: true, error: null });
+    const [more, setMore] = useState<MarketplaceGroupsPage[]>([]);
     const [loadingMore, setLoadingMore] = useState(false);
-    const loadMoreLockRef = useRef(false);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-    useEffect(() => {
-        setDraft(filters);
+    const items = useMemo(() => [initial, ...more].flatMap((page) => page?.items ?? []), [initial, more]);
+    const nextOffset = (more.at(-1) ?? initial)?.nextOffset ?? null;
+    const hasMore = Boolean((more.at(-1) ?? initial)?.hasMore);
+    const total = initial?.total ?? 0;
+
+    const loadMore = useCallback(async (offset: number) => {
+        setLoadingMore(true);
+        const page = await serenatasApi.marketplaceGroups(marketplaceApiFilters(filters, offset));
+        setLoadingMore(false);
+        if (page.ok) setMore((current) => [...current, page]);
     }, [filters]);
-
-    const loadGroups = useCallback(async (
-        next: MarketplaceSearchFilters,
-        offset: number,
-        append: boolean,
-    ) => {
-        if (append) {
-            if (loadMoreLockRef.current) return;
-            loadMoreLockRef.current = true;
-            setLoadingMore(true);
-        } else {
-            setStatus({ loading: true, error: null });
-            setItems([]);
-            setBoostedOrder([]);
-            setTotal(0);
-            setHasMore(false);
-            setNextOffset(null);
-        }
-
-        const response = await serenatasApi.marketplaceGroups({
-            country: next.country || undefined,
-            region: next.region || undefined,
-            comuna: next.comuna || undefined,
-            q: next.q || undefined,
-            date: next.date || undefined,
-            sort: next.sort,
-            limit: MARKETPLACE_CATALOG_PAGE_SIZE,
-            offset,
-        });
-
-        const featured = !append
-            ? await fetchFeaturedBoosted('marketplace', 12)
-            : [];
-
-        if (append) {
-            loadMoreLockRef.current = false;
-            setLoadingMore(false);
-        }
-
-        if (!response.ok) {
-            if (!append) {
-                setItems([]);
-                setStatus({
-                    loading: false,
-                    error: response.error ?? 'No pudimos cargar mariachis en este momento.',
-                });
-            }
-            return;
-        }
-
-        setTotal(response.total);
-        setHasMore(response.hasMore);
-        setNextOffset(response.nextOffset);
-        setItems((current) => (append ? [...current, ...response.items] : response.items));
-        if (!append) {
-            setBoostedOrder([
-                ...boostKeysFromFeatured(featured),
-                ...boostSlugsFromFeatured(featured),
-            ]);
-            setStatus({ loading: false, error: null });
-        }
-    }, []);
-
-    useEffect(() => {
-        void loadGroups(filters, 0, false);
-    }, [filters, loadGroups]);
 
     useEffect(() => {
         const sentinel = sentinelRef.current;
-        if (!sentinel || !hasMore || status.loading || loadingMore || nextOffset == null) {
+        if (!sentinel || !hasMore || loadingMore || nextOffset == null) {
             return;
         }
 
         const observer = new IntersectionObserver(
             (entries) => {
-                if (!entries[0]?.isIntersecting || loadMoreLockRef.current) return;
-                void loadGroups(filters, nextOffset, true);
+                if (!entries[0]?.isIntersecting) return;
+                void loadMore(nextOffset);
             },
             { rootMargin: '240px' },
         );
 
         observer.observe(sentinel);
         return () => observer.disconnect();
-    }, [filters, hasMore, status.loading, loadingMore, nextOffset, loadGroups]);
+    }, [hasMore, loadingMore, nextOffset, loadMore]);
 
     const submitSearch = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -151,11 +92,9 @@ export function PublicMarketplacePage() {
     };
 
     const activeFilterChips = useMemo(() => marketplaceActiveFilterChips(filters), [filters]);
-    const countLabel = status.loading
-        ? 'Buscando…'
-        : status.error
-            ? 'No disponible por ahora'
-            : `${total} mariachi${total === 1 ? '' : 's'}${filters.date ? ` con cupo el ${formatMarketplaceDate(filters.date)}` : ''}`;
+    const countLabel = !initial
+        ? 'No disponible por ahora'
+        : `${total} mariachi${total === 1 ? '' : 's'}${filters.date ? ` con cupo el ${formatMarketplaceDate(filters.date)}` : ''}`;
 
     const { boosted, regular } = useMemo(
         () => splitDirectoryByBoostOrder(
@@ -193,13 +132,13 @@ export function PublicMarketplacePage() {
                 <OperatorDirectoryPageFrame
                     title="Mariachis"
                     status={countLabel}
-                    search={<MarketplaceSearchPanel value={draft} onChange={setDraft} onSubmit={submitSearch} loading={status.loading} />}
+                    search={<MarketplaceSearchPanel value={draft} onChange={setDraft} onSubmit={submitSearch} />}
                     sort={{ value: filters.sort, options: MARKETPLACE_SORT_OPTIONS, onChange: (sort) => applyCatalogFilters({ sort: sort as MarketplaceGroupSort }) }}
                     filterChips={activeFilterChips}
                     clearFiltersHref={clearAllMarketplaceFiltersHref()}
-                    loading={status.loading}
-                    error={status.error}
-                    onRetry={() => void loadGroups(filters, 0, false)}
+                    loading={false}
+                    error={initial ? null : 'No pudimos cargar mariachis en este momento.'}
+                    onRetry={() => router.refresh()}
                     empty={items.length === 0}
                 >
                     <OperatorDirectoryGrid>

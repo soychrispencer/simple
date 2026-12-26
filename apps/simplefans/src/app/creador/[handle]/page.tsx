@@ -421,7 +421,7 @@ function CreatorProfileContent() {
                         ) : (
                             <div className="simple-photo">
                                 {heroPhotos.length > 0
-                                    ? <div className="simple-photo__track">{heroPhotos.map((src, index) => <div key={src} className="simple-photo__slide"><MediaImage src={src} alt={index === 0 ? `Foto de ${creator.displayName}` : ''} className="size-full object-cover object-top grayscale" /></div>)}</div>
+                                    ? <div className="simple-photo__track">{heroPhotos.map((src, index) => <div key={src} className="simple-photo__slide"><MediaImage src={src} alt={index === 0 ? `Foto de ${creator.displayName}` : ''} sizes="(max-width: 1023px) 100vw, 60vw" loading={index === 0 ? 'eager' : 'lazy'} className="size-full object-cover object-top grayscale" /></div>)}</div>
                                     : <div className="simple-photo__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /><p>Aún no sube su foto</p></div>}
                             </div>
                         )}

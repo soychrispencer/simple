@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { IconLoader2, IconSearch } from '@tabler/icons-react';
 import {
@@ -21,13 +21,18 @@ import { PanelNotice } from './panel-primitives.js';
 import { PanelSelect } from './panel-select.js';
 import { PanelButton } from './panel-button.js';
 
-export function MarketplacePublicServicesPage({ vertical }: { vertical: PublicProfileVertical }) {
+export function MarketplacePublicServicesPage({ vertical, initial }: {
+    vertical: PublicProfileVertical;
+    /** Lo que ya trajo el servidor; `null` si no pudo y hay que pedirlo desde aquí. */
+    initial: PublicOperatorCatalog | null;
+}) {
     const searchParams = useSearchParams();
     const categories = useMemo(() => getOperatorServiceCategories(vertical), [vertical]);
     const copy = MARKETPLACE_PUBLIC_SERVICES_PAGE_COPY[vertical === 'propiedades' ? 'propiedades' : 'autos'];
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!initial);
+    const ready = useRef(Boolean(initial));
     const [loadError, setLoadError] = useState('');
-    const [catalog, setCatalog] = useState<PublicOperatorCatalog>({ services: [], packs: [], promotions: [] });
+    const [catalog, setCatalog] = useState<PublicOperatorCatalog>(initial ?? { services: [], packs: [], promotions: [] });
     const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
     const [debouncedQuery, setDebouncedQuery] = useState(() => searchParams.get('q') ?? '');
     const [category, setCategory] = useState(() => searchParams.get('category') ?? '');
@@ -40,6 +45,10 @@ export function MarketplacePublicServicesPage({ vertical }: { vertical: PublicPr
     }, [query]);
 
     useEffect(() => {
+        if (ready.current) {
+            ready.current = false;
+            return;
+        }
         setLoading(true);
         void fetchPublicOperatorCatalog(vertical, {
             q: debouncedQuery.trim() || undefined,

@@ -20,9 +20,8 @@ const VIEWS = {
 
 export type MarketplaceListingPageProps<Item extends { id: string }> = {
     title: string;
-    /** Nada mientras carga. */
+    /** `null` si no se pudieron cargar. */
     items: Item[] | null;
-    failed: boolean;
     onRetry: () => void;
     /** Fichas bajo el título: tipo de publicación u otras secciones. */
     sections?: ReactNode;
@@ -49,15 +48,13 @@ const GRID_CLASS: Record<MarketplaceListingView, string> = {
 
 /** Listado público: título, cuántas hay, filtros y las publicaciones. */
 export function MarketplaceListingPage<Item extends { id: string }>({
-    title, items, failed, onRetry, sections, filters, activeFilters, sort, onSortChange, view, views, onViewChange, renderCard, ad, footer,
+    title, items, onRetry, sections, filters, activeFilters, sort, onSortChange, view, views, onViewChange, renderCard, ad, footer,
 }: MarketplaceListingPageProps<Item>) {
     const [filtersOpen, setFiltersOpen] = useState(false);
     const count = items?.length ?? 0;
-    const status = failed
+    const status = items === null
         ? 'No disponible por ahora'
-        : items === null
-            ? 'Buscando…'
-            : `${count.toLocaleString('es-CL')} ${count === 1 ? 'publicación' : 'publicaciones'}`;
+        : `${count.toLocaleString('es-CL')} ${count === 1 ? 'publicación' : 'publicaciones'}`;
 
     return (
         <div className="container-app grid grid-cols-[minmax(0,1fr)] gap-4 pt-3 pb-12 lg:gap-6 lg:pt-8">
@@ -101,15 +98,11 @@ export function MarketplaceListingPage<Item extends { id: string }>({
 
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
                     {ad}
-                    {failed ? (
+                    {items === null ? (
                         <div className="simple-card grid justify-items-start gap-2 p-6">
                             <p className="text-xl font-semibold tracking-tight">No pudimos cargar las publicaciones</p>
                             <p className="text-(--fg-muted)">Revisa tu conexión e inténtalo de nuevo.</p>
                             <button type="button" className="simple-chip simple-chip--ink mt-2" onClick={onRetry}>Reintentar</button>
-                        </div>
-                    ) : items === null ? (
-                        <div className={GRID_CLASS[view]} aria-hidden>
-                            {Array.from({ length: 6 }, (_, index) => <div key={index} className={`simple-listing animate-pulse ${view === 'list' ? 'min-h-34' : 'min-h-80'}`} />)}
                         </div>
                     ) : count === 0 ? (
                         <div className="simple-card grid gap-1 p-6">

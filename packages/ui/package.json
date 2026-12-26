@@ -52,6 +52,10 @@
       "types": "./dist/marketplace/index.d.ts",
       "default": "./dist/marketplace/index.js"
     },
+    "./marketplace/server": {
+      "types": "./dist/marketplace/server.d.ts",
+      "default": "./dist/marketplace/server.js"
+    },
     "./listings": {
       "types": "./dist/listings/index.d.ts",
       "default": "./dist/listings/index.js"
