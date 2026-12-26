@@ -1,7 +1,7 @@
 import { likeContains } from '../../lib/like-pattern.js';
 import { logger } from '@simple/logger';
 import { parseLimit, parsePosition } from '../../lib/query-params.js';
-import { isGoogleConnectionExpired } from './runtime-support.js';
+import { isGoogleConnectionLost, needsGoogleReconnect } from './google-connection.js';
 import { MAX_SESSION_DATES, bookedForSession, normalizeSessionDates, sessionStarts } from './group-sessions.js';
 import { Hono } from 'hono';
 import { bookingEmailPolicies } from '../../lib/booking-email.js';
@@ -168,6 +168,7 @@ export interface AgendaRouterDeps {
     RESERVED_SLUGS: Set<string>;
     logAudit: (opts: any) => Promise<void>;
     logNotification: (opts: any) => Promise<void>;
+    checkGoogleConnection: (profile: any) => Promise<{ connected: boolean; needsReconnect: boolean }>;
     syncToGoogleCalendar: (profile: any, appt: any, action: 'create' | 'update' | 'delete', options?: { persistMeetingUrl?: boolean; throwOnError?: boolean }) => Promise<any>;
     syncPropertyVisitToGoogleCalendar: (input: {
         visit: {
@@ -237,6 +238,8 @@ function serializeAgendaProfile(profile: Record<string, unknown>) {
         googleCalendarConnected: Boolean(profile.googleCalendarId && profile.googleAccessToken),
     };
 }
+
+const GOOGLE_LOST_ERROR = 'Google cerró la conexión con tu calendario. Vuelve a conectarlo en Configuración → Integraciones o pega aquí tu enlace.';
 
 const NOTE_TEMPLATE_LIMITS = { count: 20, name: 60, body: 4000 } as const;
 const CONSENT_TEXT_MAX = 20_000;
@@ -706,7 +709,7 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         db, sql, tables, dbHelpers: { eq, and, or, asc, desc, gte, lte, lt, inArray, isNull },
         getAgendaProfile: getAgendaProfileForAccount, getPrimaryAccountIdForUser,
         ensureAgendaProfile, isFreePlan, checkClientLimit, checkAppointmentLimit,
-        isValidSlug, logAudit, logNotification, syncToGoogleCalendar, syncPropertyVisitToGoogleCalendar, sendPushToUser,
+        isValidSlug, logAudit, logNotification, checkGoogleConnection, syncToGoogleCalendar, syncPropertyVisitToGoogleCalendar, sendPushToUser,
         sendBookingConfirmationEmail, sendAppointmentReminderEmail,
         ensureNpsForAppointment, createCheckoutPreference,
         google, VAPID_PUBLIC_KEY, rateLimit,
@@ -4831,14 +4834,15 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         }
         if (appointment.meetingUrl) return c.json({ ok: true, meetingUrl: appointment.meetingUrl });
         if (!profile.googleAccessToken || !profile.googleCalendarId) {
+            if (needsGoogleReconnect(profile)) return c.json({ ok: false, error: GOOGLE_LOST_ERROR }, 409);
             return c.json({ ok: false, error: 'Google Calendar no está conectado. Conéctalo en Configuración → Integraciones o pega aquí tu enlace.' }, 409);
         }
         try {
             const result = await syncToGoogleCalendar(profile, appointment, 'update', { throwOnError: true });
             if (result?.meetingUrl) return c.json({ ok: true, meetingUrl: result.meetingUrl });
         } catch (error) {
-            if (isGoogleConnectionExpired(error)) {
-                return c.json({ ok: false, error: 'Google cerró la conexión con tu calendario. Vuelve a conectarlo en Configuración → Integraciones o pega aquí tu enlace.' }, 409);
+            if (isGoogleConnectionLost(error, profile)) {
+                return c.json({ ok: false, error: GOOGLE_LOST_ERROR }, 409);
             }
         }
         return c.json({ ok: false, error: 'Google no entregó el enlace. Intenta de nuevo o pega aquí el tuyo.' }, 502);
@@ -6495,7 +6499,8 @@ export function createAgendaRouter(deps: AgendaRouterDeps) {
         const user = await authUser(c);
         if (!user) return c.json({ ok: false, error: 'No autenticado' }, 401);
         const profile = await getCurrentAgendaProfile(user.id);
-        return c.json({ ok: true, connected: !!(profile?.googleAccessToken), calendarId: profile?.googleCalendarId ?? null });
+        const status = profile ? await checkGoogleConnection(profile) : { connected: false, needsReconnect: false };
+        return c.json({ ok: true, ...status, calendarId: profile?.googleCalendarId ?? null });
     });
 
     app.post('/mercadopago/webhook', async (c) => {

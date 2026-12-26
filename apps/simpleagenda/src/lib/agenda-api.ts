@@ -1180,9 +1180,9 @@ export async function resendAppointmentReminderEmail(
 
 // ── Google Calendar ───────────────────────────────────────────────────────────
 
-export async function fetchGoogleCalendarStatus(): Promise<{ connected: boolean; calendarId: string | null }> {
-    const data = await apiFetch<{ ok: boolean; connected: boolean; calendarId: string | null }>('/api/agenda/google-calendar/status');
-    return { connected: data.connected ?? false, calendarId: data.calendarId ?? null };
+export async function fetchGoogleCalendarStatus(): Promise<{ connected: boolean; needsReconnect: boolean; calendarId: string | null }> {
+    const data = await apiFetch<{ ok: boolean; connected: boolean; needsReconnect?: boolean; calendarId: string | null }>('/api/agenda/google-calendar/status');
+    return { connected: data.connected ?? false, needsReconnect: data.needsReconnect ?? false, calendarId: data.calendarId ?? null };
 }
 
 export function getGoogleCalendarAuthUrl(): string {

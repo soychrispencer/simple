@@ -8,6 +8,8 @@ import { IntegrationConnectRow } from './integration-connect-row.js';
 
 export type GoogleCalendarIntegrationStatus = {
     connected: boolean;
+    /** Estuvo conectado y Google cerró el acceso. */
+    needsReconnect?: boolean;
     calendarId: string | null;
 };
 
@@ -30,6 +32,7 @@ export function GoogleCalendarIntegrationCard({
 }: GoogleCalendarIntegrationCardProps) {
     const [loading, setLoading] = useState(true);
     const [connected, setConnected] = useState(false);
+    const [needsReconnect, setNeedsReconnect] = useState(false);
     const [calendarId, setCalendarId] = useState<string | null>(null);
     const [disconnecting, setDisconnecting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -39,6 +42,7 @@ export function GoogleCalendarIntegrationCard({
         try {
             const status = await fetchStatus();
             setConnected(status?.connected ?? false);
+            setNeedsReconnect(status?.needsReconnect ?? false);
             setCalendarId(status?.calendarId ?? null);
         } catch {
             setError('No pudimos consultar el estado de Google Calendar.');
@@ -97,6 +101,9 @@ export function GoogleCalendarIntegrationCard({
                 locked={locked && !connected}
                 lockedHint={lockedHint}
                 subscriptionsHref={subscriptionsHref}
+                description={needsReconnect ? 'Google cerró el acceso a tu calendario. Conéctalo de nuevo para que tus citas vuelvan a aparecer ahí.' : undefined}
+                controlVariant={needsReconnect ? 'actions' : 'switch'}
+                connectLabel={needsReconnect ? 'Volver a conectar' : undefined}
                 onConnect={() => {
                     window.location.href = getAuthUrl();
                 }}

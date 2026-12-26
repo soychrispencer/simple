@@ -30,6 +30,7 @@ export type IntegrationConnectRowProps = {
     readOnlyHint?: string;
     canManagePlan?: boolean;
     controlVariant?: 'switch' | 'actions';
+    connectLabel?: string;
     subscriptionsHref?: string;
     ariaLabel?: string;
     onConnect: () => void;
@@ -52,6 +53,7 @@ export function IntegrationConnectRow({
     readOnlyHint,
     canManagePlan = true,
     controlVariant = 'switch',
+    connectLabel = 'Conectar cuenta',
     subscriptionsHref = '/panel/mi-cuenta/suscripcion',
     ariaLabel,
     onConnect,
@@ -75,7 +77,7 @@ export function IntegrationConnectRow({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-start gap-3 sm:items-center sm:justify-between">
+            <div className={`flex gap-3 sm:flex-row sm:items-center sm:justify-between ${controlVariant === 'actions' ? 'flex-col' : 'items-start'}`}>
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-(--border) bg-(--bg-subtle)">
                         {icon}
@@ -114,7 +116,7 @@ export function IntegrationConnectRow({
                                     else onConnect();
                                 }}
                             >
-                                {connected ? 'Desconectar' : 'Conectar cuenta'}
+                                {connected ? 'Desconectar' : connectLabel}
                             </PanelButton>
                         ) : null
                     ) : (

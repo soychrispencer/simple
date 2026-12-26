@@ -233,6 +233,8 @@ import {
     createEnsureNpsForAppointment,
     isValidAgendaSlug,
 } from './modules/agenda/runtime-support.js';
+import { insertPlatformNotifications } from './modules/platform/notifications-service.js';
+import { createAgendaGoogleConnection } from './modules/agenda/google-connection.js';
 import { createListingPublicPresent, extractListingSlugCandidate } from './modules/listings/public-present.js';
 import { createBoostListingSeedSync } from './modules/boost/listing-seed-sync.js';
 import { createListFeaturedBoosted } from './modules/boost/featured-list.js';
@@ -1480,10 +1482,26 @@ const sendPushToUser = createAgendaPushSender({
     vapidPrivateKey: VAPID_PRIVATE_KEY,
 });
 
-const syncToGoogleCalendar = createAgendaGoogleCalendarSync({ db, agendaAppointments, agendaServices });
+const agendaGoogleConnection = createAgendaGoogleConnection({
+    db,
+    agendaProfessionalProfiles,
+    notifyLost: async (userId) => {
+        const notice = {
+            title: 'Vuelve a conectar Google Calendar',
+            body: 'Google cerró el acceso. Tus citas online nuevas no tendrán enlace de Meet hasta que lo conectes de nuevo.',
+        };
+        const actionUrl = '/panel/configuracion/integraciones';
+        await insertPlatformNotifications({ userId, vertical: 'agenda', type: 'google_calendar.disconnected', actionUrl, ...notice });
+        await sendPushToUser(userId, { ...notice, url: actionUrl });
+    },
+});
+const syncToGoogleCalendar = createAgendaGoogleCalendarSync({
+    db, agendaAppointments, agendaServices, reportGoogleError: agendaGoogleConnection.reportError,
+});
 const syncPropertyVisitToGoogleCalendar = createAgendaPropertyVisitCalendarSync({
     db,
     agendaProfessionalProfiles,
+    reportGoogleError: agendaGoogleConnection.reportError,
 });
 
 const ensureNpsForAppointment = createEnsureNpsForAppointment({ db, agendaNpsResponses });
@@ -3224,6 +3242,7 @@ app.route('/api/serenatas', createSerenatasRouter({
         RESERVED_SLUGS,
         logAudit,
         logNotification,
+        checkGoogleConnection: agendaGoogleConnection.check,
         syncToGoogleCalendar,
         syncPropertyVisitToGoogleCalendar,
         sendPushToUser,

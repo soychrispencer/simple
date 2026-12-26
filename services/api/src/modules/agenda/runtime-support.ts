@@ -2,7 +2,7 @@ import { logger } from '@simple/logger';
 import { randomBytes } from 'node:crypto';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { google } from 'googleapis';
-import { getGoogleOAuth2Client } from '../../lib/google-auth.js';
+import { agendaGoogleClient, googleErrorStatus, type AgendaGoogleProfile } from './google-connection.js';
 
 export const AGENDA_RESERVED_SLUGS = new Set([
     'panel', 'auth', 'api', 'admin', 'login', 'register', 'logout',
@@ -65,18 +65,15 @@ export function meetingUrlFromGoogleEvent(event: GoogleEventData): string | null
     return video?.uri ?? event.hangoutLink ?? null;
 }
 
-function googleErrorStatus(error: unknown): number {
-    const { code, response } = error as { code?: unknown; response?: { status?: unknown } };
-    return Number(response?.status ?? code) || 0;
-}
+type ReportGoogleError = (profile: AgendaGoogleProfile, error: unknown) => Promise<boolean>;
 
-/** Google ya no acepta la conexión guardada: hay que volver a conectar la cuenta. */
-export function isGoogleConnectionExpired(error: unknown): boolean {
-    return googleErrorStatus(error) === 401 || /invalid_grant|invalid credentials/i.test(error instanceof Error ? error.message : '');
-}
-
-export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointments: any; agendaServices?: any }) {
-    const { db, agendaAppointments, agendaServices } = deps;
+export function createAgendaGoogleCalendarSync(deps: {
+    db: any;
+    agendaAppointments: any;
+    agendaServices?: any;
+    reportGoogleError: ReportGoogleError;
+}) {
+    const { db, agendaAppointments, agendaServices, reportGoogleError } = deps;
 
     /** Sesión grupal a la que pertenece la cita y otra inscripción activa de la misma fecha. */
     async function groupContext(appointment: { id: string; serviceId?: string | null; startsAt: Date }) {
@@ -95,13 +92,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
     }
 
     return async function syncToGoogleCalendar(
-        profile: {
-            googleAccessToken: string | null;
-            googleRefreshToken: string | null;
-            googleTokenExpiry: Date | null;
-            googleCalendarId: string | null;
-            displayName: string | null;
-        },
+        profile: AgendaGoogleProfile,
         appointment: {
             id: string;
             startsAt: Date;
@@ -118,13 +109,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
     ): Promise<{ eventId: string | null; meetingUrl: string | null } | null> {
         if (!profile.googleAccessToken || !profile.googleCalendarId) return null;
         try {
-            const oauth2Client = getGoogleOAuth2Client('/api/agenda/google-calendar/callback');
-            oauth2Client.setCredentials({
-                access_token: profile.googleAccessToken,
-                refresh_token: profile.googleRefreshToken ?? undefined,
-                expiry_date: profile.googleTokenExpiry?.getTime(),
-            });
-            const calApi = google.calendar({ version: 'v3', auth: oauth2Client });
+            const calApi = google.calendar({ version: 'v3', auth: agendaGoogleClient(profile) });
             const group = await groupContext(appointment);
 
             if (action === 'delete') {
@@ -135,7 +120,8 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                     await db.update(agendaAppointments).set({ googleEventId: appointment.googleEventId }).where(eq(agendaAppointments.id, heir.id));
                     return { eventId: null, meetingUrl: null };
                 }
-                await calApi.events.delete({ calendarId: profile.googleCalendarId, eventId: appointment.googleEventId }).catch(() => null);
+                await calApi.events.delete({ calendarId: profile.googleCalendarId, eventId: appointment.googleEventId })
+                    .catch((error) => reportGoogleError(profile, error));
                 return { eventId: null, meetingUrl: null };
             }
 
@@ -204,6 +190,7 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
                 action,
                 error: error instanceof Error ? error.message : String(error),
             });
+            await reportGoogleError(profile, error);
             if (options?.throwOnError) throw error;
             return null;
         }
@@ -213,8 +200,9 @@ export function createAgendaGoogleCalendarSync(deps: { db: any; agendaAppointmen
 export function createAgendaPropertyVisitCalendarSync(deps: {
     db: any;
     agendaProfessionalProfiles: any;
+    reportGoogleError: ReportGoogleError;
 }) {
-    const { db, agendaProfessionalProfiles } = deps;
+    const { db, agendaProfessionalProfiles, reportGoogleError } = deps;
 
     async function calendarForUser(userId: string, accountId: string) {
         const profile = await db.query.agendaProfessionalProfiles.findFirst({
@@ -225,15 +213,10 @@ export function createAgendaPropertyVisitCalendarSync(deps: {
         });
         if (!profile?.googleAccessToken || !profile.googleCalendarId) return null;
 
-        const oauth2Client = getGoogleOAuth2Client('/api/agenda/google-calendar/callback');
-        oauth2Client.setCredentials({
-            access_token: profile.googleAccessToken,
-            refresh_token: profile.googleRefreshToken ?? undefined,
-            expiry_date: profile.googleTokenExpiry?.getTime(),
-        });
         return {
+            profile: profile as AgendaGoogleProfile,
             calendarId: profile.googleCalendarId as string,
-            api: google.calendar({ version: 'v3', auth: oauth2Client }),
+            api: google.calendar({ version: 'v3', auth: agendaGoogleClient(profile) }),
         };
     }
 
@@ -244,10 +227,8 @@ export function createAgendaPropertyVisitCalendarSync(deps: {
             await calendar.api.events.delete({ calendarId: calendar.calendarId, eventId });
             return true;
         } catch (error) {
-            const code = error && typeof error === 'object'
-                ? Number((error as { code?: unknown; status?: unknown }).code ?? (error as { status?: unknown }).status)
-                : 0;
-            return code === 404 || code === 410;
+            await reportGoogleError(calendar.profile, error);
+            return [404, 410].includes(googleErrorStatus(error));
         }
     }
 
@@ -333,10 +314,7 @@ export function createAgendaPropertyVisitCalendarSync(deps: {
                     });
                     return { ok: true, eventId, ownerUserId: input.targetUserId, connected: true };
                 } catch (error) {
-                    const code = error && typeof error === 'object'
-                        ? Number((error as { code?: unknown; status?: unknown }).code ?? (error as { status?: unknown }).status)
-                        : 0;
-                    if (code !== 404 && code !== 410) throw error;
+                    if (![404, 410].includes(googleErrorStatus(error))) throw error;
                 }
             }
 
@@ -352,8 +330,9 @@ export function createAgendaPropertyVisitCalendarSync(deps: {
                 ownerUserId: createdEventId ? input.targetUserId : null,
                 connected: true,
             };
-        } catch {
-            return { ok: false, eventId: oldEventId, ownerUserId: oldOwnerUserId, connected: true };
+        } catch (error) {
+            const lost = await reportGoogleError(targetCalendar.profile, error);
+            return { ok: false, eventId: oldEventId, ownerUserId: oldOwnerUserId, connected: !lost };
         }
     };
 }
