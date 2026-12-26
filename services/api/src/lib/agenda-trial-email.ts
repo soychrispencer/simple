@@ -1,12 +1,12 @@
 import { logger } from '@simple/logger';
 import { AGENDA_PRICING, formatAgendaProMonthlyPrice } from '@simple/utils';
 import { isProduction } from '../env.js';
-import { getAgendaEmailBrand } from './email-brand.js';
+import { getEmailBrandProfileForVertical } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
     buildActionEmailPackage,
     buildActionEmailText,
-    escapeHtml,
+    emailParagraphs,
 } from './email-template.js';
 import {
     formatAuthFromAddress,
@@ -26,25 +26,25 @@ const COPY: Record<AgendaTrialEmailKind, {
     button: string;
 }> = {
     trial_d7: {
-        subject: 'Te quedan 7 días de prueba en Simple Agenda',
+        subject: 'Te quedan 7 días de prueba en SimpleAgenda',
         headline: 'Quedan 7 días de tu prueba',
         body: `Al terminar tu prueba, tu cuenta seguirá en Gratis sin cobro automático: tendrás ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes (las canceladas también cuentan), ${AGENDA_PRICING.free.activeServices} servicios y ${AGENDA_PRICING.free.activeLocations} ubicación. Pro cuesta ${formatAgendaProMonthlyPrice()} y mantiene las funciones completas.`,
         button: 'Ver planes',
     },
     trial_d3: {
-        subject: 'Quedan 3 días de tu prueba en Simple Agenda',
+        subject: 'Quedan 3 días de tu prueba en SimpleAgenda',
         headline: 'Tu prueba termina en 3 días',
         body: `Tu agenda seguirá activa en Gratis cuando termine la prueba. Tendrás hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes (las canceladas también cuentan) y no se te cobrará automáticamente. Activa Pro por ${formatAgendaProMonthlyPrice()} si necesitas funciones completas.`,
         button: 'Activar Pro',
     },
     trial_d1: {
-        subject: 'Mañana termina tu prueba en Simple Agenda',
+        subject: 'Mañana termina tu prueba en SimpleAgenda',
         headline: 'Último día de prueba mañana',
         body: `Mañana tu cuenta pasará a Gratis. Tu perfil y tus datos se mantienen, y podrás recibir hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes (las canceladas también cuentan). No se hará ningún cobro automático.`,
         button: 'Activar Pro',
     },
     trial_expired: {
-        subject: 'Tu cuenta sigue en Gratis en Simple Agenda',
+        subject: 'Tu cuenta sigue en Gratis en SimpleAgenda',
         headline: 'Tu cuenta continúa en Gratis',
         body: `Conservas tu perfil público y puedes recibir hasta ${AGENDA_PRICING.free.monthlyBookings} citas nuevas al mes (las canceladas también cuentan). Pro cuesta ${formatAgendaProMonthlyPrice()} y desbloquea las funciones completas. No se generará ningún cobro automático.`,
         button: 'Ver plan Pro',
@@ -68,7 +68,7 @@ export async function sendAgendaTrialEmail(input: {
     }
 
     await ensureEmailLogoCache();
-    const brand = getAgendaEmailBrand();
+    const brand = getEmailBrandProfileForVertical('agenda');
     const copy = COPY[input.kind];
     const actionUrl = subscriptionUrl();
     const transporter = getAuthMailerTransporter();
@@ -83,7 +83,7 @@ export async function sendAgendaTrialEmail(input: {
     }
 
     const greeting = input.name?.trim() ? `Hola ${input.name.trim()},` : 'Hola,';
-    const bodyHtml = `<p style="margin:0 0 12px;">${escapeHtml(greeting)}</p><p style="margin:0;">${escapeHtml(copy.body)}</p>`;
+    const bodyHtml = emailParagraphs([greeting, copy.body]);
     const mail = buildActionEmailPackage({
         brand,
         preheader: copy.subject,

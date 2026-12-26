@@ -5,7 +5,7 @@ import { ensureEmailLogoCache } from './email-brand-logo.js';
 import {
     buildActionEmailPackage,
     buildActionEmailText,
-    escapeHtml,
+    emailParagraphs,
 } from './email-template.js';
 import {
     shouldSendAgendaEmail,
@@ -52,7 +52,7 @@ async function sendSerenatasActionEmail(
         preheader: input.preheader,
         eyebrow: input.eyebrow,
         headline: input.headline,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(input.body)}</p>`,
+        bodyHtml: emailParagraphs(input.body),
         buttonLabel: input.buttonLabel,
         actionUrl: input.actionUrl,
         footnote: input.footnote,
@@ -144,7 +144,7 @@ export async function sendSerenataAgendaEmail(
         body: input.message,
         buttonLabel: 'Abrir panel',
         actionUrl: panelUrl(input.panelPath ?? '/panel/agenda'),
-        footnote: 'Puedes desactivar estos correos en Mi negocio → Pagos.',
+        footnote: 'Puedes desactivar estos correos en Configuración → Notificaciones.',
     });
     await touchUserLastNotificationAt(prefs.userId, 'email');
     await logUserNotificationDelivery(prefs.userId, 'email', 'agenda', input.title);
@@ -161,7 +161,7 @@ export async function sendSerenataGuestGroupInviteEmail(
     },
 ): Promise<'sent' | 'skipped_dev'> {
     const body = [
-        `${input.ownerName} te invita a unirte al grupo ${input.groupName} en Simple Serenatas.`,
+        `${input.ownerName} te invita a unirte al grupo ${input.groupName} en SimpleSerenatas.`,
         input.message?.trim() ? input.message.trim() : null,
         'Crea tu cuenta de músico con el botón de abajo para quedar en el grupo.',
     ].filter(Boolean).join(' ');

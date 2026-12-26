@@ -10,7 +10,7 @@ import {
 } from '../../db/schema/tickets.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, capitalize, emailParagraphs } from '../../lib/email-template.js';
 import { findOrphanSeat, resolveEventSettings } from './pricing.js';
 import { formatEventDateCl, logTicketAudit, resolveTicketsAppOrigin, TicketDomainError } from './utils.js';
 import type {
@@ -421,9 +421,13 @@ export async function notifyEventWaitlistEntries(input: {
                 const mail = buildActionEmailPackage({
                     brand,
                     preheader: `Cupos disponibles para ${event.title}`,
-                    eyebrow: 'Lista de espera SimpleTickets',
+                    eyebrow: 'Lista de espera',
                     headline: `¡Se liberaron cupos para ${event.title}!`,
-                    bodyHtml: `<p style="margin:0 0 12px;">Hola <strong>${escapeHtml(entry.fullName)}</strong>, hay disponibilidad nuevamente para <strong>${escapeHtml(event.title)}</strong> (${escapeHtml(dateLabel)} en ${escapeHtml(event.venueName)}).</p><p style="margin:0;">Los cupos se asignan por orden de compra hasta agotar stock.</p>`,
+                    bodyHtml: emailParagraphs([
+                        `Hola ${entry.fullName}, vuelve a haber entradas disponibles.`,
+                        'Los cupos se asignan por orden de compra hasta agotar stock.',
+                    ]),
+                    highlight: { label: event.title, value: capitalize(dateLabel), detail: event.venueName },
                     buttonLabel: 'Comprar mis entradas ahora',
                     actionUrl: eventUrl,
                     footnote: `Organiza ${organizer?.displayName ?? 'Organizador'}.`,

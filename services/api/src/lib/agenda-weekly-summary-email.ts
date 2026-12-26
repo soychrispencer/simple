@@ -3,7 +3,7 @@ import { formatClp } from '@simple/utils';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, buildDetailTableHtml, buildInfoBoxHtml, emailParagraphs, escapeHtml } from './email-template.js';
 import { getUserNotificationPrefs, shouldSendAgendaEmail } from './user-notification-prefs.js';
 import { logUserNotificationDelivery } from './user-notification-log.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
@@ -18,7 +18,7 @@ function weekLabel(summary: WeeklySummary, timezone: string | null): string {
     return `del ${fmt.format(new Date(summary.weekStart))} al ${fmt.format(new Date(summary.weekEnd))}`;
 }
 
-/** Líneas del resumen (texto plano); el HTML las arma en una tabla simple. */
+/** Líneas del resumen, para el texto plano y las tablas del correo. */
 export function weeklySummaryLines(summary: WeeklySummary): { lastWeek: [string, string][]; thisWeek: [string, string][]; goal: string | null } {
     const lastWeek: [string, string][] = [
         ['Citas atendidas', String(summary.attended)],
@@ -49,14 +49,7 @@ export function weeklySummaryLines(summary: WeeklySummary): { lastWeek: [string,
     return { lastWeek, thisWeek, goal };
 }
 
-function tableHtml(title: string, rows: [string, string][]): string {
-    const body = rows.map(([label, value]) => (
-        `<tr><td style="padding:6px 0;border-bottom:1px solid #eeeeee;color:#525252;">${escapeHtml(label)}</td>`
-        + `<td style="padding:6px 0;border-bottom:1px solid #eeeeee;text-align:right;font-weight:600;color:#171717;">${escapeHtml(value)}</td></tr>`
-    )).join('');
-    return `<p style="margin:16px 0 4px;font-size:13px;font-weight:700;color:#171717;">${escapeHtml(title)}</p>`
-        + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;">${body}</table>`;
-}
+const tableRows = (rows: [string, string][]) => rows.map(([label, value]) => ({ label, value }));
 
 /**
  * Resumen semanal al profesional. Respeta su preferencia de correos de agenda;
@@ -99,16 +92,16 @@ export async function sendAgendaWeeklySummaryEmail(
     }
     const brand = getEmailBrandProfile(appUrl);
     await ensureEmailLogoCache();
-    const bodyHtml = `<p style="margin:0;">${escapeHtml(intro)}</p>`
-        + tableHtml('Últimos 7 días', lines.lastWeek)
-        + tableHtml('Próximos 7 días', lines.thisWeek)
-        + (lines.goal ? `<p style="margin:16px 0 0;font-size:14px;"><strong>Meta del mes:</strong> ${escapeHtml(lines.goal)}</p>` : '');
+    const detailsHtml = buildDetailTableHtml(tableRows(lines.lastWeek), { title: 'Últimos 7 días', align: 'right' })
+        + buildDetailTableHtml(tableRows(lines.thisWeek), { title: 'Próximos 7 días', align: 'right' })
+        + (lines.goal ? buildInfoBoxHtml({ title: 'Meta del mes', bodyHtml: escapeHtml(lines.goal) }) : '');
     const mail = buildActionEmailPackage({
         brand,
         preheader: lines.goal ?? intro,
         eyebrow: 'Resumen semanal',
         headline,
-        bodyHtml,
+        bodyHtml: emailParagraphs(intro),
+        detailsHtml,
         buttonLabel: 'Ver mi panel',
         actionUrl,
         footnote,

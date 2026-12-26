@@ -11,7 +11,3 @@ export function buildSimpleBrandIconSvg(appId: SimpleAppId, tokens: IconTokens, 
         + '<g color="' + tokens.glyph + '" transform="translate(51.2 51.2) scale(6.4)">'
         + glyph + '</g></svg>';
 }
-
-export function buildSimpleBrandIconDataUri(appId: SimpleAppId, tokens: IconTokens): string {
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(buildSimpleBrandIconSvg(appId, tokens));
-}

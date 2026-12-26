@@ -5,7 +5,7 @@ import { users } from '../db/schema.js';
 import { isProduction } from '../env.js';
 import { getEmailBrandProfile } from './email-brand.js';
 import { ensureEmailLogoCache } from './email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from './email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from './email-template.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from './auth-email.js';
 
 const KIND_LABELS: Record<string, string> = {
@@ -67,7 +67,7 @@ export async function sendFansKycReviewRequestEmail(
         preheader: `@${input.handle} espera la aprobación de su verificación.`,
         eyebrow: 'Verificación pendiente',
         headline: 'Un creador espera tu revisión',
-        bodyHtml: `<p style="margin:0;">${escapeHtml(body)}</p>`,
+        bodyHtml: emailParagraphs(body),
         buttonLabel: 'Revisar en SimpleAdmin',
         actionUrl,
         footnote,

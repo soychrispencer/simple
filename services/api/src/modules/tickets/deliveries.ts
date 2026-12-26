@@ -13,9 +13,20 @@ import {
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
 import { ensureEmailLogoCache } from '../../lib/email-brand-logo.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import {
+    buildActionEmailPackage,
+    buildActionEmailText,
+    buildInfoBoxHtml,
+    capitalize,
+    emailImageHtml,
+    emailLinkHtml,
+    emailNote,
+    emailParagraphHtml,
+    emailParagraphs,
+    escapeHtml,
+    type EmailHighlight,
+} from '../../lib/email-template.js';
 import { generateQrPngBuffer } from './issuance.js';
-import { plainTextToHtml } from './mailer.js';
 import { getQrReleaseAt } from './order-view.js';
 import { resolveEventSettings } from './pricing.js';
 import {
@@ -123,6 +134,8 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
     let subject = `${brand.appName}: tus entradas para ${event.title}`;
     let headline = `Tus entradas para ${event.title}`;
     let bodyHtml: string;
+    let detailsHtml = '';
+    let highlight: EmailHighlight | null = null;
     let textBody: string;
     let buttonLabel = 'Ver entradas y descargar PDF';
     let isPartialRecipient = false;
@@ -133,7 +146,7 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
     if (typeof custom.body === 'string' && ['notice', 'event_changed', 'qr_released', 'payment_recovery'].includes(delivery.kind)) {
         subject = `${brand.appName}: ${String(custom.subject ?? event.title)}`;
         headline = String(custom.headline ?? event.title);
-        bodyHtml = plainTextToHtml(custom.body);
+        bodyHtml = emailParagraphs(custom.body);
         textBody = custom.body;
         buttonLabel = String(custom.buttonLabel ?? 'Ver mi compra');
         if (typeof custom.actionPath === 'string') actionUrl = `${appOrigin}${custom.actionPath}`;
@@ -145,20 +158,32 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
             ? `Evento cancelado: ${event.title}`
             : `Devolución de tu orden ${order.publicId}`;
         const reason = typeof delivery.payload?.reason === 'string' ? delivery.payload.reason : '';
-        bodyHtml = `<p style="margin:0 0 12px;">Hola ${escapeHtml(order.buyerFirstName)}, ${escapeHtml(describeRefund(order, delivery.payload ?? {}))}</p>${reason ? `<p style="margin:0 0 12px;color:#525252;">Motivo: ${escapeHtml(reason)}</p>` : ''}<p style="margin:0;">Las entradas incluidas fueron anuladas y no son válidas para el ingreso.</p>`;
+        bodyHtml = emailParagraphs([
+            `Hola ${order.buyerFirstName}, ${describeRefund(order, delivery.payload ?? {})}`,
+            ...(reason ? [`Motivo: ${reason}`] : []),
+            'Las entradas incluidas fueron anuladas y no son válidas para el ingreso.',
+        ]);
         textBody = `${headline}. ${describeRefund(order, delivery.payload ?? {})}`;
         buttonLabel = 'Ver estado de la orden';
     } else if (delivery.kind === 'event_reminder_24h') {
         const dateLabel = formatEventDateCl(event.startsAt, event.timezone);
         subject = `${brand.appName}: recordatorio — mañana es ${event.title}`;
         headline = `¡Nos vemos pronto en ${event.title}!`;
-        bodyHtml = `<p style="margin:0 0 10px;">Hola <strong>${escapeHtml(order.buyerFirstName)}</strong>, te recordamos los datos para tu ingreso:</p><p style="margin:0 0 12px;color:#525252;"><strong>${escapeHtml(event.title)}</strong><br/>${escapeHtml(dateLabel)}<br/>${escapeHtml(event.venueName)} · ${escapeHtml(event.venueAddress)}</p>${event.attendeeInfo ? `<p style="margin:0 0 12px;color:#525252;">${escapeHtml(event.attendeeInfo)}</p>` : ''}<p style="margin:0;">Ten a mano tu código QR o descarga tus PDF antes de llegar al acceso.</p>`;
+        bodyHtml = emailParagraphs([
+            `Hola ${order.buyerFirstName}, te recordamos los datos para tu ingreso.`,
+            ...(event.attendeeInfo ? [event.attendeeInfo] : []),
+            'Ten a mano tu código QR o descarga tus PDF antes de llegar al acceso.',
+        ]);
+        highlight = { label: event.title, value: capitalize(dateLabel), detail: `${event.venueName} · ${event.venueAddress}` };
         textBody = `Recordatorio: ${event.title} el ${dateLabel} en ${event.venueName}. Revisa tus entradas en ${orderUrl}`;
         buttonLabel = 'Abrir mis entradas QR';
     } else if (delivery.kind === 'event_followup') {
         subject = `${brand.appName}: gracias por asistir a ${event.title}`;
         headline = `Gracias por ser parte de ${event.title}`;
-        bodyHtml = `<p style="margin:0 0 12px;">Hola <strong>${escapeHtml(order.buyerFirstName)}</strong>, esperamos que hayas disfrutado <strong>${escapeHtml(event.title)}</strong> organizado por ${escapeHtml(organizer?.displayName ?? 'Organizador')}.</p><p style="margin:0;">¿Nos cuentas cómo estuvo? Tu opinión ayuda a otras personas y al organizador.</p>`;
+        bodyHtml = emailParagraphs([
+            `Hola ${order.buyerFirstName}, esperamos que hayas disfrutado ${event.title}, organizado por ${organizer?.displayName ?? 'Organizador'}.`,
+            '¿Nos cuentas cómo estuvo? Tu opinión ayuda a otras personas y al organizador.',
+        ]);
         textBody = `Gracias por asistir a ${event.title}.`;
         buttonLabel = 'Contar cómo estuvo';
     } else {
@@ -201,27 +226,22 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
             if (rawToken && !settings.dynamicQr && !releaseAt) {
                 const cid = `ticket-qr-${idx}@simpletickets`;
                 extraAttachments.push({ filename: `${t.publicCode}.png`, content: await generateQrPngBuffer(buildQrPayload(rawToken)), cid, contentType: 'image/png' });
-                qrHtml = `<div style="margin-top:10px;text-align:center;"><img src="cid:${cid}" alt="QR ${escapeHtml(t.publicCode)}" width="176" height="176" style="display:inline-block;border-radius:8px;background:#ffffff;padding:6px;border:1px solid #e5e5e5;" /></div>`;
+                qrHtml = emailImageHtml({ cid, alt: `QR ${t.publicCode}`, size: 176 });
             }
             const linkHtml = onlyCodes && orderTickets.length > 1
-                ? `<div style="margin-top:8px;"><a href="${escapeHtml(actionUrl)}">Abrir esta entrada</a></div>` : '';
-            ticketBlocks.push(`<div style="border:1px solid #e5e5e5;border-radius:12px;padding:14px;margin:12px 0;background:#fafafa;"><div style="font-size:12px;font-weight:700;color:#0E7490;">${escapeHtml(typeName)} · ${escapeHtml(t.publicCode)}</div>${qrHtml}${linkHtml}</div>`);
+                ? emailParagraphHtml(emailLinkHtml('Abrir esta entrada', actionUrl)) : '';
+            ticketBlocks.push(buildInfoBoxHtml({ title: typeName, align: 'center', bodyHtml: `${escapeHtml(t.publicCode)}${qrHtml}${linkHtml}` }));
         }
-        if (releaseAt) ticketBlocks.push(`<p style="margin:12px 0;">Los códigos QR se liberan el ${escapeHtml(formatEventDateCl(releaseAt, event.timezone))}. Te avisaremos por correo.</p>`);
-        else if (settings.dynamicQr) ticketBlocks.push('<p style="margin:12px 0;">Este evento usa un QR que cambia solo para evitar copias: ábrelo desde tu teléfono al llegar.</p>');
+        if (releaseAt) ticketBlocks.push(emailParagraphs(`Los códigos QR se liberan el ${formatEventDateCl(releaseAt, event.timezone)}. Te avisaremos por correo.`));
+        else if (settings.dynamicQr) ticketBlocks.push(emailParagraphs('Este evento usa un QR que cambia solo para evitar copias: ábrelo desde tu teléfono al llegar.'));
 
         const dateLabel = formatEventDateCl(event.startsAt, event.timezone);
-        bodyHtml = `
-            <p style="margin:0 0 10px;">Hola${isPartialRecipient ? '' : ` <strong>${escapeHtml(order.buyerFirstName)}</strong>`}, ${isPartialRecipient ? 'tienes una entrada para este evento' : 'tu compra fue confirmada'}.</p>
-            <p style="margin:0 0 12px;color:#525252;">
-                <strong>${escapeHtml(event.title)}</strong><br/>
-                ${escapeHtml(dateLabel)}<br/>
-                ${escapeHtml(event.venueName)} · ${escapeHtml(event.venueAddress)}<br/>
-                Organiza: ${escapeHtml(organizer?.displayName ?? 'Organizador')}
-            </p>
-            ${ticketBlocks.join('')}
-            ${isPartialRecipient ? '' : `<p style="margin:12px 0 0;font-size:12px;color:#737373;">Orden ${escapeHtml(order.publicId)} · Total: ${order.totalAmount <= 0 ? 'Gratis' : escapeHtml(formatClp(order.totalAmount))} · Comisión SimpleTickets: $0.</p>`}
-        `;
+        bodyHtml = emailParagraphs([
+            isPartialRecipient ? 'Hola, tienes una entrada para este evento.' : `Hola ${order.buyerFirstName}, tu compra fue confirmada.`,
+        ]);
+        highlight = { label: event.title, value: capitalize(dateLabel), detail: `${event.venueName} · ${event.venueAddress}` };
+        detailsHtml = ticketBlocks.join('')
+            + (isPartialRecipient ? '' : emailNote(`Orden ${order.publicId} · Total: ${order.totalAmount <= 0 ? 'Gratis' : formatClp(order.totalAmount)} · Comisión SimpleTickets: $0.`));
         textBody = `Hola ${order.buyerFirstName}, tus entradas para ${event.title} (${dateLabel}, ${event.venueName}) están listas. Orden: ${order.publicId}. Descárgalas en ${orderUrl}`;
     }
 
@@ -234,9 +254,10 @@ export async function deliverSingleTicketEmail(deliveryId: string): Promise<{ st
     const mail = buildActionEmailPackage({
         brand,
         preheader: subject,
-        eyebrow: 'SimpleTickets',
         headline,
         bodyHtml,
+        highlight,
+        detailsHtml,
         buttonLabel,
         actionUrl,
         footnote: `Organizado por ${organizer?.displayName ?? 'Organizador'}. Si necesitas ayuda con este evento escribe a ${organizer?.supportEmail || organizer?.contactEmail || brand.supportEmail}.`,

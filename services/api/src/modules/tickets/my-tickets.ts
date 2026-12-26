@@ -4,7 +4,7 @@ import { db } from '../../db/index.js';
 import { ticketEvents, ticketOrders, tickets } from '../../db/schema/tickets.js';
 import { formatAuthFromAddress, getAuthMailerTransporter } from '../../lib/auth-email.js';
 import { getEmailBrandProfileForVertical } from '../../lib/email-brand.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, buildInfoBoxHtml, emailLinkHtml, emailListHtml, emailParagraphHtml, escapeHtml } from '../../lib/email-template.js';
 import { computeOrderAccessToken, formatClp, formatEventDateCl, resolveTicketsAppOrigin } from './utils.js';
 import { PAID_ORDER_STATUSES } from './pricing.js';
 
@@ -138,26 +138,19 @@ export async function recoverBuyerOrdersByEmail(input: {
 
     try {
         const brand = getEmailBrandProfileForVertical('tickets');
-        const listHtml = links
-            .map(
-                (item) =>
-                    `<li style="margin-bottom:10px;"><strong>${escapeHtml(item.title)}</strong> (${escapeHtml(item.date)}) — ${escapeHtml(item.publicId)} · <a href="${escapeHtml(item.url)}">Ver entradas y QR</a></li>`,
-            )
-            .join('');
+        const items = links.map((item) => `<strong>${escapeHtml(item.title)}</strong> (${escapeHtml(item.date)}) · ${escapeHtml(item.publicId)} · ${emailLinkHtml('Ver entradas y QR', item.url)}`);
+        const found = links.length === 1 ? 'Encontramos una compra asociada' : `Encontramos ${links.length} compras asociadas`;
         const first = links[0]!;
         const headline = 'Aquí tienes el acceso a tus entradas';
         const buttonLabel = 'Abrir mi entrada más reciente';
         const footnote = 'Por seguridad, no reenvíes estos enlaces a terceros si no deseas transferir tus entradas.';
-        const bodyHtml = `
-            <p style="margin:0 0 12px;">Encontramos ${links.length} compra(s) asociada(s) a <strong>${escapeHtml(normalizedEmail)}</strong>:</p>
-            <ul style="padding-left:18px;margin:12px 0;">${listHtml}</ul>
-        `;
         const emailPkg = buildActionEmailPackage({
             brand,
             preheader: 'Tus entradas y códigos QR en SimpleTickets',
             eyebrow: 'Recuperación de entradas',
             headline,
-            bodyHtml,
+            bodyHtml: emailParagraphHtml(`${found} a <strong>${escapeHtml(normalizedEmail)}</strong>.`),
+            detailsHtml: buildInfoBoxHtml({ bodyHtml: emailListHtml(items) }),
             buttonLabel,
             actionUrl: first.url,
             footnote,
@@ -171,7 +164,7 @@ export async function recoverBuyerOrdersByEmail(input: {
             text: buildActionEmailText({
                 appName: brand.appName,
                 headline,
-                body: `Encontramos ${links.length} compra(s) asociada(s) a ${normalizedEmail}. Accede aquí: ${first.url}`,
+                body: `${found} a ${normalizedEmail}. Accede aquí: ${first.url}`,
                 buttonLabel,
                 actionUrl: first.url,
                 footnote,

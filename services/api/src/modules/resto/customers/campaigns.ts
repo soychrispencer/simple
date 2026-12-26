@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { restoCampaignRecipients, restoCampaigns, restoCoupons, restoCustomers, restoLocations, type RestoCampaignSegment } from '../../../db/schema/resto.js';
 import { users } from '../../../db/schema/users.js';
-import { escapeHtml } from '../../../lib/email-template.js';
+import { getEmailBrandProfileForVertical } from '../../../lib/email-brand.js';
+import { buildActionEmailHtml, emailLinkHtml, emailParagraphs, escapeHtml } from '../../../lib/email-template.js';
 import { getMercadoPagoOperatorAppOrigin } from '../../mercadopago/operator-oauth.js';
 import { DomainError } from '../../platform/domain/errors.js';
 import { buildEvent, type CommandContext, type DomainEventEnvelope } from '../../platform/domain/events.js';
@@ -208,19 +209,17 @@ export function campaignMail(location: RestoLocationRow, input: { subject: strin
     const first = person.name.trim().split(/\s+/)[0];
     const menuUrl = appUrl(`/${location.slug}`);
     const leaveUrl = person.token ? appUrl(`/${location.slug}/suscripcion/${person.token}`) : null;
-    const font = 'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;';
-    const paragraphs = input.body.split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px;">${escapeHtml(part).replace(/\n/g, '<br />')}</p>`).join('');
-    const couponHtml = coupon ? `<div style="margin:8px 0 24px;padding:20px;border:2px dashed #FAB42F;border-radius:14px;text-align:center;"><div style="font-size:24px;font-weight:700;letter-spacing:0.08em;color:#111111;">${escapeHtml(coupon.code)}</div><div style="margin-top:6px;font-size:14px;color:#525252;">${escapeHtml(couponText(coupon, location))}</div></div>` : '';
     const address = [location.name, location.addressLine].filter(Boolean).join(', ');
-    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(input.subject)}</title></head>
-<body style="margin:0;padding:0;background:#f5f5f4;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;"><tr><td style="background:#ffffff;border-radius:18px;padding:36px 32px;${font}font-size:16px;line-height:1.6;color:#262626;">
-<div style="margin:0 0 20px;font-size:14px;font-weight:700;color:#111111;">${escapeHtml(location.name)}</div>
-<h1 style="margin:0 0 20px;font-size:26px;line-height:1.2;letter-spacing:-0.02em;color:#111111;">${escapeHtml(input.subject)}</h1>
-<p style="margin:0 0 16px;">Hola ${escapeHtml(first)},</p>${paragraphs}${couponHtml}
-<a href="${escapeHtml(menuUrl)}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:#FAB42F;color:#111111;font-weight:700;font-size:15px;text-decoration:none;">Ver la carta</a>
-</td></tr><tr><td style="padding:20px 12px;${font}font-size:12px;line-height:1.6;color:#737373;text-align:center;">Lo recibes porque aceptaste promociones de ${escapeHtml(address)}.<br />${leaveUrl ? `<a href="${escapeHtml(leaveUrl)}" style="color:#525252;">No quiero recibir más</a> · ` : ''}Enviado con SimpleResto</td></tr></table>
-</td></tr></table></body></html>`;
+    const leaveHtml = leaveUrl ? `${emailLinkHtml('No quiero recibir más', leaveUrl)} · ` : '';
+    const html = buildActionEmailHtml({
+        brand: getEmailBrandProfileForVertical('resto'),
+        sender: { name: location.name, footerHtml: `Lo recibes porque aceptaste promociones de ${escapeHtml(address)}.<br />${leaveHtml}Enviado con SimpleResto` },
+        headline: input.subject,
+        bodyHtml: emailParagraphs(`Hola ${first},\n\n${input.body}`),
+        highlight: coupon ? { label: 'Tu cupón', value: coupon.code, detail: couponText(coupon, location) } : null,
+        buttonLabel: 'Ver la carta',
+        actionUrl: menuUrl,
+    });
     const text = [`Hola ${first},`, input.body, ...(coupon ? [`Cupón ${coupon.code}: ${couponText(coupon, location)}`] : []), `Ver la carta: ${menuUrl}`, '—', `Lo recibes porque aceptaste promociones de ${address}.`, ...(leaveUrl ? [`No quiero recibir más: ${leaveUrl}`] : [])].join('\n\n');
     return {
         fromName: location.name, to: person.email, subject: input.subject, html, text,

@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { restoFiscalDocuments, restoLocations, restoPaymentOrders } from '../../../db/schema/resto.js';
 import { ensureEmailLogoCache } from '../../../lib/email-brand-logo.js';
 import { getEmailBrandProfile } from '../../../lib/email-brand.js';
-import { buildActionEmailPackage, buildActionEmailText, escapeHtml } from '../../../lib/email-template.js';
+import { buildActionEmailPackage, buildActionEmailText, emailParagraphs } from '../../../lib/email-template.js';
 import { getMercadoPagoOperatorAppOrigin } from '../../mercadopago/operator-oauth.js';
 import type { OpenFacturaGateway } from '../../openfactura/client.js';
 import { DomainError } from '../../platform/domain/errors.js';
@@ -84,7 +84,7 @@ export async function emailReceipt(db: any, send: SendReceiptMail, location: Res
     const actionUrl = `${origin}/${location.slug}/boleta/${document.publicToken}`;
     const footnote = `La envió ${location.name} con SimpleResto.`;
     const mail = buildActionEmailPackage({
-        brand, preheader: body, eyebrow: 'Boleta electrónica', headline, bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(body)}</p>`, buttonLabel: 'Ver boleta', actionUrl, footnote,
+        brand, preheader: body, eyebrow: 'Boleta electrónica', headline, bodyHtml: emailParagraphs(body), buttonLabel: 'Ver boleta', actionUrl, footnote,
     });
     try {
         await send({

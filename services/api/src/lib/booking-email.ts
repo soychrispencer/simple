@@ -1,12 +1,17 @@
 import { agendaNoShowPolicySentence, bookingTermsFromRecord } from '@simple/utils';
-import { getAgendaEmailBrand } from './email-brand.js';
+import { getEmailBrandProfileForVertical } from './email-brand.js';
 import {
     buildActionEmailPackage,
     buildDetailTableHtml,
     buildInfoBoxHtml,
-    buildStatusPillHtml,
+    capitalize,
+    emailLinkHtml,
+    emailListHtml,
+    emailParagraphs,
     escapeHtml,
     type ActionEmailPackage,
+    type EmailHighlight,
+    type EmailLink,
 } from './email-template.js';
 
 /** Condiciones que se recuerdan en el correo: plazo para cambiar, regla si no llega y enlace a las políticas. */
@@ -55,17 +60,11 @@ export function bookingPolicyLines(policies: BookingEmailPolicies, extra: string
     ];
 }
 
-function buildPoliciesBoxHtml(policies: BookingEmailPolicies, accent: string, extra: string[] = []): string {
-    const items = bookingPolicyLines(policies, extra)
-        .map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`)
-        .join('');
-    const link = policies.policiesUrl
-        ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(policies.policiesUrl)}" style="color:${accent};font-weight:600;">Ver políticas completas</a></p>`
-        : '';
+function buildPoliciesBoxHtml(policies: BookingEmailPolicies, extra: string[] = []): string {
+    const link = policies.policiesUrl ? emailLinkHtml('Ver políticas completas', policies.policiesUrl) : '';
     return buildInfoBoxHtml({
         title: 'Antes de tu cita',
-        tone: 'blue',
-        bodyHtml: `<ul style="margin:0;padding-left:18px;">${items}</ul>${link}`,
+        bodyHtml: emailListHtml(bookingPolicyLines(policies, extra).map(escapeHtml)) + link,
     });
 }
 
@@ -145,46 +144,40 @@ function formatMoneyLabel(raw: string | null | undefined, currency = 'CLP'): str
     return new Intl.NumberFormat('es-CL', { style: 'currency', currency: currency || 'CLP', maximumFractionDigits: 0 }).format(parsed);
 }
 
-function buildPaymentInstructionsBoxHtml(
-    data: Pick<BookingEmailData, 'price' | 'currency' | 'depositAmount' | 'paymentMethods'>,
-    accent: string,
-): string {
-    if (!data.paymentMethods) return '';
-    const priceStr = formatMoneyLabel(data.price, data.currency);
-    const depositStr = formatMoneyLabel(data.depositAmount, data.currency);
-    const advanceStr = depositStr ?? priceStr;
-    if (!advanceStr) return '';
+type AdvancePayment = {
+    /** Datos para pagar sin salir del correo (transferencia o instrucciones). */
+    boxHtml: string;
+    /** Enlace para pagar: pasa a ser el botón del correo. */
+    action: EmailLink | null;
+};
 
-    if (data.paymentMethods.checkoutUrl) {
-        return buildInfoBoxHtml({
-            title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
-            tone: 'amber',
-            bodyHtml: `${depositStr ? 'El abono' : 'El anticipo'} es de <strong>${escapeHtml(advanceStr)}</strong>.<br/><br/><a href="${escapeHtml(data.paymentMethods.checkoutUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${accent};color:#fff;text-decoration:none;font-weight:700;">Pagar ahora</a>`,
-        });
+function describeAdvancePayment(data: Pick<BookingEmailData, 'price' | 'currency' | 'depositAmount' | 'paymentMethods'>): AdvancePayment {
+    const none: AdvancePayment = { boxHtml: '', action: null };
+    const methods = data.paymentMethods;
+    const depositStr = formatMoneyLabel(data.depositAmount, data.currency);
+    const amount = depositStr ?? formatMoneyLabel(data.price, data.currency);
+    if (!methods || !amount) return none;
+
+    const payUrl = methods.checkoutUrl || (methods.bankTransferData ? null : methods.paymentLinkUrl);
+    if (payUrl) return { boxHtml: '', action: { label: `${depositStr ? 'Pagar abono de' : 'Pagar'} ${amount}`, url: payUrl } };
+
+    if (methods.bankTransferData) {
+        const bank = methods.bankTransferData;
+        const rows = [
+            [depositStr ? 'Abono' : 'Monto', amount],
+            ['Banco', bank.bank],
+            ['Tipo de cuenta', bank.accountType],
+            ['N° de cuenta', bank.accountNumber],
+            ['Titular', bank.holderName],
+            ['RUT', bank.holderRut],
+            ['Alias', bank.alias],
+        ].flatMap(([label, value]) => (label && value ? [{ label, value }] : []));
+        return { boxHtml: buildDetailTableHtml(rows, { title: 'Pago por transferencia' }), action: null };
     }
-    if (data.paymentMethods.bankTransferData) {
-        const bt = data.paymentMethods.bankTransferData;
-        return buildInfoBoxHtml({
-            title: 'Pago por transferencia',
-            tone: 'green',
-            bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/>Banco: ${escapeHtml(bt.bank ?? '')}<br/>Tipo: ${escapeHtml(bt.accountType ?? '')}<br/>N° cuenta: ${escapeHtml(bt.accountNumber ?? '')}<br/>Titular: ${escapeHtml(bt.holderName ?? '')}<br/>RUT: ${escapeHtml(bt.holderRut ?? '')}${bt.alias ? `<br/>Alias: ${escapeHtml(bt.alias)}` : ''}`,
-        });
+    if (methods.instructions) {
+        return { boxHtml: buildInfoBoxHtml({ title: `Cómo pagar ${amount}`, bodyHtml: escapeHtml(methods.instructions) }), action: null };
     }
-    if (data.paymentMethods.paymentLinkUrl) {
-        return buildInfoBoxHtml({
-            title: depositStr ? 'Abono para confirmar tu hora' : 'Pago anticipado requerido',
-            tone: 'amber',
-            bodyHtml: `${depositStr ? 'Abono' : 'Monto'}: <strong>${escapeHtml(advanceStr)}</strong><br/><br/><a href="${escapeHtml(data.paymentMethods.paymentLinkUrl)}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:${accent};color:#fff;text-decoration:none;font-weight:700;">Ir al link de pago</a>`,
-        });
-    }
-    if (data.paymentMethods.instructions) {
-        return buildInfoBoxHtml({
-            title: 'Instrucciones de pago',
-            tone: 'amber',
-            bodyHtml: escapeHtml(data.paymentMethods.instructions),
-        });
-    }
-    return '';
+    return none;
 }
 
 function toGcalTimestamp(d: Date): string {
@@ -211,51 +204,33 @@ export function buildGoogleCalendarAddUrl(data: {
 export function buildBookingEmailPackage(
     data: BookingEmailData & { cancelUrl: string; appUrl: string },
 ): ActionEmailPackage {
-    const brand = getAgendaEmailBrand();
     const state = getBookingEmailState(data);
-    const isConfirmed = state === 'confirmed';
     const label = state === 'payment_pending' ? 'Pendiente de pago'
         : state === 'approval_pending' ? 'Pendiente de aprobación'
-        : 'Confirmada';
+        : 'Cita confirmada';
     const text = state === 'payment_pending' ? 'Tu cita está pendiente de pago. Completa el anticipo para continuar.'
         : state === 'approval_pending' ? 'Recibimos tu solicitud y el profesional la revisará pronto.'
         : 'Tu cita está confirmada. Te esperamos.';
-    const dateStr = fmtBookingDateTime(data.startsAt, data.timezone);
     const durationStr = data.durationMinutes >= 60
-        ? `${Math.floor(data.durationMinutes / 60)}h${data.durationMinutes % 60 ? ` ${data.durationMinutes % 60}min` : ''}`
+        ? `${Math.floor(data.durationMinutes / 60)} h${data.durationMinutes % 60 ? ` ${data.durationMinutes % 60} min` : ''}`
         : `${data.durationMinutes} min`;
     const isInPerson = data.modality === 'presential' || data.modality === 'presencial';
-    const modalityStr = isInPerson ? 'Presencial' : 'Online (videollamada)';
-    const priceStr = data.price && parseFloat(data.price) > 0
-        ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(parseFloat(data.price))
-        : null;
-    const depositStr = data.depositAmount && parseFloat(data.depositAmount) > 0
-        ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: data.currency || 'CLP', maximumFractionDigits: 0 }).format(parseFloat(data.depositAmount))
-        : null;
-    // Lo que se paga ahora: el abono si lo hay; si no, el total.
-    const advanceStr = depositStr ?? priceStr;
+    const priceStr = formatMoneyLabel(data.price, data.currency);
+    const depositStr = formatMoneyLabel(data.depositAmount, data.currency);
 
-    const detailRows = [
-        { label: 'Fecha y hora', value: dateStr },
-        ...(data.serviceName
-            ? [{ label: 'Servicio', value: `${data.serviceName} · ${durationStr}` }]
-            : [{ label: 'Duración', value: durationStr }]),
-        {
-            label: 'Modalidad',
-            value: `${modalityStr}${data.location ? ` · ${data.location}` : ''}`,
-        },
+    let detailsHtml = buildDetailTableHtml([
+        { label: 'Profesional', value: data.professionalName },
+        ...(data.serviceName ? [{ label: 'Servicio', value: data.serviceName }] : []),
+        { label: 'Modalidad', value: isInPerson ? 'Presencial' : 'Online (videollamada)' },
+        ...(data.location ? [{ label: 'Lugar', value: data.location }] : []),
         ...(priceStr ? [{ label: 'Precio', value: priceStr }] : []),
         ...(depositStr && priceStr ? [{ label: 'Abono', value: `${depositStr} (el resto se paga en la cita)` }] : []),
-    ];
+    ]);
 
-    let extraHtml = `<div style="margin-bottom:16px;">${buildStatusPillHtml(label, isConfirmed ? 'success' : 'warning')}</div>`;
-    extraHtml += buildDetailTableHtml(detailRows);
-
-    if (!isInPerson && data.meetingUrl && isConfirmed) {
-        extraHtml += buildInfoBoxHtml({
-            title: 'Enlace de videollamada',
-            tone: 'blue',
-            bodyHtml: `<a href="${escapeHtml(data.meetingUrl)}" style="color:#1d4ed8;word-break:break-all;">${escapeHtml(data.meetingUrl)}</a>`,
+    if (!isInPerson && data.meetingUrl && state === 'confirmed') {
+        detailsHtml += buildInfoBoxHtml({
+            title: 'Enlace de la videollamada',
+            bodyHtml: emailLinkHtml(data.meetingUrl, data.meetingUrl),
         });
     }
 
@@ -265,22 +240,16 @@ export function buildBookingEmailPackage(
             : data.seriesFrequency === 'biweekly' ? 'quincenal'
             : data.seriesFrequency === 'monthly' ? 'mensual'
             : 'recurrente';
-        const list = seriesDates
-            .map((d, i) => `<li style="margin:0 0 6px;">${i + 1}. ${escapeHtml(fmtBookingDateTime(d, data.timezone))}</li>`)
-            .join('');
-        extraHtml += buildInfoBoxHtml({
+        detailsHtml += buildInfoBoxHtml({
             title: `Cita ${freqLabel} · ${seriesDates.length} sesiones`,
-            tone: 'blue',
-            bodyHtml: `<ul style="margin:0;padding-left:18px;">${list}</ul>`,
+            bodyHtml: emailListHtml(seriesDates.map((date) => escapeHtml(fmtBookingDateTime(date, data.timezone)))),
         });
     }
 
-    if (state === 'payment_pending' && data.paymentMethods && advanceStr) {
-        extraHtml += buildPaymentInstructionsBoxHtml(data, brand.accent);
-    }
-
+    const payment = state === 'payment_pending' ? describeAdvancePayment(data) : { boxHtml: '', action: null };
+    detailsHtml += payment.boxHtml;
     if (data.policies && data.status !== 'cancelled') {
-        extraHtml += buildPoliciesBoxHtml(data.policies, brand.accent, bookingPolicyExtra(data));
+        detailsHtml += buildPoliciesBoxHtml(data.policies, bookingPolicyExtra(data));
     }
 
     const gcalUrl = buildGoogleCalendarAddUrl({
@@ -290,19 +259,34 @@ export function buildBookingEmailPackage(
         location: isInPerson ? (data.location ?? null) : (data.meetingUrl ?? 'Online'),
         details: data.cancelUrl ? `Gestionar mi cita: ${data.cancelUrl}` : null,
     });
-    extraHtml += `<p style="margin:20px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(gcalUrl)}" style="color:${brand.accent};font-weight:600;">Agregar a Google Calendar</a> &nbsp;·&nbsp; <a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Gestionar mi cita (cambiar hora o cancelar)</a></p>`;
+    const manage: EmailLink = { label: 'Cambiar hora o cancelar', url: data.cancelUrl || data.appUrl };
+    const status: EmailLink = { label: 'Ver estado del pago', url: bookingEmailActionUrl(data) };
+    const main = state === 'payment_pending' ? (payment.action ?? status) : { label: 'Ver mi cita', url: manage.url };
 
     return buildActionEmailPackage({
-        brand,
+        brand: getEmailBrandProfileForVertical('agenda'),
         preheader: data.rescheduled ? 'Nuevo horario de tu cita' : label,
-        eyebrow: 'Agenda',
+        eyebrow: label,
         headline: data.rescheduled ? `Reprogramaste tu cita con ${data.professionalName}` : `Tu cita con ${data.professionalName}`,
-        bodyHtml: `<p style="margin:0 0 16px;">${escapeHtml(text)}</p>`,
-        buttonLabel: state === 'payment_pending' ? 'Ver estado del pago' : 'Ver en SimpleAgenda',
-        actionUrl: bookingEmailActionUrl(data),
-        footnote: `Dudas sobre la cita: contacta a ${data.professionalName}.`,
-        extraHtml,
+        bodyHtml: emailParagraphs(text),
+        highlight: bookingHighlight(data.startsAt, data.timezone, durationStr),
+        detailsHtml,
+        buttonLabel: main.label,
+        actionUrl: main.url,
+        links: [
+            { label: 'Agregar a Google Calendar', url: gcalUrl },
+            ...(payment.action ? [status] : []),
+            manage,
+        ],
+        footnote: `Si tienes dudas sobre la cita, contacta a ${data.professionalName}.`,
     });
+}
+
+/** «Martes 1 de diciembre, 11:00 h» en grande y la duración debajo. */
+function bookingHighlight(startsAt: Date, timezone: string, duration: string): EmailHighlight {
+    const day = startsAt.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: timezone }).replace(',', '');
+    const time = startsAt.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timezone });
+    return { label: 'Fecha y hora', value: `${capitalize(day)}, ${time} h`, detail: duration };
 }
 
 export type AppointmentReminderKind = '24h' | '30min' | 'manual';
@@ -323,36 +307,34 @@ export function buildAppointmentReminderEmailPackage(data: {
     depositAmount?: string | null;
     paymentMethods?: BookingEmailData['paymentMethods'];
 }): ActionEmailPackage {
-    const brand = getAgendaEmailBrand();
     const kind = data.kind ?? '24h';
     const isSoon = kind === '30min';
     const isManual = kind === 'manual';
-    const locationLine = data.modality === 'online'
-        ? (data.meetingUrl ? `Enlace: ${data.meetingUrl}` : 'Modalidad: Online')
-        : (data.location ? `Lugar: ${data.location}` : 'Modalidad: Presencial');
+    const isOnline = data.modality === 'online';
 
-    let extraHtml = buildDetailTableHtml([
+    const payment = describeAdvancePayment({
+        price: data.price ?? null,
+        currency: data.currency ?? 'CLP',
+        depositAmount: data.depositAmount ?? null,
+        paymentMethods: data.paymentMethods,
+    });
+    let detailsHtml = buildDetailTableHtml([
         { label: 'Profesional', value: data.professionalName },
-        { label: 'Cuándo', value: data.dateLabel },
-        { label: 'Detalle', value: locationLine },
+        { label: 'Modalidad', value: isOnline ? 'Online (videollamada)' : 'Presencial' },
+        ...(!isOnline && data.location ? [{ label: 'Lugar', value: data.location }] : []),
     ]);
-    if (data.paymentMethods) {
-        extraHtml += buildPaymentInstructionsBoxHtml({
-            price: data.price ?? null,
-            currency: data.currency ?? 'CLP',
-            depositAmount: data.depositAmount ?? null,
-            paymentMethods: data.paymentMethods,
-        }, brand.accent);
+    if (isOnline && data.meetingUrl) {
+        detailsHtml += buildInfoBoxHtml({ title: 'Enlace de la videollamada', bodyHtml: emailLinkHtml(data.meetingUrl, data.meetingUrl) });
     }
-    if (data.policies && (kind === '24h' || kind === 'manual')) {
-        extraHtml += buildPoliciesBoxHtml(data.policies, brand.accent);
-    }
-    if (data.cancelUrl) {
-        extraHtml += `<p style="margin:16px 0 0;font-size:13px;color:#64748b;"><a href="${escapeHtml(data.cancelUrl)}" style="color:${brand.accent};font-weight:600;">Cambiar hora o cancelar</a></p>`;
-    }
+    detailsHtml += payment.boxHtml;
+    if (data.policies && !isSoon) detailsHtml += buildPoliciesBoxHtml(data.policies);
+
+    const manage: EmailLink = { label: 'Cambiar hora o cancelar', url: data.cancelUrl || data.appUrl };
+    const join: EmailLink | null = isSoon && isOnline && data.meetingUrl ? { label: 'Entrar a la videollamada', url: data.meetingUrl } : null;
+    const main = join ?? payment.action ?? { label: 'Ver mi cita', url: manage.url };
 
     return buildActionEmailPackage({
-        brand,
+        brand: getEmailBrandProfileForVertical('agenda'),
         preheader: isSoon
             ? `Recordatorio: cita en ~30 min con ${data.professionalName}`
             : isManual
@@ -364,10 +346,12 @@ export function buildAppointmentReminderEmailPackage(data: {
             : isManual
                 ? 'Recordatorio de tu cita'
                 : 'Tu cita es mañana',
-        bodyHtml: `<p style="margin:0;">Hola ${escapeHtml(data.clientName)}, te recordamos que tienes una cita programada.</p>`,
-        buttonLabel: 'Ver detalle',
-        actionUrl: data.cancelUrl || data.appUrl,
+        bodyHtml: emailParagraphs(`Hola ${data.clientName}, te recordamos que tienes una cita programada.`),
+        highlight: { label: 'Fecha y hora', value: capitalize(data.dateLabel) },
+        detailsHtml,
+        buttonLabel: main.label,
+        actionUrl: main.url,
+        links: [...(join && payment.action ? [payment.action] : []), manage],
         footnote: 'Si ya no puedes asistir, cambia la hora o cancela con anticipación.',
-        extraHtml,
     });
 }
