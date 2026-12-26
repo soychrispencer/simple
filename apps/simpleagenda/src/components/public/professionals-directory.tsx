@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
     interleaveDirectoryGridItems,
@@ -9,7 +9,7 @@ import {
     OperatorSearchShell,
 } from '@simple/ui/operator-directory';
 import { InlineResultAd } from '@simple/ui/public-advertising';
-import { splitDirectoryByBoostOrder } from '@simple/utils';
+import { publicFetch, splitDirectoryByBoostOrder } from '@simple/utils';
 import { PublicProfessionalCard } from '@/components/public/public-professional-card';
 import type { MarketplaceProfessional } from '@/lib/marketplace-professionals';
 import {
@@ -17,6 +17,7 @@ import {
     AGENDA_DIRECTORY_SEARCH_FIELDS,
     AGENDA_DIRECTORY_SORT_OPTIONS,
     agendaDirectoryActiveFilterChips,
+    agendaDirectoryFiltersToParams,
     agendaDirectoryHref,
     EMPTY_AGENDA_DIRECTORY_FILTERS,
     parseAgendaDirectoryParams,
@@ -42,18 +43,32 @@ function sortProfessionals(items: MarketplaceProfessional[], sort: AgendaDirecto
 }
 
 type Props = {
-    /** Ya filtrados por el servidor; `null` si no se pudieron cargar. */
-    professionals: MarketplaceProfessional[] | null;
+    /** Los que ya trajo el servidor; `null` si hay que pedirlos desde aquí. */
+    initial: MarketplaceProfessional[] | null;
     /** Los que pagan por aparecer primero. */
     boostedOrder: string[];
 };
 
 /** El buscador de profesionales. La página lo monta de nuevo con cada búsqueda. */
-export function ProfessionalsDirectory({ professionals, boostedOrder }: Props) {
+export function ProfessionalsDirectory({ initial, boostedOrder }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const filters = useMemo(() => parseAgendaDirectoryParams(searchParams), [searchParams]);
     const [draft, setDraft] = useState(filters);
+    const [professionals, setProfessionals] = useState(initial);
+    const [loading, setLoading] = useState(!initial);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        const data = await publicFetch<{ items?: MarketplaceProfessional[] }>(`/api/public/agenda/marketplace/professionals?${agendaDirectoryFiltersToParams(filters).toString()}`);
+        setProfessionals(data?.items ?? null);
+        setLoading(false);
+    }, [filters]);
+
+    useEffect(() => {
+        if (!initial) void load();
+    }, [initial, load]);
+
     const items = useMemo(() => sortProfessionals(professionals ?? [], filters.sort), [filters.sort, professionals]);
 
     const submitSearch = (event: FormEvent) => {
@@ -66,7 +81,7 @@ export function ProfessionalsDirectory({ professionals, boostedOrder }: Props) {
     };
 
     const activeChips = useMemo(() => agendaDirectoryActiveFilterChips(filters), [filters]);
-    const status = !professionals ? 'No disponible por ahora' : `${items.length} profesional${items.length === 1 ? '' : 'es'}`;
+    const status = loading ? 'Buscando…' : !professionals ? 'No disponible por ahora' : `${items.length} profesional${items.length === 1 ? '' : 'es'}`;
 
     const { boosted, regular } = useMemo(
         () => splitDirectoryByBoostOrder(items, boostedOrder, (item) => item.slug),
@@ -114,9 +129,9 @@ export function ProfessionalsDirectory({ professionals, boostedOrder }: Props) {
             // El rubro elegido ya se ve marcado arriba.
             filterChips={activeChips.filter((chip) => chip.id !== 'profession' || !QUICK_PROFESSION_CHIPS.some((quick) => quick.value === filters.profession.toLowerCase()))}
             clearFiltersHref={agendaDirectoryHref(EMPTY_AGENDA_DIRECTORY_FILTERS)}
-            loading={false}
+            loading={loading}
             error={professionals ? null : 'No pudimos cargar los profesionales. Inténtalo de nuevo.'}
-            onRetry={() => router.refresh()}
+            onRetry={() => void load()}
             empty={items.length === 0}
         >
             <OperatorDirectoryGrid>
