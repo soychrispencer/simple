@@ -110,12 +110,13 @@ export function TiendasPanelShell({ children }: { children: ReactNode }) {
                 name: displayName,
                 role: roleLabel,
                 avatar: storeMeta?.logoUrl ?? user?.avatar ?? undefined,
+                email: user?.email,
             }}
             roleLabel={roleLabel}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
-            footerHref="/explorar"
-            footerLabel="Ver productos"
+            footerHref="/"
+            footerLabel="Volver al sitio"
             bottomNav={<TiendasPanelBottomNav pendingOrders={storeMeta?.pendingActionCount} />}
             frame={{
                 appId: 'simpletiendas',

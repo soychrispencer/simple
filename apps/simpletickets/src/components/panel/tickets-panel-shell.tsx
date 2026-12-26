@@ -1,5 +1,7 @@
 'use client';
 
+import { MarketplaceNotificationBell } from '@simple/marketplace-header';
+import { fetchTicketsNotifications } from '@/lib/notifications';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@simple/auth';
@@ -69,14 +71,15 @@ export function TicketsPanelShell({ children }: { children: ReactNode }) {
                 name: user?.name?.trim() || 'Organizador',
                 role: accountRole ?? 'owner',
                 avatar: user?.avatar ?? undefined,
+                email: user?.email,
             }}
             roleLabel={roleLabel}
             activeHref={activeHref}
             accountHref="/panel/mi-cuenta"
             footerHref="/"
-            footerLabel="Ver eventos"
+            footerLabel="Volver al sitio"
             bottomNav={<TicketsPanelBottomNav />}
-            frame={{ appId: 'simpletickets', onLogout: () => void logout(), context: spaces }}
+            frame={{ appId: 'simpletickets', notificationSlot: <MarketplaceNotificationBell fetchPanelNotifications={fetchTicketsNotifications} />, onLogout: () => void logout(), context: spaces }}
             commandPalette={commandPalette}
             isVerified={!user || user.status === 'verified'}
         >

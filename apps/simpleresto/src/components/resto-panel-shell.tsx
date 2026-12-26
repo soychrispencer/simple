@@ -4,6 +4,8 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
+import { RestoBell } from '@/components/resto-bell';
+import { restoPanelLinks } from '@/lib/panel-links';
 import { buildPanelNav, PanelBottomNav, panelBarItem, PanelButton, PanelHeaderTabs, PanelLoadingFrame, PanelNotice, PanelShell, panelTabCommands, type PanelCommandItem } from '@simple/ui/panel';
 import { AreaTabs } from '@/components/area-tabs';
 import { OfflineBar } from '@/components/offline/offline-bar';
@@ -40,12 +42,12 @@ function Header() {
             brandAppId="simpleresto"
             appSwitcher
             desktopNavigationAt="lg"
-            homeHref="/panel"
+            homeHref="/"
             publicLinks={[]}
-            getPanelNavItems={() => []}
+            getPanelNavItems={restoPanelLinks}
             isPanelNavActive={() => false}
             fetchPanelNotifications={async () => []}
-            notificationSlot={<></>}
+            notificationSlot={<RestoBell />}
             showPrimaryAction={false}
         />
     );
@@ -117,7 +119,7 @@ export function RestoPanelShell({ children }: { children: ReactNode }) {
 
 function ShellFrame({ userName, role, drawerTitle, children }: { userName: string; role: keyof typeof ROLE_LABEL; drawerTitle: string; children: ReactNode }) {
     const { state, activeLocation, can } = useResto();
-    const { logout } = useAuth();
+    const { user, logout } = useAuth();
     const pathname = usePathname() ?? '/panel';
     const manyLocations = state.status === 'ready' && state.context.locations.length > 1;
     const seesSales = can('sales:read');
@@ -155,14 +157,14 @@ function ShellFrame({ userName, role, drawerTitle, children }: { userName: strin
             <PanelShell
                 navItems={navItems}
                 activeHref={activeHref}
-                user={{ name: userName, role: ROLE_LABEL[role] }}
+                user={{ name: userName, role: ROLE_LABEL[role], avatar: user?.avatar, email: user?.email }}
                 roleLabel={ROLE_LABEL[role]}
                 accountHref="/panel/mi-cuenta"
                 footerHref="/"
                 footerLabel="Volver al sitio"
                 mobileDrawerTitle={drawerTitle}
                 bottomNav={bottomNav}
-                frame={{ appId: 'simpleresto', onLogout: () => void logout() }}
+                frame={{ appId: 'simpleresto', notificationSlot: <RestoBell />, onLogout: () => void logout() }}
                 commandPalette={{ items: commands, placeholder: 'Buscar una sección o un ajuste…' }}
             >
                 <div className="container-app print:hidden">

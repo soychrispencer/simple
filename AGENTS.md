@@ -22,6 +22,8 @@ mismo diseño, mismo orden, mismas piezas. Lo que cambia es el oficio y un color
 | Menú, nombre, ícono y orden de las secciones | `buildPanelNav` y `panel-tree.ts` (único lugar donde se deciden) |
 | Marco del panel | `SimplePage`, `SimpleBar`; en marketplaces, `MarketplacePanelShell` |
 | Título de una página, con sus acciones | `PanelPageHeader` (`countTitle` para «12 clientes») |
+| Menú de la cuenta (sitio y panel) | `PanelAccountMenu` |
+| Botones de la página, junto al título | `PanelTitleActions` (ya viene en `PanelPageHeader` y `PanelHome`) |
 | Inicio | `PanelHome`, `PanelHomeHeader`, `PanelHomeMain`, `PanelHomeSide` |
 | Números | `PanelNumbers`, `PanelBarsCard`, `PanelMonthsCard`, `PanelFiguresCard` |
 | Clientes y fichas | `PanelPeopleList`, `PanelPersonHeader`, `PanelTimeline` |
@@ -51,6 +53,9 @@ Configuración. Entre Inicio y Clientes va lo propio del oficio.
 - Blanco, negro y grises. El color de la app va en su ícono, una acción o **un bloque por pantalla**, con texto negro encima.
 - El bloque de color muestra lo más útil ahora y el botón para resolverlo.
 - **Un botón negro**, arriba a la derecha y solo para crear. Las acciones de cada fila son grises.
+- Arriba a la derecha, en el sitio y en el panel, el orden es siempre avisos, modo, cuenta y al final un solo botón grande.
+  Miden lo mismo y quedan a la misma altura: `--container-pad` y `--header-gap` en el tema.
+- En los menús cada ícono va en su círculo; la sección abierta va en gris, con su círculo negro.
 - Los botones llevan nombre; un ícono solo no basta.
 - El título dice la verdad del momento: «Tienes 2 pedidos por atender», no «Panel».
 - Una sección vacía es una tarjeta con un botón.

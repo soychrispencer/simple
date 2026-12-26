@@ -72,7 +72,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
     return (
         <SharedPanelShell
             navItems={navItems}
-            user={{ name: userName, role: roleLabel, avatar: user?.avatar }}
+            user={{ name: userName, role: roleLabel, avatar: user?.avatar, email: user?.email }}
             roleLabel={roleLabel}
             footerHref="/"
             footerLabel="Volver al sitio"

@@ -137,10 +137,11 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
     }
 
     const choosing = loadState === 'ready' && roles.length === 0;
+    // En el computador el perfil se elige en el menú de la cuenta: aquí no queda un hueco.
     if (!creatingRole && !choosing && !error) return null;
 
     return (
-        <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0 lg:pb-4">
+        <div className={`container-app flex flex-col items-end gap-2 pt-3 lg:pt-0 lg:pb-4 ${creatingRole || error ? '' : 'lg:hidden'}`}>
             {creatingRole ? <PanelNotice className="w-full"><p>Preparando tu perfil de {ROLE_LABELS[creatingRole].toLowerCase()}…</p></PanelNotice> : null}
             {choosing && !creatingRole ? (
                 <label className="flex w-full items-center gap-2 lg:hidden">

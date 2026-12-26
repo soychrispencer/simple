@@ -280,21 +280,7 @@ export default function PanelHomePage() {
             <PanelHomeHeader
                 title={headline}
                 description={dateLabel}
-                actions={<>
-                    {publicUrl ? (
-                        <button
-                            type="button"
-                            onClick={() => void handleCopyPublicLink()}
-                            className="simple-chip"
-                            aria-label={copiedLink ? 'Enlace copiado' : 'Copiar mi enlace de reservas'}
-                            title="Copiar mi enlace de reservas"
-                        >
-                            {copiedLink ? <><IconCheck size={18} aria-hidden /> Copiado</> : <><IconLink size={18} aria-hidden /> Copiar mi enlace</>}
-                        </button>
-                    ) : null}
-                    {/* En celular y tablet, «Nueva» está en la barra de abajo. */}
-                    <PanelHomeAction href="/panel/agenda?nueva=1" label="Nueva cita" />
-                </>}
+                actions={<PanelHomeAction href="/panel/agenda?nueva=1" label="Nueva cita" />}
             />
 
             {loadError && (
@@ -424,6 +410,18 @@ export default function PanelHomePage() {
                                 onSaved={() => void fetchAgendaStats().then(setStats, () => undefined)}
                             />
                         </HomeStats>}
+
+                        {publicUrl ? (
+                            <section className="simple-card grid gap-4 p-5" aria-label="Tu enlace de reservas">
+                                <div>
+                                    <h2 className="font-semibold">Tu enlace de reservas</h2>
+                                    <p className="mt-1 truncate text-sm text-(--fg-muted)">{publicUrl.replace('https://', '')}</p>
+                                </div>
+                                <button type="button" onClick={() => void handleCopyPublicLink()} className="simple-chip simple-chip--soft w-full justify-center">
+                                    {copiedLink ? <><IconCheck size={18} aria-hidden /> Copiado</> : <><IconLink size={18} aria-hidden /> Copiar mi enlace</>}
+                                </button>
+                            </section>
+                        ) : null}
 
                         {profile && !hasProAccess && (
                             <Link href="/panel/configuracion/plan" className="simple-stat">

@@ -29,6 +29,8 @@ export {
 } from './panel-fields';
 export { PanelFilterChip, type PanelFilterChipProps } from './panel-filter-chip';
 export { PanelShell, PANEL_MOBILE_MENU_EVENT, openPanelMobileMenu, type PanelShellProps } from './panel-shell';
+export { PanelAccountMenu, type PanelAccountMenuProps } from './panel-account-menu';
+export { PanelTitleActions } from './panel-title-actions';
 export {
     PanelCommandPalette,
     PANEL_COMMAND_PALETTE_EVENT,

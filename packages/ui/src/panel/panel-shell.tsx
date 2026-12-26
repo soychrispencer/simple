@@ -3,12 +3,12 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { IconSearch, IconUser, IconX } from '@tabler/icons-react';
+import { IconSearch, IconX } from '@tabler/icons-react';
 import type { SimpleAppId } from '@simple/config';
-import { resolveAccountAvatarUrl } from '@simple/utils';
 import { resolveActiveNavHref } from './resolve-active-nav';
 import { PanelFrameSidebar } from './panel-frame-sidebar';
 import { PanelFrameTools } from './panel-frame-tools';
+import { PanelAccountAvatar } from './panel-account-menu';
 import { PanelAccountActions } from './panel-account-actions';
 import { PanelNavItems, type NavItem, type UserInfo } from './panel-nav-items';
 import { PanelCommandPalette, openPanelCommandPalette, type PanelCommandPaletteProps } from './panel-command-palette';
@@ -43,10 +43,8 @@ export type PanelShellProps = {
     activePathname?: string;
     /** Override del ítem activo en sidebar y drawer (p. ej. desde `panelSectionHref`). */
     activeHref?: string | null;
-    /** Dirección de «Tu cuenta», dentro del menú que se abre al tocar tu foto. */
+    /** Página de la cuenta, si el menú no tiene Configuración. */
     accountHref?: string | null;
-    /** Texto de esa opción (por defecto «Tu cuenta»). */
-    accountLabel?: string;
     /** Buscador rápido (Ctrl+K). Si no se entrega, busca entre las secciones del menú; con `null` no se muestra. */
     commandPalette?: PanelCommandPaletteProps | null;
     /** Reemplaza la tarjeta de la cuenta en el menú lateral y el del celular (p. ej. ingreso para visitas). */
@@ -55,28 +53,13 @@ export type PanelShellProps = {
     frame: { appId: SimpleAppId; notificationSlot?: ReactNode; onLogout?: () => void; tools?: ReactNode; context?: ReactNode };
 };
 
-/** La foto, o el mismo ícono que en el encabezado del sitio. */
-function PanelUserAvatar({ user }: { user: UserInfo }) {
-    const avatarSrc = resolveAccountAvatarUrl(user.avatar);
-    const [imageFailed, setImageFailed] = useState(false);
-
-    useEffect(() => {
-        setImageFailed(false);
-    }, [avatarSrc]);
-
-    if (avatarSrc && !imageFailed) {
-        return <img src={avatarSrc} alt="" className="size-full object-cover" onError={() => setImageFailed(true)} />;
-    }
-    return <IconUser size={20} stroke={1.8} aria-hidden />;
-}
-
 export function PanelShell({
     children,
     navItems,
     user,
     roleLabel,
     footerHref = null,
-    footerLabel = 'Mi cuenta',
+    footerLabel,
     bottomNav,
     chromeEnabled = true,
     showVerificationBanner = true,
@@ -86,7 +69,6 @@ export function PanelShell({
     activePathname,
     activeHref: activeHrefOverride,
     accountHref = null,
-    accountLabel = 'Tu cuenta',
     commandPalette: commandPaletteProp,
     accountSlot,
     frame,
@@ -147,7 +129,8 @@ export function PanelShell({
         return () => window.removeEventListener(mobileMenuEventName, onOpenPanelMenu);
     }, [mobileMenuEventName, showChrome]);
 
-    const avatar = <PanelUserAvatar user={{ ...user, name: userName, role: roleLabel }} />;
+    const settings = navItems.find((item) => item.sectionHidden);
+    const onLogout = accountSlot ? undefined : frame.onLogout;
 
     return (
         <div className={`flex min-h-[calc(100vh-64px)] w-full ${showChrome ? 'simple-frame' : ''}`} data-collapsed={collapsed || undefined} data-bell={frame.notificationSlot ? '' : undefined}>
@@ -173,7 +156,7 @@ export function PanelShell({
                     />
                     <aside className="panel-mobile-menu" role="dialog" aria-modal="true" aria-label={mobileDrawerTitle}>
                         <div className="mb-4 flex items-center gap-3">
-                            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--bg-muted)">{avatar}</span>
+                            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--bg-muted)"><PanelAccountAvatar src={user.avatar} /></span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate font-semibold">{userName}</span>
                                 <span className="block truncate text-sm text-(--fg-muted)">{roleLabel}</span>
@@ -195,11 +178,10 @@ export function PanelShell({
                         </nav>
                         <div className="mt-3 border-t border-(--border) pt-3">
                             <PanelAccountActions
-                                accountHref={accountSlot ? null : accountHref}
-                                accountLabel={accountLabel}
                                 siteHref={footerHref}
                                 siteLabel={footerLabel}
-                                onLogout={accountSlot ? undefined : frame.onLogout}
+                                settingsHref={accountSlot || settings ? null : accountHref}
+                                onLogout={onLogout}
                                 onNavigate={() => setMobileOpen(false)}
                             />
                         </div>
@@ -207,20 +189,17 @@ export function PanelShell({
                 </div>
             ) : null}
 
-            <section className="relative min-w-0 flex-1 overflow-x-clip">
+            <section className="simple-frame__page relative min-w-0 flex-1 overflow-x-clip">
                 {showChrome ? (
                     <PanelFrameTools
                         notificationSlot={frame.notificationSlot}
-                        avatar={avatar}
-                        userName={userName}
-                        roleLabel={roleLabel}
-                        accountHref={accountHref}
-                        accountLabel={accountLabel}
+                        user={{ name: userName, detail: user.email ?? roleLabel, avatar: user.avatar }}
                         siteHref={footerHref}
                         siteLabel={footerLabel}
-                        onLogout={frame.onLogout}
+                        settingsHref={settings?.href ?? accountHref}
+                        onLogout={onLogout}
                         context={frame.context}
-                        tools={frame.tools}
+                        extra={frame.tools}
                         guestSlot={accountSlot}
                     />
                 ) : null}

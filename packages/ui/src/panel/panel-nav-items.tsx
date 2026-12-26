@@ -22,6 +22,7 @@ export type UserInfo = {
     name: string;
     role: string;
     avatar?: string;
+    email?: string | null;
 };
 
 type PanelNavItemsProps = {

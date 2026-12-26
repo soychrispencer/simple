@@ -12,8 +12,11 @@
 :root {
     --app-color: #0b0b0c;
     --app-color-contrast: #0b0b0c;
-    /* Margen de la página; las filas que se deslizan lo usan para llegar al borde. */
-    --container-pad: clamp(1.25rem, 4vw, 5rem);
+    /* Margen de la página, el mismo del panel; las filas que se deslizan lo usan para llegar al borde. */
+    --container-pad: clamp(1.25rem, 4vw, 2.75rem);
+    /* Aire sobre el encabezado: en el computador deja los botones a la altura de los del panel. */
+    --header-gap: 0rem;
+    --header-height: calc(4.5rem + var(--header-gap));
 
     --ink: #0b0b0c;
     --ink-soft: #1a1a1d;
@@ -1050,7 +1053,12 @@ body {
      * Las medidas dependen solo del alto de la pantalla, nunca de cuántas secciones tenga la app:
      * el menú es idéntico en todas. Cada escalón está calculado para la lista más larga.
      */
-    .simple-frame { --side-cell: 2.75rem; --side-row: 2.5rem; --side-icon: 1.375rem; }
+    :where(.simple-frame, .simple-account, .panel-mobile-menu) {
+        --side-cell: 2.75rem;
+        --side-row: 3rem;
+        --side-disc: 2.25rem;
+        --side-icon: 1.25rem;
+    }
 
     .simple-side {
         position: fixed;
@@ -1111,7 +1119,7 @@ body {
         inset: 0 0 auto;
         height: var(--pill-h, 0);
         border-radius: var(--radius-inner);
-        background: var(--accent);
+        background: var(--bg-subtle);
         opacity: 0;
         pointer-events: none;
         transform: translateY(var(--pill-y, 0));
@@ -1127,17 +1135,31 @@ body {
         min-height: 2.75rem;
         flex-shrink: 0;
         align-items: center;
-        gap: calc((var(--side-cell) - var(--side-icon)) / 2 + 0.5rem);
+        gap: calc((var(--side-cell) - var(--side-disc)) / 2 + 0.5rem);
         border-radius: var(--radius-inner);
-        padding-inline: calc((var(--side-cell) - var(--side-icon)) / 2) 1rem;
+        padding-inline: calc((var(--side-cell) - var(--side-disc)) / 2) 1rem;
         color: var(--fg-secondary);
         font-size: 1rem;
         text-align: left;
         transition: color var(--motion-change) var(--motion-ease), background-color var(--motion-touch) var(--motion-ease);
     }
 
-    .simple-side__item > svg,
-    .simple-side__toggle > svg { width: var(--side-icon); height: var(--side-icon); flex-shrink: 0; }
+    /* Cada ícono va en su círculo: igual en el menú lateral, en el de la cuenta y en el del teléfono. */
+    .simple-side__item > svg:first-child {
+        width: var(--side-disc);
+        height: var(--side-disc);
+        flex-shrink: 0;
+        border-radius: 9999px;
+        padding: calc((var(--side-disc) - var(--side-icon)) / 2);
+        background: var(--bg-subtle);
+        transition: color var(--motion-change) var(--motion-ease), background-color var(--motion-change) var(--motion-ease);
+    }
+
+    .simple-side__item:hover > svg:first-child { background: var(--bg-muted); }
+    .simple-side__item[aria-current="page"] > svg:first-child { background: var(--accent); color: var(--accent-contrast); }
+    .simple-side__item.simple-side__search > svg:first-child { background: transparent; }
+
+    .simple-side__toggle > svg { width: var(--side-icon); height: var(--side-icon); }
     .simple-side :is(.simple-side__search, .simple-side__pinned .simple-side__item) { height: var(--side-row); min-height: 0; }
 
     /* El buscador es un campo aparte, no una sección más. */
@@ -1158,8 +1180,8 @@ body {
     .simple-side__toggle:hover { background: var(--bg-subtle); color: var(--fg); }
 
     .simple-side__item[aria-current="page"] {
-        background: var(--accent);
-        color: var(--accent-contrast);
+        background: var(--bg-subtle);
+        color: var(--fg);
         font-weight: 600;
     }
 
@@ -1186,20 +1208,20 @@ body {
     }
 
     @media (max-height: 859px) {
-        .simple-frame { --side-row: 2.375rem; }
+        .simple-frame { --side-row: 2.75rem; --side-disc: 2.125rem; --side-icon: 1.1875rem; }
         .simple-side { gap: 1rem; }
         .simple-side__foot { gap: 0.5rem; }
         .simple-frame[data-collapsed] > .simple-side { gap: 0.75rem; }
     }
 
     @media (max-height: 759px) {
-        .simple-frame { --side-row: 2.125rem; }
+        .simple-frame { --side-row: 2.5rem; --side-disc: 2rem; --side-icon: 1.125rem; }
+        .simple-side__nav { gap: 0.125rem; }
     }
 
     @media (max-height: 690px) {
-        .simple-frame { --side-cell: 2.5rem; --side-row: 1.875rem; --side-icon: 1.25rem; }
+        .simple-frame { --side-cell: 2.5rem; --side-row: 2.125rem; --side-disc: 1.75rem; --side-icon: 1rem; }
         .simple-side { gap: 0.75rem; }
-        .simple-side__nav { gap: 0.125rem; }
         .simple-frame[data-collapsed] > .simple-side .simple-side__nav { gap: 0; }
     }
 
@@ -1209,23 +1231,36 @@ body {
     .simple-frame__tools { display: none; }
 
     @media (min-width: 1024px) {
+        /* Los botones de la página van después: `PanelTitleActions` avisa desde dónde empiezan. */
         .simple-frame__tools {
             position: absolute;
             top: 1rem;
-            right: 2rem;
+            right: calc(var(--title-actions, 1.5rem) + 0.5rem);
             z-index: 30;
             display: flex;
             gap: 0.5rem;
         }
 
         .simple-frame .panel-title-row { padding-right: var(--tools); }
+        .simple-frame .panel-title-row:has(> .panel-title-actions) { padding-right: 0; }
+        .simple-frame .panel-title-actions { flex-shrink: 0; padding-left: var(--tools); }
     }
 
     .simple-account { padding: 0.5rem; }
-    .simple-account__who { padding: 0.5rem 0.75rem 0.75rem; }
+    .simple-account__who {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.25rem;
+        border-radius: var(--radius-inner);
+        padding: 0.625rem;
+        background: var(--bg-subtle);
+    }
+
+    .simple-account__avatar { display: grid; width: var(--side-disc); height: var(--side-disc); flex-shrink: 0; border-radius: 9999px; place-items: center; overflow: hidden; background: var(--surface); color: var(--fg-secondary); }
+    .simple-account .simple-side__item { min-height: 3rem; gap: 0.75rem; padding-inline: 0.625rem; }
 
     .simple-side__muted { color: var(--fg-muted); }
-    .simple-side__item[aria-current="page"] .simple-side__muted { color: inherit; opacity: 0.7; }
 
     .simple-side__dot {
         width: 0.5rem;
@@ -1270,7 +1305,11 @@ body {
     /* Cada ícono queda al centro de un círculo, sea cual sea el alto de la fila. */
     [data-collapsed] > .simple-side :is(.simple-side__search, .simple-side__nav .simple-side__item, .simple-side__pinned .simple-side__item) { width: auto; max-width: var(--side-cell); aspect-ratio: 1; align-self: center; justify-content: center; padding-inline: 0; }
     [data-collapsed] > .simple-side .simple-side__pinned { display: grid; justify-items: center; }
-    [data-collapsed] > .simple-side .simple-side__pill { width: var(--pill-h, 0); margin-inline: auto; }
+    /* Sin nombre al lado, el círculo basta: no lleva otra forma detrás. */
+    [data-collapsed] > .simple-side .simple-side__pill { display: none; }
+    [data-collapsed] > .simple-side .simple-side__item:is(*, :hover, [aria-current="page"]) { background: transparent; }
+    [data-collapsed] > .simple-side .simple-side__search > svg:first-child { background: var(--bg-subtle); }
+    [data-collapsed] > .simple-side .simple-side__search:hover > svg:first-child { background: var(--bg-muted); }
     [data-collapsed] > .simple-side .simple-side__item > :is(.simple-side__dot, .simple-side__count) { position: absolute; top: 0.125rem; right: 0.125rem; }
     [data-collapsed] > .simple-side .simple-side__item > .simple-side__count { min-width: 1.125rem; padding-inline: 0.25rem; font-size: 0.6875rem; line-height: 1.125rem; }
 
@@ -2019,8 +2058,8 @@ input[type="checkbox"]:not(:checked) {
     .simple-photo__nav { display: inline-flex; }
 }
 
-@media (min-width: 1800px) {
-    :root { --container-pad: clamp(3rem, 8vw, 10rem); }
+@media (min-width: 1024px) {
+    :root { --header-gap: 0.875rem; }
 }
 
 @media (min-width: 640px) {
@@ -2058,6 +2097,9 @@ input[type="checkbox"]:not(:checked) {
 
 /* ── Encabezado ─────────────────────────────────────────────────────────── */
 .marketplace-header {
+    /* Al bajar por la página el aire se va y queda solo la fila de botones. */
+    top: calc(var(--header-gap) * -1);
+    padding-top: var(--header-gap);
     border-bottom-color: transparent;
 }
 
@@ -2211,8 +2253,6 @@ input[type="checkbox"]:not(:checked) {
 }
 
 @media (min-width: 1024px) {
-    /* Miden lo mismo que los botones que tienen al lado. */
-    .simple-frame__tools .header-icon-chip { width: 2.75rem; height: 2.75rem; }
     .simple-frame .panel-content-frame { padding-top: 1rem; }
     .simple-frame .panel-content-frame .container-app { padding-inline: 2rem; }
 }
@@ -2285,25 +2325,22 @@ select { text-overflow: ellipsis; }
 @media (min-width: 1024px) {
     .marketplace-header :is(.header-nav-link, .panel-button, .simple-chip),
     .site-header .simple-chip {
-        min-height: 2.5rem;
+        min-height: 2.75rem;
         font-size: 0.9375rem;
         font-weight: 500;
     }
 
     .marketplace-header :is(.panel-button, .simple-chip),
     .site-header .simple-chip {
-        height: 2.5rem;
-        padding-inline: 1.125rem;
+        height: 2.75rem;
+        padding-inline: 1.25rem;
     }
 
-    .marketplace-header .header-icon-chip {
-        width: 2.5rem;
-        height: 2.5rem;
-    }
-
-    .marketplace-header .header-icon-chip svg {
-        width: 1.125rem;
-        height: 1.125rem;
+    /* Botones y logo miden lo mismo en el sitio y en el panel. */
+    :is(.marketplace-header, .simple-frame__tools) .header-icon-chip,
+    .marketplace-header .brand-logo__icon {
+        width: 2.75rem;
+        height: 2.75rem;
     }
 
     .panel-content-frame :is(.panel-button:not([class*="w-9"], [class*="w-10"], [class*="size-"]), .simple-chip, .panel-pill) {
