@@ -44,7 +44,7 @@ export function PublicAdCardRow({ vertical, max = 3, className = '' }: { vertica
                     <div key={campaign.id} className="relative min-h-44 overflow-hidden rounded-[2.25rem] bg-(--bg-muted) text-white">
                         <picture>
                             {campaign.mobileImageDataUrl ? <source media="(max-width: 767px)" srcSet={campaign.mobileImageDataUrl} /> : null}
-                            <img src={campaign.desktopImageDataUrl} alt="" className="absolute inset-0 size-full object-cover" />
+                            <img src={campaign.desktopImageDataUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                         </picture>
                         {href === '#' ? <div className="simple-cover__ad">{content}</div> : (
                             <Link href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className="simple-cover__ad" aria-label={title ? `Publicidad: ${title}` : 'Ir al anuncio'}>

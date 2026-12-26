@@ -43,8 +43,8 @@ export default function ResetPasswordPage() {
             {error ? <PanelNotice tone="error" className="mb-3">{error}</PanelNotice> : null}
             {success ? <PanelNotice tone="success" className="mb-3">{success}</PanelNotice> : null}
             <form onSubmit={handleSubmit} className="space-y-3">
-                <PasswordInput id="reset-password" plain value={password} onChange={setPassword} placeholder="Nueva contraseña" autoComplete="new-password" minLength={8} required />
-                <PasswordInput id="reset-password-confirm" plain value={confirmPassword} onChange={setConfirmPassword} placeholder="Repite la contraseña" autoComplete="new-password" minLength={8} required />
+                <PasswordInput id="reset-password" value={password} onChange={setPassword} label="Nueva contraseña" autoComplete="new-password" minLength={8} required />
+                <PasswordInput id="reset-password-confirm" value={confirmPassword} onChange={setConfirmPassword} label="Repite la contraseña" autoComplete="new-password" minLength={8} required />
                 <PanelButton type="submit" className="w-full justify-center" disabled={submitting} loading={submitting}>Guardar contraseña</PanelButton>
             </form>
             <PanelButton type="button" variant="secondary" className="mt-3 w-full justify-center" onClick={() => router.push('/')} disabled={submitting}>Volver</PanelButton>

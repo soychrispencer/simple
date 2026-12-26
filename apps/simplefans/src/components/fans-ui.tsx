@@ -1,7 +1,8 @@
 'use client';
 
-import { Children, isValidElement, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { Children, isValidElement, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { IconChevronDown } from '@tabler/icons-react';
+import { MediaImage } from '@simple/ui/content';
 import { SimpleAction } from '@simple/ui/layout';
 
 function getInitials(name?: string | null): string {
@@ -36,26 +37,14 @@ export function CreatorAvatar({
     className?: string;
 }) {
     const initials = getInitials(name);
-    // Si la foto no carga, mostramos las iniciales en vez del texto alternativo del navegador.
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
-    const showImage = Boolean(src) && failedSrc !== src;
+    const letters = <span aria-label={name || 'Avatar'}>{initials}</span>;
     const ringClass = isLive ? 'outline-2 outline-offset-2 outline-(--app-color)' : '';
 
     return (
         <div
             className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center font-semibold select-none bg-(--bg-muted) text-(--fg) ${AVATAR_SIZE_CLASSES[size]} ${ringClass} ${className}`}
         >
-            {showImage ? (
-                <img
-                    src={src!}
-                    alt=""
-                    aria-label={name || 'Avatar'}
-                    className="h-full w-full object-cover"
-                    onError={() => setFailedSrc(src ?? null)}
-                />
-            ) : (
-                <span aria-label={name || 'Avatar'}>{initials}</span>
-            )}
+            {src ? <MediaImage src={src} alt="" aria-label={name || 'Avatar'} className="h-full w-full object-cover" fallback={letters} /> : letters}
         </div>
     );
 }

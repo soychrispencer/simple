@@ -13,13 +13,13 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 </PanelConfirmProvider>
                 <AuthModal
                     allowRegister
-                    registerSubtitle="Gratis y en un minuto. Con la misma cuenta sigues a tus creadores o abres tu propia página."
+                    registerSubtitle="Sigue a tus creadores o abre tu propia página."
                     registerMinAge={18}
                     registerTerms={
                         <>
-                            <a href="/terminos" target="_blank" className="font-medium underline text-(--fg)">Términos</a>, la{' '}
-                            <a href="/privacidad" target="_blank" className="font-medium underline text-(--fg)">Política de privacidad</a> y la{' '}
-                            <a href="/contenido" target="_blank" className="font-medium underline text-(--fg)">Política de contenido</a>
+                            <a href="/terminos" target="_blank" className="auth-link">Términos</a>, la{' '}
+                            <a href="/privacidad" target="_blank" className="auth-link">Política de privacidad</a> y la{' '}
+                            <a href="/contenido" target="_blank" className="auth-link">Política de contenido</a>
                         </>
                     }
                 />

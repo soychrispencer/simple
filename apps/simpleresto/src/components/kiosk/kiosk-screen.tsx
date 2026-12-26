@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconArrowLeft, IconArrowRight, IconArmchair, IconCheck, IconPaperBag, IconShoppingBag, IconToolsKitchen2 } from '@tabler/icons-react';
+import { MediaImage } from '@simple/ui/content';
 import { Suggestions } from '@/components/guest/suggestions';
 import { money, ProductPrice } from '@/components/public-menu/menu-browser';
 import { SheetFrame } from '@/components/public-menu/sheet-frame';
@@ -155,7 +156,7 @@ function Kiosk({ token, data, onRestart }: { token: string; data: PublicKiosk; o
                                 return (
                                     <li key={item.id}>
                                         <button type="button" className="rz-product" data-selected={quantity > 0} disabled={!item.available} onClick={() => setProduct(item)}>
-                                            <span className="rz-photo">{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <IconToolsKitchen2 size={36} stroke={1.3} aria-hidden />}</span>
+                                            <span className="rz-photo">{item.imageUrl ? <MediaImage src={item.imageUrl} alt="" /> : <IconToolsKitchen2 size={36} stroke={1.3} aria-hidden />}</span>
                                             <span className="rz-product-name">{item.name}</span>
                                             {item.description ? <span className="rz-product-text">{item.description}</span> : null}
                                             <span className="rz-product-price">{item.available ? <ProductPrice product={item} /> : t('Agotado hoy')}</span>

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
 import { BrandIcon } from '@simple/ui/brand';
+import { MediaImage } from '@simple/ui/content';
 import {
     convertFansAmount,
     formatFansMoney,
@@ -59,8 +60,8 @@ export function ExploreCreatorCard({ cr, displayCurrency, onFollowToggle, isLive
     onFollowToggle: (creatorId: string) => void;
     isLive?: boolean;
 }) {
-    const [failed, setFailed] = useState(false);
-    const photo = failed ? null : cr.avatarUrl || cr.coverUrl;
+    const photo = cr.avatarUrl || cr.coverUrl;
+    const noPhoto = <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>;
     const tags = [
         isLive ? 'En vivo' : cr.isFeatured ? 'Destacado' : null,
         cr.creatorKind && cr.creatorKind !== 'human_verified' ? 'Hecho con IA' : null,
@@ -75,8 +76,8 @@ export function ExploreCreatorCard({ cr, displayCurrency, onFollowToggle, isLive
         <article className="simple-listing" data-size="compact">
             <div className="simple-listing__media aspect-[4/5]!">
                 {photo
-                    ? <img src={photo} alt="" loading="lazy" className="size-full object-cover grayscale" onError={() => setFailed(true)} />
-                    : <div className="simple-listing__empty"><BrandIcon appId="simplefans" size="xl" variant="ghost" /></div>}
+                    ? <MediaImage src={photo} alt="" className="size-full object-cover grayscale" fallback={noPhoto} />
+                    : noPhoto}
                 {tags.length > 0 ? <div className="simple-listing__chips">{tags.map((tag) => <span key={tag}>{tag}</span>)}</div> : null}
             </div>
             <Link href={href} className="absolute inset-0 z-1 rounded-[inherit]" aria-label={`Ver a ${cr.displayName}`} />

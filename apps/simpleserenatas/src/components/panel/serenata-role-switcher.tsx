@@ -143,7 +143,7 @@ export function SerenataRoleSwitcher({ sidebar = false }: { sidebar?: boolean })
         <div className="container-app flex flex-col items-end gap-2 pt-3 lg:pt-0 lg:pb-4">
             {creatingRole ? <PanelNotice className="w-full"><p>Preparando tu perfil de {ROLE_LABELS[creatingRole].toLowerCase()}…</p></PanelNotice> : null}
             {choosing && !creatingRole ? (
-                <label className="flex w-full items-center gap-2">
+                <label className="flex w-full items-center gap-2 lg:hidden">
                     <span className="shrink-0 text-sm text-(--fg-muted)">{label}</span>
                     {select}
                 </label>

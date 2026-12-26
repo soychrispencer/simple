@@ -1,14 +1,15 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { IconX, IconBrandGoogle, IconMail, IconUser, IconMailCheck, IconShieldCheck } from '@tabler/icons-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IconX } from '@tabler/icons-react';
 import { API_BASE } from '@simple/config';
-import { PanelButton } from '@simple/ui/panel';
-import { PanelNotice } from '@simple/ui/panel';
+import { BrandIcon, GoogleMark } from '@simple/ui/brand';
+import { PanelButton, PanelNotice } from '@simple/ui/panel';
+import { AuthField } from './auth-field';
 import GoogleLoginButton from './google-login-button';
 import { useAuth } from './auth-context';
-import { resolveSafeInternalPath } from './core';
+import { AUTH_PASSWORD_MIN_LENGTH, resolveSafeInternalPath } from './core';
 import { PasswordInput } from './password-input';
 
 type Mode = 'login' | 'register' | 'recovery' | 'verify-email';
@@ -35,10 +36,7 @@ type AuthModalProps = {
     registerSubtitle?: ReactNode;
 };
 
-const INPUT_CLASS = 'form-input form-input-has-leading-icon auth-input w-full';
-const LABEL_CLASS = 'text-xs font-medium text-(--fg-muted)';
-const BTN_CLASS = 'h-11 w-full';
-const FORM_STACK_CLASS = 'flex flex-col gap-4';
+const BTN_CLASS = 'auth-button w-full';
 
 const BUILD_RECAPTCHA_SITE_KEY = (process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? '').trim();
 let cachedRuntimeSiteKey: string | null | undefined;
@@ -107,22 +105,6 @@ function getAppPanelHome(currentApp?: string | null): string | undefined {
     return ['simpleagenda', 'simpleautos', 'simplepropiedades', 'simpleserenatas'].includes(currentApp ?? '') ? '/panel' : undefined;
 }
 
-function Field({ label, htmlFor, icon, children }: { label: string; htmlFor: string; icon: ReactNode; children: ReactNode }) {
-    return (
-        <div className="grid gap-1.5">
-            <label htmlFor={htmlFor} className={LABEL_CLASS}>
-                {label}
-            </label>
-            <div className="relative w-full">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 text-(--fg-muted)">
-                    {icon}
-                </span>
-                {children}
-            </div>
-        </div>
-    );
-}
-
 export function AuthModal({
     allowRegister = true,
     registerIntro,
@@ -142,8 +124,7 @@ export function AuthModal({
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [name, setName] = useState('');
-    const [termsAccepted, setTermsAccepted] = useState(false);
-    const [rememberEmail, setRememberEmail] = useState(false);
+    const [ageConfirmed, setAgeConfirmed] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -157,7 +138,7 @@ export function AuthModal({
         setEmail('');
         setPassword('');
         setName('');
-        setTermsAccepted(false);
+        setAgeConfirmed(false);
         setError('');
         setSuccess('');
         setSubmitting(false);
@@ -193,15 +174,6 @@ export function AuthModal({
         if (!authOpen) return;
         const previouslyFocused = document.activeElement;
         setMode(allowRegister ? authInitialMode : 'login');
-        try {
-            const savedEmail = window.localStorage.getItem('simple:auth:remembered-email') ?? '';
-            if (savedEmail) {
-                setEmail(savedEmail);
-                setRememberEmail(true);
-            }
-        } catch {
-            // ignore storage errors
-        }
         const timeoutId = window.setTimeout(() => {
             dialogRef.current?.focus();
         }, 0);
@@ -266,18 +238,6 @@ export function AuthModal({
         }, 1000);
         return () => window.clearInterval(intervalId);
     }, [recoveryCooldown]);
-
-    const passwordStrength = useMemo(() => {
-        if (!password) return '';
-        let score = 0;
-        if (password.length >= 8) score += 1;
-        if (/[A-Z]/.test(password)) score += 1;
-        if (/[0-9]/.test(password)) score += 1;
-        if (/[^A-Za-z0-9]/.test(password)) score += 1;
-        if (score <= 1) return 'Débil';
-        if (score <= 3) return 'Media';
-        return 'Fuerte';
-    }, [password]);
 
     const getCaptchaToken = async () => {
         const siteKey = recaptchaSiteKey || (await resolveRecaptchaSiteKey()) || '';
@@ -348,12 +308,6 @@ export function AuthModal({
             setSuccess('');
             setMode('verify-email');
         }
-        try {
-            if (rememberEmail) window.localStorage.setItem('simple:auth:remembered-email', email.trim().toLowerCase());
-            else window.localStorage.removeItem('simple:auth:remembered-email');
-        } catch {
-            // ignore storage errors
-        }
         if (result.user.status === 'verified' && continuation) window.location.assign(continuation);
     };
 
@@ -364,12 +318,12 @@ export function AuthModal({
             setError(registerDisabledMessage);
             return;
         }
-        if (password.length < 8) {
-            setError('La contraseña debe tener al menos 8 caracteres.');
+        if (password.length < AUTH_PASSWORD_MIN_LENGTH) {
+            setError(`La contraseña debe tener al menos ${AUTH_PASSWORD_MIN_LENGTH} caracteres.`);
             return;
         }
-        if (!termsAccepted) {
-            setError('Debes aceptar los términos y condiciones para registrarte.');
+        if (registerMinAge && !ageConfirmed) {
+            setError(`Confirma que tienes ${registerMinAge} años o más.`);
             return;
         }
         setSubmitting(true);
@@ -381,7 +335,8 @@ export function AuthModal({
                 name,
                 email,
                 password,
-                termsAccepted,
+                // Se aceptan al crear la cuenta, como dice el texto bajo el botón.
+                termsAccepted: true,
                 captchaToken,
                 returnTo,
             });
@@ -404,7 +359,7 @@ export function AuthModal({
             setEmail('');
             setPassword('');
             setName('');
-            setTermsAccepted(false);
+            setAgeConfirmed(false);
         }
     };
 
@@ -455,12 +410,12 @@ export function AuthModal({
                     setError('Demasiados reenvíos. Espera unos minutos e inténtalo de nuevo. Mientras, revisa Spam o Promociones.');
                     return;
                 }
-                setError(data?.error || 'No pudimos reenviar el email. Inténtalo más tarde.');
+                setError(data?.error || 'No pudimos enviar el correo. Inténtalo más tarde.');
                 return;
             }
-            setSuccess('Te hemos reenviado el email de confirmación. Revisa bandeja de entrada, Spam y Promociones.');
+            setSuccess('Te enviamos el correo otra vez. Revisa bandeja de entrada, Spam y Promociones.');
         } catch {
-            setError('No pudimos reenviar el email. Inténtalo más tarde.');
+            setError('No pudimos enviar el correo. Inténtalo más tarde.');
         } finally {
             setSubmitting(false);
         }
@@ -470,12 +425,41 @@ export function AuthModal({
     const legalOrigin = !currentApp || currentApp === 'simpleserenatas' ? 'https://simpleplataforma.app' : '';
     const terms = registerTerms ?? (
         <>
-            <a href={`${legalOrigin}/terminos`} target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Términos</a>
+            <a href={`${legalOrigin}/terminos`} target="_blank" rel="noreferrer" className="auth-link">Términos</a>
             {' '}y la{' '}
-            <a href={`${legalOrigin}/privacidad`} target="_blank" rel="noreferrer" className="font-medium underline text-(--fg)">Política de privacidad</a>
+            <a href={`${legalOrigin}/privacidad`} target="_blank" rel="noreferrer" className="auth-link">Política de privacidad</a>
         </>
     );
-    const ageText = registerMinAge ? `tienes ${registerMinAge} años o más` : '';
+    const isRegister = allowRegister && mode === 'register';
+    const isEntry = mode === 'login' || isRegister;
+    const googleBlocked = submitting || (isRegister && !canSubmitRegister);
+    const goTo = (next: Mode) => {
+        setMode(next);
+        setPassword('');
+        setError('');
+        setSuccess('');
+        setSuggestGoogleLogin(false);
+    };
+    const heading = {
+        login: { title: 'Inicia sesión', text: null },
+        register: {
+            title: 'Crea tu cuenta',
+            text: registerSubtitle
+                ?? (contextLabel
+                    ? 'Crea tu cuenta para continuar a la contratación. Podrás revisar el plan antes de pagar.'
+                    : 'Gratis y en un minuto. La misma cuenta te sirve en todas las apps de Simple.'),
+        },
+        recovery: { title: 'Recupera tu contraseña', text: 'Te enviaremos un enlace para crear una nueva.' },
+        'verify-email': {
+            title: 'Revisa tu correo',
+            text: (
+                <>
+                    Enviamos un enlace a <strong className="font-semibold text-(--fg)">{registeredEmail}</strong>. Ábrelo para{' '}
+                    {contextLabel ? `continuar con ${contextLabel}` : 'activar tu cuenta'}. Si no lo ves, busca en Spam o Promociones.
+                </>
+            ),
+        },
+    }[mode];
 
     return createPortal(
         <div
@@ -489,308 +473,110 @@ export function AuthModal({
                 aria-modal="true"
                 aria-labelledby="auth-modal-title"
                 tabIndex={-1}
-                className="relative w-full max-w-[26rem] max-h-[92dvh] overflow-y-auto rounded-3xl shadow-2xl animate-scale-in bg-(--surface) border border-(--border)"
+                className="auth-card animate-scale-in"
                 onClick={(e) => e.stopPropagation()}
             >
-                <button
-                    onClick={handleClose}
-                    aria-label="Cerrar modal"
-                    disabled={submitting}
-                    type="button"
-                    className={`absolute top-4 right-4 z-10 flex items-center justify-center w-9 h-9 rounded-button bg-transparent border-none transition-colors hover:bg-(--bg-subtle) text-(--fg-muted) ${submitting ? 'cursor-not-allowed opacity-50' : 'cursor-pointer opacity-100'}`}
-                >
-                    <IconX size={18} />
+                <button type="button" onClick={handleClose} aria-label="Cerrar" disabled={submitting} className="simple-round simple-round--quiet auth-card__close">
+                    <IconX size={20} aria-hidden="true" />
                 </button>
 
-                <div className="p-6 sm:p-7">
-                {mode === 'login' && (
+                <header className="grid gap-2">
+                    {currentApp ? <BrandIcon appId={currentApp} size="lg" className="mb-2" /> : null}
+                    <h2 id="auth-modal-title" className="text-2xl font-semibold tracking-tight text-(--fg)">{heading.title}</h2>
+                    {heading.text ? <p className="text-sm leading-relaxed text-(--fg-muted)">{heading.text}</p> : null}
+                </header>
+
+                {isEntry && contextLabel ? <PanelNotice tone="info">{contextLabel}</PanelNotice> : null}
+                {error ? <PanelNotice tone="error">{error}</PanelNotice> : null}
+                {success ? <PanelNotice tone="success">{success}</PanelNotice> : null}
+                {suggestGoogleLogin ? <PanelNotice tone="info">Esta cuenta usa Google. Continúa con el botón de abajo.</PanelNotice> : null}
+                {isRegister ? registerIntro : null}
+
+                {isEntry ? (
                     <>
-                        <div className="pr-10 mb-5">
-                            <h2 id="auth-modal-title" className="text-lg font-semibold leading-snug text-(--fg)">
-                                Iniciar sesión
-                            </h2>
-                            <p className="mt-2 text-xs leading-relaxed text-(--fg-muted)">
-                                Si ya tienes cuenta en Simple, usa el mismo correo o Google.
-                            </p>
-                        </div>
-                        {contextLabel ? <PanelNotice tone="info" className="mb-4">{contextLabel}</PanelNotice> : null}
-                        {error ? (
-                            <PanelNotice tone="error" className="mb-4">
-                                {error}
-                            </PanelNotice>
-                        ) : null}
                         <GoogleLoginButton
-                            disabled={submitting}
+                            disabled={googleBlocked}
                             highlighted={suggestGoogleLogin}
-                            returnTo={continuation}
-                            onError={(message) => setError(message)}
+                            returnTo={isRegister ? continuation ?? getPanelReturnTo(currentApp) : continuation}
+                            onError={setError}
                         >
-                            <PanelButton variant="primary" className={BTN_CLASS} disabled={submitting}>
-                                <IconBrandGoogle size={16} /> Continuar con Google
+                            <PanelButton variant="secondary" className={BTN_CLASS} disabled={googleBlocked}>
+                                <GoogleMark /> Continuar con Google
                             </PanelButton>
                         </GoogleLoginButton>
-                        {suggestGoogleLogin ? (
-                            <PanelNotice tone="info" className="mt-4 mb-1">
-                                <p>Esta cuenta usa Google. Pulsa el botón de arriba para continuar.</p>
-                            </PanelNotice>
-                        ) : null}
-                        <div className="flex items-center gap-3 my-6">
-                            <div className="h-px flex-1 bg-(--border)" />
-                            <span className="text-xs shrink-0 px-1 text-(--fg-muted)">
-                                o con correo
-                            </span>
-                            <div className="h-px flex-1 bg-(--border)" />
-                        </div>
-                        <form onSubmit={handleLogin} className={FORM_STACK_CLASS} aria-label="Formulario de inicio de sesión">
-                            <div className="relative w-full">
-                                <label htmlFor="auth-login-email" className="sr-only">Correo electrónico</label>
-                                <IconMail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-(--fg-muted)" />
-                                <input
-                                    id="auth-login-email"
-                                    type="email"
-                                    autoComplete="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className={INPUT_CLASS}
-                                    placeholder="Correo electrónico"
-                                    required
-                                />
-                            </div>
-                            <label htmlFor="auth-login-password" className="sr-only">Contraseña</label>
-                            <PasswordInput
-                                id="auth-login-password"
-                                value={password}
-                                onChange={setPassword}
-                                autoComplete="current-password"
-                                placeholder="Contraseña"
-                                required
-                            />
-                            <div className="flex items-center justify-between gap-3 pt-0.5">
-                                <label className="inline-flex items-center gap-2 text-xs cursor-pointer text-(--fg-muted)">
-                                    <input
-                                        type="checkbox"
-                                        checked={rememberEmail}
-                                        onChange={(event) => setRememberEmail(event.target.checked)}
-                                        className="h-4 w-4 rounded"
-                                    />
-                                    Recordar cuenta
-                                </label>
-                                <button type="button" onClick={() => { setMode('recovery'); setError(''); setSuccess(''); setSuggestGoogleLogin(false); }} className="text-xs font-medium text-(--fg)" disabled={submitting}>
-                                    ¿Olvidaste tu contraseña?
-                                </button>
-                            </div>
-                            <PanelButton type="submit" variant="secondary" className={BTN_CLASS} disabled={submitting}>
-                                {submitting ? 'Ingresando...' : 'Iniciar sesión con correo'}
-                            </PanelButton>
-                        </form>
-                        {allowRegister ? (
-                            <p className="mt-4 text-center text-xs leading-relaxed text-(--fg-muted)">
-                                Si es tu primera vez con Google, creamos tu cuenta: {ageText ? `confirmas que ${ageText} y ` : ''}aceptas los {terms}.
-                            </p>
-                        ) : null}
-                        {allowRegister ? (
-                            <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4 text-sm border-(--border)">
-                                <span className="text-(--fg-muted)">¿No tienes cuenta?</span>
-                                <button onClick={() => { setMode('register'); setError(''); setSuggestGoogleLogin(false); }} className="font-semibold text-(--fg)" disabled={submitting}>
-                                    Crear cuenta
-                                </button>
-                            </div>
-                        ) : null}
+                        <p className="auth-divider">o con tu correo</p>
                     </>
-                )}
+                ) : null}
 
-                {allowRegister && mode === 'register' && (
-                    <>
-                        <div className="pr-10 mb-7">
-                            <h2 id="auth-modal-title" className="text-xl font-semibold leading-tight text-(--fg)">
-                                Crear tu cuenta
-                            </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-(--fg-muted)">
-                                {registerSubtitle
-                                    ?? (contextLabel
-                                        ? 'Crea tu cuenta para continuar a la contratación. Podrás revisar el plan antes de pagar.'
-                                        : 'Gratis y en un minuto. La misma cuenta te sirve en todas las apps de Simple.')}
-                            </p>
-                        </div>
-                        {contextLabel ? <PanelNotice tone="info" className="mb-5">{contextLabel}</PanelNotice> : null}
-                        {error ? (
-                            <PanelNotice tone="error" className="mb-5">
-                                {error}
-                            </PanelNotice>
-                        ) : null}
-                        {registerIntro ? <div className="mb-5">{registerIntro}</div> : null}
-                        <GoogleLoginButton
-                            disabled={submitting || !canSubmitRegister}
-                            returnTo={continuation ?? getPanelReturnTo(currentApp)}
-                            onError={(message) => setError(message)}
-                        >
-                            <PanelButton variant="primary" className={BTN_CLASS} disabled={submitting || !canSubmitRegister}>
-                                <IconBrandGoogle size={16} /> Registrarme con Google
-                            </PanelButton>
-                        </GoogleLoginButton>
-                        <p className="mt-3 text-center text-xs leading-relaxed text-(--fg-muted)">
-                            Al registrarte con Google {ageText ? `confirmas que ${ageText} y ` : ''}aceptas los {terms}.
-                        </p>
-                        <div className="my-6 flex items-center gap-3">
-                            <div className="h-px flex-1 bg-(--border)" />
-                            <span className="shrink-0 px-1 text-xs text-(--fg-muted)">o con correo</span>
-                            <div className="h-px flex-1 bg-(--border)" />
-                        </div>
-                        <form onSubmit={handleRegister} className="grid gap-4" aria-label="Formulario de registro">
-                            <Field label="Nombre completo" htmlFor="auth-register-name" icon={<IconUser size={16} />}>
-                                <input id="auth-register-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} placeholder="Tu nombre y apellido" required />
-                            </Field>
-                            <Field label="Correo electrónico" htmlFor="auth-register-email" icon={<IconMail size={16} />}>
-                                <input id="auth-register-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required />
-                            </Field>
-                            <div className="grid gap-1.5">
-                                <label htmlFor="auth-register-password" className={LABEL_CLASS}>
-                                    Contraseña
-                                </label>
-                                <PasswordInput
-                                    id="auth-register-password"
-                                    value={password}
-                                    onChange={setPassword}
-                                    autoComplete="new-password"
-                                    minLength={8}
-                                    placeholder="Mínimo 8 caracteres"
-                                    required
-                                />
-                                {password ? (
-                                    <p className={`text-xs ${passwordStrength === 'Débil' ? 'text-(--color-error)' : 'text-(--fg-muted)'}`}>
-                                        Fortaleza: {passwordStrength}
-                                    </p>
-                                ) : null}
-                            </div>
-                            <label className="mt-2 flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer text-(--fg-muted)">
-                                <input
-                                    type="checkbox"
-                                    checked={termsAccepted}
-                                    onChange={(event) => setTermsAccepted(event.target.checked)}
-                                    className="mt-0.5 h-4 w-4 rounded shrink-0"
-                                    required
-                                />
-                                <span>
-                                    {registerMinAge ? `Tengo ${registerMinAge} años o más y acepto los ` : 'Acepto los '}{terms}.
-                                </span>
+                {mode === 'login' ? (
+                    <form onSubmit={handleLogin} className="grid gap-3" aria-label="Iniciar sesión">
+                        <AuthField id="auth-login-email" label="Correo" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                        <PasswordInput id="auth-login-password" label="Contraseña" value={password} onChange={setPassword} autoComplete="current-password" required />
+                        <button type="button" onClick={() => goTo('recovery')} className="justify-self-end text-sm text-(--fg-secondary) hover:text-(--fg)" disabled={submitting}>
+                            ¿Olvidaste tu contraseña?
+                        </button>
+                        <PanelButton type="submit" variant="primary" className={BTN_CLASS} disabled={submitting}>
+                            {submitting ? 'Entrando…' : 'Entrar'}
+                        </PanelButton>
+                    </form>
+                ) : null}
+
+                {isRegister ? (
+                    <form onSubmit={handleRegister} className="grid gap-3" aria-label="Crear cuenta">
+                        <AuthField id="auth-register-name" label="Nombre y apellido" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+                        <AuthField id="auth-register-email" label="Correo" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                        <PasswordInput id="auth-register-password" label={`Contraseña (mínimo ${AUTH_PASSWORD_MIN_LENGTH} caracteres)`} value={password} onChange={setPassword} autoComplete="new-password" minLength={AUTH_PASSWORD_MIN_LENGTH} required />
+                        {registerMinAge ? (
+                            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-(--fg)">
+                                <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} className="size-4 shrink-0" required />
+                                Tengo {registerMinAge} años o más
                             </label>
-                            {recaptchaSiteKey ? (
-                                <p className="flex items-center gap-1.5 text-2xs text-(--fg-muted)">
-                                    <IconShieldCheck size={13} aria-hidden="true" />
-                                    Protegido por reCAPTCHA.
-                                </p>
-                            ) : null}
-                            <PanelButton type="submit" variant="secondary" className={`mt-2 ${BTN_CLASS}`} disabled={submitting || !canSubmitRegister}>
-                                {submitting ? 'Creando...' : 'Crear cuenta con correo'}
+                        ) : null}
+                        <PanelButton type="submit" variant="primary" className={BTN_CLASS} disabled={submitting || !canSubmitRegister}>
+                            {submitting ? 'Creando tu cuenta…' : 'Crear cuenta'}
+                        </PanelButton>
+                    </form>
+                ) : null}
+
+                {isEntry && allowRegister ? (
+                    <>
+                        <p className="text-center text-sm text-(--fg-muted)">
+                            {isRegister ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
+                            <button type="button" onClick={() => goTo(isRegister ? 'login' : 'register')} className="font-semibold text-(--fg)" disabled={submitting}>
+                                {isRegister ? 'Inicia sesión' : 'Créala gratis'}
+                            </button>
+                        </p>
+                        <p className="text-center text-xs leading-relaxed text-(--fg-muted)">
+                            Al continuar {registerMinAge ? `confirmas que tienes ${registerMinAge} años o más y ` : ''}aceptas los {terms}.
+                            {isRegister && recaptchaSiteKey ? ' Protegido por reCAPTCHA.' : ''}
+                        </p>
+                    </>
+                ) : null}
+
+                {mode === 'recovery' ? (
+                    <>
+                        <form onSubmit={handleRecovery} className="grid gap-3" aria-label="Recuperar contraseña">
+                            <AuthField id="auth-recovery-email" label="Correo" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                            <PanelButton type="submit" variant="primary" className={BTN_CLASS} disabled={submitting || recoveryCooldown > 0}>
+                                {recoveryCooldown > 0 ? `Puedes pedir otro en ${recoveryCooldown} s` : 'Enviar enlace'}
                             </PanelButton>
                         </form>
-                        <div className="mt-7 flex items-center justify-center gap-1.5 border-t pt-5 text-sm border-(--border)">
-                            <span className="text-(--fg-muted)">¿Ya tienes cuenta?</span>
-                            <button onClick={() => { setMode('login'); setError(''); }} className="font-semibold text-(--fg)" disabled={submitting}>
-                                Iniciar sesión
-                            </button>
-                        </div>
+                        <button type="button" onClick={() => goTo('login')} className="justify-self-center text-sm font-semibold text-(--fg)" disabled={submitting}>
+                            Volver a iniciar sesión
+                        </button>
                     </>
-                )}
+                ) : null}
 
-                {mode === 'recovery' && (
-                    <>
-                        <div className="pr-10 mb-7">
-                            <h2 id="auth-modal-title" className="text-xl font-semibold leading-tight text-(--fg)">
-                                Recuperar contraseña
-                            </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-(--fg-muted)">
-                                Te enviaremos un enlace para restablecer tu contraseña.
-                            </p>
-                        </div>
-                        {error ? (
-                            <PanelNotice tone="error" className="mb-5">
-                                {error}
-                            </PanelNotice>
-                        ) : null}
-                        {success ? (
-                            <PanelNotice tone="success" className="mb-5">
-                                {success}
-                            </PanelNotice>
-                        ) : null}
-                        <form onSubmit={handleRecovery} className="grid gap-4" aria-label="Formulario de recuperación de contraseña">
-                            <Field label="Correo electrónico" htmlFor="auth-recovery-email" icon={<IconMail size={16} />}>
-                                <input id="auth-recovery-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT_CLASS} placeholder="tucorreo@ejemplo.com" required />
-                            </Field>
-                            <PanelButton type="submit" variant="primary" className={`mt-1 ${BTN_CLASS}`} disabled={submitting || recoveryCooldown > 0}>
-                                {recoveryCooldown > 0 ? `Reintenta en ${recoveryCooldown}s` : 'Enviar enlace'}
-                            </PanelButton>
-                        </form>
-                        <div className="mt-7 flex justify-center border-t pt-5 text-sm border-(--border)">
-                            <button onClick={() => { setMode('login'); setError(''); setSuccess(''); }} className="font-medium text-(--fg)" disabled={submitting}>
-                                Volver al inicio de sesión
-                            </button>
-                        </div>
-                    </>
-                )}
-
-                {mode === 'verify-email' && (
-                    <>
-                        <div className="text-center mb-7">
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-5 bg-[rgba(34,197,94,0.1)]">
-                                <IconMailCheck size={32} className="text-[rgb(34,197,94)]" />
-                            </div>
-                            <h2 id="auth-modal-title" className="text-xl font-semibold leading-tight text-(--fg)">
-                                Verifica tu email
-                            </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-(--fg-muted)">
-                                Te hemos enviado un email a<br />
-                                <span className="font-semibold text-(--fg)">{registeredEmail}</span>
-                            </p>
-                        </div>
-
-                        <div className="p-4 rounded-xl mb-5 bg-[rgba(59,130,246,0.08)] border border-[rgba(59,130,246,0.15)]">
-                            <p className="text-sm leading-relaxed text-(--fg)">
-                                <strong>¿Qué hacer ahora?</strong><br />
-                                1. Revisa tu bandeja de entrada (y Spam / Promociones)<br />
-                                2. Abre el correo de Simple y pulsa «Confirmar correo»<br />
-                                3. {contextLabel ? `Continuarás con ${contextLabel}.` : 'Volverás a Simple para continuar donde empezaste'}
-                            </p>
-                        </div>
-
-                        {error ? (
-                            <PanelNotice tone="error" className="mb-5">
-                                {error}
-                            </PanelNotice>
-                        ) : null}
-                        {success ? (
-                            <PanelNotice tone="success" className="mb-5">
-                                {success}
-                            </PanelNotice>
-                        ) : null}
-
-                        <div className="grid gap-3">
-                            <PanelButton variant="secondary" className={BTN_CLASS} onClick={handleResendVerificationEmail} disabled={submitting}>
-                                {submitting ? 'Reenviando...' : 'Reenviar email de confirmación'}
-                            </PanelButton>
-                            <PanelButton
-                                variant="ghost"
-                                className={BTN_CLASS}
-                                onClick={() => void logout().finally(() => handleClose())}
-                                disabled={submitting}
-                            >
-                                Cerrar sesión
-                            </PanelButton>
-                        </div>
-
-                        <div className="mt-7 flex items-center justify-center gap-1.5 border-t pt-5 text-sm border-(--border)">
-                            <span className="text-(--fg-muted)">¿Problemas?</span>
-                            <button
-                                onClick={() => { setMode('login'); setError(''); setSuccess(''); setRegisteredEmail(''); }}
-                                className="font-semibold text-(--fg)"
-                                disabled={submitting}
-                            >
-                                Volver al inicio de sesión
-                            </button>
-                        </div>
-                    </>
-                )}
-                </div>
+                {mode === 'verify-email' ? (
+                    <div className="grid gap-3">
+                        <PanelButton variant="primary" className={BTN_CLASS} onClick={handleResendVerificationEmail} disabled={submitting}>
+                            {submitting ? 'Enviando…' : 'Enviar de nuevo'}
+                        </PanelButton>
+                        <PanelButton variant="secondary" className={BTN_CLASS} onClick={() => void logout().finally(() => handleClose())} disabled={submitting}>
+                            Usar otra cuenta
+                        </PanelButton>
+                    </div>
+                ) : null}
             </div>
         </div>,
         portalElement

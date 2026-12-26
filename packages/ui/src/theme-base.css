@@ -640,7 +640,7 @@ h4,
     --panel-btn-bg: var(--surface);
     --panel-btn-color: var(--fg);
     --panel-btn-border: var(--border);
-    --panel-btn-hover-bg: var(--bg-subtle);
+    --panel-btn-hover-bg: var(--bg-muted);
     --panel-btn-hover-color: var(--fg);
     --panel-btn-hover-border: var(--border-strong);
     --panel-btn-hover-shadow: var(--shadow-xs);
@@ -2825,6 +2825,3 @@ button:disabled,
 }
 :is(.panel-pill, .panel-pill-option)[data-warning] > .panel-pill-badge { background: var(--danger); color: #fff; }
 
-/* Campos del registro e ingreso: 44 px de alto con icono a la izquierda. */
-.auth-input { height: 2.75rem; border-color: var(--border); background: var(--surface); color: var(--fg); }
-.auth-input--password { padding-right: 2.75rem; }
