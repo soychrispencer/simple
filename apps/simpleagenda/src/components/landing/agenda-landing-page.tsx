@@ -86,7 +86,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                         </h1>
                         <p className="agenda-hero__description">{hero.description}</p>
                         <div id="prueba" className="agenda-hero__actions mt-6 scroll-mt-24">
-                            <AgendaCta location="hero" className="agenda-button agenda-button--signal" />
+                            <AgendaCta location="hero" />
                             <a href="#demo-interactiva" className="agenda-button agenda-button--outline">
                                 Ver una página de ejemplo <IconArrowRight size={16} aria-hidden="true" />
                             </a>
@@ -210,7 +210,7 @@ export function AgendaLandingPage({ hero, initialIndustry, extraQuestions = [] }
                         <h2 className="agenda-heading">Comparte tu enlace y recibe tu próxima cita.</h2>
                     </div>
                     <div className="agenda-closing__action">
-                        <AgendaCta location="cierre" className="agenda-button agenda-button--signal" />
+                        <AgendaCta location="cierre" />
                     </div>
                 </div>
             </section>

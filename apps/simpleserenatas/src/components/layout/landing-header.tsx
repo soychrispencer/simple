@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { resolveOperatorLandingCopy } from '@simple/utils';
 import { clearSavedMariachisCache, syncSavedMariachisFromApi } from '@/lib/saved-mariachis';
 
 type PublicLink = { href: string; label: string; description?: string; items?: PublicLink[] };
@@ -15,7 +14,6 @@ export const serenatasPublicNavLinks: PublicLink[] = [
 ];
 
 export function LandingHeader() {
-    const copy = resolveOperatorLandingCopy('serenatas');
     const savedMariachis = useMemo(
         () => ({ clearCache: clearSavedMariachisCache, syncFromApi: syncSavedMariachisFromApi }),
         [],
@@ -31,7 +29,6 @@ export function LandingHeader() {
             isPanelNavActive={() => false}
             fetchPanelNotifications={async () => []}
             savedListings={savedMariachis}
-            guestRegisterLabel={copy.headerCta}
         />
     );
 }

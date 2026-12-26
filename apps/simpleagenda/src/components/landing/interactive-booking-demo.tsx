@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-react';
 import { BookingConfirmation } from './booking-confirmation';
 import { track } from '@/lib/analytics';
-import { useAgendaSignup } from './use-agenda-signup';
+import { AgendaCta } from './agenda-cta';
 import { INDUSTRY_SITE_DEMOS } from '@/lib/industry-site-demos';
 
 const DEMO_TIMES: Record<number, string[]> = {
@@ -46,7 +46,6 @@ type InteractiveBookingDemoProps = {
 };
 
 export function InteractiveBookingDemo({ industryId, onIndustryChange }: InteractiveBookingDemoProps) {
-    const { label, start } = useAgendaSignup();
     const [serviceId, setServiceId] = useState<string | null>(null);
     const [days, setDays] = useState<ReturnType<typeof getDemoDays>>([]);
     const [dayIndex, setDayIndex] = useState(0);
@@ -146,7 +145,7 @@ export function InteractiveBookingDemo({ industryId, onIndustryChange }: Interac
                         <div ref={confirmation} role="status" tabIndex={-1} className="scroll-mt-24">
                             <BookingConfirmation time={time!} label={`${day.weekday} ${day.date} · ${service.name}`} variant="ticket" />
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                                <button className="agenda-button agenda-button--signal" type="button" onClick={() => start('demo')}>{label}</button>
+                                <AgendaCta location="demo" />
                                 <button className="agenda-live-demo__back" type="button" onClick={() => {
                                     reset();
                                     requestAnimationFrame(() => firstService.current?.focus());

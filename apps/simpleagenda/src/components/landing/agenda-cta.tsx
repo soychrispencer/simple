@@ -1,20 +1,16 @@
 'use client';
 
+import { SimpleAction } from '@simple/ui/layout';
 import { useAgendaSignup, type AgendaCtaLocation } from './use-agenda-signup';
 
-type AgendaCtaProps = {
-    location: AgendaCtaLocation;
-    className?: string;
-};
-
 /** Botón de registro de la portada; isla de cliente con el texto según sesión. */
-export function AgendaCta({ location, className }: AgendaCtaProps) {
+export function AgendaCta({ location }: { location: AgendaCtaLocation }) {
     const { label, start } = useAgendaSignup();
 
     return (
-        <button type="button" onClick={() => start(location)} className={className}>
-            {label}
-        </button>
+        <div className="w-full max-w-sm">
+            <SimpleAction onClick={() => start(location)}>{label}</SimpleAction>
+        </div>
     );
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconLayoutDashboard, IconPlus } from '@tabler/icons-react';
 import { MarketplaceHeader } from '@simple/marketplace-header';
-import { fetchCurrentAccountContext, resolveOperatorLandingCopy } from '@simple/utils';
+import { fetchCurrentAccountContext } from '@simple/utils';
 import { getPanelNavItems, isPanelNavActive } from '@/components/panel/panel-nav-config';
 import { useAgendaVocab } from '@/components/panel/agenda-vocab-context';
 import { NotificationBell } from '@/components/panel/notification-bell';
@@ -16,7 +16,6 @@ import { useAgendaLaunchMode } from '@/components/layout/agenda-launch-mode-cont
  */
 export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}) {
     const agendaLaunchMode = useAgendaLaunchMode();
-    const copy = resolveOperatorLandingCopy('agenda');
     const vocab = useAgendaVocab();
     const [accountRole, setAccountRole] = useState<string | null>(null);
     const [isPersonalAccount, setIsPersonalAccount] = useState(true);
@@ -53,7 +52,6 @@ export function Header({ variant = 'site' }: { variant?: 'site' | 'panel' } = {}
             primaryActionLabel={variant === 'panel' ? 'Nueva cita' : 'Ir a mi panel'}
             primaryActionHref={variant === 'panel' ? '/panel/agenda?nueva=1' : '/panel'}
             primaryActionIcon={variant === 'panel' ? IconPlus : IconLayoutDashboard}
-            guestRegisterLabel={copy.headerCta}
             /* La barra completa no cabe hasta 1024px: el menú aparece en lg. */
             desktopNavigationAt="lg"
         />

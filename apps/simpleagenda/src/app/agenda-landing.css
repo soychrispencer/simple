@@ -407,6 +407,8 @@
 
 /* El cierre vuelve al teal del hero para cerrar el recorrido de marca. */
 .agenda-closing {
+    --accent: var(--agenda-paper);
+    --accent-contrast: var(--agenda-ink);
     --focus-ring: var(--agenda-lime);
     --agenda-primary-bg: var(--agenda-paper);
     --agenda-primary-bg-hover: color-mix(in srgb, var(--agenda-paper) 86%, var(--agenda-ink));
@@ -699,6 +701,7 @@
 .agenda-hero__actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.7rem;
 }
 

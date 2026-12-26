@@ -145,8 +145,6 @@ export type MarketplaceHeaderProps = {
   onMarkAllNotificationsRead?: () => void | Promise<void>;
     /** Prefetch de Next en enlaces del panel (desactivar reduce ruido RSC en Serenatas). */
     panelLinkPrefetch?: boolean;
-    guestLoginLabel?: string;
-    guestRegisterLabel?: string;
     /** Registro propio de la app; si no se entrega, abre el registro común. */
     onGuestRegister?: () => void;
 };
@@ -224,8 +222,6 @@ export function MarketplaceHeader({
   onNotificationOpened,
     onMarkAllNotificationsRead,
     panelLinkPrefetch = true,
-    guestLoginLabel = 'Iniciar sesión',
-    guestRegisterLabel = 'Crear cuenta',
     onGuestRegister,
 }: MarketplaceHeaderProps) {
   const desktopNavigationClass = desktopNavigationAt === 'xl' ? 'hidden xl:flex' : desktopNavigationAt === 'lg' ? 'hidden lg:flex' : 'hidden md:flex';
@@ -554,10 +550,10 @@ export function MarketplaceHeader({
             ) : (
               <div className="flex items-center gap-2">
                 <PanelButton onClick={() => openAuth('login', entryOptions)} variant="secondary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
-                  {guestLoginLabel}
+                  Iniciar sesión
                 </PanelButton>
                 <PanelButton onClick={handleRegister} variant="primary" size="sm" className="h-9 shrink-0 whitespace-nowrap px-4 text-sm">
-                  {guestRegisterLabel}
+                  Crear cuenta
                 </PanelButton>
               </div>
             )}
@@ -621,7 +617,7 @@ export function MarketplaceHeader({
                       variant="secondary"
                       className="w-full h-10 text-sm"
                     >
-                      {guestLoginLabel}
+                      Iniciar sesión
                     </PanelButton>
                     <PanelButton
                       onClick={() => {
@@ -631,7 +627,7 @@ export function MarketplaceHeader({
                       variant="primary"
                       className="w-full h-10 text-sm"
                     >
-                      {guestRegisterLabel}
+                      Crear cuenta
                     </PanelButton>
                   </div>
                 ) : null}
