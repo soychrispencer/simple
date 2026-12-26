@@ -4,6 +4,7 @@ import { Children, isValidElement, type ReactNode, type SelectHTMLAttributes } f
 import { IconChevronDown } from '@tabler/icons-react';
 import { MediaImage } from '@simple/ui/content';
 import { SimpleAction } from '@simple/ui/layout';
+import { FANS_CURRENCY_RATES, type FansCurrencyCode } from '@/lib/fans-api';
 
 function getInitials(name?: string | null): string {
     const cleaned = (name ?? '').trim();
@@ -137,5 +138,14 @@ export function GuestAccessCard({ title, description, ctaLabel = 'Entrar', onCta
             </div>
             <SimpleAction onClick={onCtaClick}>{ctaLabel}</SimpleAction>
         </div>
+    );
+}
+
+/** Moneda en que se ven los precios: va junto a ellos y en el menú de la cuenta. */
+export function CurrencySelect({ value, onChange, className }: { value: FansCurrencyCode; onChange: (next: FansCurrencyCode) => void; className?: string }) {
+    return (
+        <HeaderSelect className={className} aria-label="Moneda en que ves los precios" value={value} onChange={(event) => onChange(event.target.value as FansCurrencyCode)}>
+            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+        </HeaderSelect>
     );
 }

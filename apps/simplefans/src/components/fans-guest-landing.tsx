@@ -8,14 +8,13 @@ import { useAuth } from '@simple/auth';
 import { MarketplaceHeader } from '@simple/marketplace-header';
 import { SimpleAction } from '@simple/ui/layout';
 import {
-    FANS_CURRENCY_RATES,
     fansFetch,
     loadLiveFansFxRates,
     type FansCurrencyCode,
     type FansLiveRoom,
 } from '@/lib/fans-api';
 import { CreatorGrid, ExploreCreatorCard, type ExploreCreator } from './explore-creator-card';
-import { ExploreSkeleton, HeaderSelect } from './fans-ui';
+import { CurrencySelect, ExploreSkeleton, HeaderSelect } from './fans-ui';
 import { FansPublicFooter } from './fans-public-footer';
 
 type DevDemoAccount = {
@@ -130,19 +129,12 @@ export function FansGuestLanding({
                 isPanelNavActive={() => false}
                 fetchPanelNotifications={async () => []}
                 onGuestRegister={openFanSignup}
-                extraAction={(
-                    <>
-                        {devAccounts.length > 0 ? (
-                            <HeaderSelect wrapperClassName="hidden 2xl:inline-flex" className="max-w-44" aria-label="Ver como una persona de ejemplo" disabled={switching} value="" onChange={(e) => void handleDevSwitch(e.target.value)}>
-                                <option value="">Ver como…</option>
-                                {devAccounts.map((account) => <option key={account.id} value={account.id}>{account.handle ? `@${account.handle}` : account.name}</option>)}
-                            </HeaderSelect>
-                        ) : null}
-                        <HeaderSelect wrapperClassName="hidden md:inline-flex" aria-label="Moneda en que ves los precios" value={currency} onChange={(e) => onCurrencyChange(e.target.value as FansCurrencyCode)}>
-                            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
-                        </HeaderSelect>
-                    </>
-                )}
+                extraAction={devAccounts.length > 0 ? (
+                    <HeaderSelect wrapperClassName="hidden 2xl:inline-flex" className="max-w-44" aria-label="Ver como una persona de ejemplo" disabled={switching} value="" onChange={(e) => void handleDevSwitch(e.target.value)}>
+                        <option value="">Ver como…</option>
+                        {devAccounts.map((account) => <option key={account.id} value={account.id}>{account.handle ? `@${account.handle}` : account.name}</option>)}
+                    </HeaderSelect>
+                ) : undefined}
             />
 
             <main className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-20 pb-16 lg:gap-32 lg:pb-28">
@@ -204,7 +196,10 @@ export function FansGuestLanding({
                 <section id="explorar" className="container-app grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-8">
                     <div className="flex flex-wrap items-end justify-between gap-4">
                         <h2 className="type-public-title">Descubre creadores</h2>
-                        <Link href="/explorar" className="simple-link">Ver todos</Link>
+                        <div className="flex items-center justify-between gap-4 max-sm:w-full">
+                            {exploreCreators.length > 0 ? <CurrencySelect value={currency} onChange={onCurrencyChange} /> : null}
+                            <Link href="/explorar" className="simple-link">Ver todos</Link>
+                        </div>
                     </div>
                     {exploreLoading ? <ExploreSkeleton count={4} /> : exploreCreators.length > 0 ? (
                         <CreatorGrid>

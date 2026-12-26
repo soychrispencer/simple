@@ -8,7 +8,7 @@ import { fansFetch, useFansDisplayCurrency } from '@/lib/fans-api';
 import { CATEGORIES, type FansCategory } from '@/lib/categories';
 import { AgeGate18Modal, hasConfirmedAge18, setConfirmedAge18 } from '@/components/age-gate-modal';
 import { FansShell } from '@/components/fans-shell';
-import { ExploreSkeleton } from '@/components/fans-ui';
+import { CurrencySelect, ExploreSkeleton } from '@/components/fans-ui';
 import { CreatorGrid, ExploreCreatorCard, type ExploreCreator } from '@/components/explore-creator-card';
 
 /** Muestra lo que trajo el servidor y luego lo completa con lo que cada persona sigue. */
@@ -104,10 +104,16 @@ export function CreatorDirectory({ initial }: { initial: ExploreCreator[] | null
                     </button>
                 </div>
 
-                <SimpleTabs filter label="Tema" items={CATEGORIES} value={category} onChange={setCategory} />
+                <div className="xl:flex xl:items-center xl:justify-between xl:gap-3">
+                    <SimpleTabs filter label="Tema" items={CATEGORIES} value={category} onChange={setCategory} />
+                    <div className="hidden xl:block"><CurrencySelect value={currency} onChange={setCurrency} /></div>
+                </div>
 
                 {filtersOpen ? (
                     <div className="simple-card animate-slide-down grid gap-5 p-5">
+                        <div className="xl:hidden">
+                            <FilterRow title="Moneda"><CurrencySelect value={currency} onChange={setCurrency} /></FilterRow>
+                        </div>
                         <FilterRow title="Quién publica">
                             {([['all', 'Todos'], ['human', 'Personas'], ['ai', 'Hechos con IA']] as const).map(([id, label]) => (
                                 <button key={id} type="button" className="simple-chip simple-chip--soft" aria-pressed={kindFilter === id} onClick={() => setKindFilter(id)}>{label}</button>

@@ -20,7 +20,6 @@ import {
 import { SimpleAction } from '@simple/ui/layout';
 import { readTabMemory, writeTabMemory } from '@simple/utils';
 import {
-    FANS_CURRENCY_RATES,
     fansFetch,
     loadLiveFansFxRates,
     type FansCurrencyCode,
@@ -34,7 +33,7 @@ import {
     setCachedCreatorProfile,
 } from '@/lib/publish-bus';
 import { PublishComposerForm } from '@/components/publish-composer';
-import { HeaderSelect } from '@/components/fans-ui';
+import { CurrencySelect, HeaderSelect } from '@/components/fans-ui';
 import { creatorToday, setCreatorToday } from '@/lib/creator-today';
 import { fansAccess, studioBusinessTabs } from '@/lib/studio-sections';
 
@@ -336,17 +335,6 @@ export function FansShell({
         </div>
     );
 
-    const currencySelect = (className?: string) => (
-        <HeaderSelect
-            className={className}
-            aria-label="Moneda en que ves los precios"
-            value={currency}
-            onChange={(event) => onCurrencyChange(event.target.value as FansCurrencyCode)}
-        >
-            {Object.values(FANS_CURRENCY_RATES).map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
-        </HeaderSelect>
-    );
-
     /** Solo en este computador, con datos de ejemplo: cambia de persona sin escribir claves. */
     const demoSelect = devAccounts.length > 0 ? (
         <HeaderSelect
@@ -393,7 +381,7 @@ export function FansShell({
                     onGuestRegister={() => openAuth('register')}
                     accountExtra={(
                         <div className="grid gap-2">
-                            {currencySelect('w-full')}
+                            <CurrencySelect className="w-full" value={currency} onChange={onCurrencyChange} />
                             {demoSelect}
                             <div className="flex flex-wrap gap-x-4 px-1 text-sm text-(--fg-muted)">
                                 <Link href="/terminos" className="py-2">Términos</Link>
@@ -419,7 +407,7 @@ export function FansShell({
                     appId: 'simplefans',
                     notificationSlot: notificationsButton,
                     onLogout: user ? () => void logout() : undefined,
-                    tools: currencySelect('simple-side__currency'),
+                    tools: <CurrencySelect className="simple-side__currency" value={currency} onChange={onCurrencyChange} />,
                 }}
                 bottomNav={(
                     <PanelBottomNav items={bottomNavItems} LinkComponent={FansBottomNavLink} />

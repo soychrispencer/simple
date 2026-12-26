@@ -50,6 +50,20 @@ export function resolveLocalCurrencyForCountry(countryCode?: string | null): Fan
     return COUNTRY_TO_CURRENCY[countryCode.trim().toUpperCase()] ?? 'CLP';
 }
 
+const CURRENCY_BY_TIME_ZONE: [RegExp, FansCurrencyCode][] = [
+    [/^(America\/(Santiago|Punta_Arenas|Coyhaique)|Pacific\/Easter)$/, 'CLP'],
+    [/^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Ciudad_Juarez|Ojinaga|Hermosillo|Mazatlan|Bahia_Banderas|Tijuana|Matamoros)$/, 'MXN'],
+    [/^America\/(Argentina\/.+|Buenos_Aires|Cordoba|Mendoza|Jujuy|Catamarca)$/, 'ARS'],
+    [/^America\/Bogota$/, 'COP'],
+    [/^America\/Lima$/, 'PEN'],
+    [/^America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Santarem|Araguaina|Manaus|Boa_Vista|Porto_Velho|Rio_Branco|Eirunepe|Cuiaba|Campo_Grande|Noronha)$/, 'BRL'],
+];
+
+/** Moneda del país según la zona horaria del equipo; dólares si no es uno de los nuestros. */
+export function currencyForTimeZone(timeZone?: string | null): FansCurrencyCode {
+    return CURRENCY_BY_TIME_ZONE.find(([zone]) => zone.test(timeZone ?? ''))?.[1] ?? 'USD';
+}
+
 let fxLoadPromise: Promise<boolean> | null = null;
 
 export function loadLiveFansFxRates(): Promise<boolean> {
@@ -115,17 +129,15 @@ export function formatApproximateCurrency(
 const DISPLAY_CURRENCY_STORAGE_KEY = 'simplefans:display-currency';
 const DISPLAY_CURRENCY_EVENT = 'simplefans:currency-changed';
 
-export function useFansDisplayCurrency(
-    initialCurrency: FansCurrencyCode = 'USD',
-): [FansCurrencyCode, (next: FansCurrencyCode) => void] {
-    const [currency, setCurrencyState] = useState<FansCurrencyCode>(initialCurrency);
+/** La moneda que eligió la persona o, si no ha elegido, la de su país. */
+export function useFansDisplayCurrency(): [FansCurrencyCode, (next: FansCurrencyCode) => void] {
+    const [currency, setCurrencyState] = useState<FansCurrencyCode>('USD');
 
     useEffect(() => {
         try {
             const saved = window.localStorage.getItem(DISPLAY_CURRENCY_STORAGE_KEY) as FansCurrencyCode | null;
-            if (saved && saved in FANS_CURRENCY_RATES) {
-                setCurrencyState(saved);
-            }
+            if (saved && saved in FANS_CURRENCY_RATES) setCurrencyState(saved);
+            else setCurrencyState(currencyForTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone));
         } catch {
             // Ignore storage access failures
         }
