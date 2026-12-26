@@ -1305,7 +1305,11 @@ body {
     /* Cada ícono queda al centro de un círculo, sea cual sea el alto de la fila. */
     [data-collapsed] > .simple-side :is(.simple-side__search, .simple-side__nav .simple-side__item, .simple-side__pinned .simple-side__item) { width: auto; max-width: var(--side-cell); aspect-ratio: 1; align-self: center; justify-content: center; padding-inline: 0; }
     [data-collapsed] > .simple-side .simple-side__pinned { display: grid; justify-items: center; }
-    [data-collapsed] > .simple-side .simple-side__pill { width: var(--pill-h, 0); margin-inline: auto; }
+    /* Sin nombre al lado, el círculo basta: no lleva otra forma detrás. */
+    [data-collapsed] > .simple-side .simple-side__pill { display: none; }
+    [data-collapsed] > .simple-side .simple-side__item:is(*, :hover, [aria-current="page"]) { background: transparent; }
+    [data-collapsed] > .simple-side .simple-side__search > svg:first-child { background: var(--bg-subtle); }
+    [data-collapsed] > .simple-side .simple-side__search:hover > svg:first-child { background: var(--bg-muted); }
     [data-collapsed] > .simple-side .simple-side__item > :is(.simple-side__dot, .simple-side__count) { position: absolute; top: 0.125rem; right: 0.125rem; }
     [data-collapsed] > .simple-side .simple-side__item > .simple-side__count { min-width: 1.125rem; padding-inline: 0.25rem; font-size: 0.6875rem; line-height: 1.125rem; }
 
